@@ -232,7 +232,7 @@ table.t th{color:#c3c9e8}
   <nav class="tabs" id="tabs" aria-label="활동 단계">
     <button data-sc="A">① 코일과 자기장<small>전자석</small></button>
     <button data-sc="B">② 전기 그네<small>자기장 속 전류가 받는 힘</small></button>
-    <button data-sc="C">③ 전동기<small>회전하는 원리</small></button>
+    <button data-sc="C">③ 전동기·스피커<small>힘을 이용하는 장치</small></button>
   </nav>
   <div class="ctrl" data-for="A">
     <span class="seg" id="aMode"><button data-m="coil" aria-pressed="true">코일과 나침반</button><button data-m="crane">전자석 기중기</button></span>
@@ -254,11 +254,15 @@ table.t th{color:#c3c9e8}
     <button class="tbtn" data-reset-view>시점 처음으로</button>
   </div>
   <div class="ctrl" data-for="C">
-    <span class="seg" id="cMode"><button data-m="motor" aria-pressed="true">전동기의 원리</button><button data-m="simple">간이 전동기</button></span>
+    <span class="seg" id="cMode"><button data-m="motor" aria-pressed="true">전동기의 원리</button><button data-m="simple">간이 전동기</button><button data-m="speaker">스피커</button></span>
     <button class="tbtn go" id="cPow">전원 켜기/끄기</button>
     <button class="tbtn" id="cRev">전류 방향 바꾸기</button>
     <button class="tbtn" id="cMag">자석 뒤집기</button>
-    <label><input type="checkbox" id="cA" checked>힘·전류 화살표</label>
+    <button class="tbtn" id="cMag2" aria-pressed="false">자석 1개 더 겹치기</button>
+    <span class="rng" id="cFreqW">소리 높이 <input type="range" id="cFreq" min="0" max="4" step="1" value="1" aria-label="소리 높이(진동수)"><b id="cFreqV"></b></span>
+    <span class="rng" id="cAmpW">소리 크기 <input type="range" id="cAmp" min="1" max="3" step="1" value="2" aria-label="소리 크기(전류 세기)"><b id="cAmpV"></b></span>
+    <label id="cSndW"><input type="checkbox" id="cSnd">실제 소리 듣기</label>
+    <label id="cAW"><input type="checkbox" id="cA" checked>힘·전류 화살표</label>
     <button class="tbtn" id="cReset">처음으로</button>
     <span class="sp"></span>
     <button class="tbtn" data-reset-view>시점 처음으로</button>
@@ -311,7 +315,7 @@ table.t th{color:#c3c9e8}
   <ol>
     <li>① 코일과 자기장: 코일에 전류를 흘려 나침반으로 자기장을 확인하고, 전자석 기중기로 철을 옮겨요.</li>
     <li>② 전기 그네: 전류와 자기장의 방향을 바꾸며 힘의 방향을 확인해요.</li>
-    <li>③ 전동기: 전동기와 간이 전동기가 회전하는 원리를 알아봐요.</li>
+    <li>③ 전동기·스피커: 전동기와 간이 전동기가 회전하는 원리, 스피커에서 소리가 나는 원리를 알아봐요.</li>
   </ol>
   <p class="u" id="printUrl"></p>
 </div>
@@ -358,7 +362,10 @@ function bindCommon(){
     {q:'자기장 안에 놓인 코일에 전류가 흐를 때 코일이 받는 힘의 방향은?',o:['전류의 방향과 같다','자기장의 방향과 같다','전류와 자기장의 방향에 모두 수직이다','항상 아래쪽이다'],a:2,w:'코일이 받는 힘의 방향은 전류와 자기장의 방향에 모두 수직이에요.'},
     {q:'전기 그네 실험에서 그네가 반대 방향으로 움직이게 하는 방법이 아닌 것은?',o:['전류의 방향을 바꾼다','자석의 극을 바꾼다','전류의 세기만 크게 한다','전지를 반대로 연결한다'],a:2,w:'전류의 세기를 크게 하면 힘의 크기만 커지고 방향은 그대로예요.'},
     {q:'전동기에서 코일이 한 방향으로 계속 회전할 수 있도록 반 바퀴마다 전류의 방향을 바꿔 주는 장치는?',o:['브러시와 정류자','건전지','나침반','스위치'],a:0,w:'정류자와 브러시가 반 바퀴마다 코일의 전류 방향을 바꿔 줘요.'},
-    {q:'간이 전동기에서 에나멜선 한쪽 끝을 반만 벗기는 까닭은?',o:['코일을 가볍게 하려고','반 바퀴 동안만 전류가 흘러 같은 방향으로 계속 힘을 받게 하려고','자석을 더 세게 하려고','전류를 더 세게 하려고'],a:1,w:'반 바퀴 동안만 전류가 흘러서, 코일이 계속 같은 방향으로 힘을 받아 회전해요.'}
+    {q:'간이 전동기에서 에나멜선 한쪽 끝을 반만 벗기는 까닭은?',o:['코일을 가볍게 하려고','반 바퀴 동안만 전류가 흘러 같은 방향으로 계속 힘을 받게 하려고','자석을 더 세게 하려고','전류를 더 세게 하려고'],a:1,w:'반 바퀴 동안만 전류가 흘러서, 코일이 계속 같은 방향으로 힘을 받아 회전해요.'},
+    {q:'간이 전동기의 코일을 더 빠르게 회전시키는 방법으로 옳은 것은?',o:['자석을 더 센 것으로 바꾸거나 겹쳐 놓는다','자석을 떼어 낸다','건전지를 뒤집는다','에나멜을 모두 다시 입힌다'],a:0,w:'자기장이 세거나 전류가 셀수록 코일이 받는 힘이 커져서 더 빠르게 회전해요. 건전지를 뒤집으면 회전 방향이 바뀌어요.'},
+    {q:'스피커에서 소리가 나는 까닭으로 옳은 것은?',o:['진동판에 붙은 코일이 자석의 자기장 안에서 힘을 받아 진동판이 진동하기 때문','자석이 스스로 진동하기 때문','코일에 전류가 흐르면 빛이 나기 때문','진동판이 전류를 만들기 때문'],a:0,w:'코일에 흐르는 전류의 방향이 계속 바뀌면 코일이 받는 힘의 방향도 계속 바뀌어 진동판이 앞뒤로 진동하고, 그 진동이 공기를 울려 소리가 나요.'},
+    {q:'스피커에서 나는 소리를 더 크게 하려면?',o:['코일에 흐르는 전류의 세기를 크게 한다','전류를 끊는다','진동판을 떼어 낸다','전류의 방향을 한 방향으로 고정한다'],a:0,w:'전류가 셀수록 코일이 받는 힘이 커져 진동판이 크게(진폭이 크게) 진동하므로 소리가 커져요.'}
   ];
   let qi=0; const ans=QZ.map(()=>-1);
   function renderQ(){
@@ -462,7 +469,6 @@ function celebrate(title,sub){
    공통 도우미
    ===================================================== */
 camera.far=400;camera.updateProjectionMatrix();
-controls.maxDistance=40;controls.minDistance=2;
 controls.maxDistance=140;controls.minDistance=2;
 function tweenOwn(owner,a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner=owner;return t}
 function killTw(owner){for(let i=tweens.length-1;i>=0;i--)if(tweens[i].owner===owner)tweens.splice(i,1)}
@@ -503,10 +509,6 @@ const hitMat=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 function hitSphere(r){return new THREE.Mesh(new THREE.SphereGeometry(r,16,12),hitMat)}
 
 
-const DAY=cnv(16,256,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#5d9ee6');gr.addColorStop(.55,'#a9d1f5');gr.addColorStop(1,'#e8f2fb');g.fillStyle=gr;g.fillRect(0,0,W,H)});
-function segSet(sel,key,val){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]===val))}
-function line(a,b,col,op){const g=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op===undefined?1:op,depthWrite:false}));l.userData.set=(p,q)=>{const at=g.attributes.position;at.setXYZ(0,p.x,p.y,p.z);at.setXYZ(1,q.x,q.y,q.z);at.needsUpdate=true;g.computeBoundingSphere()};return l}
-function dashed(a,b,col,ds){const l=line(a,b,col);l.material=new THREE.LineDashedMaterial({color:col,dashSize:ds||.2,gapSize:ds||.2,transparent:true,depthWrite:false});l.computeLineDistances();const f=l.userData.set;l.userData.set=(p,q)=>{f(p,q);l.computeLineDistances()};return l}
 function segSet(sel,key,val){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]===val))}
 function line(a,b,col,op){const g=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op===undefined?1:op,depthWrite:false}));l.userData.set=(p,q)=>{const at=g.attributes.position;at.setXYZ(0,p.x,p.y,p.z);at.setXYZ(1,q.x,q.y,q.z);at.needsUpdate=true;g.computeBoundingSphere()};return l}
 const LAB=cnv(512,512,(g,W,H)=>{const gr=g.createRadialGradient(W/2,H*.4,0,W/2,H*.45,W*.75);gr.addColorStop(0,'#1d2740');gr.addColorStop(1,'#070a14');g.fillStyle=gr;g.fillRect(0,0,W,H)});
@@ -516,7 +518,6 @@ function arrow(col,k){k=k||1;const g=new THREE.Group();const m=new THREE.MeshBas
   g.userData.set=(from,dir,len)=>{g.visible=len>.05;if(!g.visible)return;const d=dir.clone().normalize();g.position.copy(from);g.quaternion.setFromUnitVectors(new V(0,1,0),d);const L=Math.max(.05,len-HL);sh.scale.y=L;sh.position.y=L/2;hd.position.y=L+HL/2};return g}
 /* 문지른 막대(플라스틱) */
 const rnd=Math.random;
-function jit(t,ph,a){return a*(Math.sin(t*2.3+ph)+Math.sin(t*3.7+ph*1.7)*.6)}
 
 /* =====================================================
    사실적인 재질: 환경광 · 그림자 · 질감 텍스처
@@ -842,7 +843,7 @@ A.power=function(){if(A.mode==='crane'){A.P.on=!A.P.on;A.P.upd();renderData();sa
   else say('<b>전류를 끊었어요</b>코일의 자기장이 사라져 나침반 바늘이 다시 북쪽을 가리켜요.',5000);A.check();renderData()};
 A.flip=function(){A.P.dir*=-1;A.P.upd();if(A.mode==='crane'){say('<b>전류의 방향을 바꿨어요</b>전자석의 N극과 S극이 바뀌지만, 철은 어느 극에나 끌려와요.',5000);return}
   if(A.P.on){A.did.rev=true;say('<b>전류의 방향을 바꿨어요</b>코일 주위의 <b>자기장의 방향이 반대</b>가 되어 나침반 바늘이 모두 반대로 돌아가요. 코일의 N극과 S극도 바뀌었어요.',8000)}else say('<b>전류의 방향을 바꿨어요</b>전원 버튼을 눌러 전류를 흘려 보세요.',4000);A.check();renderData()};
-A.check=function(){if(!A.fin&&A.did.on&&A.did.rev&&A.did.str){A.fin=true;setTimeout(()=>celebrate('성공!','코일 주위의 자기장은 전류의 방향과 세기에 따라 달라져요'),700)}};
+A.check=function(){if(!A.fin&&A.did.on&&A.did.rev&&A.did.str){A.fin=true;delay('cel',0.7,()=>celebrate('성공!','코일 주위의 자기장은 전류의 방향과 세기에 따라 달라져요'))}};
 dialDrag('A',A.P,end=>{if(end&&A.mode==='coil'&&A.P.on){if(A.P.I>=2.5&&!A.did.str){A.did.str=true;say('<b>전류의 세기가 커졌어요</b>전류의 세기가 <b>클수록</b> 코일 주위의 자기장이 세져서 멀리 있는 나침반 바늘도 크게 움직여요.',8000);A.check()}}
   if(A.mode==='crane'&&end)say('<b>전류 세기 '+A.P.I.toFixed(1)+' A</b>전류가 셀수록 전자석의 자기장이 세져서 철을 더 많이 붙일 수 있어요.',5000);renderData()});
 const _B=new V(),_p=new V(),_q1=new V(),EARTH=new V(0,0,-1);// 지구 자기장: 북쪽(−z). 세기 1을 기준으로 삼아요
@@ -911,7 +912,7 @@ A.craneTick=function(dt,t){const P=A.P,on=P.on,cap=on?Math.round(P.I/3*12):0;con
   A.hintG.visible=!A.cUsed;A.hintG.position.set(ep.x+.6,ep.y+.2,0);A.hintG.userData.tick(t);
 };
 A.countDel=function(){A.del=A.scr.filter(s=>s.st==='rest'&&s.inBed).length;renderData();
-  if(A.del>=8&&!A.cfin){A.cfin=true;say('<b>철을 트럭에 옮겼어요</b>전자석은 전류가 흐를 때만 자석이 되므로, 철을 내려놓으려면 <b>전류를 끊으면</b> 돼요. 전류를 세게 하면 철을 더 많이 들 수 있어요.',9000);setTimeout(()=>celebrate('성공!','전류를 끊으면 전자석이 철을 내려놓아요'),700)}};
+  if(A.del>=8&&!A.cfin){A.cfin=true;say('<b>철을 트럭에 옮겼어요</b>전자석은 전류가 흐를 때만 자석이 되므로, 철을 내려놓으려면 <b>전류를 끊으면</b> 돼요. 전류를 세게 하면 철을 더 많이 들 수 있어요.',9000);delay('cel',0.7,()=>celebrate('성공!','전류를 끊으면 전자석이 철을 내려놓아요'))}};
 addDrag({sc:'A',on:()=>A.mode==='crane',hit:()=>A.emHit,normal:()=>new V(0,0,1),get:()=>new V(A.trol.position.x,1.0,0),start:()=>{A.cUsed=true;hideSay()},set:p=>{A.trol.position.x=clamp(p.x,-2.6,2.6)}});
 A.setMode=function(m){A.mode=m;A.P.g.position.set(m==='crane'?-.6:-2.7,0,m==='crane'?-1.75:-1.35);segSet('#aMode','m',m);A.cg.visible=m==='coil';A.kg.visible=m==='crane';
   if(m==='crane'){A.hintG.children[0].userData.set('전자석을 끌어 철 조각 위로 옮겨요');say('<b>전자석 기중기</b>전원을 켜고 전자석을 철 조각 위로 끌어가 철을 들어 올린 뒤, 트럭 짐칸 위에서 철을 내려놓아 보세요.',8000)}
@@ -967,8 +968,8 @@ B.flip=function(){B.P.dir*=-1;B.P.upd();if(B.P.on){B.did.rev=true;say('<b>전류
 B.flipMag=function(){if(B.turning)return;B.turning=true;const r0=B.mi.rotation.z;tweenOwn('Bm',0,1,.7,v=>{B.mi.rotation.z=r0+Math.PI*v},()=>{B.turning=false;B.mflip=!B.mflip;B.mi.rotation.z=B.mflip?Math.PI:0;
   if(B.P.on){B.did.mag=true;say('<b>자석의 극을 바꿨어요</b>자기장의 방향이 반대가 되어 그네가 받는 <b>힘의 방향도 반대</b>가 되었어요.',7000)}else say('<b>자석의 극을 바꿨어요</b>이제 N극이 '+(B.mflip?'아래':'위')+'쪽이에요.',4000);
 B.check();renderData()})};
-B.check=function(){if(!B.fin&&B.did.on&&B.did.rev&&B.did.mag){B.fin=true;setTimeout(()=>celebrate('성공!','전류나 자기장의 방향이 바뀌면 힘의 방향도 바뀌어요'),700)}};
-dialDrag('B',B.P,end=>{if(end&&B.P.on&&B.P.I>=2.5&&!B.did.str){B.did.str=true;say('<b>전류가 세지니 그네가 더 크게 움직여요</b>코일이 받는 힘의 크기는 <b>전류의 세기가 클수록</b>, 자기장이 셀수록 커요.',7000)}renderData()});
+B.check=function(){if(!B.fin&&B.did.on&&B.did.rev&&B.did.mag&&B.did.str){B.fin=true;delay('cel',0.7,()=>celebrate('성공!','전류나 자기장의 방향이 바뀌면 힘의 방향도 바뀌어요'))}};
+dialDrag('B',B.P,end=>{if(end&&B.P.on&&B.P.I>=2.5&&!B.did.str){B.did.str=true;say('<b>전류가 세지니 그네가 더 크게 움직여요</b>코일이 받는 힘의 크기는 <b>전류의 세기가 클수록</b>, 자기장이 셀수록 커요.',7000);B.check()}renderData()});
 B.tick=function(dt,t){
   const on=B.P.on,I=on?B.P.I*B.P.dir:0,bd=B.Bdir();
   // F = I L × B : 전류 +x, 자기장 ±y → 힘 ±z
@@ -1031,10 +1032,11 @@ C.power=function(){C.P.on=!C.P.on;C.P.upd();C.used=true;if(C.P.on){C.did.on=true
 C.flip=function(){C.P.dir*=-1;C.P.upd();if(C.P.on){C.did.rev=true;say('<b>전류의 방향을 바꿨어요</b>코일이 받는 힘의 방향이 반대가 되어 <b>회전 방향이 반대</b>로 바뀌어요.',7000)}else say('<b>전류의 방향을 바꿨어요</b>',3000);C.check();renderData()};
 C.flipMag=function(){C.mflip=!C.mflip;const n=C.mflip?C.mS:C.mN,s=C.mflip?C.mN:C.mS;C.mN.children[0].material.color.setHex(C.mflip?0x2a64d6:0xd8322e);C.mS.children[0].material.color.setHex(C.mflip?0xd8322e:0x2a64d6);
   if(C.P.on){C.did.mag=true;say('<b>자석의 극을 바꿨어요</b>자기장의 방향이 반대가 되어 <b>회전 방향이 반대</b>로 바뀌어요.',7000)}else say('<b>자석의 극을 바꿨어요</b>',3000);C.check();renderData()};
-C.check=function(){if(!C.fin&&C.did.on&&C.did.rev&&C.did.mag){C.fin=true;setTimeout(()=>celebrate('성공!','전류나 자석의 방향을 바꾸면 회전 방향이 바뀌어요'),700)}};
+C.check=function(){if(!C.fin&&C.did.on&&C.did.rev&&C.did.mag){C.fin=true;delay('cel',0.7,()=>celebrate('성공!','전류나 자석의 방향을 바꾸면 회전 방향이 바뀌어요'))}};
 dialDrag('C',C.P,end=>{if(end&&C.P.on)say('<b>전류 세기 '+C.P.I.toFixed(1)+' A</b>전류가 셀수록 코일이 받는 힘이 커져서 더 빠르게 회전해요.',5000);renderData()});
 C.tick=function(dt,t){
   if(C.mode==='simple'){C.simpleTick(dt,t);return}
+  if(C.mode==='speaker'){C.speakerTick(dt,t);return}
   const on=C.P.on,I=on?C.P.I*C.P.dir:0,bx=C.mflip?-1:1;// 자기장: N → S (+x)
   // 정류자 덕분에 왼쪽(x<0)에 있는 변에는 항상 같은 방향(+z·I)의 전류가 흘러요
   const tau=-I*bx*Math.abs(Math.cos(C.th))*1.6;C.w+=(tau-C.w*.9)*dt;C.th+=C.w*dt;C.rot.rotation.z=C.th;
@@ -1057,6 +1059,8 @@ C.buildSimple=function(){const S=C.sg;
   const hold=holderMesh();hold.position.set(0,.32,0);S.add(hold);const bat=batteryMesh();bat.position.set(0,.32,0);S.add(bat);C.sBat=bat;
   C.smg=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.12,40),new THREE.MeshStandardMaterial({color:0xd7dbe2,metalness:1,roughness:.18}));C.smg.position.set(0,.65,0);C.smg.castShadow=true;S.add(C.smg);
   C.smL=label('네오디뮴 자석 (윗면 N극)',LP(.14));C.smL.position.set(.0,.62,.55);S.add(C.smL);C.smg.userData.tap=()=>C.flipSMag();C.smL.userData.tap=()=>C.flipSMag();
+  // 겹쳐 붙이는 두 번째 자석(자기장을 세게)
+  C.smg2=C.smg.clone();C.smg2.position.y=.77;C.smg2.visible=false;S.add(C.smg2);C.smg2.userData.tap=()=>C.flipSMag();
   // 구리판 2개: 전지 양 끝(+극, −극)과 끼우개 사이에 끼워져 위로 올라오고, 꼭대기의 고리에 코일 축이 걸쳐져요
   [-1,1].forEach(s=>{const x=s*.765;const pl=new THREE.Mesh(new THREE.BoxGeometry(.022,1.0,.12),COPPER);pl.position.set(x,.8,0);pl.castShadow=true;S.add(pl);
     const ft=new THREE.Mesh(new THREE.BoxGeometry(.022,.2,.16),COPPER);ft.position.set(x,.32,0);S.add(ft);
@@ -1083,7 +1087,7 @@ C.buildSimple=function(){const S=C.sg;
 };
 C.buildSimple();
 C.spin=function(){C.sw+=C.smag*C.sbat*3;C.sUsed=true;hideSay()};
-C.sbat=1;C.flipSBat=function(){if(C.bturn)return;C.bturn=true;C.sbat*=-1;const r0=C.sBat.rotation.y;const sm=THREE.MathUtils.smoothstep;tweenOwn('Cb',0,1,1.4,v=>{const out=sm(v,0,.3)-sm(v,.7,1),z=out*.95,y=out*.08;C.sBat.position.set(0,.32+y,z);C.smg.position.set(0,.65+y,z);C.sBat.rotation.y=r0+Math.PI*sm(v,.3,.7)},()=>{C.bturn=false;C.sBat.position.set(0,.32,0);C.smg.position.set(0,.65,0)});
+C.sbat=1;C.flipSBat=function(){if(C.bturn)return;C.bturn=true;C.sbat*=-1;const r0=C.sBat.rotation.y;const sm=THREE.MathUtils.smoothstep;tweenOwn('Cb',0,1,1.4,v=>{const out=sm(v,0,.3)-sm(v,.7,1),z=out*.95,y=out*.08;C.sBat.position.set(0,.32+y,z);C.smg.position.set(0,.65+y,z);C.smg2.position.set(0,.77+y,z);C.sBat.rotation.y=r0+Math.PI*sm(v,.3,.7)},()=>{C.bturn=false;C.sBat.position.set(0,.32,0);C.smg.position.set(0,.65,0);C.smg2.position.set(0,.77,0)});
   say('<b>건전지를 뒤집었어요</b>건전지의 (+)극과 (−)극이 바뀌어 코일에 흐르는 <b>전류의 방향이 반대</b>가 되었어요. 그래서 코일이 받는 힘의 방향도 반대가 되어 <b>회전 방향이 바뀌어요</b>. 코일을 다시 살짝 돌려 보세요.',7000);if(C.sw!==0)C.sdid=true;renderData()};
 C.flipSMag=function(){C.smag*=-1;C.smL.userData.set('네오디뮴 자석 (윗면 '+(C.smag>0?'N':'S')+'극)');say('<b>자석을 뒤집었어요</b>자기장의 방향이 반대가 되어 코일의 회전 방향이 반대로 바뀌어요. 코일을 다시 살짝 돌려 보세요.',6000);if(C.sw!==0)C.sdid=true;renderData()};
 C.simpleTick=function(dt,t){
@@ -1091,15 +1095,143 @@ C.simpleTick=function(dt,t){
   // 코일 면이 세로(θ=0)일 때 자기장(세로)과 나란해서 돌림힘이 가장 커요. τ ∝ −I·B·cosθ
   // 반만 벗긴 쪽의 구리가 받침 고리(아래쪽)에 닿는 것은 cosθ<0 인 반 바퀴뿐 → 그때만 전류가 흘러 늘 같은 쪽으로 밀어요
   const ph=C.sth,touch=Math.cos(ph)<0&&!C.bturn;
-  const tau=touch?-C.smag*C.sbat*2.2*Math.cos(ph):0;C.sw+=(tau*(Math.abs(C.sw)>.2||touch?1:0)-C.sw*.35)*dt;C.sth+=C.sw*dt;C.scoil.rotation.x=C.sth;
-  C.sflow.update(dt,.7,C.sbat,touch?1:0);C.sCur.userData.set(touch?'⚡ 전류가 흘러요 (힘을 받아요)':'전류가 흐르지 않아요 (관성으로 돌아요)');
-  if(Math.abs(C.sw)>4&&!C.sfin){C.sfin=true;say('<b>간이 전동기가 돌아가요</b>에나멜선의 한쪽을 <b>반만 벗겨서</b> 반 바퀴마다 전류가 흘렀다 끊겼다 해요. 그래서 코일이 계속 <b>같은 방향</b>으로 힘을 받아 회전해요. 자석이나 전지를 뒤집으면 회전 방향이 바뀌어요.',10000);setTimeout(()=>celebrate('성공!','간이 전동기가 회전해요'),600);renderData()}
+  const tau=touch?-C.smag*C.sbat*2.2*C.sk*Math.cos(ph):0;C.sw+=(tau*(Math.abs(C.sw)>.2||touch?1:0)-C.sw*.35)*dt;C.sth+=C.sw*dt;C.scoil.rotation.x=C.sth;
+  C.sflow.update(dt,.7,C.sbat,touch?1:0);
+  C.spdT=(C.spdT||0)+dt;if(C.spdT>.25){C.spdT=0;const e=document.getElementById('sSpd');if(e)e.textContent=(Math.abs(C.sw)/(Math.PI*2)).toFixed(1);
+    if(C.sk>1&&!C.sfast&&C.sRun>2&&Math.abs(C.sw)>3.3){C.sfast=true;say('<b>더 빠르게 돌아요</b>자석을 겹쳐 <b>자기장이 세지니</b> 코일이 받는 힘이 커져서 회전이 빨라졌어요.',8000);renderData()}}C.sCur.userData.set(touch?'⚡ 전류가 흘러요 (힘을 받아요)':'전류가 흐르지 않아요 (관성으로 돌아요)');
+  // 손으로 민 힘이 사라진 뒤에도 스스로 3초 넘게 계속 돌면 성공
+  C.sRun=Math.abs(C.sw)>1.5?(C.sRun||0)+dt:0;
+  if(C.sRun>3&&!C.sfin){C.sfin=true;say('<b>간이 전동기가 돌아가요</b>에나멜선의 한쪽을 <b>반만 벗겨서</b> 반 바퀴마다 전류가 흘렀다 끊겼다 해요. 그래서 코일이 계속 <b>같은 방향</b>으로 힘을 받아 회전해요. 자석이나 전지를 뒤집으면 회전 방향이 바뀌어요.',10000);delay('cel',0.6,()=>celebrate('성공!','간이 전동기가 회전해요'));renderData()}
   C.hintG.visible=!C.sUsed;C.hintG.position.set(.6,1.6,.4);C.hintG.userData.tick(t);
 };
-C.setMode=function(m){C.mode=m;segSet('#cMode','m',m);C.mg.visible=m==='motor';C.sg.visible=m==='simple';
-  C.hintG.children[0].userData.set(m==='motor'?'전원 버튼을 눌러 전류를 흘려요':'코일을 눌러 살짝 돌려요');$('#cA').parentElement.style.display=m==='motor'?'':'none';
-  if(m==='simple')say('<b>간이 전동기 만들기</b>전지 위에 자석을 놓고, 한쪽 끝은 에나멜을 완전히 벗기고 반대쪽은 반만 벗긴 코일을 구리판에 걸었어요. 코일을 손으로 가볍게 돌려 보세요.',9000);renderData()};
-C.reset=function(){if(C.sbat<0){C.sbat=1;C.sBat.rotation.y=0}C.P.on=false;C.P.dir=1;C.P.I=1;C.P.upd();if(C.mflip)C.flipMag();C.w=0;C.sw=0;C.sth=0;renderData()};
+/* 간이 전동기: 자석 1개 더 겹치기(자기장이 세지면 더 빠르게 돌아요) */
+C.sk=1;
+C.toggleMag2=function(){const on=C.sk===1;C.sk=on?1.7:1;C.smg2.visible=on;$('#cMag2').setAttribute('aria-pressed',on);$('#cMag2').textContent=on?'겹친 자석 떼기':'자석 1개 더 겹치기';
+  C.smL.position.y=on?.74:.62;
+  say(on?'<b>자석을 하나 더 겹쳤어요</b>자기장이 세져서 코일이 받는 <b>힘이 커져요</b>. 코일이 더 빠르게 도는지 회전 빠르기를 비교해 보세요.':'<b>겹친 자석을 뗐어요</b>자기장이 약해져 코일이 받는 힘이 작아져요.',7000);renderData()};
+
+/* ---------- 스피커: 코일 · 자석 · 진동판 (교과서 그림 19) ---------- */
+const SPF=[[262,'도'],[330,'미'],[392,'솔'],[523,'높은 도'],[659,'높은 미']];
+const SPK={on:false,lv:1,amp:2,ph:0,cur:0,front:0,disp:0,did:{on:false,amp:false,freq:false},fin:false,used:false};
+const SPX=-.2,SPY=1.5,SPS=1.4;// 스피커 축(+x 쪽이 앞)이 지나는 곳
+C.buildSpeaker=function(){const S=new THREE.Group();S.visible=false;C.g.add(S);C.spg=S;
+  const AX=new THREE.Group();AX.position.set(SPX,SPY,0);AX.rotation.z=-Math.PI/2;AX.scale.setScalar(SPS);S.add(AX);// AX 안에서 +y = 스피커 앞쪽(+x)
+  // 반으로 자른 회전체(뒤쪽 반만) + 자른 면 뚜껑
+  const half=(pts,mat,capMat)=>{const g=new THREE.Group();const m=new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),48,Math.PI/2,Math.PI),mat);m.castShadow=true;g.add(m);
+    if(capMat){const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));[1,-1].forEach(s=>{const c=new THREE.Mesh(new THREE.ShapeGeometry(sh),capMat);c.scale.x=s;c.material.side=THREE.DoubleSide;g.add(c)})}
+    AX.add(g);return g};
+  const cap=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55,side:THREE.DoubleSide});
+  half([[0,-1.05],[.6,-1.05],[.6,-.95],[0,-.95]],IRON,cap(0x8c939e));// 뒤판(철)
+  half([[.26,-.95],[.6,-.95],[.6,-.7],[.26,-.7]],BLUEM,cap(0x5b8de6));// 바깥 자석(S)
+  half([[.26,-.7],[.6,-.7],[.6,-.62],[.26,-.62]],IRON,cap(0x8c939e));// 윗판(철)
+  half([[0,-.95],[.14,-.95],[.14,-.5],[0,-.5]],REDM,cap(0xf06a66));// 가운데 자석(N)
+  // 틀(바구니)
+  half([[.94,.0],[1.02,.0],[1.02,.06],[.94,.06]],BLACKP,cap(0x3a3f4a));
+  [[.97,0],[-.97,0],[0,-.97]].forEach(([x,z])=>{const a=new V(x,.02,z),b=new V(x*.62,-.62,z*.62);const st=new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a,b),2,.022,8),BLACKP);AX.add(st)});
+  // 받침
+  const stand=new THREE.Mesh(new THREE.BoxGeometry(.35,SPY-.84,.8),BLACKP);stand.position.set(SPX-1.15,(SPY-.84)/2,0);stand.castShadow=true;S.add(stand);
+  // 움직이는 부분: 코일 + 진동판
+  const MOV=new THREE.Group();AX.add(MOV);C.spMov=MOV;
+  const paper=new THREE.MeshStandardMaterial({color:0xd9cfb8,roughness:.85,side:THREE.DoubleSide});
+  const halfM=(pts,mat)=>{const m=new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),48,Math.PI/2,Math.PI),mat);m.castShadow=true;MOV.add(m);return m};
+  halfM([[.19,-.72],[.19,-.25]],paper);// 코일 감는 통
+  const cone=[];for(let i=0;i<=12;i++){const t=i/12;cone.push([lerp(.19,.88,t),lerp(-.25,.02,t)+.04*Math.sin(t*Math.PI)])}halfM(cone,paper);// 진동판
+  {const s=[];for(let i=0;i<=12;i++){const a=i/12*Math.PI;s.push([.9+.05*Math.cos(Math.PI-a),.03+.05*Math.sin(a)])}halfM(s,new THREE.MeshStandardMaterial({color:0x2c2f36,roughness:.8,side:THREE.DoubleSide}))}
+  {const s=[];for(let i=0;i<=10;i++){const a=i/10*Math.PI/2;s.push([.19*Math.cos(a)+.001,-.25+.09*Math.sin(a)])}s.reverse();halfM(s,new THREE.MeshStandardMaterial({color:0x3a3d44,roughness:.6,side:THREE.DoubleSide}))}
+  // 코일(에나멜선, 통 둘레에 감음): 온전한 모양으로 보여 줘요
+  {const hp=[];const NTs=7;for(let i=0;i<=NTs*48;i++){const u=i/(NTs*48),a=u*NTs*Math.PI*2;hp.push(new V(.205*Math.sin(a),-.69+.17*u,.205*Math.cos(a)))}
+    MOV.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp),NTs*96,.013,6,false),ENAMEL))}
+  // 코일을 따라 흐르는 전류(φ가 커지는 쪽이 +)
+  {const cp=[];for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;cp.push(new V(.235*Math.sin(a),-.6,.235*Math.cos(a)))}C.spFlow=currentFlow(new THREE.CatmullRomCurve3(cp,true),14,MOV,.09)}
+  // 화살표: 자기장(가운데 N → 바깥 S, 틈에서 바깥쪽), 전류, 힘
+  C.spB=[];[[1,0,0],[-1,0,0],[0,0,-1]].forEach(d=>{const a=arrow(0x5aa9ff,.55);a.userData.dir=new V(d[0],d[1],d[2]);AX.add(a);C.spB.push(a)});
+  C.spBL=label('자기장',{bg:'rgba(18,24,44,.84)',fg:'#5aa9ff',size:.12});C.spBL.position.set(.75,-.62,.1);AX.add(C.spBL);
+  C.spI=bigArrow(0x2fe07a,'전류',.8);MOV.add(C.spI);C.spF=bigArrow(0xffe14d,'힘',1.4);MOV.add(C.spF);
+  // 이름표
+  const nl=(t,x,y,z)=>{const l=label(t,LP(.15));l.position.set(x,y,z);S.add(l);return l};
+  nl('자석',SPX-1.5,SPY+1.0,.3);nl('코일',SPX-.9,SPY+.62,.5);nl('진동판',SPX+.1,SPY+1.55,0);
+  {const n=label('N',{bg:'rgba(216,50,46,.95)',fg:'#fff',size:.14});n.position.set(-.06,-.52,.05);AX.add(n);const s=label('S',{bg:'rgba(42,100,214,.95)',fg:'#fff',size:.14});s.position.set(.45,-.8,.05);AX.add(s)}
+  // 소리 신호 장치(앰프): 화면에 전류 그래프
+  const amp=new THREE.Group();amp.position.set(-2.15,0,1.05);amp.rotation.y=.45;S.add(amp);C.spAmp=amp;
+  const box=new THREE.Mesh(new THREE.BoxGeometry(1.4,.85,.75),new THREE.MeshStandardMaterial({color:0xb9bec7,metalness:.6,roughness:.35,roughnessMap:BRUSH}));box.position.y=.425;box.castShadow=true;amp.add(box);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(1.32,.78),new THREE.MeshStandardMaterial({color:0x2a2e36,roughness:.6}));face.position.set(0,.425,.376);amp.add(face);
+  C.spCv=document.createElement('canvas');C.spCv.width=320;C.spCv.height=150;C.spTex=new THREE.CanvasTexture(C.spCv);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.9,.42),new THREE.MeshBasicMaterial({map:C.spTex}));scr.position.set(-.14,.5,.38);amp.add(scr);
+  C.spBtn=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.06,32),new THREE.MeshStandardMaterial({color:0x7a1b1b,emissive:0xff2a2a,emissiveIntensity:0,roughness:.4}));C.spBtn.rotation.x=Math.PI/2;C.spBtn.position.set(.48,.52,.4);amp.add(C.spBtn);
+  C.spBtn.userData.tap=()=>C.spPower();
+  {const l=label('켜기',{fg:'#e6e9f0',size:.065});l.position.set(.48,.36,.39);amp.add(l)}
+  {const l=label('소리 신호 장치',LP(.16));l.position.set(0,1.08,0);amp.add(l)}
+  S.add(wireMesh(wirePath([[-1.75,.2,1.25],[-1.6,.07,.8],[-1.45,.07,.25],[-1.5,.3,-.15],[-1.66,.95,-.2]]),0xe5484d,.03));
+  S.add(wireMesh(wirePath([[-1.65,.2,1.4],[-1.5,.07,1.0],[-1.3,.07,.4],[-1.45,.3,.0],[-1.66,.85,-.1]]),0x30343d,.03));
+  // 공기 알갱이: 진동판 앞의 공기가 밀렸다 당겨졌다(빽빽·듬성)
+  {const R3=rng(31),pts=[];for(let ix=0;ix<30;ix++)for(let iy=0;iy<11;iy++)for(let iz=0;iz<3;iz++){pts.push(.0+ix*.1+(R3()-.5)*.04,SPY-1.0+iy*.2+(R3()-.5)*.07,-.6+iz*.6+(R3()-.5)*.12)}
+    const g=new THREE.BufferGeometry();C.spAir0=new Float32Array(pts);g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pts),3));
+    C.spAir=new THREE.Points(g,new THREE.PointsMaterial({color:0xbfe3ff,size:.035,transparent:true,opacity:.85,depthWrite:false}));C.spAir.frustumCulled=false;S.add(C.spAir);
+    const al=label('공기 알갱이',LP(.13));al.position.set(2.2,SPY+1.25,0);S.add(al)}
+  C.spState=label('',{bg:'rgba(18,24,44,.88)',fg:'#ffe08a',size:.17});C.spState.position.set(SPX+1.6,SPY+1.55,0);S.add(C.spState);
+};
+C.buildSpeaker();
+let AUD=null;
+function audioSet(f,g){
+  if(!AUD&&g>0){try{const ac=new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),gn=ac.createGain();o.type='sine';gn.gain.value=0;o.connect(gn);gn.connect(ac.destination);o.start();AUD={ac,o,gn}}catch(e){return}}
+  if(!AUD)return;const t=AUD.ac.currentTime;AUD.o.frequency.setTargetAtTime(f,t,.02);AUD.gn.gain.setTargetAtTime(g,t,.05)}
+C.spPower=function(){SPK.on=!SPK.on;SPK.used=true;C.spBtn.material.emissiveIntensity=SPK.on?1.2:0;
+  if(SPK.on){SPK.did.on=true;SPK.front=0;say('<b>코일에 소리 신호(전류)가 흘러요</b>소리 신호는 <b>방향이 계속 바뀌는 전류</b>예요. 전류의 방향이 바뀔 때마다 코일이 받는 <b>힘의 방향도 바뀌어</b> 진동판이 앞뒤로 진동해요. 그 진동이 공기를 밀고 당겨서 <b>소리</b>가 전달돼요.',10000)}
+  else say('<b>소리 신호를 껐어요</b>전류가 흐르지 않아 코일이 힘을 받지 않으니 진동판이 멈추고 소리도 그쳐요.',5000);
+  C.spCheck();renderData()};
+C.spCheck=function(){if(!SPK.fin&&SPK.did.on&&SPK.did.amp&&SPK.did.freq){SPK.fin=true;delay('cel',.7,()=>celebrate('성공!','진동판이 크게 진동하면 큰 소리, 빠르게 진동하면 높은 소리'))}};
+C.spSetLv=function(v){if(v===SPK.lv)return;const up=v>SPK.lv;SPK.lv=v;$('#cFreqV').textContent=SPF[v][1];
+  if(SPK.on){SPK.did.freq=true;say('<b>소리가 '+(up?'높아졌어요':'낮아졌어요')+'</b>전류의 방향이 '+(up?'더 빨리':'더 천천히')+' 바뀌어 진동판이 '+(up?'<b>빠르게</b>':'<b>천천히</b>')+' 진동해요(진동수가 '+(up?'커져요':'작아져요')+'). 공기의 빽빽한 곳 사이 간격도 '+(up?'좁아져요':'넓어져요')+'.',8000);C.spCheck()}renderData()};
+C.spSetAmp=function(v){if(v===SPK.amp)return;const up=v>SPK.amp;SPK.amp=v;$('#cAmpV').textContent=['','작게','보통','크게'][v];
+  if(SPK.on){if(v===3)SPK.did.amp=true;say('<b>소리가 '+(up?'커졌어요':'작아졌어요')+'</b>전류가 '+(up?'셀수록':'약할수록')+' 코일이 받는 힘이 '+(up?'커져':'작아져')+' 진동판이 '+(up?'<b>크게</b>':'<b>작게</b>')+' 진동해요(진폭이 '+(up?'커져요':'작아져요')+').',8000);C.spCheck()}renderData()};
+C.speakerTick=function(dt,t){
+  const f=SPF[SPK.lv][0],fv=f/262*.55,Amax=[0,.5,1,1.5][SPK.amp],cv=1.35;// 화면에서는 실제보다 아주 느리게
+  if(SPK.on){SPK.ph+=dt*fv*Math.PI*2;SPK.front+=dt*cv}
+  const I=SPK.on?Amax*Math.sin(SPK.ph):0;SPK.cur=I;
+  // 틈의 자기장은 가운데(N)에서 바깥(S) 쪽 → 코일이 받는 힘 = −I (스피커 앞쪽이 +)
+  const F=-I;SPK.disp+=((.05*F)-SPK.disp)*Math.min(1,dt*20);C.spMov.position.y=SPK.disp;
+  const show=$('#cA').checked;
+  C.spB.forEach(a=>{a.visible=show;a.userData.set(a.userData.dir.clone().multiplyScalar(.15).add(new V(0,-.6,0)),a.userData.dir,.1)});C.spBL.visible=show;
+  const k=Math.min(1,Math.abs(I)/.15),on=SPK.on&&show&&k>.05;
+  C.spI.visible=C.spF.visible=on;
+  if(on){const s=Math.sign(I);C.spI.userData.set(new V(-.12*s,-.6,.3),new V(s,0,0),.35*k);C.spF.userData.set(new V(-.55,-.06,.05),new V(0,Math.sign(F),0),(.25+.18*Math.abs(F))*k)}
+  C.spFlow.update(dt,.25+.3*Math.abs(I),Math.sign(I)||1,SPK.on?k:0);
+  // 공기 알갱이: 진동판의 움직임이 앞으로 퍼져 나가요(종파)
+  {const P=C.spAir.geometry.attributes.position.array,P0=C.spAir0,K=2*Math.PI*fv/cv,xs=-.05;
+    for(let i=0;i<P.length;i+=3){const d=P0[i]-xs;let u=0;if(SPK.on&&d<SPK.front)u=-.07*Amax*Math.sin(SPK.ph-K*d)*Math.exp(-d*.12);P[i]=P0[i]+u}
+    C.spAir.geometry.attributes.position.needsUpdate=true}
+  // 앰프 화면: 지금 흐르는 전류(방향이 계속 바뀌어요)
+  {const g=C.spCv.getContext('2d'),W=320,H=150;g.fillStyle='#0d1712';g.fillRect(0,0,W,H);g.strokeStyle='rgba(125,255,138,.18)';g.lineWidth=1;for(let x=0;x<W;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
+    g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(0,H/2+8);g.lineTo(W,H/2+8);g.stroke();
+    g.fillStyle='#7dff8a';g.font='700 18px '+FONT;g.textAlign='left';g.fillText('전류',8,22);g.textAlign='right';g.fillText(SPK.on?SPF[SPK.lv][1]+' · '+f+' Hz':'꺼짐',W-8,22);
+    if(SPK.on){g.strokeStyle='#7dff8a';g.lineWidth=3;g.beginPath();for(let x=0;x<=W-20;x+=2){const ph=SPK.ph-(W-20-x)/(W-20)*Math.PI*4;const y=H/2+8-Math.sin(ph)*Amax*38;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+      g.fillStyle='#ffe14d';g.beginPath();g.arc(W-20,H/2+8-I*38,6,0,7);g.fill();g.font='700 16px '+FONT;g.fillText(I>.05?'＋ 방향':I<-.05?'－ 방향':'',W-30,H-10)}
+    C.spTex.needsUpdate=true}
+  C.spState.visible=SPK.on;if(SPK.on)C.spState.userData.set(Math.abs(I)<.08*Amax?'전류 방향이 바뀌는 중':F>0?'진동판이 앞으로 밀려요':'진동판이 뒤로 당겨져요');
+  audioSet(f,SPK.on&&$('#cSnd').checked?.035*SPK.amp:0);
+  C.hintG.visible=!SPK.used;C.hintG.position.set(-1.7,1.0,1.35);C.hintG.userData.tick(t);
+};
+const CINFO={
+  motor:{big:'전동기',title:'자기장 안에 놓인 코일이 받는 힘의 활용',hint:'전원을 켜 코일을 돌리고, 전류의 방향이나 자석의 극을 바꿔 보세요',
+    items:['<b>전동기</b>는 코일과 자석으로 이루어진 장치로, 코일에 전류가 흐르면 코일과 자석이 상호 작용하여 회전해요.','자석이 만든 자기장 안에서 코일의 <b>왼쪽과 오른쪽은 서로 반대 방향</b>의 힘을 받아 코일이 돌아가요.','<b>정류자</b>와 <b>브러시</b>가 반 바퀴마다 코일의 전류 방향을 바꿔 주어 코일이 한 방향으로 계속 회전해요.','전류의 방향이나 자석의 극을 반대로 바꾸면 <b>회전 방향</b>이 바뀌어요. 선풍기, 세탁기, 전기 자동차, 드론 등에 이용돼요.']},
+  simple:{big:'간이 전동기',title:'간이 전동기는 어떻게 돌까?',hint:'코일을 눌러 살짝 돌리고, 건전지나 자석을 뒤집거나 자석을 하나 더 겹쳐 보세요',
+    items:['전지 위에 <b>네오디뮴 자석</b>을 놓고, 에나멜선 코일을 구리판에 걸면 간이 전동기가 돼요.','에나멜선은 도체인 구리선에 부도체인 에나멜을 입힌 것이에요. 한쪽 끝은 모두, 반대쪽은 <b>반만</b> 벗겨서 반 바퀴 동안만 전류가 흘러요. 그래서 코일이 계속 <b>같은 방향</b>으로 힘을 받아요.','건전지나 자석을 뒤집으면 전류나 자기장의 방향이 바뀌어 <b>회전 방향</b>이 바뀌어요.','자석을 더 센 것으로 바꾸거나 겹쳐서 <b>자기장이 세지면</b> 코일이 받는 힘이 커져 <b>더 빠르게</b> 회전해요.']},
+  speaker:{big:'스피커',title:'스피커에서는 어떻게 소리가 날까?',hint:'소리 신호 장치의 빨간 버튼을 누르고, 소리의 크기와 높이를 바꿔 보세요',
+    items:['스피커는 <b>코일, 자석, 진동판</b>으로 이루어져 있어요. 안이 보이도록 반으로 잘라 보여 줘요.','진동판에 붙어 있는 코일에 전류가 흐르면 자기장이 생기고, 이 자기장이 <b>자석의 자기장과 상호 작용</b>하여 진동판이 힘을 받아요.','소리 신호는 <b>방향이 계속 바뀌는 전류</b>예요. 전류의 방향이 바뀔 때마다 힘의 방향도 바뀌어 진동판이 앞뒤로 <b>진동</b>하고, 이 진동이 공기를 울려 <b>소리</b>가 나요.','전류가 셀수록 진동판이 크게 진동해 <b>큰 소리</b>가, 전류의 방향이 빨리 바뀔수록 빠르게 진동해 <b>높은 소리</b>가 나요. (화면은 눈으로 볼 수 있게 실제보다 아주 느리게 보여 줘요.)']}
+};
+C.setMode=function(m){C.mode=m;segSet('#cMode','m',m);C.mg.visible=m==='motor';C.sg.visible=m==='simple';C.spg.visible=m==='speaker';
+  if(m!=='speaker'&&SPK.on)C.spPower();
+  C.hintG.children[0].userData.set(m==='motor'?'전원 버튼을 눌러 전류를 흘려요':m==='simple'?'코일을 눌러 살짝 돌려요':'빨간 버튼을 눌러 소리 신호를 흘려요');
+  const vis=(id,v)=>{$(id).style.display=v?'':'none'};
+  $('#cPow').textContent=m==='motor'?'전원 켜기/끄기':m==='simple'?'코일 살짝 돌리기':'소리 신호 켜기/끄기';
+  $('#cRev').textContent=m==='simple'?'건전지 뒤집기':'전류 방향 바꾸기';
+  vis('#cRev',m!=='speaker');vis('#cMag',m!=='speaker');vis('#cMag2',m==='simple');vis('#cFreqW',m==='speaker');vis('#cAmpW',m==='speaker');vis('#cSndW',m==='speaker');vis('#cAW',m!=='simple');
+  Object.assign(SC.C,CINFO[m]);if(cur==='C'){showInfo();$('#hint').textContent=SC.C.hint}
+  if(m==='simple')say('<b>간이 전동기 만들기</b>전지 위에 자석을 놓고, 한쪽 끝은 에나멜을 완전히 벗기고 반대쪽은 반만 벗긴 코일을 구리판에 걸었어요. 코일을 손으로 가볍게 돌려 보세요.',9000);
+  if(m==='speaker')say('<b>스피커의 구조</b>스피커를 반으로 잘라 안을 보여 줘요. 진동판에 <b>코일</b>이 붙어 있고, 그 코일이 <b>자석</b> 사이의 틈에 들어가 있어요. 소리 신호 장치를 켜 보세요.',9000);
+  renderData()};
+C.reset=function(){if(C.sbat<0){C.sbat=1;C.sBat.rotation.y=0}if(C.sk!==1)C.toggleMag2();C.P.on=false;C.P.dir=1;C.P.I=1;C.P.upd();if(C.mflip)C.flipMag();C.w=0;C.sw=0;C.sth=0;
+  if(SPK.on)C.spPower();SPK.lv=1;SPK.amp=2;SPK.ph=0;$('#cFreq').value=1;$('#cAmp').value=2;$('#cFreqV').textContent=SPF[1][1];$('#cAmpV').textContent='보통';renderData()};
 
 /* =====================================================
    화면 전환 · 설명 · 데이터
@@ -1135,10 +1267,11 @@ function renderData(){
     if(A.mode==='coil')h='<div class="card mission"><b>해 보기</b> '+(A.fin?'✔':'')+'<br>'+chk(A.did.on)+'전류 흘리기 '+chk(A.did.rev)+'방향 바꾸기 '+chk(A.did.str)+'세기 키우기(2.5 A 이상)</div><div class="card"><table class="t">'+ps(A.P)+'</table><div style="font-size:12.5px;margin-top:4px">큰 나침반은 끌어서 코일 주위 여러 곳에 놓아 볼 수 있어요.</div></div>';
     else h='<div class="card mission"><b>해 보기</b> · 철 조각 8개를 트럭 짐칸으로 옮기기 ('+Math.min(8,A.del)+'/8) '+(A.cfin?'✔':'')+'</div><div class="card"><table class="t">'+ps(A.P)+'<tr><th>들 수 있는 철</th><td>약 '+(A.P.on?Math.round(A.P.I/3*12):0)+'개</td></tr></table></div>';
   }else if(cur==='B'){
-    h='<div class="card mission"><b>해 보기</b> '+(B.fin?'✔':'')+'<br>'+chk(B.did.on)+'전류 흘리기 '+chk(B.did.rev)+'전류 방향 바꾸기 '+chk(B.did.mag)+'자석 극 바꾸기</div><div class="card"><table class="t">'+ps(B.P)+'<tr><th>자석</th><td>'+(B.mflip?'위 S극 · 아래 N극':'위 N극 · 아래 S극')+'</td></tr></table></div>';
+    h='<div class="card mission"><b>해 보기</b> '+(B.fin?'✔':'')+'<br>'+chk(B.did.on)+'전류 흘리기 '+chk(B.did.rev)+'전류 방향 바꾸기 '+chk(B.did.mag)+'자석 극 바꾸기 '+chk(B.did.str)+'세기 키우기(2.5 A 이상)</div><div class="card"><table class="t">'+ps(B.P)+'<tr><th>자석</th><td>'+(B.mflip?'위 S극 · 아래 N극':'위 N극 · 아래 S극')+'</td></tr></table></div>';
   }else if(cur==='C'){
     if(C.mode==='motor')h='<div class="card mission"><b>해 보기</b> '+(C.fin?'✔':'')+'<br>'+chk(C.did.on)+'코일 돌리기 '+chk(C.did.rev)+'전류 방향 바꾸기 '+chk(C.did.mag)+'자석 극 바꾸기</div><div class="card"><table class="t">'+ps(C.P)+'<tr><th>자석</th><td>'+(C.mflip?'왼쪽 S · 오른쪽 N':'왼쪽 N · 오른쪽 S')+'</td></tr></table></div>';
-    else h='<div class="card mission"><b>해 보기</b> · 코일을 살짝 돌려 간이 전동기 돌리기 '+(C.sfin?'✔':'')+'</div><div class="card">한쪽 끝은 에나멜을 <b>모두</b>, 반대쪽은 <b>반만</b> 벗겼어요. 반만 벗긴 쪽이 구리판에 닿는 반 바퀴 동안만 전류가 흘러요. 자석(누르기)을 뒤집으면 회전 방향이 바뀌어요.</div>';
+    else if(C.mode==='simple')h='<div class="card mission"><b>해 보기</b> '+(C.sfin&&C.sfast?'✔':'')+'<br>'+chk(C.sfin)+'코일을 살짝 돌려 간이 전동기 돌리기 '+chk(C.sfast)+'자석을 겹쳐 더 빠르게 돌리기</div><div class="card"><table class="t"><tr><th>회전 빠르기</th><td><b id="sSpd">0.0</b> 바퀴/초</td></tr><tr><th>자석</th><td>'+(C.sk>1?'2개 겹침 (자기장 셈)':'1개')+' · 윗면 '+(C.smag>0?'N':'S')+'극</td></tr><tr><th>건전지</th><td>'+(C.sbat>0?'처음 방향':'뒤집음')+'</td></tr></table><div style="font-size:12.5px;margin-top:4px">한쪽 끝은 에나멜을 <b>모두</b>, 반대쪽은 <b>반만</b> 벗겼어요. 반만 벗긴 쪽이 구리판에 닿는 반 바퀴 동안만 전류가 흘러요.</div></div>';
+    else h='<div class="card mission"><b>해 보기</b> '+(SPK.fin?'✔':'')+'<br>'+chk(SPK.did.on)+'소리 신호 켜기 '+chk(SPK.did.amp)+'소리 크게 하기 '+chk(SPK.did.freq)+'소리 높이 바꾸기</div><div class="card"><table class="t"><tr><th>전류</th><td>'+(SPK.on?'<b>방향이 계속 바뀌어요</b>':'흐르지 않음')+'</td></tr><tr><th>소리 높이</th><td>'+SPF[SPK.lv][1]+' ('+SPF[SPK.lv][0]+' Hz)</td></tr><tr><th>소리 크기</th><td>'+['','작게','보통','크게'][SPK.amp]+' (전류 최대 '+[0,.5,1,1.5][SPK.amp].toFixed(1)+' A)</td></tr></table><div style="font-size:12.5px;margin-top:4px">'+SPF[SPK.lv][0]+' Hz는 진동판이 1초에 '+SPF[SPK.lv][0]+'번 진동한다는 뜻이에요. 화면은 실제보다 아주 느리게 보여 줘요.</div></div>';
   }
   el.innerHTML=h;
 }
@@ -1154,6 +1287,7 @@ function fit(force,anim){
   const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;
   if(p!==portrait){portrait=p;applyLS(p?1.25:1);force=true}
   let s=portrait&&SC[cur].p?Object.assign({},SC[cur],SC[cur].p):SC[cur];if(cur==='A'&&A.mode==='crane')s=Object.assign({},s,{target:new V(0,.85,-.3),dir:new V(0,.45,1),hw:portrait?2.9:3.4,hh:portrait?2.4:1.5});
+  if(cur==='C'&&C.mode==='speaker')s=Object.assign({},s,portrait?{target:new V(-.4,1.3,.2),dir:new V(.12,.3,1),hw:2.6,hh:2.8}:{target:new V(-.45,1.3,.2),dir:new V(.18,.3,1),hw:2.9,hh:1.7});
   const off=(!portrait&&w>760&&!$('#info').classList.contains('collapsed'))?Math.min(390,w*.34):0;
   const bot=w<720?62:0;
   if(off||bot)camera.setViewOffset(w,h,off/2,bot/2,w,h);else camera.clearViewOffset();
@@ -1171,7 +1305,11 @@ canvas.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.
 /* ---------- 버튼 ---------- */
 $$('#aMode button').forEach(b=>b.onclick=()=>{A.setMode(b.dataset.m);fit(true,true)});$('#aPow').onclick=()=>A.power();$('#aRev').onclick=()=>A.flip();$('#aReset').onclick=()=>{A.reset();hideSay()};
 $('#bPow').onclick=()=>B.power();$('#bRev').onclick=()=>B.flip();$('#bMag').onclick=()=>B.flipMag();$('#bReset').onclick=()=>{B.reset();hideSay()};
-$$('#cMode button').forEach(b=>b.onclick=()=>C.setMode(b.dataset.m));$('#cPow').onclick=()=>{C.mode==='motor'?C.power():C.spin()};$('#cRev').onclick=()=>{C.mode==='motor'?C.flip():C.flipSBat()};$('#cMag').onclick=()=>{C.mode==='motor'?C.flipMag():C.flipSMag()};$('#cReset').onclick=()=>{C.reset();hideSay()};
+$$('#cMode button').forEach(b=>b.onclick=()=>{C.setMode(b.dataset.m);fit(true,true)});$('#cPow').onclick=()=>{C.mode==='motor'?C.power():C.mode==='simple'?C.spin():C.spPower()};
+$('#cMag2').onclick=()=>C.toggleMag2();
+$('#cFreq').oninput=e=>C.spSetLv(+e.target.value);$('#cAmp').oninput=e=>C.spSetAmp(+e.target.value);
+$('#cSnd').onchange=e=>{if(e.target.checked){audioSet(SPF[SPK.lv][0],0);if(AUD&&AUD.ac.state==='suspended')AUD.ac.resume();if(!SPK.on)say('<b>실제 소리 듣기</b>소리 신호를 켜면 '+SPF[SPK.lv][1]+'('+SPF[SPK.lv][0]+' Hz) 소리가 나요. 스피커 볼륨을 확인하세요.',5000)}};
+$('#cFreqV').textContent=SPF[1][1];$('#cAmpV').textContent='보통';$('#cRev').onclick=()=>{C.mode==='motor'?C.flip():C.flipSBat()};$('#cMag').onclick=()=>{C.mode==='motor'?C.flipMag():C.flipSMag()};$('#cReset').onclick=()=>{C.reset();hideSay()};
 /* ---------- 루프 ---------- */
 let last=performance.now();
 function loop(now){
@@ -1183,7 +1321,11 @@ function loop(now){
 }
 camera.layers.enable(1);
 setScene('A');
-window.__app={A,B,C,SC,setScene,camera,controls};
+C.setMode('motor');
+// 전원 장치가 화면 왼쪽 끝에 있어 안내 글자가 잘리지 않도록 오른쪽으로 비켜 놓아요
+[A.hintG,B.hintG,C.hintG].forEach(h=>{h.children[0].position.x=.95});
+// 검증용: 화면이 숨겨져 rAF가 멈춰도 프레임을 직접 진행할 수 있어요
+window.__app={A,B,C,SPK,SC,setScene,camera,controls,tick(n,dt){dt=dt||1/60;for(let i=0;i<(n||1);i++){runTweens(dt);last+=dt*1000;const t=last/1000;if(cur==='A')A.tick(dt,t);if(cur==='B')B.tick(dt,t);if(cur==='C')C.tick(dt,t)}controls.update();renderer.render(scene,camera)}};
 requestAnimationFrame(loop);
 
 })();
