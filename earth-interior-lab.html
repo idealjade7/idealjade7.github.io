@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>지구 속 탐험</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+/* 레이아웃: 화면 전체가 우주 공간(3D), 위에 머리글·단계 탭, 오른쪽 설명란, 왼쪽 아래 조작 막대 */
+:root{
+  --bg:#0b0d12; --ink:#f2f0ec; --ink2:#c6c3bd; --mute:#959189;
+  --panel:rgba(20,22,27,.88); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+  --accent:#6cc3e8; --ok:#86d69c; --warn:#ff9a7a;
+  --P:#5fd4ff; --S:#ff6fae;
+  --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --pw:356px;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(14,15,18,.78);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lbl small{font-weight:400;color:var(--ink2);margin-left:4px;font-size:11.5px}
+.lbl.sel{border-color:var(--accent);color:#fff;box-shadow:0 0 0 1px var(--accent)}
+.lbl.P{color:var(--P);border-color:rgba(95,212,255,.5)}
+.lbl.S{color:var(--S);border-color:rgba(255,111,174,.5)}
+.lbl.num{font-family:var(--mono);font-weight:400;font-size:13px;color:#ffd9a0}
+.lbl.hint{background:rgba(108,195,232,.18);border-color:rgba(108,195,232,.6);color:#dff4ff}
+.lbl.tick{background:none;border:none;font-family:var(--mono);font-weight:400;font-size:12px;color:var(--ink2);padding:0}
+
+header{position:fixed;left:0;right:0;top:0;padding:10px max(16px,env(safe-area-inset-left,0px)) 0;display:flex;align-items:center;gap:14px;z-index:5;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--ink2)}
+.hbtns{margin-left:auto;display:flex;gap:8px}
+.btn{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(8px);user-select:none;-webkit-user-select:none}
+.btn:hover{border-color:rgba(108,195,232,.6)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.on{background:var(--accent);color:#0f2633;border-color:transparent}
+#tabs{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:62px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 48px)}
+body.embed #tabs{top:10px}
+.tab{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(8px)}
+.tab[aria-selected="true"]{background:var(--ink);color:#1b1c1e;border-color:transparent}
+body.embed header{display:none}
+
+#panel{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:12px;bottom:14px;width:var(--pw);background:var(--panel);border:1px solid var(--line);border-radius:16px;z-index:6;display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:transform .35s ease,opacity .35s}
+body:not(.embed) #panel{top:60px}
+#panel.closed{transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none}
+.phead{display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.phead h2{margin:0;font-size:17px;font-weight:700;text-wrap:balance}
+.phead .btn{margin-left:auto;padding:5px 10px;font-size:12px}
+#pbody{overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+#pbody p{margin:0}
+#pbody b{color:var(--ink)}
+.mission{background:rgba(108,195,232,.09);border:1px solid rgba(108,195,232,.35);border-radius:12px;padding:10px 12px}
+.mission h3{margin:0 0 6px;font-size:13px;color:var(--accent);letter-spacing:.04em}
+.mission ol{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.mission li{position:relative;padding-left:22px}
+.mission li::before{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;box-sizing:border-box;border-radius:4px;border:1.5px solid var(--mute)}
+.mission li.done{color:var(--ink)}
+.mission li.done::before{background:var(--ok);border-color:var(--ok)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.box.concl{border-color:rgba(134,214,156,.45);background:rgba(134,214,156,.08)}
+.box.concl b{color:var(--ok)}
+.card h4{margin:0 0 6px;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.card h4 i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0;font-size:13px}
+.card dt{color:var(--mute)}
+.card dd{margin:0;color:var(--ink)}
+.card .tip{margin-top:8px;font-size:12.5px;color:var(--ink2);border-top:1px solid var(--line);padding-top:7px}
+.note{font-size:11.5px;color:var(--mute);line-height:1.5}
+canvas.chart{width:100%;height:auto;display:block;border-radius:10px;background:rgba(0,0,0,.25)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--ink2);margin-top:-4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.legend i.ln{border-radius:2px;height:4px;width:14px;vertical-align:2px}
+.read{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;align-items:center}
+.read span:nth-child(even){font-family:var(--mono);font-size:15px;color:var(--ink);text-align:right}
+.read .P{color:var(--P)!important}.read .S{color:var(--S)!important}
+#pfoot{padding:8px 16px 12px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+#popen{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:60px;z-index:6;display:none}
+body.embed #popen{top:12px}
+#popen.show{display:block}
+
+#bar{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 50px)}
+#credit{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px;color:rgba(242,240,236,.55);z-index:5;pointer-events:none}
+#toast{position:fixed;left:calc((100vw - var(--pw)) / 2);top:110px;transform:translateX(-50%);background:rgba(12,13,16,.93);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:14px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:min(540px,calc(100vw - 32px));text-align:center;line-height:1.5}
+#toast.show{opacity:1}
+body.embed #toast{top:56px}
+#flash{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(170,225,255,.4),rgba(170,225,255,0) 60%)}
+#flash span{font-size:64px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(60,150,230,.85);transform:scale(.7)}
+#flash.on{animation:fl 1.6s ease}
+#flash.on span{animation:fs 1.6s ease}
+@keyframes fl{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes fs{0%{transform:scale(.6)}20%{transform:scale(1.08)}35%{transform:scale(1)}100%{transform:scale(1)}}
+
+.modal{position:fixed;inset:0;z-index:20;background:rgba(8,9,10,.6);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none!important}
+.mcard{background:#1f2024;border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;color:var(--ink2);font-size:14px;line-height:1.6}
+.mcard h2{margin:0 0 10px;color:var(--ink);font-size:18px;display:flex;align-items:center}
+.mcard h2 .btn{margin-left:auto}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q p{margin:0 0 8px;color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+.opt.right{background:rgba(134,214,156,.2);border-color:var(--ok)}
+.opt.wrong{background:rgba(255,154,122,.15);border-color:var(--warn)}
+.exp{margin-top:8px;font-size:13px;color:var(--ink2)}
+#qrbox{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:6px auto}
+#qrurl{word-break:break-all;font-size:12px;text-align:center;color:var(--mute)}
+
+@media (max-width:760px){
+  :root{--pw:0px}
+  .brand h1{font-size:18px}.brand span{display:none}
+  #tabs{top:52px;max-width:calc(100vw - 32px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tab{font-size:12.5px;padding:6px 11px;flex:none}
+  #panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;height:52vh;border-radius:16px}
+  body:not(.embed) #panel{top:auto}
+  #panel.closed{transform:translateY(calc(100% + 30px))}
+  #popen{top:auto;bottom:calc(30px + env(safe-area-inset-bottom,0px));right:14px}
+  body.embed #popen{top:auto}
+  #bar{max-width:calc(100vw - 130px)}
+  #toast{left:50%;top:96px}
+  .btn{padding:7px 10px;font-size:12.5px}
+  .lbl{font-size:11px;padding:1px 6px}
+  .lbl.mhide{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){#flash.on,#flash.on span{animation-duration:.01s}}
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+<div id="labels"></div>
+<header>
+  <div class="brand"><h1>지구 속 탐험</h1><span>중2 과학 Ⅱ. 지권의 변화 · 지권의 층상 구조</span></div>
+  <div class="hbtns"><button class="btn" id="bQuiz" type="button">확인 문제</button><button class="btn" id="bQR" type="button">QR</button></div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<aside id="panel">
+  <div class="phead"><h2 id="ptitle"></h2><button class="btn" id="pclose" type="button">접기</button></div>
+  <div id="pbody"></div>
+  <div id="pfoot">made by 한광여중 이상민</div>
+</aside>
+<button class="btn" id="popen" type="button">설명 보기</button>
+<div id="bar"></div>
+<div id="credit">made by 한광여중 이상민</div>
+<div id="toast"></div>
+<div id="flash"><span>성공!</span></div>
+<div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
+<div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const V3=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const DEG=Math.PI/180;
+const params=new URLSearchParams(location.search);
+const EMBED=params.get('embed')==='1';
+if(EMBED) document.body.classList.add('embed');
+const TABS=[
+  {id:'A',name:'① 지구 속 들여다보기'},
+  {id:'B',name:'② 지진파로 알아내기'},
+  {id:'C',name:'③ 땅속 깊이 파 보기'}
+];
+const SX={A:0,B:70,C:150};
+const scParam=(params.get('sc')||'').toUpperCase();
+let tab=SX[scParam]!==undefined?scParam:'A';
+const isMobile=()=>innerWidth<=760;
+
+/* ---------- 지구 크기(교과서 값) ---------- */
+const RK=6400, RC=3500, RI=1300; // 지표, 맨틀-외핵 경계(깊이 2900 km), 외핵-내핵 경계(깊이 5100 km)
+const R=10, KS=R/RK;            // 화면에서 지구 반지름 10 = 6400 km
+
+/* ---------- 렌더러·장면 ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x07090e);
+const camera=new THREE.PerspectiveCamera(36,1,0.5,2000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.enablePan=false;controls.rotateSpeed=0.7;
+
+function canvasTex(w,h,draw,srgb=true){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+function makeNoise(seed){
+  const P=new Uint8Array(512);let s=seed||7;
+  for(let i=0;i<256;i++)P[i]=i;
+  for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[P[i],P[j]]=[P[j],P[i]];}
+  for(let i=0;i<256;i++)P[i+256]=P[i];
+  const Rn=new Float32Array(256);for(let i=0;i<256;i++){s=(s*16807)%2147483647;Rn[i]=s/2147483647;}
+  const sm=t=>t*t*(3-2*t);
+  return function(x,y,px,py){
+    const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    const x0=((xi%px)+px)%px,x1=(x0+1)%px,y0=((yi%py)+py)%py,y1=(y0+1)%py;
+    const h=(a,b)=>Rn[P[(P[a&255]+b)&255]];
+    const u=sm(xf),v=sm(yf);
+    const a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  };
+}
+const lerpC=(a,b,f)=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
+/* 단면 텍스처: 링의 UV가 원판 좌표이므로 가운데에서 바깥으로 색이 바뀌는 방사형 무늬로 그림 */
+function layerTex(o){
+  const N=makeNoise(o.seed);const S=512;
+  return canvasTex(S,S,(g,w,h)=>{
+    const img=g.createImageData(w,h),d=img.data;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const u=x/w*2-1,v=y/h*2-1;const rr=Math.hypot(u,v);const ang=Math.atan2(v,u);
+      const f=clamp((rr-o.r0)/(1-o.r0),0,1);
+      let col=lerpC(o.c0,o.c1,f);
+      let n=N(x/w*o.f1,y/h*o.f1,o.f1,o.f1)*.55+N(x/w*o.f2,y/h*o.f2,o.f2,o.f2)*.3+N(x/w*o.f3,y/h*o.f3,o.f3,o.f3)*.15;
+      if(o.swirl){ // 흐르는 액체 금속: 둥글게 도는 줄무늬
+        const st=.5+.5*Math.sin(ang*3+rr*18+n*6);n=n*.6+st*.4;
+      }
+      if(o.cells){ // 맨틀 대류처럼 보이는 느린 얼룩
+        const st=.5+.5*Math.sin(ang*5+Math.sin(rr*9)*2+n*4);n=n*.7+st*.3;
+      }
+      const k=(n-.5)*o.amp;
+      const i=(y*w+x)*4;d[i]=clamp(col[0]*(1+k),0,255);d[i+1]=clamp(col[1]*(1+k),0,255);d[i+2]=clamp(col[2]*(1+k),0,255);d[i+3]=255;
+    }
+    g.putImageData(img,0,0);
+    if(o.speck){for(let i=0;i<o.speck;i++){const a=Math.random()*Math.PI*2,r=(o.r0+(1-o.r0)*Math.random())*w/2;g.fillStyle=`rgba(${o.sc},${Math.random()*.35+.1})`;g.beginPath();g.arc(w/2+Math.cos(a)*r,h/2+Math.sin(a)*r,Math.random()*1.6+.4,0,7);g.fill();}}
+  });
+}
+function rockTex(o){ // 평면 단면용(③ 탭): 알갱이와 층리
+  const N=makeNoise(o.seed);
+  return canvasTex(512,512,(g,w,h)=>{
+    const img=g.createImageData(w,h),d=img.data;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const u=x/w,v=y/h;
+      let n=N(u*6,v*6,6,6)*.5+N(u*24,v*24,24,24)*.3+N(u*80,v*80,80,80)*.2;
+      if(o.layer)n=n*.7+(.5+.5*Math.sin(v*Math.PI*o.layer+n*4))*.3;
+      const k=(n-.5)*o.amp;const i=(y*w+x)*4;
+      d[i]=clamp(o.c[0]*(1+k),0,255);d[i+1]=clamp(o.c[1]*(1+k),0,255);d[i+2]=clamp(o.c[2]*(1+k),0,255);d[i+3]=255;
+    }
+    g.putImageData(img,0,0);
+    if(o.speck)for(let i=0;i<o.speck;i++){g.fillStyle=o.sc[Math.random()*o.sc.length|0];g.globalAlpha=.55+Math.random()*.4;g.beginPath();g.arc(Math.random()*w,Math.random()*h,Math.random()*2.2+.6,0,7);g.fill();}
+    g.globalAlpha=1;
+  });
+}
+
+/* ---------- 빛·별 ---------- */
+const hemi=new THREE.HemisphereLight(0xdfe8ff,0x1a140f,.5);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6ea,1.15);scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xbfd6ff,.35);scene.add(fill,fill.target);
+function placeSun(id){
+  const sx=SX[id];
+  if(id==='A'){sun.position.set(sx+45,30,-5);fill.position.set(sx-10,10,50);}
+  else if(id==='B'){sun.position.set(sx+18,30,40);fill.position.set(sx-30,-10,30);}
+  else{sun.position.set(sx+20,40,36);fill.position.set(sx-30,10,30);}
+  sun.target.position.set(sx,0,0);fill.target.position.set(sx,0,0);
+}
+(function stars(){
+  const n=2600,pos=new Float32Array(n*3),col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=700+Math.random()*300;const s=Math.sqrt(1-u*u);
+    pos[i*3]=r*s*Math.cos(a)+75;pos[i*3+1]=r*u;pos[i*3+2]=r*s*Math.sin(a);
+    const t=Math.random();const c=t<.15?[1,.82,.7]:t<.3?[.75,.85,1]:[1,1,1];const b=.4+Math.random()*.6;
+    col[i*3]=c[0]*b;col[i*3+1]=c[1]*b;col[i*3+2]=c[2]*b;
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const dot=canvasTex(32,32,(g2)=>{const gr=g2.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g2.fillStyle=gr;g2.fillRect(0,0,32,32);});
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:2.6,map:dot,vertexColors:true,transparent:true,depthWrite:false,sizeAttenuation:true})));
+})();
+
+/* ---------- 지구 표면 사진 텍스처 ---------- */
+const TEXBASE='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/';
+const loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
+const earthMats=[];  // {mat, start, len, cloud}
+const earthTex={};
+function setUV(t,start,len){t.wrapS=THREE.RepeatWrapping;t.repeat.set(len/(2*Math.PI),1);t.offset.set(start/(2*Math.PI),0);t.needsUpdate=true;}
+function applyEarth(e){
+  if(e.cloud){if(earthTex.cloud){e.mat.map=earthTex.cloud.clone();setUV(e.mat.map,e.start,e.len);e.mat.opacity=.85;e.mat.needsUpdate=true;}return;}
+  if(earthTex.day){e.mat.map=earthTex.day.clone();setUV(e.mat.map,e.start,e.len);e.mat.color.set(0xffffff);}
+  if(earthTex.spec){e.mat.specularMap=earthTex.spec.clone();setUV(e.mat.specularMap,e.start,e.len);}
+  e.mat.needsUpdate=true;
+}
+function loadEarth(key,file,srgb,local){
+  // CDN을 먼저 쓰고, 막히면 같은 폴더의 tex/ 파일을 씀(미리보기용)
+  loader.load(local?'tex/'+file:TEXBASE+file,t=>{if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();earthTex[key]=t;earthMats.forEach(applyEarth);},undefined,()=>{if(!local)loadEarth(key,file,srgb,true);});
+}
+loadEarth('day','earth_atmos_2048.jpg',true);loadEarth('spec','earth_specular_2048.jpg',false);loadEarth('cloud','earth_clouds_1024.png',true);
+function earthShell(r,start,len,cloud){
+  const mat=cloud?new THREE.MeshPhongMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})
+                 :new THREE.MeshPhongMaterial({color:0x2d5d8c,specular:0x1c1c1c,shininess:14,side:THREE.DoubleSide});
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,128,80,start,len),mat);
+  const e={mat,start,len,cloud};earthMats.push(e);applyEarth(e);
+  if(cloud)m.renderOrder=2;
+  return m;
+}
+function atmosphere(r){
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,
+    uniforms:{c:{value:new THREE.Color(0x5aa8ff)}},
+    vertexShader:'varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform vec3 c;varying vec3 vN;varying vec3 vV;void main(){float f=pow(clamp(1.0+dot(vN,vV)*1.0,0.,1.),3.0);gl_FragColor=vec4(c*f*1.2,f);}'});
+  return new THREE.Mesh(new THREE.SphereGeometry(r,64,40),mat);
+}
+
+/* ---------- 층 자료(교과서·지도서) ---------- */
+const LAYERS=[
+  {id:'crust',name:'지각',state:'고체',col:'#9a7350',
+   depth:'0 ~ 약 35 km (대륙) · 0 ~ 약 5 km (해양)',thick:'평균 약 35 km (대륙 지각), 약 5 km (해양 지각)',mat:'암석 (대륙 지각: 화강암질, 해양 지각: 현무암질)',
+   tip:'두께가 가장 얇은 층이에요. 대륙 지각은 두껍고 해양 지각은 얇아요. 지구를 사과에 비유하면 지각은 사과 껍질보다도 얇아요.'},
+  {id:'mantle',name:'맨틀',state:'고체',col:'#d8642c',
+   depth:'지각 아래 ~ 약 2900 km',thick:'약 2865 km',mat:'지각보다 밀도가 큰 암석 (감람암질)',
+   tip:'지구 전체 부피의 약 80 %를 차지하는, 부피가 가장 큰 층이에요. 고체 상태이지만 아주 오랜 시간에 걸쳐 천천히 움직여요.'},
+  {id:'outer',name:'외핵',state:'액체',col:'#f0a83a',
+   depth:'약 2900 ~ 5100 km',thick:'약 2200 km',mat:'철, 니켈 등 (밀도가 큼)',
+   tip:'지구 내부에서 유일하게 액체 상태인 층이에요. 지진파 중 S파가 외핵을 통과하지 못하는 것으로 액체임을 알아냈어요.'},
+  {id:'inner',name:'내핵',state:'고체',col:'#ffe7a6',
+   depth:'약 5100 km ~ 지구 중심(6400 km)',thick:'약 1300 km',mat:'철, 니켈 등 (밀도가 가장 큼)',
+   tip:'외핵보다 온도가 더 높지만, 누르는 압력이 매우 커서 고체 상태로 있어요.'}
+];
+const TX={
+  crust:layerTex({seed:11,r0:.9,c0:[120,92,66],c1:[150,116,82],f1:6,f2:30,f3:110,amp:.55,speck:900,sc:'230,220,200'}),
+  mantle:layerTex({seed:23,r0:.55,c0:[226,96,40],c1:[132,44,22],f1:5,f2:20,f3:80,amp:.42,cells:true}),
+  outer:layerTex({seed:37,r0:.37,c0:[255,222,120],c1:[240,160,40],f1:6,f2:22,f3:70,amp:.3,swirl:true}),
+  inner:layerTex({seed:53,r0:0,c0:[255,253,240],c1:[255,238,190],f1:5,f2:18,f3:60,amp:.12})
+};
+TX.outer.center.set(.5,.5);
+function capMat(id){
+  const t=TX[id];
+  return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:new THREE.Color(0xffffff),emissiveIntensity:id==='inner'?.85:id==='outer'?.6:id==='mantle'?.42:.12,roughness:.85,metalness:0,side:THREE.DoubleSide});
+}
+const dirAz=phi=>new V3(-Math.cos(phi),0,Math.sin(phi)); // SphereGeometry의 경도 방향
+
+/* ---------- 라벨 ---------- */
+const labels=[];const labelBox=$('#labels');
+function addLabel(html,anchor,off,station,cls){
+  const el=document.createElement('div');el.className='lbl'+(cls?' '+cls:'');el.innerHTML=html;labelBox.appendChild(el);
+  const L={el,anchor,off:off||new V3(),station,visible:true,html};labels.push(L);return L;
+}
+function setLabel(L,html){if(L.html!==html){L.html=html;L.el.innerHTML=html;}}
+const _v=new V3();
+function updateLabels(){
+  const w=innerWidth,h=innerHeight;
+  for(const L of labels){
+    if(L.station!==tab||!L.visible){L.el.style.display='none';continue;}
+    if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else _v.copy(L.anchor);
+    _v.add(L.off).project(camera);
+    if(_v.z>1){L.el.style.display='none';continue;}
+    L.el.style.display='';L.el.style.left=((_v.x+1)/2*w)+'px';L.el.style.top=((1-_v.y)/2*h)+'px';
+  }
+}
+
+/* ---------- 트윈·안내 ---------- */
+const tweens=[];
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tween(dur,fn,done,ease){const tw={t:0,dur,fn,done,ease:ease||easeIO};tweens.push(tw);return tw;}
+function updTweens(dt){for(let i=tweens.length-1;i>=0;i--){const tw=tweens[i];tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(tw.ease(k));if(k>=1){tweens.splice(i,1);if(tw.done)tw.done();}}}
+let toastT=0;
+function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||2800);}
+function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
+const glowTex=canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
+function glow(color,size){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(size,size,1);s.renderOrder=20;return s;}
+
+/* ---------- 끌기·누르기 ---------- */
+const ray=new THREE.Raycaster();const ndc=new THREE.Vector2();
+const drags=[];     // {hit, station, start(e,pt), move(e), end(moved)}
+const clicks=[];    // {hit, station, click()}
+let drag=null,camAnim=null,downXY=null;
+function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
+function rayAt(e){setNDC(e);ray.setFromCamera(ndc,camera);return ray;}
+function hitsOf(list){const objs=[];list.forEach(d=>{if(d.station===tab&&d.hit.visible!==false&&(d.enabled?d.enabled():true))objs.push(d.hit);});return objs;}
+function onDown(e){
+  if(e.button>0||camAnim)return;
+  rayAt(e);
+  const hs=ray.intersectObjects(hitsOf(drags),true);
+  downXY=[e.clientX,e.clientY];
+  if(!hs.length)return;
+  let o=hs[0].object;while(o&&!o.userData.drag)o=o.parent;if(!o)return;
+  const d=o.userData.drag;
+  e.stopPropagation();e.preventDefault();
+  // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
+  controls.enabled=false;
+  drag={d,x0:e.clientX,y0:e.clientY,moved:false};
+  d.start&&d.start(e,hs[0].point);
+  addEventListener('pointermove',onMove);addEventListener('pointerup',onUp);addEventListener('pointercancel',onUp);
+}
+function onMove(e){
+  if(!drag)return;
+  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>5)drag.moved=true;
+  drag.d.move&&drag.d.move(e);
+}
+function onUp(){
+  removeEventListener('pointermove',onMove);removeEventListener('pointerup',onUp);removeEventListener('pointercancel',onUp);
+  if(!camAnim)controls.enabled=true;
+  if(!drag)return;const d=drag;drag=null;d.d.end&&d.d.end(d.moved);
+}
+stage.addEventListener('pointerdown',onDown,true);
+// 짧게 누르고 뗀 것(화면 돌리기가 아닌 것)만 '누르기'로 봄
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(drag||!downXY||camAnim)return;
+  if(Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>6)return;
+  rayAt(e);const hs=ray.intersectObjects(hitsOf(clicks),true);if(!hs.length)return;
+  let o=hs[0].object;while(o&&!o.userData.click)o=o.parent;if(o)o.userData.click.click(hs[0]);
+});
+function regDrag(obj,station,h){h.hit=obj;h.station=station;obj.userData.drag=h;drags.push(h);return h;}
+function regClick(obj,station,fn){const h={hit:obj,station,click:fn};obj.userData.click=h;clicks.push(h);return h;}
+const _sp=new V3();
+function toScreen(p){_sp.copy(p).project(camera);return [(_sp.x+1)/2*innerWidth,(1-_sp.y)/2*innerHeight];}
+function planeHit(e,plane){rayAt(e);const p=new V3();return ray.ray.intersectPlane(plane,p)?p:null;}
+
+/* =====================================================================
+   ① 지구 속 들여다보기 — 쐐기 조각을 끌어 꺼내고 층을 눌러 보기
+   ===================================================================== */
+const A={group:new THREE.Group(),open:0,sel:null,seen:new Set(),realScale:false,sawReal:false,done:false};
+A.group.position.x=SX.A;scene.add(A.group);
+const PHC=3*Math.PI/4, W2=Math.PI/4;          // 쐐기 가운데 경도, 반폭(쐐기 90°)
+const PH1=PHC+W2, PH2=PHC-W2;                 // 본체 단면 두 곳
+A.body=new THREE.Group();A.wedge=new THREE.Group();A.group.add(A.body,A.wedge);
+A.body.add(earthShell(R,PH1,2*Math.PI-2*W2));
+A.wedge.add(earthShell(R,PH2,2*W2));
+A.body.add(earthShell(R*1.008,PH1,2*Math.PI-2*W2,true));
+A.wedge.add(earthShell(R*1.008,PH2,2*W2,true));
+A.atm=atmosphere(R*1.06);A.group.add(A.atm);
+A.caps=[];
+function radiiA(){const ck=A.realScale?35:350;return {crust:[RK-ck,RK],mantle:[RC,RK-ck],outer:[RI,RC],inner:[0,RI]};}
+const capMats={};LAYERS.forEach(L=>capMats[L.id]=capMat(L.id));
+const BOUND=new THREE.MeshBasicMaterial({color:0x2a1408,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+function buildCapsA(){
+  A.caps.forEach(c=>c.parent.remove(c));A.caps=[];
+  const rr=radiiA();
+  [[A.body,PH1],[A.body,PH2],[A.wedge,PH1],[A.wedge,PH2]].forEach(([grp,ph],ci)=>{
+    LAYERS.forEach(L=>{
+      const [r0,r1]=rr[L.id];
+      const g=new THREE.RingGeometry(r0*KS,r1*KS,160,1,-Math.PI/2,Math.PI);
+      const m=new THREE.Mesh(g,capMats[L.id]);m.rotation.y=ph-Math.PI;
+      m.userData.layer=L.id;grp.add(m);A.caps.push(m);
+      if(grp===A.body)regClick(m,'A',()=>selectLayer(L.id));
+    });
+    // 층 경계선(가는 어두운 선)
+    [rr.mantle[1],RC,RI].forEach(r=>{const ln=new THREE.Mesh(new THREE.RingGeometry(r*KS-.035,r*KS+.035,160,1,-Math.PI/2,Math.PI),BOUND);ln.rotation.y=ph-Math.PI;ln.position.addScaledVector(dirAz(ph+Math.PI/2),ci%2?-.004:.004);grp.add(ln);A.caps.push(ln);});
+  });
+  // 쐐기 조각 전체를 끌 수 있게
+  A.wedge.traverse(o=>{if(o.isMesh)o.userData.dragParent=true;});
+}
+buildCapsA();
+/* 층 라벨: 본체 단면(PH1) 위, 적도보다 조금 위쪽 */
+A.lbl={};
+function placeLabelsA(){
+  const rr=radiiA();const d=dirAz(PH2);   // 카메라에서 정면으로 보이는 단면
+  LAYERS.forEach((L,i)=>{
+    const rm=L.id==='crust'?RK:(rr[L.id][0]+rr[L.id][1])/2;
+    const el=L.id==='crust'?52*DEG:L.id==='inner'?8*DEG:L.id==='outer'?20*DEG:28*DEG;
+    const p=d.clone().multiplyScalar(Math.cos(el)*rm*KS);p.y=Math.sin(el)*rm*KS;
+    if(L.id==='crust')p.multiplyScalar(1.07);
+    if(!A.lbl[L.id])A.lbl[L.id]=addLabel('',new V3(),null,'A');
+    A.lbl[L.id].anchor.copy(p).add(A.group.position);
+    setLabel(A.lbl[L.id],`${L.name}<small>${L.state}</small>`);
+  });
+}
+placeLabelsA();
+A.hint=addLabel('지구 조각을 끌어 꺼내 보세요',new V3(),null,'A','hint');
+/* 쐐기 조각 끌기: 꺼내는 방향(화면에 투영)으로만 움직임 */
+const WD=dirAz(PHC-.55);   // 꺼내는 방향: 카메라에서 보아 옆으로 빠지게 조금 돌림
+const OPEN_MAX=R*1.05;
+regDrag(A.wedge,'A',{
+  start(e){this.s0=A.open;this.x0=e.clientX;this.y0=e.clientY;
+    const c=A.group.position.clone(),q=c.clone().addScaledVector(WD,R);const a=toScreen(c),b=toScreen(q);
+    this.u=[b[0]-a[0],b[1]-a[1]];this.uu=Math.max(40,this.u[0]**2+this.u[1]**2);if(A.tw){A.tw.dead=true;}},
+  move(e){const dx=e.clientX-this.x0,dy=e.clientY-this.y0;const s=(dx*this.u[0]+dy*this.u[1])/this.uu*R;setOpen(clamp(this.s0+s,0,OPEN_MAX));},
+  end(moved){
+    let to;if(!moved)to=OPEN_MAX;else to=A.open>R*.3?OPEN_MAX:0;   // 누르기만 하면 열기(닫기는 끌거나 아래 막대 버튼으로)
+    const from=A.open;const tw=tween(.5,k=>{if(!tw.dead)setOpen(from+(to-from)*k);});A.tw=tw;
+    if(to>0&&!A.opened){A.opened=true;refreshA();say('지구 속이 보여요! 단면의 층을 눌러 보세요.');}
+    setTimeout(buildBar,550);
+  }
+});
+function setOpen(s){A.open=s;A.wedge.position.copy(WD).multiplyScalar(s);
+  const vis=s>R*.35;LAYERS.forEach(L=>A.lbl[L.id].visible=vis);A.hint.visible=!A.opened&&s<R*.2;
+  A.hint.anchor.copy(A.group.position).addScaledVector(WD,R*1.05+s).add(new V3(0,R*.55,0));}
+setOpen(0);
+function selectLayer(id){
+  if(A.open<R*.35)return;
+  A.sel=id;A.seen.add(id);
+  LAYERS.forEach(L=>A.lbl[L.id].el.classList.toggle('sel',L.id===id));
+  refreshA();updCardA();
+}
+function setRealScale(on){
+  A.realScale=on;if(on&&!A.sawReal){A.sawReal=true;}
+  buildCapsA();placeLabelsA();setOpen(A.open);refreshA();
+  say(on?'실제 비율이에요. 지각(두께 약 35 km)은 선처럼 얇아서 거의 보이지 않아요.':'보기 쉽게 지각을 10배 두껍게 그렸어요.');
+}
+A.step=function(dt){
+  TX.outer.rotation+=dt*.12;  // 액체 상태인 외핵이 흐르는 느낌
+  const t=performance.now()/1000;
+  LAYERS.forEach(L=>{const base=L.id==='inner'?.85:L.id==='outer'?.6:L.id==='mantle'?.42:.12;capMats[L.id].emissiveIntensity=A.sel===L.id?base*(1.25+.2*Math.sin(t*5))+.08:base;});
+};
+
+/* =====================================================================
+   ② 지진파로 알아내기 — 실제 속도 구조로 P파·S파 경로를 계산
+   ===================================================================== */
+/* 깊이별 지진파 속도(km/s). PREM(표준 지구 모형)을 바탕으로 단순화, 경계 깊이는 교과서 값 */
+const MT=[[35,8.11,4.49],[220,8.3,4.6],[400,8.95,4.9],[670,10.27,5.57],[771,11.07,6.24],[1000,11.42,6.37],[1500,12.13,6.62],[2000,12.76,6.87],[2500,13.34,7.11],[2740,13.68,7.27],[2900,13.72,7.26]];
+function vAt(d,L,S){
+  if(L===0){const f=d/35;return S?3.5+.3*f:6.0+.7*f;}
+  if(L===1){let i=0;while(i<MT.length-2&&d>MT[i+1][0])i++;const a=MT[i],b=MT[i+1];const f=(d-a[0])/(b[0]-a[0]);return S?a[2]+(b[2]-a[2])*f:a[1]+(b[1]-a[1])*f;}
+  if(L===2){const f=(d-2900)/2200;return S?0:8.0+2.3*f;}
+  const f=(d-5100)/1300;return S?3.5+.17*f:11.0+.26*f;
+}
+const IV=[];
+[[RK,RK-35,0],[RK-35,RC,1],[RC,RI,2],[RI,0,3]].forEach(([top,bot,L])=>{
+  const n=Math.ceil((top-bot)/5),h=(top-bot)/n;
+  for(let j=0;j<n;j++){
+    const rt=top-j*h,rb=rt-h,dt_=RK-rt+1e-6,db=RK-rb-1e-6,dm=RK-(rt+rb)/2;
+    const iv={rt,rb,L};
+    [['P',false],['S',true]].forEach(([k,S])=>{const vt=vAt(dt_,L,S),vb=vAt(db,L,S);iv['et'+k]=vt>0?rt/vt:1e9;iv['eb'+k]=vb>0?rb/vb:1e9;iv['v'+k]=vAt(dm,L,S);});
+    IV.push(iv);
+  }
+});
+/* 구 대칭 매질에서 광선 변수 p = r·sinθ / v 가 일정함을 써서 경로를 적분 */
+function trace(p,S){
+  const K=S?'S':'P';let th=0,t=0,deep=0;const pts=[[0,RK,0]];let blocked=false;
+  for(let k=0;k<IV.length;k++){
+    const iv=IV[k];
+    if(S&&iv.L===2){blocked=true;break;}           // S파는 액체(외핵)를 지나지 못함
+    const et=iv['et'+K],eb=iv['eb'+K],vm=iv['v'+K];const rm=(iv.rt+iv.rb)/2;
+    if(et<=p)break;                                  // 경계에서 되돌아감(전반사)
+    deep=iv.L;
+    const g=(et-eb)/(iv.rt-iv.rb);
+    if(eb<=p){ // 이 구간 안에서 가장 깊이 내려간 뒤 올라감
+      th+=(p/rm)*Math.acosh(et/p)/g;t+=(1/vm)*Math.sqrt(et*et-p*p)/g;pts.push([th,iv.rt-(et-p)/g,t]);break;
+    }
+    th+=(p/rm)*(Math.acosh(et/p)-Math.acosh(eb/p))/g;
+    t+=(1/vm)*(Math.sqrt(et*et-p*p)-Math.sqrt(eb*eb-p*p))/g;
+    const nx=IV[k+1];
+    if(k%3===2||!nx||nx.L!==iv.L)pts.push([th,iv.rb,t]);
+  }
+  if(blocked)return {pts,blocked:true,T:t,D:th,deep:1};
+  const thT=pts[pts.length-1][0],tT=pts[pts.length-1][2];const n=pts.length;
+  for(let i=n-2;i>=0;i--)pts.push([2*thT-pts[i][0],pts[i][1],2*tT-pts[i][2]]);
+  return {pts,D:2*thT,T:2*tT,deep,blocked:false,p};
+}
+const pmaxP=RK/vAt(0,0,false),pmaxS=RK/vAt(0,0,true);
+function dense(S){
+  const pm=S?pmaxS:pmaxP;const out=[];
+  for(let i=0;i<=1400;i++){const a=(.05+i*(89.4/1400))*DEG;const r=trace(pm*Math.sin(a),S);r.p=pm*Math.sin(a);out.push(r);}
+  return out;
+}
+const DENSE={P:dense(false),S:dense(true)};
+/* 외핵 속에서 되돌아 나오는 P파가 도착하는 가장 가까운 각거리(그림자대 끝). 내핵을 지나거나 내핵 경계에서 반사되어
+   이보다 가까운 곳에 닿는 P파는 아주 약해서 교과서 그림처럼 빼고 다룸(weak) */
+const ETA_ICB=RI/vAt(5100-1e-6,2,false);
+const PKP_MIN=(function(){let m=1e9;DENSE.P.forEach(r=>{if(!r.blocked&&r.deep===2&&r.p>ETA_ICB){const de=r.D>Math.PI?2*Math.PI-r.D:r.D;m=Math.min(m,de);}});return m;})();
+function isWeak(r){if(r.blocked||r.deep<2)return false;const de=r.D>Math.PI?2*Math.PI-r.D:r.D;return de<PKP_MIN-1e-4;}
+DENSE.P.forEach(r=>{r.weak=isWeak(r);});
+/* 각거리 Δ(라디안)에 도착하는 가장 빠른 시각. 같은 종류(가장 깊이 간 층)의 이웃한 광선 사이를 보간 */
+function arrival(type,D){
+  const rs=DENSE[type];let best=null;
+  for(let i=0;i<rs.length-1;i++){
+    const a=rs[i],b=rs[i+1];if(a.blocked||b.blocked||a.weak||b.weak||a.deep!==b.deep||Math.abs(a.D-b.D)>.08)continue;
+    for(const tg of [D,2*Math.PI-D]){
+      if((tg-a.D)*(tg-b.D)<=0){const f=a.D===b.D?0:(tg-a.D)/(b.D-a.D);const t=a.T+(b.T-a.T)*f;if(best===null||t<best)best=t;}
+    }
+  }
+  return best;
+}
+const ARR={P:[],S:[]};for(let k=0;k<=360;k++){ARR.P.push(arrival('P',k*.5*DEG));ARR.S.push(arrival('S',k*.5*DEG));}
+/* 그림자대 경계(이 모형으로 계산한 값) */
+const SH=(function(){
+  let pm=0,pc=1e9,sm=0;
+  DENSE.P.forEach(r=>{if(r.blocked||r.weak)return;const de=r.D>Math.PI?2*Math.PI-r.D:r.D;if(r.deep<=1)pm=Math.max(pm,r.D);else pc=Math.min(pc,de);});
+  DENSE.S.forEach(r=>{if(!r.blocked)sm=Math.max(sm,r.D);});
+  return {p0:pm/DEG,p1:pc/DEG,s0:sm/DEG};
+})();
+
+const B={group:new THREE.Group(),rays:new THREE.Group(),thE:0,thS:60*DEG,T:0,run:false,done:false,ever:false,speed:120,
+  foundP:false,foundS:false,complete:false};
+B.group.position.x=SX.B;scene.add(B.group);
+/* 뒤쪽 반구(지구 사진) + 앞쪽 단면 원판 */
+B.group.add(earthShell(R,Math.PI,Math.PI));
+B.group.add(earthShell(R*1.006,Math.PI,Math.PI,true));
+const capMatsB={};LAYERS.forEach(L=>{const m=capMat(L.id);m.emissiveIntensity*=.55;m.color.setHex(0x9a9a9a);capMatsB[L.id]=m;});  // 광선이 잘 보이게 조금 어둡게
+[[RK-35,RK,'crust'],[RC,RK-35,'mantle'],[RI,RC,'outer'],[0,RI,'inner']].forEach(([r0,r1,id])=>{
+  const m=new THREE.Mesh(new THREE.RingGeometry(r0*KS,r1*KS,200,1),capMatsB[id]);B.group.add(m);
+});
+// 지각은 실제 비율로는 너무 얇아서 테두리를 한 줄 덧그림
+const rim=new THREE.Mesh(new THREE.RingGeometry(R-.06,R,200,1),new THREE.MeshBasicMaterial({color:0x8a6a4a}));rim.position.z=.004;B.group.add(rim);
+B.group.add(B.rays);B.rays.position.z=.03;
+/* 표시용 광선 */
+B.show=[];
+function addShowRay(p,S){
+  const r=trace(p,S);if(!S&&isWeak(r))return;const n=r.pts.length;
+  for(const side of [1,-1]){
+    const pos=new Float32Array(n*3);
+    r.pts.forEach((q,i)=>{const a=q[0]*side;pos[i*3]=q[1]*KS*Math.sin(a);pos[i*3+1]=q[1]*KS*Math.cos(a);pos[i*3+2]=0;});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setDrawRange(0,0);
+    const line=new THREE.Line(g,new THREE.LineBasicMaterial({color:S?0xff6fae:0x5fd4ff,transparent:true,opacity:.85,depthWrite:false}));line.renderOrder=10;
+    const head=glow(S?0xff6fae:0x5fd4ff,.55);head.visible=false;
+    B.rays.add(line,head);
+    B.show.push({r,line,head,pos,S,side});
+  }
+}
+(function(){
+  // P파: 외핵으로 들어가는 광선(p < 255)과 맨틀에서 되돌아 나오는 광선
+  [6,22,40,58,76,92,132,150,170,192,214,234,248,253].forEach(p=>addShowRay(p,false));
+  for(let i=0;i<20;i++)addShowRay(258+i*i*(760/361),false);
+  // S파: 외핵에 막히는 광선과 맨틀을 지나 나오는 광선
+  for(let i=0;i<9;i++)addShowRay(30+i*(445/8),true);
+  for(let i=0;i<14;i++)addShowRay(482+i*i*(1250/169),true);
+})();
+B.Tmax=Math.max(...B.show.map(s=>s.r.T))+40;
+/* 그림자대 표시(띠) */
+function arcBand(a0,a1,r0,r1,color,op){
+  const g=new THREE.RingGeometry(r0,r1,96,1,Math.PI/2-a1,a1-a0);   // 위(+y)에서 시계 방향 각도 a를 링 각도 π/2 − a로
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide}));
+}
+B.bands=new THREE.Group();B.rays.add(B.bands);
+const bandP=[arcBand(SH.p0*DEG,SH.p1*DEG,R*1.11,R*1.16,0x5fd4ff,.8),arcBand(-SH.p1*DEG,-SH.p0*DEG,R*1.11,R*1.16,0x5fd4ff,.8)];
+const bandS=[arcBand(SH.s0*DEG,Math.PI,R*1.18,R*1.23,0xff6fae,.8),arcBand(-Math.PI,-SH.s0*DEG,R*1.18,R*1.23,0xff6fae,.8)];
+bandP.concat(bandS).forEach(m=>B.bands.add(m));B.bands.visible=false;
+/* 진앙(별)과 지진계 */
+B.epi=new THREE.Group();B.group.add(B.epi);
+(function(){
+  const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?.32:.8;const x=Math.sin(a)*r,y=Math.cos(a)*r;i?sh.lineTo(x,y):sh.moveTo(x,y);}
+  const star=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xffb347,emissive:0xff7a1a,emissiveIntensity:.8,roughness:.4}));
+  star.position.set(0,R+.95,.0);B.epi.add(star);B.epi.star=star;
+  const g=glow(0xffa040,2.6);g.position.set(0,R+.95,.3);B.epi.add(g);B.epi.gl=g;
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(0,R+.95,0);B.epi.add(hit);
+})();
+B.sta=new THREE.Group();B.group.add(B.sta);
+(function(){
+  const steel=new THREE.MeshStandardMaterial({color:0xb9bec6,metalness:.85,roughness:.32});
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.3,.22,.9),new THREE.MeshStandardMaterial({color:0x3b4048,roughness:.6}));base.position.y=R+.11;B.sta.add(base);
+  const drum=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.9,24),new THREE.MeshStandardMaterial({color:0xf3f1ea,roughness:.5}));drum.rotation.x=Math.PI/2;drum.position.set(-.25,R+.55,0);B.sta.add(drum);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.8,10),steel);post.position.set(.45,R+.6,0);B.sta.add(post);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.7,8),steel);arm.rotation.z=Math.PI/2;arm.position.set(.12,R+.85,0);B.sta.add(arm);
+  const pen=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),new THREE.MeshStandardMaterial({color:0xd13a3a}));pen.position.set(-.2,R+.85,0);B.sta.add(pen);B.sta.pen=pen;
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(0,R+.6,0);B.sta.add(hit);
+})();
+const zPlane=new THREE.Plane(new V3(0,0,1),0);
+function angleAt(e){const p=planeHit(e,zPlane);if(!p)return null;return Math.atan2(p.x-SX.B,p.y);}
+const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
+regDrag(B.epi,'B',{
+  start(e){this.a0=angleAt(e);this.th0=B.thE;},
+  move(e){const a=angleAt(e);if(a==null||this.a0==null)return;setEpi(this.th0+wrapA(a-this.a0));if(B.run||B.T>0)resetQuake();},
+  end(moved){if(!moved)quake();else say('진앙을 옮겼어요. 별을 누르면 지진이 일어나요.');}
+});
+regDrag(B.sta,'B',{
+  start(e){this.a0=angleAt(e);this.th0=B.thS;},
+  move(e){const a=angleAt(e);if(a==null||this.a0==null)return;setSta(this.th0+wrapA(a-this.a0));},
+  end(){refreshB();}
+});
+function setEpi(a){B.thE=wrapA(a);B.epi.rotation.z=-B.thE;B.rays.rotation.z=-B.thE;}
+function setSta(a){B.thS=wrapA(a);B.sta.rotation.z=-B.thS;}
+function staDelta(){return Math.abs(wrapA(B.thS-B.thE));}
+setEpi(0);setSta(60*DEG);
+function resetQuake(){B.run=false;B.T=0;B.bands.visible=false;B.show.forEach(s=>{s.line.geometry.setDrawRange(0,0);s.head.visible=false;});B.trace=null;updBLabels();}
+function quake(){
+  resetQuake();B.run=true;B.ever=true;B.done=false;B.tr={D:staDelta()};
+  say('지진 발생! 파란색은 P파, 분홍색은 S파예요.');refreshB();
+}
+/* 라벨 */
+B.lEpi=addLabel('진앙 <small>끌어 옮기기 · 누르면 지진</small>',B.epi.star,new V3(4.2,.2,0),'B','hint');
+B.lSta=addLabel('지진계',new V3(),null,'B');
+// 층 이름(아래쪽 왼편, 위치 고정): 각도는 아래(−y)에서 왼쪽으로
+B.lLay=[['맨틀',(RK+RC)/2,38],['외핵 <small>액체</small>',(RC+RI)/2,30],['내핵',RI*.3,0]].map(([t,r,a])=>addLabel(t,new V3(SX.B-Math.sin(a*DEG)*r*KS,-Math.cos(a*DEG)*r*KS,.1),null,'B'));
+B.lShP=[addLabel('P파 그림자대',new V3(),null,'B','P'),addLabel('P파 그림자대',new V3(),null,'B','P')];
+B.lShS=addLabel('S파가 도착하지 않는 곳',new V3(),null,'B','S');
+function updBLabels(){
+  const vis=B.bands.visible;
+  const at=(a,k)=>{const g=B.thE+a;return new V3(SX.B+Math.sin(g)*R*k,Math.cos(g)*R*k,.2);};  // 진앙에서 시계 방향 a
+  const pm=(SH.p0+SH.p1)/2*DEG;
+  [pm,-pm].forEach((a,i)=>{const L=B.lShP[i];L.anchor.copy(at(a+(i?-14:14)*DEG,1.36));L.visible=vis;});
+  B.lShS.anchor.copy(at(Math.PI,1.33));B.lShS.visible=vis;
+}
+B.step=function(dt){
+  // 지진계 라벨 위치
+  const qa=B.thS;B.lSta.anchor.set(SX.B+Math.sin(qa)*R*1.2,Math.cos(qa)*R*1.2,.3);
+  const D=staDelta();setLabel(B.lSta,`지진계 <small>${(D/DEG).toFixed(0)}°</small>`);
+  B.lEpi.visible=!B.ever;
+  if(!B.run)return;
+  B.T+=dt*B.speed;
+  for(const s of B.show){
+    const pts=s.r.pts;let lo=0,hi=pts.length-1;
+    if(B.T>=pts[hi][2]){lo=hi;}else{while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][2]<=B.T)lo=m;else hi=m;}}
+    s.line.geometry.setDrawRange(0,lo+1);
+    const end=B.T>=pts[pts.length-1][2];
+    if(end){s.head.visible=s.r.blocked&&B.T<pts[pts.length-1][2]+90;if(s.head.visible){const q=pts[pts.length-1];const a=q[0]*s.side;s.head.position.set(q[1]*KS*Math.sin(a),q[1]*KS*Math.cos(a),.05);s.head.material.opacity=1-(B.T-q[2])/90;}continue;}
+    const a0=pts[lo],a1=pts[Math.min(lo+1,pts.length-1)];const f=a1[2]>a0[2]?(B.T-a0[2])/(a1[2]-a0[2]):0;
+    const th=(a0[0]+(a1[0]-a0[0])*f)*s.side,rr=(a0[1]+(a1[1]-a0[1])*f)*KS;
+    s.head.visible=true;s.head.material.opacity=1;s.head.position.set(rr*Math.sin(th),rr*Math.cos(th),.05);
+  }
+  // 지진계 펜 흔들기
+  const tp=arrival('P',D),ts=arrival('S',D);let amp=0;
+  if(tp!==null&&B.T>tp)amp+=.12*Math.exp(-(B.T-tp)/80);
+  if(ts!==null&&B.T>ts)amp+=.25*Math.exp(-(B.T-ts)/120);
+  B.sta.pen.position.x=-.2+Math.sin(B.T*.9)*amp;
+  if(B.T>=B.Tmax){B.run=false;B.done=true;B.T=B.Tmax;B.bands.visible=true;updBLabels();say('지진파가 모두 도착했어요. 띠는 지진파가 오지 않은 곳이에요.',3600);refreshB();}
+  B.uiT=(B.uiT||0)+dt;if(B.uiT>.1){B.uiT=0;drawSeis();drawStrip();updReadB();}
+};
+
+/* =====================================================================
+   ③ 땅속 깊이 파 보기 — 대륙 지각과 해양 지각 단면에서 시추하기
+   ===================================================================== */
+const C={group:new THREE.Group(),landD:0,seaD:0,landMax:false,seaMantle:false,done:false};
+C.group.position.set(SX.C,6.5,0);scene.add(C.group);
+const KY=.38;                 // 세로 1 km = 0.38 (가로는 실제보다 훨씬 줄임)
+const XL=-13,XR=13,ZD=4;      // 단면 블록의 가로 범위와 앞면 z
+const SEA=4;                  // 바다 깊이 약 4 km
+const MOHO_L=35,MOHO_O=SEA+5; // 대륙 지각 약 35 km, 해양 지각 약 5 km
+const sm3=t=>t*t*(3-2*t);
+function sfc(x){ // 지표면 높이(km, 위가 +)
+  if(x<=-1)return 1.2+.35*Math.sin(x*1.3)+.2*Math.sin(x*3.1);
+  if(x>=2.5)return -SEA;
+  const f=sm3((x+1)/3.5);return (1.2+.35*Math.sin(-1.3)+.2*Math.sin(-3.1))*(1-f)+(-SEA)*f;
+}
+function moho(x){if(x<=-3)return -MOHO_L;if(x>=4)return -MOHO_O;const f=sm3((x+3)/7);return -MOHO_L*(1-f)-MOHO_O*f;}
+const BOT=-42;
+function shapeBetween(x0,x1,top,bot,n){
+  const s=new THREE.Shape();n=n||80;
+  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;const y=top(x)*KY;i?s.lineTo(x,y):s.moveTo(x,y);}
+  for(let i=n;i>=0;i--){const x=x0+(x1-x0)*i/n;s.lineTo(x,bot(x)*KY);}
+  return s;
+}
+function slab(shape,front,side){
+  const g=new THREE.ExtrudeGeometry(shape,{depth:ZD*2,bevelEnabled:false,steps:1,curveSegments:4});g.translate(0,0,-ZD);
+  const m=new THREE.Mesh(g,[front,side]);C.group.add(m);return m;
+}
+function texMat(t,rep,extra){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return new THREE.MeshStandardMaterial(Object.assign({map:t,roughness:.9},extra||{}));}
+const tGran=rockTex({seed:5,c:[196,172,160],amp:.35,speck:2600,sc:['#2b2626','#efe6dc','#c98f7a','#55504c']});
+const tBas=rockTex({seed:9,c:[78,76,74],amp:.45,speck:700,sc:['#202020','#6b6660']});
+const tMan=rockTex({seed:15,c:[196,104,52],amp:.4,speck:500,sc:['#7a3a1a','#e8a060','#5a6a3a']});
+const tSoil=rockTex({seed:19,c:[92,110,58],amp:.5,speck:1200,sc:['#4a5a2a','#7a6a3a','#9aa860']});
+const tSed=rockTex({seed:29,c:[120,108,88],amp:.35,layer:40});
+const mGran=texMat(tGran,.12),mBas=texMat(tBas,.12),mMan=texMat(tMan,.1,{emissive:new THREE.Color(0x401808),emissiveIntensity:.4});
+const mSoil=texMat(tSoil,.2),mSed=texMat(tSed,.15);
+slab(shapeBetween(XL,1.2,sfc,moho),mGran,mSoil);
+slab(shapeBetween(1.2,XR,sfc,moho),mBas,mSed);
+slab(shapeBetween(XL,XR,moho,()=>BOT),mMan,mMan);
+// 바닷물
+(function(){
+  let xc=-1;for(let x=-1;x<3;x+=.01)if(sfc(x)<=0){xc=x;break;}
+  const s=new THREE.Shape();s.moveTo(xc,0);s.lineTo(XR,0);s.lineTo(XR,-SEA*KY);
+  for(let i=60;i>=0;i--){const x=xc+(XR-xc)*i/60;s.lineTo(x,Math.min(0,sfc(x))*KY);}
+  const g=new THREE.ExtrudeGeometry(s,{depth:ZD*2-.02,bevelEnabled:false});g.translate(0,0,-ZD+.01);
+  const w=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({color:0x2a74b8,transparent:true,opacity:.55,roughness:.15,metalness:0,clearcoat:.6,depthWrite:false}));w.renderOrder=5;C.group.add(w);
+  C.xc=xc;
+})();
+// 경계선(지각과 맨틀의 경계)
+(function(){
+  const pts=[];for(let i=0;i<=120;i++){const x=XL+(XR-XL)*i/120;pts.push(new V3(x,moho(x)*KY,ZD+.03));}
+  C.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0xffe1a0,dashSize:.35,gapSize:.22})).computeLineDistances());
+})();
+// 깊이 자(왼쪽)
+const tickMat=new THREE.MeshBasicMaterial({color:0xd9d6cf});
+for(let k=0;k<=40;k+=5){
+  const y=-k*KY;const len=k%10===0?.7:.4;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(len,.05,.05),tickMat);m.position.set(XL-.35-len/2,y,ZD);C.group.add(m);
+  if(k%10===0)addLabel(`${k} km`,new V3(SX.C+XL-1.9,6.5+y,ZD),null,'C','tick');
+}
+(function(){const m=new THREE.Mesh(new THREE.BoxGeometry(.05,40*KY,.05),tickMat);m.position.set(XL-.35,-20*KY,ZD);C.group.add(m);})();
+addLabel('깊이',new V3(SX.C+XL-1.9,6.5+1.2,ZD),null,'C','tick');
+// 콜라 초심층 시추공 깊이선
+const KOLA=12.262;
+(function(){
+  const pts=[new V3(XL,-KOLA*KY,ZD+.03),new V3(1,-KOLA*KY,ZD+.03)];
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x9fe0ff,dashSize:.25,gapSize:.2,transparent:true,opacity:.8}));l.computeLineDistances();C.group.add(l);
+})();
+C.lKola=addLabel('가장 깊은 시추공 <small>콜라, 약 12 km</small>',new V3(SX.C-2.4,6.5-KOLA*KY+.5,ZD),null,'C','P');
+addLabel('대륙 지각 <small>두께 약 35 km</small>',new V3(SX.C-9,6.5-20*KY,ZD),null,'C');
+addLabel('해양 지각 <small>약 5 km</small>',new V3(SX.C+9.5,6.5-(SEA+2.5)*KY,ZD),null,'C');
+addLabel('바다 <small>깊이 약 4 km</small>',new V3(SX.C+10.3,6.5-SEA*.5*KY,ZD),null,'C','mhide');
+addLabel('맨틀',new V3(SX.C+6,6.5-30*KY,ZD),null,'C');
+addLabel('지각과 맨틀의 경계',new V3(SX.C+5.2,6.5-MOHO_O*KY-.5,ZD),null,'C','tick mhide');
+/* 시추 장치 */
+const steelC=new THREE.MeshStandardMaterial({color:0xc4c8ce,metalness:.85,roughness:.3});
+const redC=new THREE.MeshStandardMaterial({color:0xc8402e,roughness:.5,metalness:.2});
+function derrick(h){
+  const g=new THREE.Group();const b=.55,t=.12;
+  const leg=(x0,z0,x1,z1)=>{const a=new V3(x0,0,z0),c=new V3(x1,h,z1);const L=a.distanceTo(c);const m=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,L,8),redC);m.position.copy(a).add(c).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new V3(0,1,0),c.clone().sub(a).normalize());g.add(m);};
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sz])=>leg(sx*b,sz*b,sx*t,sz*t));
+  for(let k=1;k<4;k++){const y=h*k/4,w=b+(t-b)*k/4;const r=new THREE.Mesh(new THREE.BoxGeometry(w*2,.04,w*2),redC);r.position.y=y;r.scale.set(1,1,1);const fr=new THREE.Mesh(new THREE.TorusGeometry(w*1.41,.025,4,4),redC);fr.rotation.x=Math.PI/2;fr.rotation.z=Math.PI/4;fr.position.y=y;g.add(fr);}
+  const top=new THREE.Mesh(new THREE.BoxGeometry(.4,.14,.4),steelC);top.position.y=h;g.add(top);
+  return g;
+}
+function makeDrill(x,y0,kind){
+  const d={x,y0,kind,depth:0};
+  // 구멍(앞면에 보이는 단면)
+  d.hole=new THREE.Mesh(new THREE.PlaneGeometry(.26,1),new THREE.MeshBasicMaterial({color:0x14100c}));d.hole.position.set(x,y0,ZD+.012);d.hole.visible=false;C.group.add(d.hole);
+  d.pipe=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1,10),steelC);d.pipe.position.set(x,y0,ZD+.08);C.group.add(d.pipe);
+  d.bit=new THREE.Group();
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.2,.5,16),new THREE.MeshStandardMaterial({color:0xd8b25a,metalness:.9,roughness:.25}));cone.rotation.x=Math.PI;cone.position.y=-.25;d.bit.add(cone);
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.3,14),steelC);col.position.y=.1;d.bit.add(col);
+  d.ring=glow(0x6cc3e8,1.6);d.ring.position.y=-.1;d.bit.add(d.ring);
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(.85,10,8),new THREE.MeshBasicMaterial({visible:false}));d.bit.add(hit);
+  C.group.add(d.bit);
+  d.lbl=addLabel('',new V3(),null,'C','num');
+  return d;
+}
+C.land=makeDrill(-7,sfc(-7)*KY,'land');
+const dl=derrick(2.6);dl.position.set(-7,sfc(-7)*KY,ZD-.55);C.group.add(dl);
+C.sea=makeDrill(8,0,'sea');
+(function(){
+  const ship=new THREE.Group();
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(3.6,.7,1.6),new THREE.MeshStandardMaterial({color:0xe9e6df,roughness:.5}));hull.position.y=.15;ship.add(hull);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(3.62,.18,1.62),new THREE.MeshStandardMaterial({color:0x1d4f8a,roughness:.5}));band.position.y=-.12;ship.add(band);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(.9,.6,1.1),new THREE.MeshStandardMaterial({color:0xf4f2ec,roughness:.5}));cab.position.set(-1.1,.8,0);ship.add(cab);
+  const dr=derrick(1.9);dr.position.set(0,.5,0);dr.scale.setScalar(.85);ship.add(dr);
+  ship.position.set(8,0,ZD-.85);C.group.add(ship);C.ship=ship;
+})();
+C.hintL=addLabel('드릴을 끌어 내려 보세요 ↓',new V3(),null,'C','hint');
+C.hintS=addLabel('드릴을 끌어 내려 보세요 ↓',new V3(),null,'C','hint mhide');
+const fPlane=new THREE.Plane(new V3(0,0,1),-ZD);
+function setDrill(d,depth){
+  d.depth=depth;
+  const yTip=d.y0-depth*KY;
+  const len=Math.max(.001,d.y0+(d.kind==='land'?2.4:.5)-yTip);
+  d.pipe.scale.y=len;d.pipe.position.y=yTip+len/2;
+  d.bit.position.set(d.x,yTip,ZD+.08);
+  // 구멍: 땅(해저) 속 부분만
+  const top=d.kind==='land'?d.y0:-SEA*KY;const hl=top-yTip;
+  d.hole.visible=hl>.02;if(d.hole.visible){d.hole.scale.y=hl;d.hole.position.y=top-hl/2;}
+  const txt=d.kind==='land'?`${depth.toFixed(1)} km`:`${depth.toFixed(1)} km`;
+  setLabel(d.lbl,txt);d.lbl.anchor.set(SX.C+d.x+1.05,6.5+yTip-.2,ZD);d.lbl.visible=depth>.05;
+}
+setDrill(C.land,0);setDrill(C.sea,0);
+function drillDrag(d){
+  return {
+    start(){this.warned=false;},
+    move(e){
+      const p=planeHit(e,fPlane);if(!p)return;const y=p.y-C.group.position.y;
+      let dep=(d.y0-y)/KY;
+      if(d.kind==='land'){
+        if(dep>KOLA){if(!this.warned){this.warned=true;say('더 파 내려갈 수 없어요! 땅속 깊은 곳은 온도(약 180 ℃)와 압력이 너무 높아요.',3800);}dep=KOLA;C.shake=.35;}
+        dep=clamp(dep,0,KOLA);setDrill(d,dep);
+        if(dep>=KOLA-.05&&!C.landMax){C.landMax=true;refreshC();}
+      }else{
+        dep=clamp(dep,0,MOHO_O+.6);setDrill(d,dep);
+        if(dep>=MOHO_O&&!C.seaMantle){C.seaMantle=true;refreshC();say('해양 지각을 뚫고 맨틀에 닿았어요! (가상 시추)',3600);}
+      }
+      updReadC();
+    },
+    end(){updReadC();}
+  };
+}
+regDrag(C.land.bit,'C',drillDrag(C.land));
+regDrag(C.sea.bit,'C',drillDrag(C.sea));
+function resetC(){setDrill(C.land,0);setDrill(C.sea,0);updReadC();}
+C.step=function(dt){
+  const t=performance.now()/1000;
+  [C.land,C.sea].forEach(d=>{const idle=d.depth<.3;d.ring.material.opacity=idle?.55+.35*Math.sin(t*4):0;});
+  C.hintL.visible=C.land.depth<.3;C.hintS.visible=C.sea.depth<.3;
+  C.hintL.anchor.set(SX.C+C.land.x,6.5+C.land.y0+3.3,ZD);C.hintS.anchor.set(SX.C+C.sea.x,6.5+2.6,ZD);
+  C.ship.position.y=Math.sin(t*1.3)*.05;
+  if(C.shake>0){C.shake-=dt;C.land.bit.position.x=C.land.x+Math.sin(t*70)*.05*C.shake/.35;}else C.land.bit.position.x=C.land.x;
+};
+
+/* ---------- 카메라 ---------- */
+const VIEWS={
+  A:{t:[.6,0,2.6],d:[dirAz(PHC+.62).x,.38,dirAz(PHC+.62).z],w:19,h:15},
+  B:{t:[0,1.4,0],d:[0,.1,1],w:16,h:16.2},
+  C:{t:[0,1.6,0],d:[0,.32,1],w:16.5,h:12.6}
+};
+function viewFor(id){
+  const v=VIEWS[id];const sx=SX[id];
+  const target=new V3(sx+v.t[0],v.t[1],v.t[2]);
+  const dir=new V3(...v.d).normalize();
+  const W=innerWidth,H=innerHeight;const pw=panelUsed();
+  const eff=Math.max(.3,(W-pw)/H);const tv=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const d=Math.max(v.h/tv,v.w/(tv*eff))*1.08;
+  return {target,pos:target.clone().addScaledVector(dir,d)};
+}
+function limits(id){
+  controls.minAzimuthAngle=-Infinity;controls.maxAzimuthAngle=Infinity;controls.minPolarAngle=.15;controls.maxPolarAngle=Math.PI-.15;
+  controls.minDistance=16;controls.maxDistance=160;
+  if(id==='B'){controls.minAzimuthAngle=-1.0;controls.maxAzimuthAngle=1.0;controls.minPolarAngle=.7;controls.maxPolarAngle=2.4;}
+  if(id==='C'){controls.minAzimuthAngle=-.9;controls.maxAzimuthAngle=.9;controls.minPolarAngle=.8;controls.maxPolarAngle=1.75;controls.minDistance=14;}
+}
+function goView(id,instant){
+  const v=viewFor(id);
+  if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
+  const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;
+  const far=Math.abs(t0.x-v.target.x)>20;
+  camAnim=tween(far?1.4:.9,k=>{camera.position.lerpVectors(p0,v.pos,k);if(far)camera.position.z+=Math.sin(k*Math.PI)*18;controls.target.lerpVectors(t0,v.target,k);camera.lookAt(controls.target);},()=>{camAnim=null;controls.enabled=true;controls.update();});
+}
+function panelUsed(){return (!isMobile()&&!$('#panel').classList.contains('closed'))?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pw'))+28:0;}
+function resize(){
+  const W=innerWidth,H=innerHeight;renderer.setSize(W,H);camera.aspect=W/H;
+  const off=panelUsed()/2;
+  if(off>0)camera.setViewOffset(W,H,off,20,W,H);else camera.setViewOffset(W,H,0,isMobile()?40:20,W,H);
+  camera.updateProjectionMatrix();
+}
+
+/* ---------- 설명란 ---------- */
+const pbody=$('#pbody');
+function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
+function setTab(id,instant){
+  tab=id;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
+  placeSun(id);limits(id);buildPanel();buildBar();goView(id,instant);
+}
+function buildTabs(){
+  const nav=$('#tabs');
+  TABS.forEach(t=>{const b=document.createElement('button');b.className='tab';b.type='button';b.role='tab';b.dataset.id=t.id;b.textContent=t.name;b.onclick=()=>{if(tab!==t.id)setTab(t.id);};nav.appendChild(b);});
+}
+function buildBar(){
+  const bar=$('#bar');bar.innerHTML='';
+  const add=(txt,fn,on)=>{const b=document.createElement('button');b.className='btn'+(on?' on':'');b.type='button';b.textContent=txt;b.onclick=fn;bar.appendChild(b);return b;};
+  add('시점 처음으로',()=>goView(tab));
+  if(tab==='A'){
+    add(A.realScale?'지각: 실제 비율':'지각: 10배 두껍게',()=>{setRealScale(!A.realScale);buildBar();},A.realScale);
+    add(A.open>R*.3?'조각 닫기':'조각 꺼내기',()=>{const from=A.open,to=A.open>R*.3?0:OPEN_MAX;tween(.6,k=>setOpen(from+(to-from)*k),()=>{buildBar();if(to>0&&!A.opened){A.opened=true;refreshA();}});});
+  }
+  if(tab==='B'){add('지진 발생',()=>quake());add('진앙 처음 위치로',()=>{setEpi(0);resetQuake();refreshB();});}
+  if(tab==='C')add('다시 하기',()=>{resetC();say('드릴을 처음 위치로 올렸어요.');});
+}
+function buildPanel(){
+  const h=$('#ptitle');
+  if(tab==='A'){
+    h.textContent='지권의 층상 구조';
+    pbody.innerHTML=`
+      <p>지구 내부는 <b>지각, 맨틀, 외핵, 내핵</b>의 4개 층으로 이루어져 있어요. 지구를 잘라 속을 들여다보아요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mA1">지구의 <b>앞쪽 조각</b>을 바깥으로 끌어 꺼내기</li>
+        <li id="mA2">단면의 <b>네 층</b>을 모두 눌러 특징 살펴보기 <span id="seenA"></span></li>
+        <li id="mA3">아래 막대에서 <b>지각을 실제 비율</b>로 바꿔 두께 비교하기</li></ol></div>
+      <div class="box card" id="cardA"></div>
+      <canvas class="chart" id="chartA" width="640" height="420"></canvas>
+      <div class="box concl" id="conclA" hidden></div>
+      <p class="note">반지름은 교과서처럼 6400 km로 했어요. 지각은 실제로는 너무 얇아서 처음에는 10배 두껍게 그렸어요. 부피 비율은 지각 두께를 35 km로 놓고 계산한 값이에요. 지표의 사진은 실제 위성 사진이에요.</p>`;
+    updCardA();drawVolA();refreshA();
+  }else if(tab==='B'){
+    h.textContent='지진파로 지구 내부 알아내기';
+    pbody.innerHTML=`
+      <p>깊이 수천 km인 지구 속은 직접 볼 수 없어요. 그래서 과학자들은 지구 내부를 지나온 <b>지진파</b>를 분석해서 층상 구조를 알아냈어요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mB1">진앙(별)을 끌어 원하는 곳으로 옮기고, 별을 눌러 <b>지진 일으키기</b></li>
+        <li id="mB2">지진계를 끌어 <b>P파가 도착하지 않는 곳</b>에 두고 기록 보기</li>
+        <li id="mB3">지진계를 끌어 <b>P파는 오지만 S파는 오지 않는 곳</b>에 두고 기록 보기</li></ol></div>
+      <div class="legend"><span><i class="ln" style="background:var(--P)"></i>P파 (고체·액체를 모두 지남)</span><span><i class="ln" style="background:var(--S)"></i>S파 (고체만 지남)</span></div>
+      <div class="box read" id="readB"></div>
+      <canvas class="chart" id="seis" width="640" height="250"></canvas>
+      <canvas class="chart" id="strip" width="640" height="170"></canvas>
+      <div class="box concl" id="conclB" hidden></div>
+      <p class="note">지진파의 경로와 도착 시각은 깊이에 따른 실제 지진파 속도(표준 지구 모형을 단순화)로 계산했어요. 지진파는 층의 경계에서 꺾이고, 깊이 갈수록 빨라져서 휘어진 길로 나아가요. 진원은 지표에 있다고 보고, 경계에서 반사되거나 바뀌는 파동은 그리지 않았어요. 실제로는 내핵을 지나는 아주 약한 P파가 그림자대 일부에 도착하기도 해요(이것으로 내핵을 발견했어요). 교과서·참고서에서는 그림자대를 보통 103°~142°라고 하는데, 맨틀 바닥을 스치는 P파가 경계를 따라 조금 더 휘어 가기 때문이에요. 시간은 약 ${Math.round(B.speed)}배 빠르게 흘러요.</p>`;
+    drawSeis();drawStrip();updReadB();refreshB();
+  }else{
+    h.textContent='땅을 파서 맨틀까지 갈 수 있을까?';
+    pbody.innerHTML=`
+      <p>땅속을 직접 파서 조사하는 방법을 <b>시추</b>라고 해요. 지각과 맨틀의 경계까지 시추하려면 육지와 바다 중 어디가 더 나을까요?</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mC1"><b>육지</b>의 드릴을 끌어 내려 최대한 깊이 파 보기</li>
+        <li id="mC2"><b>바다</b>의 배에서 드릴을 끌어 내려 맨틀까지 파 보기</li></ol></div>
+      <div class="box read" id="readC"></div>
+      <div class="box concl" id="conclC" hidden></div>
+      <p class="note">세로(깊이)는 실제 비율이지만, 가로는 수백 km를 줄여서 그렸어요. 콜라 초심층 시추공(러시아)은 1989년에 약 12262 m까지 파 내려갔지만 높은 온도와 압력 때문에 더 이상 파지 못했어요. 바다에서 맨틀까지 뚫는 것은 아직 아무도 성공하지 못한 가상 실험이에요.</p>`;
+    updReadC();refreshC();
+  }
+}
+/* ① 카드·그래프 */
+function updCardA(){
+  const el=$('#cardA');if(!el)return;
+  const L=LAYERS.find(l=>l.id===A.sel);
+  if(!L){el.innerHTML='<h4>층을 눌러 보세요</h4><p style="margin:0">조각을 꺼낸 뒤 단면의 색깔 층을 누르면 깊이와 상태, 이루는 물질이 나와요.</p>';return;}
+  el.innerHTML=`<h4><i style="background:${L.col}"></i>${L.name}<span style="font-size:12px;font-weight:600;color:${L.state==='액체'?'#ffc46a':'var(--ink2)'}">${L.state} 상태</span></h4>
+    <dl><dt>깊이</dt><dd>${L.depth}</dd><dt>두께</dt><dd>${L.thick}</dd><dt>이루는 물질</dt><dd>${L.mat}</dd><dt>부피</dt><dd>지구 전체의 약 ${VOL[L.id]} %</dd></dl>
+    <div class="tip">${L.tip}</div>`;
+}
+const VOL=(function(){const f=r=>Math.pow(r/RK,3);const c=RK-35;return {crust:+((1-f(c))*100).toFixed(1),mantle:Math.round((f(c)-f(RC))*100),outer:Math.round((f(RC)-f(RI))*100),inner:+(f(RI)*100).toFixed(1)};})();
+function drawVolA(){
+  const cv=$('#chartA');if(!cv)return;const g=cv.getContext('2d');const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  g.font='600 22px "IBM Plex Sans KR",sans-serif';g.fillStyle='#f2f0ec';g.textAlign='left';
+  g.fillText('두께로 보면 핵이 더 두껍지만…',24,40);
+  const L0=150,L1=W-30;
+  const bars=[['두께 비율',[[35,'crust'],[2865,'mantle'],[2200,'outer'],[1300,'inner']],6400,90],['부피 비율',[[VOL.crust,'crust'],[VOL.mantle,'mantle'],[VOL.outer,'outer'],[VOL.inner,'inner']],100,250]];
+  bars.forEach(([name,parts,tot,y])=>{
+    g.fillStyle='#c6c3bd';g.font='20px "IBM Plex Sans KR",sans-serif';g.textAlign='right';g.fillText(name,L0-14,y+40);
+    let x=L0;parts.forEach(([v,id])=>{const w=(L1-L0)*v/tot;const Ly=LAYERS.find(l=>l.id===id);g.fillStyle=Ly.col;g.globalAlpha=A.sel&&A.sel!==id?.45:1;g.fillRect(x,y,Math.max(w,1.5),64);g.globalAlpha=1;
+      if(w>70){g.fillStyle='#1a1410';g.font='600 19px "IBM Plex Sans KR",sans-serif';g.textAlign='center';g.fillText(Ly.name,x+w/2,y+28);g.font='18px "Share Tech Mono",monospace';g.fillText(name==='두께 비율'?Math.round(v)+' km':v+' %',x+w/2,y+52);}
+      x+=w;});
+  });
+  g.fillStyle='#86d69c';g.font='600 21px "IBM Plex Sans KR",sans-serif';g.textAlign='left';
+  g.fillText('부피는 맨틀이 가장 커요! (약 '+VOL.mantle+' %)',24,370);
+  g.fillStyle='#959189';g.font='17px "IBM Plex Sans KR",sans-serif';g.fillText('바깥쪽 껍질일수록 같은 두께라도 부피가 커요.',24,400);
+}
+function refreshA(){
+  mark('mA1',A.opened);mark('mA2',A.seen.size>=4);mark('mA3',A.sawReal);
+  const s=$('#seenA');if(s)s.textContent=`(${A.seen.size}/4)`;
+  drawVolA();
+  const c=$('#conclA');
+  if(c){if(A.seen.size>=4){c.hidden=false;c.innerHTML='지권은 지표면에서부터 <b>지각 → 맨틀 → 외핵 → 내핵</b>의 층상 구조를 이루어요. <b>지각</b>은 가장 얇고, <b>맨틀</b>은 부피가 가장 커요. <b>외핵</b>만 액체 상태이고 나머지는 고체 상태예요. 외핵과 내핵은 철, 니켈 등으로 이루어져 밀도가 커요.';}else c.hidden=true;}
+  if(A.opened&&A.seen.size>=4&&A.sawReal&&!A.done){A.done=true;celebrate();say('지구 속 네 층을 모두 살펴보았어요!');}
+}
+/* ② 기록 */
+const fmtT=s=>{s=Math.max(0,Math.round(s));return `${Math.floor(s/60)}분 ${String(s%60).padStart(2,'0')}초`;};
+function zoneOf(Dd){if(Dd>SH.p0&&Dd<SH.p1)return 'P';if(Dd>=SH.p1)return 'S';return null;}
+function updReadB(){
+  const el=$('#readB');if(!el)return;const D=staDelta();const tp=arrival('P',D),ts=arrival('S',D);
+  const st=(t)=>t===null?'오지 않음':(B.ever&&(B.run||B.done)&&B.T>=t)?fmtT(t):(B.ever&&(B.run||B.done)?'기다리는 중':'–');
+  el.innerHTML=`<span>지진 발생 후</span><span>${B.ever&&(B.run||B.done)?fmtT(B.T):'–'}</span><span>진앙에서 지진계까지 각거리</span><span>${(D/DEG).toFixed(0)}°</span><span class="P">P파 도착</span><span class="P">${st(tp)}</span><span class="S">S파 도착</span><span class="S">${st(ts)}</span>`;
+}
+function wig(t,seed){return Math.sin(t*1.9+seed)*.5+Math.sin(t*3.7+seed*2)*.3+Math.sin(t*6.1+seed*3)*.2;}
+function drawSeis(){
+  const cv=$('#seis');if(!cv)return;const g=cv.getContext('2d');const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  const L=20,Rr=W-20,T=46,Bt=H-40;const Tm=B.Tmax;const X=t=>L+(Rr-L)*t/Tm;const cy=(T+Bt)/2;
+  g.fillStyle='#c6c3bd';g.font='600 20px "IBM Plex Sans KR",sans-serif';g.textAlign='left';g.fillText('지진계 기록',L,28);
+  g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=1;g.fillStyle='#959189';g.font='16px "IBM Plex Sans KR",sans-serif';g.textAlign='center';
+  for(let m=0;m<=Tm/60;m+=5){g.beginPath();g.moveTo(X(m*60),T);g.lineTo(X(m*60),Bt);g.stroke();g.fillText(m+'분',X(m*60),H-14);}
+  const D=staDelta();const tp=arrival('P',D),ts=arrival('S',D);
+  const Tn=B.ever&&(B.run||B.done)?B.T:0;
+  g.strokeStyle='#f2f0ec';g.lineWidth=2;g.beginPath();
+  const amp=(Bt-T)/2-4;
+  for(let t=0;t<=Tn;t+=2){
+    let a=.025*wig(t*3,1);
+    if(tp!==null&&t>tp)a+=.38*Math.exp(-(t-tp)/70)*wig((t-tp)*1.6,2);
+    if(ts!==null&&t>ts)a+=.9*Math.exp(-(t-ts)/110)*wig((t-ts)*.9,5);
+    const y=cy-clamp(a,-1,1)*amp;t?g.lineTo(X(t),y):g.moveTo(X(t),y);
+  }
+  g.stroke();
+  const tag=(t,txt,c)=>{g.strokeStyle=c;g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(t),T);g.lineTo(X(t),Bt);g.stroke();g.setLineDash([]);g.fillStyle=c;g.font='bold 20px "IBM Plex Sans KR",sans-serif';g.textAlign='left';g.fillText(txt,X(t)+6,T+18);};
+  if(tp!==null&&Tn>=tp)tag(tp,'P',getCss('--P'));
+  if(ts!==null&&Tn>=ts)tag(ts,'S',getCss('--S'));
+  if(B.done){
+    g.font='600 18px "IBM Plex Sans KR",sans-serif';g.textAlign='right';
+    const msg=tp===null&&ts===null?'P파도 S파도 오지 않았어요':ts===null?'S파가 오지 않았어요':'';
+    if(msg){g.fillStyle='#ffd9a0';g.fillText(msg,Rr,28);}
+  }
+}
+function getCss(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function drawStrip(){
+  const cv=$('#strip');if(!cv)return;const g=cv.getContext('2d');const W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
+  const L=60,Rr=W-20;const X=d=>L+(Rr-L)*d/180;
+  g.fillStyle='#c6c3bd';g.font='600 19px "IBM Plex Sans KR",sans-serif';g.textAlign='left';g.fillText('지진파가 도착한 곳 (진앙에서 떨어진 각도)',12,24);
+  const Tn=B.ever&&(B.run||B.done)?B.T:-1;
+  [['P',52,getCss('--P')],['S',92,getCss('--S')]].forEach(([k,y,c])=>{
+    g.fillStyle='rgba(255,255,255,.06)';g.fillRect(L,y,Rr-L,28);
+    g.fillStyle=c;for(let i=0;i<360;i++){const t=ARR[k][i];if(t!==null&&t<=Tn)g.fillRect(X(i*.5),y,(Rr-L)/360+1,28);}
+    g.font='bold 18px "IBM Plex Sans KR",sans-serif';g.textAlign='right';g.fillText(k+'파',L-10,y+21);
+  });
+  g.fillStyle='#959189';g.font='15px "Share Tech Mono",monospace';g.textAlign='center';
+  for(let d=0;d<=180;d+=30)g.fillText(d+'°',X(d),146);
+  const D=staDelta()/DEG;g.strokeStyle='#ffd9a0';g.lineWidth=3;g.beginPath();g.moveTo(X(D),46);g.lineTo(X(D),126);g.stroke();
+  g.fillStyle='#ffd9a0';g.beginPath();g.moveTo(X(D)-7,40);g.lineTo(X(D)+7,40);g.lineTo(X(D),50);g.fill();
+  g.font='14px "IBM Plex Sans KR",sans-serif';g.fillText('지진계',clamp(X(D),L+20,Rr-20),166);
+}
+function refreshB(){
+  const Dd=staDelta()/DEG;const z=zoneOf(Dd);
+  if(B.done&&z==='P')B.foundP=true;
+  if(B.done&&z==='S')B.foundS=true;
+  mark('mB1',B.ever&&(B.done||B.run));mark('mB2',B.foundP);mark('mB3',B.foundS);
+  const c=$('#conclB');
+  if(c){let s='';
+    if(B.done)s+='지진파는 층의 경계를 지날 때 <b>꺾이고</b>, 지나가는 물질에 따라 빠르기가 달라져요. 그래서 지진파가 오지 않는 곳이 생겨요.';
+    if(B.foundS)s+='<br><b>S파</b>는 고체만 지나갈 수 있어서 맨틀과 외핵의 경계에서 더 나아가지 못해요. 이것으로 <b>외핵이 액체</b>라는 것을 알아냈어요. <b>P파</b>는 외핵도 지나가지만 꺾여서 P파 그림자대(진앙에서 약 '+Math.round(SH.p0)+'°~'+Math.round(SH.p1)+'°)가 생겨요.';
+    c.hidden=!s;c.innerHTML=s;}
+  if(B.ever&&B.foundP&&B.foundS&&!B.complete){B.complete=true;celebrate();say('지진파로 외핵이 액체라는 것을 알아냈어요!',3400);}
+  updReadB();drawStrip();drawSeis();
+}
+/* ③ 기록 */
+function updReadC(){
+  const el=$('#readC');if(!el)return;
+  const ld=C.land.depth,sd=C.sea.depth;
+  const seaRock=Math.max(0,sd-SEA);
+  el.innerHTML=`<span>육지 시추 깊이</span><span>${ld.toFixed(1)} km</span><span>육지: 맨틀까지 남은 깊이</span><span>${(MOHO_L-ld).toFixed(1)} km</span>`+
+   `<span>바다: 배에서 내린 길이</span><span>${sd.toFixed(1)} km</span><span>바다: 해저 아래로 판 깊이</span><span>${seaRock.toFixed(1)} km</span><span>바다: 맨틀까지 남은 깊이</span><span>${Math.max(0,MOHO_O-sd).toFixed(1)} km</span>`;
+}
+function refreshC(){
+  mark('mC1',C.landMax);mark('mC2',C.seaMantle);
+  const c=$('#conclC');
+  if(c){let s='';
+    if(C.landMax)s+='육지의 <b>대륙 지각</b>은 두께가 약 35 km나 돼서, 가장 깊이 판 시추공(약 12 km)으로도 맨틀에 한참 못 미쳐요.';
+    if(C.seaMantle)s+=(s?'<br>':'')+'<b>해양 지각</b>은 두께가 약 5 km로 대륙 지각보다 훨씬 얇아요. 그래서 지각과 맨틀의 경계까지 시추하려면 <b>바다</b>가 더 유리해요.';
+    c.hidden=!s;c.innerHTML=s;}
+  if(C.landMax&&C.seaMantle&&!C.done){C.done=true;celebrate();say('바다에서 시추하면 맨틀에 더 가까워요!',3200);}
+}
+
+/* ---------- 확인 문제·QR ---------- */
+const QUIZ=[
+  {q:'지구 내부를 지표면에서부터 차례대로 나열한 것은?',o:['지각-외핵-맨틀-내핵','지각-맨틀-외핵-내핵','맨틀-지각-내핵-외핵'],a:1,e:'지권은 지각, 맨틀, 외핵, 내핵의 층상 구조를 이루어요.'},
+  {q:'지구 내부에서 부피가 가장 큰 층은?',o:['지각','맨틀','외핵','내핵'],a:1,e:'맨틀은 지구 전체 부피의 약 80 %를 차지해요.'},
+  {q:'지구 내부에서 액체 상태인 층은?',o:['맨틀','외핵','내핵'],a:1,e:'외핵만 액체 상태이고 지각, 맨틀, 내핵은 고체 상태예요.'},
+  {q:'외핵이 액체라는 것을 알게 된 까닭은?',o:['P파가 외핵을 지나지 못해서','S파가 외핵을 지나지 못해서','외핵까지 시추해 보아서'],a:1,e:'S파는 고체만 지나갈 수 있는데, 외핵을 지나지 못해요.'},
+  {q:'지구 내부 구조를 알아내는 가장 효과적인 방법은?',o:['시추','화산 분출물 연구','지진파 분석'],a:2,e:'시추나 화산 분출물 연구로는 깊이 수천 km인 지구 내부 전체를 알 수 없어요.'},
+  {q:'지각과 맨틀의 경계까지 시추하기에 더 나은 곳과 그 까닭은?',o:['육지 — 대륙 지각이 얇아서','바다 — 해양 지각이 얇아서','차이가 없다'],a:1,e:'해양 지각(약 5 km)이 대륙 지각(약 35 km)보다 훨씬 얇아요.'}
+];
+function buildQuiz(){
+  const box=$('#quiz');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];
+    b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
+    b.classList.add(j===q.a?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=(j===q.a?'<b style="color:var(--ok)">정답!</b> '+q.e:'<b style="color:var(--warn)">다시 생각해 보세요.</b>');};
+}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))m.hidden=true;}));
+$('#bQuiz').onclick=()=>{$('#mQuiz').hidden=false;};
+$('#bQR').onclick=()=>{
+  const u=new URL(location.href);u.searchParams.delete('embed');u.searchParams.set('sc',tab);
+  const s=u.toString();$('#qrurl').textContent=s;$('#qrbox').innerHTML='';
+  try{new QRCode($('#qrbox'),{text:s,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('#qrbox').textContent='QR을 만들 수 없어요.';}
+  $('#mQR').hidden=false;
+};
+$('#pclose').onclick=()=>{$('#panel').classList.add('closed');$('#popen').classList.add('show');resize();};
+$('#popen').onclick=()=>{$('#panel').classList.remove('closed');$('#popen').classList.remove('show');resize();};
+
+/* ---------- 반복 ---------- */
+const clock=new THREE.Clock();
+function frame(){step1(Math.min(.05,clock.getDelta()));requestAnimationFrame(frame);}
+function step1(dt){
+  updTweens(dt);
+  ({A,B,C})[tab].step(dt);
+  if(!camAnim)controls.update();
+  renderer.render(scene,camera);updateLabels();
+}
+buildTabs();buildQuiz();
+if(isMobile()){$('#panel').classList.add('closed');$('#popen').classList.add('show');}
+resize();
+addEventListener('resize',()=>{resize();if(!camAnim)goView(tab,true);});
+setTab(tab,true);
+frame();
+window.__app={A,B,C,SH,trace,arrival,DENSE,scene,camera,controls,setTab,setOpen,selectLayer,setRealScale,setEpi,setSta,quake,setDrill,toScreen,
+  tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
+})();
+</script>
+
+</body>
+</html>
