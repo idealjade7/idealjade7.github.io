@@ -265,14 +265,14 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 <p class="eb">아이스브레이킹 퀴즈</p>
 <h2>2024년 노벨 화학상, 받은 건 인간일까 AI일까?</h2>
 <div class="row" style="height:300px">
-<div class="opt a"><p class="tag">주먹</p><p style="margin-top:14px">인간이 받았다</p><p class="lc" data-q="a"></p></div>
-<div class="opt b"><p class="tag">보자기</p><p style="margin-top:14px">AI가 받았다</p><p class="lc" data-q="b"></p></div>
+<div class="opt a"><p class="tag">인간</p><p style="margin-top:14px">사람 과학자가 받았다</p><p class="lc" data-q="a"></p></div>
+<div class="opt b"><p class="tag">AI</p><p style="margin-top:14px">AI가 받았다</p><p class="lc" data-q="b"></p></div>
 </div>
 <div class="st box" style="background:var(--navy);color:var(--light);margin-top:36px">
 <p><b style="color:var(--hot)">정답은 인간.</b> 그런데 상을 받은 이유가 AI야.</p>
 <p>데미스 허사비스·존 점퍼(구글 딥마인드)는 단백질 구조를 예측하는 AI ‘알파폴드’를 만들어 상을 받았어. 과학자들이 50년 동안 붙잡고 있던 문제를 AI가 풀어 버린 거지.</p>
 </div>
-<aside>하나, 둘, 셋! 주먹 = 인간, 보자기 = AI. 다음 키로 정답. 공동 수상자 데이비드 베이커(단백질 설계)도 있음. 반응: "그럼 AI한테 상 주지 왜 사람한테 줘요?" → "바로 그게 오늘 질문이야. 일단 키핑." "그럼 우리도 공부 안 해도 되는 거 아니에요?" → "그 말, Round 2에서 정식으로 하게 해 줄게."</aside>
+<aside>"휴대폰으로 인간이냐 AI냐 골라. 다 골랐지? 우리 반은 이렇게 갈렸네." 다음 키로 정답. "정답은 인간. 근데 상 받은 이유가 AI를 만든 거라서, AI 고른 사람도 반은 맞았어." 공동 수상자 데이비드 베이커(단백질 설계)도 있음. 반응: "그럼 AI한테 상 주지 왜 사람한테 줘요?" → "바로 그게 오늘 질문이야. 일단 키핑." "그럼 우리도 공부 안 해도 되는 거 아니에요?" → "그 말, Round 2에서 정식으로 하게 해 줄게."</aside>
 </section>
 
 <section class="slide" data-stage="0" data-title="졸음운전 연구" data-video="0">
@@ -819,7 +819,7 @@ function stuApp(room){
     const s=st(),k=s.k;head();
     if(!grp){const g=s.g||6;return`<p class="ebs">방 ${room}</p><h3>우리 모둠 번호를 눌러 주세요</h3><p class="t">이름은 받지 않아요.</p><div class="gpick">${Array.from({length:g},(_,i)=>`<button data-g="${i+1}">${i+1}</button>`).join('')}</div>`}
     if(!k)return`<div class="wait"><b>들어왔어요!</b>선생님이 시작하면 이 화면이 바뀌어요.</div>`;
-    if(k==='quiz')return`<p class="ebs">아이스브레이킹 퀴즈</p><h3>2024년 노벨 화학상, 받은 건?</h3><p class="t">하나 골라 봐. 정답은 선생님 화면에서!</p>${abBtns('q','pre','주먹 · 인간이 받았다','보자기 · AI가 받았다')}`;
+    if(k==='quiz')return`<p class="ebs">아이스브레이킹 퀴즈</p><h3>2024년 노벨 화학상, 받은 건?</h3><p class="t">하나 골라 봐. 정답은 선생님 화면에서!</p>${abBtns('q','pre','인간 · 사람 과학자가 받았다','AI · AI가 받았다')}`;
     let m=k.match(/^r([0-2])$/);if(m){const r=ROUNDS[+m[1]],mine=myVote(+m[1],'pre'),why=((T().why||{})[m[1]]||{})[cid];
       return`<p class="ebs">${r.eb}</p><h3>${r.h}</h3><p class="t">${r.sit}</p>${abBtns(+m[1],'pre',r.at+' '+r.ad,r.bt+' '+r.bd)}${mine?`<div class="why"><input id="whyIn" maxlength="60" placeholder="고른 이유 한 줄 (선택)"><button class="sbtn" id="whyGo">보내기</button></div>${why?`<p class="ok2">보냈어요: ${esc(why)}</p>`:''}`:''}`}
     m=k.match(/^t([0-2])$/);if(m){const r=ROUNDS[+m[1]];return`<p class="ebs">${r.eb}</p><h3>판이 뒤집혔다!</h3><p class="t">선생님 질문을 듣고 생각이 바뀌었으면 다시 골라. 그대로면 안 눌러도 돼.</p>${abBtns(+m[1],'post',r.at+' '+r.ad,r.bt+' '+r.bd)}`}
