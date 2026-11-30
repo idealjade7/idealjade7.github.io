@@ -1083,6 +1083,28 @@ P.ocean=new THREE.Mesh(new THREE.SphereGeometry(R,96,64),new THREE.ShaderMateria
   fragmentShader:'varying vec3 vN;varying vec3 vP;void main(){float d=max(dot(normalize(vN),normalize(vec3(-.35,.45,.85))),0.);vec3 c=mix(vec3(.03,.12,.27),vec3(.05,.17,.36),.5+.5*vP.y);gl_FragColor=vec4(c*(.5+.7*d),1.);}'}));
 P.group.add(P.ocean);
 P.atm=G.atm.clone();P.atm.material=G.atm.material.clone();P.group.add(P.atm);
+/* 현재에 도착하면 조각 대륙 위로 실제 위성 사진 지구본이 스르륵 덮임(조각 사이 틈·자투리가 사라짐) */
+P.nowA=0;P.now=new THREE.Mesh(new THREE.SphereGeometry(R*1.008,160,96),new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  uniforms:Object.assign({uOp:{value:0}},landU),
+  vertexShader:'varying vec3 vP;varying vec3 vN;void main(){vP=normalize(position);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D uDay;uniform float uHasDay,uOp;varying vec3 vP;varying vec3 vN;
+    void main(){float lat=asin(clamp(vP.y,-1.,1.));float lo=atan(vP.x,vP.z)+${(LON0*DEG).toFixed(6)};
+      vec2 uv=vec2(fract(lo/6.2831853+.5),lat/3.1415927+.5);vec3 base=uHasDay>.5?texture2D(uDay,uv).rgb:vec3(.16,.3,.48);
+      float d=max(dot(normalize(vN),normalize(vec3(-.35,.45,.85))),0.);gl_FragColor=vec4(base*(.42+.72*d),uOp);}`}));
+P.now.renderOrder=2;P.now.visible=false;P.group.add(P.now);
+P.spin=null;   // 끝까지 재생한 뒤 지구본을 한 바퀴 천천히 돌려 보여 줌
+function stepNow(dt){
+  const want=(tab==='E'&&P.t<=.5&&earthU.uHasDay.value>.5)?1:0;   // 위성 사진이 없으면 바꾸지 않음(파란 공만 보이므로)
+  P.nowA+=Math.sign(want-P.nowA)*Math.min(Math.abs(want-P.nowA),dt/1.2);
+  const k=P.nowA*P.nowA*(3-2*P.nowA);P.now.material.uniforms.uOp.value=k;P.now.visible=k>.001;
+  if(P.t>.5)P.spin=null;
+  if(P.spin&&tab==='E'&&!camAnim){const T=P.spin.T,t0=P.spin.t;P.spin.t=Math.min(T,t0+dt);
+    const e=x=>x*x*(3-2*x),da=Math.PI*2*(e(P.spin.t/T)-e(t0/T));
+    camera.position.sub(controls.target).applyAxisAngle(_yAx,da).add(controls.target);
+    if(P.spin.t>=T)P.spin=null;}
+}
+const _yAx=new V3(0,1,0);
+controls.addEventListener('start',()=>{P.spin=null;});
 /* 조각(cluster): 같은 회전으로 움직이는 점들의 묶음. 해안선 조각(poly)의 점마다 자기 묶음의 회전을 따르고,
    묶음이 섞인 삼각형은 세 꼭짓점의 회전을 섞어서(무게) 부드럽게 이어 붙임 → 판이 섞인 곳에서도 찢어지지 않음 */
 P.polys=[];
@@ -1201,14 +1223,14 @@ const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion();
   P.gcen=new V3();PIECES.forEach(id=>P.gcen.add(P.pieces[id].target));P.gcen.normalize();   // 곤드와나 가운데(2억 5천만 년 전)
 })();
 function scatterPieces(){
-  PIECES.forEach((id,i)=>{const pc=P.pieces[id];pc.placed=false;
+  PIECES.forEach((id,i)=>{const pc=P.pieces[id];pc.placed=false;pc.grp=[pc];
     // 곤드와나 가운데를 축으로 조금 돌리고(옆으로 밀기), 바깥으로 조금 밀어 흩어 놓음
     let ax=P.gcen.clone().cross(pc.target);if(ax.lengthSq()<1e-4)ax=P.gcen.clone().cross(new V3(0,1,0));ax.normalize();
-    const o=new THREE.Quaternion().setFromAxisAngle(ax,(id==='AN'?16:13)*DEG);
+    const o=new THREE.Quaternion().setFromAxisAngle(ax,(id==='AN'?24:id==='AU'?17:22)*DEG);
     const side=new THREE.Quaternion().setFromAxisAngle(P.gcen,[24,-20,28,-14,22][i]*DEG);
     const spin=new THREE.Quaternion().setFromAxisAngle(pc.target,(i%2?1:-1)*10*DEG);
     pc.D.copy(side).multiply(o).multiply(spin).multiply(pc.tq);});
-  P.D.placed=0;P.D.done=false;if(P.mats)setTints();applyPuzzle();
+  P.D.placed=0;P.D.done=false;P.D.complete=false;if(P.mats)setTints();applyPuzzle();
 }
 function applyPuzzle(pc){
   P.cl.forEach(c=>{if(!c.used)return;if(pc&&c.piece!==pc)return;
@@ -1216,24 +1238,42 @@ function applyPuzzle(pc){
   if(pc)updPolys(pc.polys);else{P.polys.forEach(pl=>{if(!PIECES.includes(pl.cont))pl.mesh.visible=false;});updPolys(P.polys.filter(pl=>PIECES.includes(pl.cont)));}
   updEvid();
 }
-function pieceErr(pc){return pc.D.angleTo(pc.tq);}
 function sphereHit(e){rayAt(e);const p=new V3();if(!ray.ray.intersectSphere(new THREE.Sphere(new V3(),R),p))return null;return p.normalize();}
-function pieceDrag(pc){
-  return {enabled:()=>tab==='D'&&!pc.placed,
-    start(e){this.p0=sphereHit(e);this.D0=pc.D.clone();P.mats[pc.id].uniforms.uTintA.value=.5;},
-    move(e){if(pc.placed||!this.p0)return;const p1=sphereHit(e);if(!p1)return;
-      _q1.setFromUnitVectors(this.p0,p1);pc.D.copy(_q1).multiply(this.D0);applyPuzzle(pc);
-      if(pieceErr(pc)<6*DEG)snapPiece(pc);},
-    end(){if(!pc.placed&&pieceErr(pc)<13*DEG)snapPiece(pc);setTints();}
-  };
-}
-function snapPiece(pc,quiet){
-  if(pc.placed)return;pc.placed=true;setTints();
-  const from=pc.D.clone();tween(quiet?.01:.45,k=>{pc.D.copy(from).slerp(pc.tq,k);applyPuzzle(pc);});
-  P.D.placed=PIECES.filter(id=>P.pieces[id].placed).length;
-  if(!quiet)say(`<b>${pc.name}</b> 조각이 딱 맞았어요! (${P.D.placed}/5)`);
+/* 곤드와나에서 서로 맞닿아 있던 대륙끼리만 붙음. 제자리가 아니어도, 두 조각의 상대 위치가 맞으면 붙고 붙은 조각은 함께 움직임 */
+const NB={SA:['AF','AN'],AF:['SA','AN','IN'],IN:['AF','AN','AU'],AN:['SA','AF','IN','AU'],AU:['AN','IN']};
+const _q3=new THREE.Quaternion(),_v1=new V3(),_v2=new V3();
+function grpOf(pc){return pc.grp||(pc.grp=[pc]);}
+function fitQ(a,o,out){return out.copy(o.D).multiply(_q3.copy(o.tq).invert()).multiply(a.tq);}   // o에 맞게 붙었을 때 a의 방향
+function bestFit(pc){let best=null;const g=grpOf(pc);
+  for(const a of g)for(const oid of NB[a.id]){const o=P.pieces[oid];if(g.includes(o))continue;
+    fitQ(a,o,_q2);const c=P.main[a.id].cen,e=_v1.copy(c).applyQuaternion(a.D).angleTo(_v2.copy(c).applyQuaternion(_q2));   // 방향(돌아간 정도)은 보지 않고 위치만 비교
+    if(!best||e<best.e)best={a,o,e};}
+  return best;}
+function updJoined(){let mx=1;PIECES.forEach(id=>{const p=P.pieces[id];const n=grpOf(p).length;p.placed=n>=2;mx=Math.max(mx,n);});
+  P.D.placed=mx>=2?mx:0;P.D.complete=mx>=5;}
+function applyGrp(g){g.forEach(m=>applyPuzzle(m));}
+function joinPieces(f){
+  const ga=grpOf(f.a),go=grpOf(f.o);
+  const C=fitQ(f.a,f.o,new THREE.Quaternion()).multiply(f.a.D.clone().invert());   // 끌던 무리를 맞춰 줄 회전
+  const D0=ga.map(m=>m.D.clone()),I=new THREE.Quaternion(),k1=new THREE.Quaternion();
+  const g=ga.concat(go);g.forEach(m=>m.grp=g);updJoined();setTints();
+  const finish=()=>{if(!P.D.complete)return;   // 다 붙으면 무리 전체를 실제 2억 5천만 년 전 자리로
+    const m0=g[0],C2=m0.tq.clone().multiply(m0.D.clone().invert()),E0=g.map(m=>m.D.clone());
+    tween(.8,k=>{k1.copy(I).slerp(C2,k);g.forEach((m,i)=>m.D.copy(k1).multiply(E0[i]));applyGrp(g);},()=>{g.forEach(m=>m.D.copy(m.tq));applyGrp(g);});};
+  tween(.4,k=>{k1.copy(I).slerp(C,k);ga.forEach((m,i)=>m.D.copy(k1).multiply(D0[i]));applyGrp(ga);},finish);
+  say(P.D.complete?'곤드와나 대륙 조각을 모두 이어 붙였어요! (5/5)':`<b>${f.a.name}</b>와 <b>${f.o.name}</b>가 딱 맞게 이어졌어요! (${P.D.placed}/5)`);
   refreshD();
 }
+function pieceDrag(pc){
+  return {enabled:()=>tab==='D'&&!P.D.complete,
+    start(e){this.p0=sphereHit(e);this.lock=false;this.g=grpOf(pc);this.D0=this.g.map(m=>m.D.clone());this.g.forEach(m=>P.mats[m.id].uniforms.uTintA.value=.5);},
+    move(e){if(this.lock||!this.p0)return;const p1=sphereHit(e);if(!p1)return;
+      _q1.setFromUnitVectors(this.p0,p1);this.g.forEach((m,i)=>m.D.copy(_q1).multiply(this.D0[i]));applyGrp(this.g);
+      const f=bestFit(pc);if(f&&f.e<6*DEG){this.lock=true;joinPieces(f);}},
+    end(){if(!this.lock){const f=bestFit(pc);if(f&&f.e<10*DEG)joinPieces(f);}setTints();}
+  };
+}
+function solvePieces(){const g=PIECES.map(id=>P.pieces[id]);g.forEach(m=>{m.grp=g;m.D.copy(m.tq);});updJoined();setTints();applyPuzzle();refreshD();}
 /* ---- 베게너의 증거: 화석·빙하 흔적·산맥(대륙 조각에 붙어서 함께 움직임) ---- */
 function nearestCl(lat,lon,cont){const v=W3(lat,lon);let best=null,bd=9;P.cl.forEach(c=>{if(!c.used||c.cont!==cont||!c.qs[NT-1])return;const d=c.cen.angleTo(v);if(d<bd){bd=d;best=c;}});return best;}
 function tangentAt(u){const e=new V3(0,1,0).cross(u).normalize();const n=u.clone().cross(e);return [e,n];} // 동쪽, 북쪽
@@ -1317,8 +1357,9 @@ function enterDrift(){
   if(tab==='D')applyPuzzle();else setTimeP(P.t);
 }
 function playE(){
+  P.spin=null;
   if(P.play){P.play.dead=true;P.play=null;buildBar();return;}
-  const from=P.t<=0?TMAX:P.t;const tw=tween(14*from/TMAX,k=>{if(tw.dead)return;setTimeP(from*(1-k));syncTimeUI();},()=>{P.play=null;P.E.played=true;buildBar();refreshE();},k=>k);P.play=tw;buildBar();
+  const from=P.t<=0?TMAX:P.t;const tw=tween(14*from/TMAX,k=>{if(tw.dead)return;setTimeP(from*(1-k));syncTimeUI();},()=>{P.play=null;P.E.played=true;buildBar();refreshE();setTimeout(()=>{if(tab==='E'&&P.t<=.5&&!P.play)P.spin={t:0,T:9};},1300);},k=>k);P.play=tw;buildBar();
 }
 scatterPieces();
 
@@ -1394,6 +1435,7 @@ function setTab(id,instant){
   const prev=tab;tab=id;prevTab=prev;
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
   if(P.play&&id!=='E'){P.play.dead=true;P.play=null;}
+  P.spin=null;
   if(id==='D'||id==='E')enterDrift();
   applyLayers();buildPanel();buildBar();
   const grp=t=>(t==='A'||t==='B')?'G':t;
@@ -1420,7 +1462,7 @@ function buildBar(){
     add('<i style="background:#4fc3ff"></i><i style="background:#8fe36b;margin-left:-3px"></i>화석 분포',()=>{P.fossil=!P.fossil;if(P.fossil)P.D.sawFossil=true;updEvid();buildBar();refreshD();},P.fossil);
     add('<i style="background:#f4fbff;border-radius:1px;height:3px;width:12px;vertical-align:3px"></i>빙하 흔적',()=>{P.glacier=!P.glacier;if(P.glacier){P.D.sawGlacier=true;say('흰 화살표는 빙하가 움직인 방향이에요. 조각을 다 맞추면 어디를 중심으로 퍼지는지 보세요.',3400);}updEvid();buildBar();refreshD();},P.glacier);
     add('다시 섞기',()=>{scatterPieces();refreshD();say('조각을 다시 흩어 놓았어요.');});
-    add('정답 보기',()=>{PIECES.forEach(id=>snapPiece(P.pieces[id],true));say('곤드와나 대륙 조각을 모두 맞춘 모습이에요.');});
+    add('정답 보기',()=>{solvePieces();say('곤드와나 대륙 조각을 모두 맞춘 모습이에요.');});
   }
   if(tab==='E'){
     add(P.play?'멈춤':(P.t<=0?'▶ 판게아부터 다시':'▶ 현재까지 움직이기'),()=>playE(),!!P.play);
@@ -1527,11 +1569,11 @@ function buildPanel(){
 function updCardD(){
   const el=$('#cardD');if(!el)return;
   el.innerHTML=`<h4>곤드와나 대륙 조각</h4><div style="display:flex;flex-wrap:wrap;gap:6px">${PIECES.map(id=>{const p=P.pieces[id];return `<span style="font-size:12.5px;padding:3px 9px;border-radius:999px;border:1px solid ${p.placed?'var(--ok)':'var(--line)'};color:${p.placed?'var(--ok)':'var(--ink2)'}">${p.placed?'✓ ':''}${p.name}</span>`;}).join('')}</div>
-    <div class="tip">조각을 끌어 제자리 가까이 가져가면 딱 붙어요. 지구본의 빈 곳(바다)을 끌면 지구본이 돌아가요.</div>`;
+    <div class="tip">이웃했던 대륙 조각끼리 해안선을 맞춰 가까이 가져가면 딱 붙고, 붙은 조각은 함께 움직여요. 지구본의 빈 곳(바다)을 끌면 지구본이 돌아가요.</div>`;
 }
 function refreshD(){
   updCardD();
-  const sa=P.pieces.SA.placed&&P.pieces.AF.placed;
+  const sa=grpOf(P.pieces.SA)===grpOf(P.pieces.AF);
   mark('mD1',P.D.placed>=5);mark('mD2',sa&&P.fossil);mark('mD3',P.D.placed>=5&&P.glacier);
   const n=$('#cntD');if(n)n.textContent=`(${P.D.placed}/5)`;
   const c=$('#conclD');
@@ -1704,6 +1746,7 @@ function frame(){step1(Math.min(.05,clock.getDelta()));requestAnimationFrame(fra
 function step1(dt){
   updTweens(dt);
   if(tab==='C')C.step(dt);
+  stepNow(dt);
   if(!camAnim)controls.update();
   const dist=camera.position.distanceTo(controls.target);
   // 화면에서 약 2~3픽셀 굵기가 되도록(카메라 거리·화면 높이에 맞춤)
@@ -1728,7 +1771,7 @@ setTab(tab,true);
 frame();
 if(tab==='A')say('아래 막대에서 화산 활동과 지진을 켜 보세요.');
 if(tab==='D')say('흩어진 대륙 조각을 끌어서 하나로 맞춰 보세요.',3400);
-window.__app={P,setTimeP,applyPuzzle,scatterPieces,snapPiece,playE,PIECES,A,B,C,G,U,STEPS,EQ,VO,BD,EQD,scene,camera,controls,setTab,setMap,setScene,setP,playC,maskAt,plateVel,selectPlate,selectBoundary,pickLL,toScreen,geoWorld,applyLayers,
+window.__app={P,setTimeP,applyPuzzle,scatterPieces,solvePieces,bestFit,joinPieces,playE,PIECES,A,B,C,G,U,STEPS,EQ,VO,BD,EQD,scene,camera,controls,setTab,setMap,setScene,setP,playC,maskAt,plateVel,selectPlate,selectBoundary,pickLL,toScreen,geoWorld,applyLayers,
   tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
 })();
 </script>
