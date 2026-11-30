@@ -464,8 +464,8 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 <div id="flash"><b>성공!</b></div>
 <div id="printArea" class="rp"></div>
 <div class="modal" id="mR"><div class="panel"><button class="x" data-close>닫기</button><h4>학생 응답 정리 (학생부 작성용)</h4>
-<div class="rowp"><label>항목 <select id="rSec"></select></label><button class="pb o" id="rPrint">PDF로 저장(인쇄)</button><button class="pb" id="rCopy">표 복사(엑셀 붙여넣기)</button><span class="hint" id="rMsg"></span></div>
-<p class="hint">인쇄 창에서 ‘대상: PDF로 저장’을 고르면 PDF 파일이 돼요. 출석 번호순으로 정리되고, 방을 닫은 뒤에도 이 컴퓨터에는 반별로 남아 있어요(설정의 ‘이 반 기록 지우기’로 삭제). claude.ai 미리보기 화면에서는 인쇄가 막혀 있어서 학교 사이트에서 써야 해요.</p>
+<div class="rowp"><label>항목 <select id="rSec"></select></label><button class="pb o" id="rPrint">PDF 파일로 저장</button><button class="pb" id="rCopy">표 복사(엑셀 붙여넣기)</button><span class="hint" id="rMsg"></span></div>
+<p class="hint">고른 항목이 A4 PDF 파일로 바로 내려받아져요(쪽 번호 포함). 출석 번호순으로 정리되고, 방을 닫은 뒤에도 이 컴퓨터에는 반별로 남아 있어요(설정의 ‘이 반 기록 지우기’로 삭제). claude.ai 미리보기 화면에서는 파일 내려받기가 막혀 있어서 학교 사이트에서 써야 해요.</p>
 <div id="rPrev" class="rp" style="border:1px solid #d5dae2;border-radius:12px;padding:14px;max-height:56vh;overflow:auto"></div>
 </div></div>
 <div id="stu"><div class="sh"><b>AI 시대, 우리는 뭘 남길까?</b><span id="stuWho"></span></div><div class="sb" id="stuBody"></div></div>
@@ -847,7 +847,18 @@ const rSec=document.getElementById('rSec');rSec.innerHTML=RSEC.map(x=>`<option v
 function renderReport(){document.getElementById('rPrev').innerHTML=reportHTML(rSec.value)}
 rSec.onchange=renderReport;
 document.getElementById('rBtn').onclick=()=>openM('mR');
-document.getElementById('rPrint').onclick=()=>{const pa=document.getElementById('printArea');pa.innerHTML=reportHTML(rSec.value);document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);try{window.print()}catch(e){document.getElementById('rMsg').textContent='이 화면에서는 인쇄가 막혀 있어요. 학교 사이트에서 열어 주세요.';done()}setTimeout(()=>{if(document.body.classList.contains('printing')&&!matchMedia('print').matches)done()},1500)};
+let H2P=null;
+function loadH2P(){if(window.html2pdf)return Promise.resolve();if(H2P)return H2P;H2P=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=ok;sc.onerror=()=>{H2P=null;no()};document.head.appendChild(sc)});return H2P}
+document.getElementById('rPrint').onclick=async e=>{const btn=e.currentTarget,msg=document.getElementById('rMsg');btn.disabled=true;msg.textContent='PDF 만드는 중…';
+  const src=`<div class="rp" style="background:#fff;width:186mm">${reportHTML(rSec.value)}</div>`;
+  try{await loadH2P();
+    const d=RD(),day=new Date(d.at||Date.now()),ds=`${day.getFullYear()}${String(day.getMonth()+1).padStart(2,'0')}${String(day.getDate()).padStart(2,'0')}`;
+    const secName={r0:'Round1',r1:'Round2',r2:'Round3',decl:'선언문',cards:'모둠카드',stu:'학생별',all:'전체'}[rSec.value]||'응답';
+    const fn=`AI토론_응답정리_${cfg.cls}_${secName}_${ds}.pdf`;
+    await html2pdf().set({margin:[12,12,14,12],filename:fn,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h2']}}).from(src,'string').toPdf().get('pdf').then(pdf=>{const n=pdf.internal.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFontSize(9);pdf.setTextColor(110);pdf.text(`${i} / ${n}`,105,290,{align:'center'})}}).save();
+    msg.textContent='저장됨: '+fn}
+  catch(err){msg.textContent='PDF를 만들지 못했어요. 인터넷 연결을 확인하거나 학교 사이트에서 열어 주세요.'}
+  finally{btn.disabled=false}};
 document.getElementById('rCopy').onclick=async()=>{const tb=[...document.getElementById('rPrev').querySelectorAll('table')];const txt=tb.map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.innerText.replace(/\s*\n\s*/g,' / ').trim()).join('\t')).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(txt);document.getElementById('rMsg').textContent='복사됨 · 엑셀에 붙여 넣기'}catch(e){document.getElementById('rMsg').textContent='복사가 막혀 있어요'}};
 function joinUrl(){return location.href.split('#')[0]+'#join-'+L.room}
 async function openRoom(room){const m=await detect();const msg=document.getElementById('liveMsg');
