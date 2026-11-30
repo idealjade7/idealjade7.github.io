@@ -232,6 +232,28 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 .keep2 span{color:#fff;border-radius:12px;padding:10px 14px;font-weight:700}
 .wait{text-align:center;padding:40px 10px;color:var(--soft)}
 .wait b{display:block;font-family:"Black Han Sans";font-weight:400;font-size:30px;color:var(--ink);margin-bottom:8px}
+/* 응답 정리 */
+#mR .panel{max-width:1100px}
+.rp{font-family:"Noto Sans KR",sans-serif;color:#1d2433;font-size:13px;line-height:1.55}
+.rp .rp-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #14213D;padding-bottom:6px;margin-bottom:10px}
+.rp .rp-h b{font-size:16px}
+.rp h2{font-family:"Noto Sans KR",sans-serif;font-size:16px;font-weight:700;margin:14px 0 4px;line-height:1.3;color:#14213D}
+.rp .rp-sub{font-size:12px;color:#4a5568;margin:0 0 6px}
+.rp table{width:100%;border-collapse:collapse;margin-bottom:8px}
+.rp th,.rp td{border:1px solid #b9c0cc;padding:4px 6px;text-align:left;vertical-align:top;font-size:12.5px}
+.rp th{background:#eef1f5;white-space:nowrap}
+.rp td.c{text-align:center;white-space:nowrap}
+.rp .rp-pb{break-before:page;page-break-before:always}
+.rp .empty{color:#8a92a0}
+#printArea{display:none}
+@page{size:A4;margin:14mm 12mm 16mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt;color:#666}}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body.printing>*:not(#printArea){display:none!important}
+  body.printing #printArea{display:block!important}
+  .rp tr{break-inside:avoid}
+}
+.sb .rejoin{display:block;margin-top:26px;font-size:13px;color:#6b7383;background:none;border:0;text-decoration:underline;cursor:pointer;padding:6px 0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -421,6 +443,7 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 <button id="pBtn" title="P">판서</button>
 <button id="gBtn" title="G">한눈에</button>
 <button id="nBtn" title="N">노트</button>
+<button id="rBtn">응답 정리</button>
 <button id="sBtn">설정</button>
 <button id="fBtn" title="F">전체 화면</button>
 <span class="cr">made by 한광여중 이상민</span>
@@ -439,6 +462,12 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 <div id="tmr"><span class="d" id="tmrD">0:00</span><button id="tmrP">일시정지</button><button id="tmrX">닫기</button></div>
 <div id="notes"></div>
 <div id="flash"><b>성공!</b></div>
+<div id="printArea" class="rp"></div>
+<div class="modal" id="mR"><div class="panel"><button class="x" data-close>닫기</button><h4>학생 응답 정리 (학생부 작성용)</h4>
+<div class="rowp"><label>항목 <select id="rSec"></select></label><button class="pb o" id="rPrint">PDF로 저장(인쇄)</button><button class="pb" id="rCopy">표 복사(엑셀 붙여넣기)</button><span class="hint" id="rMsg"></span></div>
+<p class="hint">인쇄 창에서 ‘대상: PDF로 저장’을 고르면 PDF 파일이 돼요. 출석 번호순으로 정리되고, 방을 닫은 뒤에도 이 컴퓨터에는 반별로 남아 있어요(설정의 ‘이 반 기록 지우기’로 삭제). claude.ai 미리보기 화면에서는 인쇄가 막혀 있어서 학교 사이트에서 써야 해요.</p>
+<div id="rPrev" class="rp" style="border:1px solid #d5dae2;border-radius:12px;padding:14px;max-height:56vh;overflow:auto"></div>
+</div></div>
 <div id="stu"><div class="sh"><b>AI 시대, 우리는 뭘 남길까?</b><span id="stuWho"></span></div><div class="sb" id="stuBody"></div></div>
 
 <div class="modal" id="mT"><div class="panel"><button class="x" data-close>닫기</button><h4>타이머</h4>
@@ -456,7 +485,7 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 <div class="rowp"><label style="flex:1">영상 주소 <input id="sVid" type="url" placeholder="https://www.youtube.com/watch?v=..." style="flex:1"></label></div>
 <p class="hint">영상 주소를 넣으면 영상 장에서 해당 구간(00:05:16~00:07:10, 00:32:36~00:34:06)이 화면 안에서 재생돼요. claude.ai 미리보기에서는 외부 영상이 막혀서 ‘새 창에서 열기’ 버튼으로 나오고, 학교 사이트(GitHub)에 올리면 화면 안에서 재생돼요.</p>
 <div class="rowp"><button class="pb" id="sClose">실시간 방 닫기(학생 응답 지우기)</button><span class="hint" id="sLive"></span></div>
-<div class="rowp"><button class="pb r" id="sClear">이 반 기록 지우기(투표·카드 집계)</button></div>
+<div class="rowp"><button class="pb r" id="sClear">이 반 기록 지우기(투표·카드 집계·학생 응답)</button></div>
 <p class="hint">단축키: → 스페이스 다음 · ← 이전 · R 다시 가리기 · P 판서 · G 한눈에 · N 노트 · T 타이머 · D 뽑기 · F 전체 화면. 화면 오른쪽을 누르거나 밀어도 넘어가요.</p></div></div>
 
 <div class="modal" id="ov"><div class="panel"><button class="x" data-close>닫기</button><h4>한눈에 보기</h4><div class="ogrid" id="ogrid"></div></div></div>
@@ -731,7 +760,7 @@ document.getElementById('sClear').onclick=e=>{if(e.target.dataset.sure){const g=
 function refreshAll(){slides.filter(s=>s.dataset.round!==undefined).forEach(roundUI);go(cur)}
 
 /* ---------- 모달 ---------- */
-function openM(id){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));document.getElementById(id).classList.add('on');if(id==='mS')fillS();if(id==='mD')dInfo();if(id==='ov')buildOv()}
+function openM(id){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));document.getElementById(id).classList.add('on');if(id==='mS')fillS();if(id==='mD')dInfo();if(id==='ov')buildOv();if(id==='mR')renderReport()}
 function closeM(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'))}
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeM()}));
 function buildOv(){const g=document.getElementById('ogrid');g.innerHTML='';slides.forEach((s,i)=>{const t=document.createElement('div');t.className='ot'+(i===cur?' cur':'');
@@ -787,7 +816,39 @@ function liveRender(){
   if(k==='tally'){const fx=mergeCards();renderTally();if(fx)flash()}
   if(k==='decl'){const c=Object.keys(tr.decl||{}).length;sl.querySelector('.dn').textContent=c?`(${c})`:'';if(document.getElementById('dwall').classList.contains('on'))renderDwall()}
 }
-L.cbs.push(()=>{if(!STU)liveRender()});
+L.cbs.push(()=>{if(STU)return;liveRender();if(L.room){const t=T();S.arch={num:t.num||{},who:t.who||{},v:t.v||{},why:t.why||{},why2:t.why2||{},decl:t.decl||{},cards:t.cards||{},at:Date.now()};save();if(document.getElementById('mR').classList.contains('on'))renderReport()}});
+/* ---------- 학생 응답 정리 ---------- */
+const RSEC=[['r0','Round 1 · 자율주행차 도입'],['r1','Round 2 · 기초 과학 vs AI 활용'],['r2','Round 3 · 인간 연구자 vs AI 해설자'],['decl','한 줄 선언문'],['cards','모둠별 카드 선택'],['stu','학생별 전체 모아 보기'],['all','전체 (위 항목 모두)']];
+const RD=()=>L.room?T():(S.arch||{});
+const numOf=(d,c)=>{const n=(d.num||{})[c];return n?+n:null};
+const byNum=(d,ids)=>[...ids].sort((a,b)=>(numOf(d,a)||999)-(numOf(d,b)||999));
+function chName(r,x){if(!x)return'';const R=ROUNDS[r];return x==='a'?'A '+R.short[0]:'B '+R.short[1]}
+function secRound(d,r){const R=ROUNDS[r],V=(d.v||{})[r]||{},pre=V.pre||{},post=V.post||{},why=(d.why||{})[r]||{},why2=(d.why2||{})[r]||{};
+  const ids=byNum(d,new Set([...Object.keys(pre),...Object.keys(post),...Object.keys(why),...Object.keys(why2)]));
+  const rows=ids.map(c=>{const ch=post[c]&&pre[c]&&post[c]!==pre[c];return`<tr><td class="c">${numOf(d,c)??'-'}</td><td class="c">${(d.who||{})[c]||''}</td><td class="c">${chName(r,pre[c])}</td><td class="c">${ch?chName(r,post[c]):(post[c]?'유지':'')}</td><td>${esc(why[c]||'')}</td><td>${esc(why2[c]||'')}</td></tr>`}).join('');
+  return`<h2>Round ${r+1}. ${esc(R.h)}</h2><p class="rp-sub">A: ${esc(R.at+' '+R.ad)} / B: ${esc(R.bt+' '+R.bd)}</p><table><tr><th style="width:7%">번호</th><th style="width:7%">모둠</th><th style="width:15%">처음 선택</th><th style="width:15%">반전 후</th><th>고른 이유</th><th>생각을 바꾼 이유</th></tr>${rows||'<tr><td colspan="6" class="empty">응답 없음</td></tr>'}</table>`}
+function secDecl(d){const D=d.decl||{};const rows=byNum(d,Object.keys(D)).map(c=>`<tr><td class="c">${numOf(d,c)??'-'}</td><td class="c">${(d.who||{})[c]||''}</td><td>${esc(D[c].give||'')}</td><td>${esc(D[c].keep||'')}</td></tr>`).join('');
+  return`<h2>나의 AI 공존 한 줄 선언문</h2><table><tr><th style="width:7%">번호</th><th style="width:7%">모둠</th><th>AI에게 쿨하게 넘길 것</th><th>내가 절대 안 뺏길 것</th></tr>${rows||'<tr><td colspan="4" class="empty">응답 없음</td></tr>'}</table>`}
+function secCards(d){const C=d.cards||{};const gs=Object.keys(C).map(Number).sort((a,b)=>a-b);const nm=x=>x?Object.values(x).map(n=>CARDS[n-1]?CARDS[n-1][0]+'. '+CARDS[n-1][1]:n).join(', '):'';
+  const rows=gs.map(g=>{const c=C[g]||{},all=[0,1,2].flatMap(i=>c[i]?Object.values(c[i]).map(Number):[]);const kp=all.length===6?CARDS.filter(x=>!all.includes(x[0])).map(x=>x[0]+'. '+x[1]).join(', '):'';
+    const mem=byNum(d,Object.keys(d.who||{}).filter(k=>+(d.who||{})[k]===g)).map(k=>numOf(d,k)).filter(Boolean).join(', ');
+    return`<tr><td class="c">${g}</td><td>${mem}</td><td>${nm(c[0])}</td><td>${nm(c[1])}</td><td>${nm(c[2])}</td><td><b>${kp}</b></td></tr>`}).join('');
+  return`<h2>모둠별 카드 선택 (인간 역량 버리기)</h2><table><tr><th style="width:6%">모둠</th><th style="width:13%">모둠원 번호</th><th>2028 버림</th><th>2033 버림</th><th>2040 버림</th><th>최후의 2장</th></tr>${rows||'<tr><td colspan="6" class="empty">응답 없음</td></tr>'}</table>`}
+function secStu(d){const ids=new Set([...Object.keys(d.num||{}),...Object.keys(d.decl||{})]);[0,1,2].forEach(r=>{const V=(d.v||{})[r]||{};Object.keys(V.pre||{}).forEach(c=>ids.add(c));Object.keys((d.why||{})[r]||{}).forEach(c=>ids.add(c))});
+  const rows=byNum(d,ids).map(c=>{const cell=r=>{const V=(d.v||{})[r]||{},p=(V.pre||{})[c],q=(V.post||{})[c],w=((d.why||{})[r]||{})[c],w2=((d.why2||{})[r]||{})[c];if(!p&&!w)return'';return`${chName(r,p)}${q&&p&&q!==p?' → '+chName(r,q):''}${w?'<br>'+esc(w):''}${w2?'<br>(바꾼 이유) '+esc(w2):''}`};
+    const dc=(d.decl||{})[c];return`<tr><td class="c">${numOf(d,c)??'-'}</td><td class="c">${(d.who||{})[c]||''}</td><td>${cell(0)}</td><td>${cell(1)}</td><td>${cell(2)}</td><td>${dc?`넘길 것: ${esc(dc.give||'')}<br>안 뺏길 것: ${esc(dc.keep||'')}`:''}</td></tr>`}).join('');
+  return`<h2>학생별 전체 응답</h2><table><tr><th style="width:6%">번호</th><th style="width:6%">모둠</th><th>Round 1</th><th>Round 2</th><th>Round 3</th><th>한 줄 선언문</th></tr>${rows||'<tr><td colspan="6" class="empty">응답 없음</td></tr>'}</table>`}
+function reportHTML(sec){const d=RD();const day=new Date(d.at||Date.now());const ds=`${day.getFullYear()}.${day.getMonth()+1}.${day.getDate()}`;
+  const head=`<div class="rp-h"><b>AI 시대, 우리는 뭘 남길까? · 학생 응답 정리</b><span>${esc(cfg.cls)} · ${ds}</span></div>`;
+  const one=k=>k[0]==='r'?secRound(d,+k[1]):k==='decl'?secDecl(d):k==='cards'?secCards(d):secStu(d);
+  if(sec==='all')return head+['r0','r1','r2','decl','cards','stu'].map((k,i)=>`<div class="${i?'rp-pb':''}">${one(k)}</div>`).join('');
+  return head+one(sec)}
+const rSec=document.getElementById('rSec');rSec.innerHTML=RSEC.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');
+function renderReport(){document.getElementById('rPrev').innerHTML=reportHTML(rSec.value)}
+rSec.onchange=renderReport;
+document.getElementById('rBtn').onclick=()=>openM('mR');
+document.getElementById('rPrint').onclick=()=>{const pa=document.getElementById('printArea');pa.innerHTML=reportHTML(rSec.value);document.body.classList.add('printing');const done=()=>{document.body.classList.remove('printing');removeEventListener('afterprint',done)};addEventListener('afterprint',done);try{window.print()}catch(e){document.getElementById('rMsg').textContent='이 화면에서는 인쇄가 막혀 있어요. 학교 사이트에서 열어 주세요.';done()}setTimeout(()=>{if(document.body.classList.contains('printing')&&!matchMedia('print').matches)done()},1500)};
+document.getElementById('rCopy').onclick=async()=>{const tb=[...document.getElementById('rPrev').querySelectorAll('table')];const txt=tb.map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.innerText.replace(/\s*\n\s*/g,' / ').trim()).join('\t')).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(txt);document.getElementById('rMsg').textContent='복사됨 · 엑셀에 붙여 넣기'}catch(e){document.getElementById('rMsg').textContent='복사가 막혀 있어요'}};
 function joinUrl(){return location.href.split('#')[0]+'#join-'+L.room}
 async function openRoom(room){const m=await detect();const msg=document.getElementById('liveMsg');
   if(m==='norules'){msg.textContent='Firebase 규칙에 ai_lesson 항목 필요';return}
@@ -806,33 +867,40 @@ document.getElementById('dwall').addEventListener('click',e=>{e.stopPropagation(
 function stuApp(room){
   STU=true;document.body.classList.add('stu');
   let cid='';try{cid=sessionStorage.getItem('aiStuId')||''}catch(e){}if(!cid){cid=Math.random().toString(36).slice(2,12);try{sessionStorage.setItem('aiStuId',cid)}catch(e){}}
-  let grp=0;try{grp=+sessionStorage.getItem('aiStuG'+room)||0}catch(e){}
+  let grp=0,num=0;try{grp=+sessionStorage.getItem('aiStuG'+room)||0;num=+sessionStorage.getItem('aiStuN'+room)||0}catch(e){}
   const body=document.getElementById('stuBody');let lastKey=null,sel=[];
   const st=()=>T().state||{};
-  function head(){document.getElementById('stuWho').textContent=grp?`방 ${room} · ${grp}모둠`:`방 ${room}`}
+  function head(){document.getElementById('stuWho').textContent=grp?`방 ${room} · ${grp}모둠${num?' · '+num+'번':''}`:`방 ${room}`}
   function myVote(r,ph){return(((T().v||{})[r]||{})[ph]||{})[cid]}
   function abBtns(r,ph,la,lb){const v=myVote(r,ph)||(ph==='post'?myVote(r,'pre'):null);return`<div class="ab${v?' picked':''}" data-r="${r}" data-ph="${ph}"><button class="A${v==='a'?' sel':''}" data-pick="a"><b>A</b>${la}</button><button class="B${v==='b'?' sel':''}" data-pick="b"><b>B</b>${lb}</button></div>`}
+  const RJ='<button class="rejoin" id="reJ">모둠·번호 다시 고르기</button>';
   function screen(){
     const s=st(),k=s.k;head();
-    if(!grp){const g=s.g||6;return`<p class="ebs">방 ${room}</p><h3>우리 모둠 번호를 눌러 주세요</h3><p class="t">이름은 받지 않아요.</p><div class="gpick">${Array.from({length:g},(_,i)=>`<button data-g="${i+1}">${i+1}</button>`).join('')}</div>`}
-    if(!k)return`<div class="wait"><b>들어왔어요!</b>선생님이 시작하면 이 화면이 바뀌어요.</div>`;
+    if(!grp){const g=s.g||6;return`<p class="ebs">방 ${room}</p><h3>우리 모둠 번호를 눌러 주세요</h3><p class="t">다음 화면에서 출석 번호를 적어요. 이름은 받지 않아요.</p><div class="gpick">${Array.from({length:g},(_,i)=>`<button data-g="${i+1}">${i+1}</button>`).join('')}</div>`}
+    if(!num)return`<p class="ebs">${grp}모둠</p><h3>출석 번호를 적어 주세요</h3><p class="t">오늘 적는 의견은 번호와 함께 저장되고, 선생님이 학생부 기록에 참고할 수 있어요.</p><div class="why"><input id="numIn" type="number" inputmode="numeric" min="1" max="45" placeholder="번호 (예: 7)"><button class="sbtn o" id="numGo">확인</button></div><button class="rejoin" id="reG">모둠 다시 고르기</button>`;
+    if(!k)return`<div class="wait"><b>들어왔어요!</b>선생님이 시작하면 이 화면이 바뀌어요.</div>`+RJ;
     if(k==='quiz')return`<p class="ebs">아이스브레이킹 퀴즈</p><h3>2024년 노벨 화학상, 받은 건?</h3><p class="t">하나 골라 봐. 정답은 선생님 화면에서!</p>${abBtns('q','pre','인간 · 사람 과학자가 받았다','AI · AI가 받았다')}`;
     let m=k.match(/^r([0-2])$/);if(m){const r=ROUNDS[+m[1]],mine=myVote(+m[1],'pre'),why=((T().why||{})[m[1]]||{})[cid];
       return`<p class="ebs">${r.eb}</p><h3>${r.h}</h3><p class="t">${r.sit}</p>${abBtns(+m[1],'pre',r.at+' '+r.ad,r.bt+' '+r.bd)}${mine?`<div class="why"><input id="whyIn" maxlength="60" placeholder="고른 이유 한 줄 (선택)"><button class="sbtn" id="whyGo">보내기</button></div>${why?`<p class="ok2">보냈어요: ${esc(why)}</p>`:''}`:''}`}
-    m=k.match(/^t([0-2])$/);if(m){const r=ROUNDS[+m[1]];return`<p class="ebs">${r.eb}</p><h3>판이 뒤집혔다!</h3><p class="t">선생님 질문을 듣고 생각이 바뀌었으면 다시 골라. 그대로면 안 눌러도 돼.</p>${abBtns(+m[1],'post',r.at+' '+r.ad,r.bt+' '+r.bd)}`}
+    m=k.match(/^t([0-2])$/);if(m){const ri=+m[1],r=ROUNDS[ri],pre=myVote(ri,'pre'),post=myVote(ri,'post'),w2=((T().why2||{})[ri]||{})[cid],moved=pre&&post&&pre!==post;
+      return`<p class="ebs">${r.eb}</p><h3>판이 뒤집혔다!</h3><p class="t">선생님 질문을 듣고 생각이 바뀌었으면 다시 골라. 그대로면 안 눌러도 돼.</p>${abBtns(ri,'post',r.at+' '+r.ad,r.bt+' '+r.bd)}${moved?`<div class="why"><input id="why2In" maxlength="60" placeholder="생각을 바꾼 이유 한 줄 (선택)"><button class="sbtn" id="why2Go">보내기</button></div>${w2?`<p class="ok2">보냈어요: ${esc(w2)}</p>`:''}`:''}`}
     m=k.match(/^n([0-2])$/);if(m){const n=+m[1],d=groupDisc(grp),done=d[n],gone=d.slice(0,n).filter(Boolean).flat();const NT=['2028년 속보 · 지식과 계산의 종말','2033년 속보 · 손기술과 창작의 대체','2040년 최종 속보 · 초지능 AI의 시대'][n];
       if(done&&!sel.redo)return`<p class="ebs">${NT}</p><h3>${grp}모둠이 버린 카드</h3><div class="keep2">${done.map(c=>`<span style="background:${CARDS[c-1][3]}">${c}. ${CARDS[c-1][1]}</span>`).join('')}</div><p class="t" style="margin-top:14px">모둠 친구 누구든 바꿀 수 있어요.</p><button class="sbtn" id="redo">다시 고르기</button>`;
       return`<p class="ebs">${NT}</p><h3>모둠에서 정한 2장을 골라 버리기</h3><p class="t">한 명만 누르면 돼요. 버린 카드는 못 살려요.</p><div class="cpick">${CARDS.map(c=>`<button data-c="${c[0]}" ${gone.includes(c[0])?'disabled':''} class="${sel.includes(c[0])?'sel':''}"><b>${c[0]}. ${c[1]}</b>${c[2]}</button>`).join('')}</div><p style="margin-top:14px"><button class="sbtn o" id="disc" ${sel.length===2?'':'disabled'}>이 2장 버리기 (${sel.length}/2)</button></p>`}
     if(k==='tally'||k==='att'){const d=groupDisc(grp);if(d.every(Boolean)){const all=d.flat(),kp=CARDS.filter(c=>!all.includes(c[0]));return`<h3>${grp}모둠이 끝까지 지킨 2장</h3><div class="keep2">${kp.map(c=>`<span style="background:${c[3]}">${c[0]}. ${c[1]}</span>`).join('')}</div><p class="t" style="margin-top:14px">왜 이 둘인지, 발표할 친구가 한 문장으로 말할 수 있게 같이 정리해 봐.</p>`}return`<div class="wait"><b>선생님 화면을 봐 주세요</b>모둠 카드가 다 정해지지 않았어요.</div>`}
-    if(k==='decl'){const my=(T().decl||{})[cid];return`<p class="ebs">개인 마무리</p><h3>나의 AI 공존 한 줄 선언문</h3><p class="t">이름은 안 남아요. 포스트잇에도 똑같이 써서 붙여 주세요.</p><p><b>AI에게 쿨하게 넘길 것 1가지</b></p><textarea id="dGive" maxlength="40" rows="2">${my?esc(my.give||''):''}</textarea><p style="margin-top:12px"><b>내가 절대 안 뺏길 것 1가지</b></p><textarea id="dKeep" maxlength="40" rows="2">${my?esc(my.keep||''):''}</textarea><p style="margin-top:12px"><button class="sbtn o" id="dGo">${my?'고쳐서 다시 보내기':'보내기'}</button></p>${my?'<p class="ok2">보냈어요!</p>':''}`}
+    if(k==='decl'){const my=(T().decl||{})[cid];return`<p class="ebs">개인 마무리</p><h3>나의 AI 공존 한 줄 선언문</h3><p class="t">포스트잇에도 똑같이 써서 붙여 주세요.</p><p><b>AI에게 쿨하게 넘길 것 1가지</b></p><textarea id="dGive" maxlength="40" rows="2">${my?esc(my.give||''):''}</textarea><p style="margin-top:12px"><b>내가 절대 안 뺏길 것 1가지</b></p><textarea id="dKeep" maxlength="40" rows="2">${my?esc(my.keep||''):''}</textarea><p style="margin-top:12px"><button class="sbtn o" id="dGo">${my?'고쳐서 다시 보내기':'보내기'}</button></p>${my?'<p class="ok2">보냈어요!</p>':''}`}
     if(k==='close'||k==='rec')return`<div class="wait"><b>수고했어요</b>AI한테 “잠깐, 그거 맞아?”라고 물을 수 있는 사람으로.</div>`;
-    return`<div class="wait"><b>${esc(s.ti||'')}</b>지금은 선생님 화면을 봐 주세요.</div>`}
+    return`<div class="wait"><b>${esc(s.ti||'')}</b>지금은 선생님 화면을 봐 주세요.</div>`+RJ}
   function render(force){const s=st(),key=(s.k||'')+'|'+grp;if(key!==lastKey){sel=[];lastKey=key;force=true}
-    const ae=document.activeElement;if(!force&&ae&&(ae.id==='whyIn'||ae.id==='dGive'||ae.id==='dKeep'))return;
-    const keep={};['whyIn','dGive','dKeep'].forEach(id=>{const e=document.getElementById(id);if(e&&!force)keep[id]=e.value});
+    const ae=document.activeElement;if(!force&&ae&&['whyIn','why2In','numIn','dGive','dKeep'].includes(ae.id))return;
+    const keep={};['whyIn','why2In','numIn','dGive','dKeep'].forEach(id=>{const e=document.getElementById(id);if(e&&!force)keep[id]=e.value});
     body.innerHTML=screen();Object.entries(keep).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=v})}
   body.addEventListener('click',e=>{
     const g=e.target.closest('[data-g]');if(g&&!grp){grp=+g.dataset.g;try{sessionStorage.setItem('aiStuG'+room,grp)}catch(x){}Lput('who/'+cid,grp);render(true);return}
+    if(e.target.id==='numGo'){const n=parseInt(document.getElementById('numIn').value,10);if(n>=1&&n<=45){num=n;try{sessionStorage.setItem('aiStuN'+room,n)}catch(x){}Lput('num/'+cid,n);render(true)}else document.getElementById('numIn').focus();return}
+    if(e.target.id==='reG'){grp=0;try{sessionStorage.removeItem('aiStuG'+room)}catch(x){}render(true);return}
+    if(e.target.id==='reJ'){grp=0;num=0;try{sessionStorage.removeItem('aiStuG'+room);sessionStorage.removeItem('aiStuN'+room)}catch(x){}render(true);return}
+    if(e.target.id==='why2Go'){const t=document.getElementById('why2In').value.trim().slice(0,60);const m=(st().k||'').match(/^t([0-2])$/);if(t&&m){Lput(`why2/${m[1]}/${cid}`,t);setTimeout(()=>render(true),80)}return}
     const p=e.target.closest('[data-pick]');if(p){const w=p.closest('[data-r]');Lput(`v/${w.dataset.r}/${w.dataset.ph}/${cid}`,p.dataset.pick);setTimeout(()=>render(true),50);return}
     if(e.target.id==='whyGo'){const t=document.getElementById('whyIn').value.trim().slice(0,60);const m=(st().k||'').match(/^r([0-2])$/);if(t&&m){Lput(`why/${m[1]}/${cid}`,t);setTimeout(()=>render(true),80)}return}
     const c=e.target.closest('.cpick [data-c]');if(c&&!c.disabled){const n=+c.dataset.c;if(sel.includes(n))sel=sel.filter(x=>x!==n);else if(sel.length<2)sel.push(n);render(true);return}
@@ -840,8 +908,9 @@ function stuApp(room){
     if(e.target.id==='redo'){sel=[];sel.redo=true;body.innerHTML=screen();return}
     if(e.target.id==='dGo'){const gv=document.getElementById('dGive').value.trim().slice(0,40),kp=document.getElementById('dKeep').value.trim().slice(0,40);if(gv||kp){Lput('decl/'+cid,{give:gv,keep:kp});setTimeout(()=>render(true),80)}return}
   });
+  body.addEventListener('keydown',e=>{if(e.key==='Enter'){const id={numIn:'numGo',whyIn:'whyGo',why2In:'why2Go'}[e.target.id];if(id){e.preventDefault();document.getElementById(id).click()}}});
   L.cbs.push(()=>render(false));
-  detect().then(m=>{if(m==='norules'){body.innerHTML='<div class="wait"><b>아직 연결 준비 중이에요</b>선생님께 알려 주세요.</div>';return}Lconnect(room);if(grp)Lput('who/'+cid,grp);render(true)});
+  detect().then(m=>{if(m==='norules'){body.innerHTML='<div class="wait"><b>아직 연결 준비 중이에요</b>선생님께 알려 주세요.</div>';return}Lconnect(room);if(grp)Lput('who/'+cid,grp);if(num)Lput('num/'+cid,num);render(true)});
 }
 
 /* ---------- 입력 ---------- */
