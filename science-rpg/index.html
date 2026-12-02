@@ -1,0 +1,2486 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font-size: 14px; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>과학 탐험 RPG</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 상단 단원 선택 바 → 16:9 게임 화면(HUD는 캔버스, 퀴즈는 전면 레이어) → 조작 안내. 지층·광물·마그마 색으로 만든 단일 다크 테마 */
+:root {
+  --bg: #11131a;
+  --panel: #1a1e29;
+  --panel-2: #232a38;
+  --line: #313a4c;
+  --ink: #ece8dd;
+  --muted: #9ba2b0;
+  --magma: #ff6b3d;
+  --mineral: #5fd0bd;
+  --gold: #f2c14e;
+  --danger: #e5484d;
+  --ok: #3fb27f;
+  --font-display: "Do Hyeon", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 14px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; letter-spacing: 0.5px; color: var(--ink); text-wrap: balance; }
+.brand h1 span { color: var(--magma); }
+.brand p { margin: 0; font-size: 13px; color: var(--muted); }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: 500; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn.on { background: var(--mineral); color: #0d1714; border-color: var(--mineral); }
+.btn.danger { color: #ffb4b6; border-color: #5a2a30; background: #2a171b; }
+.btn.primary { background: var(--gold); color: #1d1606; border-color: var(--gold); font-weight: 700; }
+.btn.primary:disabled { opacity: 0.4; }
+
+.selector { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.row-label { width: 52px; flex: none; font-size: 11px; letter-spacing: 1px; color: var(--muted); }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ink); }
+.chip:hover:not(:disabled) { border-color: var(--muted); }
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
+.chip .tick { color: var(--ok); font-weight: 700; }
+.chip.on .tick { color: #1c7a4f; }
+.boss-btn { margin-left: auto; border: 1px solid #7a2a22; background: #3a1512; color: #ffcfc2; border-radius: 6px; padding: 5px 14px; font-size: 13px; font-weight: 700; }
+.boss-btn.ready { background: var(--magma); color: #1f0b05; border-color: var(--magma); }
+.boss-btn:disabled { background: transparent; color: var(--muted); border-color: var(--line); font-weight: 500; }
+
+.stage { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
+canvas { display: block; width: 100%; height: auto; touch-action: none; image-rendering: pixelated; }
+.credit { margin: 0; font-size: 11px; color: var(--muted); }
+
+.stats { position: absolute; right: 10px; top: 92px; width: 176px; background: rgba(12, 14, 20, 0.86); border: 1px solid var(--gold); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.stats h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 18px; color: var(--gold); }
+.stats button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 6px; padding: 6px 8px; font-size: 13px; text-align: left; display: flex; justify-content: space-between; }
+.stats button:hover { border-color: var(--gold); }
+.stats small { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+.toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: var(--ok); color: #06170f; font-weight: 700; padding: 7px 18px; border-radius: 999px; font-size: 14px; white-space: nowrap; pointer-events: none; }
+
+.help { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+.help kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--ink); background: var(--panel); }
+
+/* 가상 조이스틱: 세로 화면에선 게임 화면 아래, 가로 화면에선 게임 위에 겹쳐 표시 */
+.touch { display: none; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: var(--panel); border-top: 1px solid var(--line); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.touch-on .touch { display: flex; }
+.stick { position: relative; flex: none; width: 124px; height: 124px; border-radius: 50%; background: rgba(236, 232, 221, 0.08); border: 2px solid rgba(236, 232, 221, 0.3); touch-action: none; }
+.stick::before { content: ""; position: absolute; inset: 30%; border-radius: 50%; border: 1px dashed rgba(236, 232, 221, 0.25); }
+.knob { position: absolute; left: calc(50% - 27px); top: calc(50% - 27px); width: 54px; height: 54px; border-radius: 50%; background: var(--ink); opacity: 0.9; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); pointer-events: none; transition: transform 0.08s ease-out; }
+.stick.on .knob { transition: none; background: var(--mineral); }
+.touch .btns { display: flex; gap: 14px; align-items: flex-end; }
+.touch .btns button { width: 72px; height: 72px; border-radius: 50%; border: 2px solid rgba(236, 232, 221, 0.3); background: rgba(35, 42, 56, 0.88); font-size: 15px; font-weight: 700; touch-action: none; }
+.touch .btns button.atk { width: 86px; height: 86px; background: rgba(58, 21, 18, 0.9); border-color: #7a2a22; color: #ffcfc2; }
+.touch .btns button.on { background: var(--mineral); color: #0d1714; border-color: var(--mineral); }
+@media (orientation: landscape) and (min-width: 600px) {
+  body.touch-on .touch { position: absolute; left: 0; right: 0; bottom: 0; background: none; border: 0; pointer-events: none; padding: 14px max(18px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
+  body.touch-on .touch > * { pointer-events: auto; }
+  body.touch-on .stick { background: rgba(10, 12, 18, 0.18); }
+  body.touch-on .knob { opacity: 0.6; }
+  body.touch-on .btns button { opacity: 0.85; }
+}
+@media (prefers-reduced-motion: reduce) { .knob { transition: none; } }
+
+.layer {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(6, 7, 11, 0.72);
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+}
+.layer.boss-tint { background: rgba(48, 8, 10, 0.78); }
+.card { width: min(100%, 500px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.card.boss { border-color: var(--magma); box-shadow: 0 0 0 1px var(--magma), 0 20px 60px rgba(255, 107, 61, 0.18); }
+.eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--gold); }
+.card.boss .eyebrow { color: var(--magma); }
+.card h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 700; text-wrap: balance; }
+.card p { margin: 0; line-height: 1.6; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 12px; text-align: left; font-size: 14px; display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.opt b { color: var(--muted); font-size: 12px; flex: none; }
+.opt:hover:not(:disabled) { border-color: var(--gold); }
+.opt.correct { background: #164a33; border-color: var(--ok); }
+.opt.wrong { background: #4c1a1d; border-color: var(--danger); }
+.opt.dim { opacity: 0.45; }
+.result { border-radius: 8px; padding: 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.result.good { background: #133826; color: #bff0d6; }
+.result.bad { background: #3d1518; color: #ffd0d2; }
+.result strong { font-size: 15px; }
+.timer { display: flex; align-items: center; gap: 10px; }
+.timer span { font-family: var(--font-display); font-size: 24px; color: var(--gold); min-width: 42px; font-variant-numeric: tabular-nums; }
+.timer span.hurry { color: var(--danger); }
+.timer .bar { flex: 1; height: 8px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+.timer .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--danger), var(--gold)); transition: width 1s linear; }
+.big { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1.1; margin: 0; text-align: center; }
+.center { text-align: center; color: var(--muted); }
+.actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; color: var(--muted); }
+.keys dt { color: var(--ink); }
+.keys dd { margin: 0; }
+
+@media (max-width: 640px) {
+  .stats { position: static; width: auto; border-radius: 0; border-width: 1px 0 0; }
+  .opts { grid-template-columns: 1fr; }
+  .brand h1 { font-size: 26px; }
+  .boss-btn { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .timer .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1>과학 <span>탐험</span> RPG</h1>
+      <p id="subtitle">중학교 과학 · 몬스터를 잡고 퀴즈로 성장하세요</p>
+    </div>
+    <div class="tools">
+      <button type="button" class="btn" id="bgmBtn">BGM 켜기</button>
+      <button type="button" class="btn" id="sfxBtn">효과음 켜짐</button>
+      <button type="button" class="btn danger" id="resetBtn">데이터 초기화</button>
+    </div>
+  </header>
+
+  <nav class="selector" aria-label="맵 선택">
+    <div class="row"><span class="row-label">학년</span><div class="row" id="gradeRow"></div></div>
+    <div class="row"><span class="row-label">대단원</span><div class="row" id="unitRow"></div></div>
+    <div class="row"><span class="row-label">소단원</span><div class="row" id="subRow"></div><button type="button" class="boss-btn" id="bossBtn">보스전</button></div>
+  </nav>
+
+  <section class="stage" id="stage">
+    <canvas id="game" width="960" height="540" aria-label="게임 화면"></canvas>
+    <aside class="stats" id="stats" hidden>
+      <h3 id="statTitle">스탯 포인트 1</h3>
+      <button type="button" data-stat="atk"><span>공격력 +5</span><small id="sAtk"></small></button>
+      <button type="button" data-stat="maxHp"><span>최대체력 +25</span><small id="sHp"></small></button>
+      <button type="button" data-stat="def"><span>방어력 +2</span><small id="sDef"></small></button>
+    </aside>
+    <div class="toast" id="toast" hidden></div>
+    <div class="touch" aria-label="터치 조작">
+      <div class="stick" id="stick" aria-label="이동 조이스틱"><div class="knob" id="knob"></div></div>
+      <div class="btns">
+        <button type="button" data-key="jump">점프</button>
+        <button type="button" data-key="attack" class="atk">공격</button>
+      </div>
+    </div>
+  </section>
+
+
+  <div class="help">
+    <span><kbd>←</kbd><kbd>→</kbd> 이동</span>
+    <span><kbd>Space</kbd> / <kbd>↑</kbd> 점프</span>
+    <span><kbd>↓</kbd> 엎드리기 · <kbd>↓</kbd>+<kbd>Space</kbd> 발판 아래로</span>
+    <span><kbd>J</kbd> / <kbd>Z</kbd> 구르기 공격</span>
+    <span>퀴즈 <kbd>1</kbd>~<kbd>4</kbd> 선택, <kbd>Enter</kbd> 닫기</span>
+    <span>터치: 조이스틱 이동 · 위로 밀면 점프 · 아래로 밀고 점프 버튼 = 발판 아래로</span>
+    <span>진행도는 이 브라우저에 자동 저장</span>
+  </div>
+  <p class="credit">그래픽·음악: Sunny Land by ansimuz (Luis Zuno) · 1맵 BGM “Platformer Level 03” by Pascal Belisle · made by 한광여중 이상민</p>
+</div>
+
+<!-- 시작 화면 -->
+<div class="layer" id="startLayer">
+  <div class="card">
+    <p class="eyebrow">중학교 과학 · 단원별 형성평가</p>
+    <p class="big" style="text-align:left">과학 탐험 RPG</p>
+    <p>오늘 배운 소단원 맵을 골라 몬스터를 처치하세요. 레벨이 오를 때마다 그 단원의 형성평가 퀴즈가 나오고, 맞히면 보너스 스탯을 받습니다. 대단원의 소단원을 모두 클리어하면 단원 보스에게 도전할 수 있습니다.</p>
+    <dl class="keys">
+      <dt>← →</dt><dd>이동</dd>
+      <dt>Space · ↑</dt><dd>점프 (발판 위로 올라갈 수 있어요)</dd>
+      <dt>↓ · ↓ + Space</dt><dd>엎드리기 · 엎드린 채 점프하면 발판 아래로 내려가요</dd>
+      <dt>J · Z</dt><dd>구르기 공격</dd>
+      <dt>태블릿·휴대폰</dt><dd>왼쪽 조이스틱으로 이동(위로 밀면 점프, 아래로 밀면 엎드리기), 엎드린 채 점프 버튼을 누르면 발판 아래로, 오른쪽 버튼으로 점프·공격</dd>
+    </dl>
+    <p class="center" id="saveInfo"></p>
+    <button type="button" class="btn primary" id="startBtn">게임 시작</button>
+  </div>
+</div>
+
+<!-- 퀴즈 (레벨업 / 보스) -->
+<div class="layer" id="quizLayer" hidden>
+  <div class="card" id="quizCard" role="dialog" aria-modal="true" aria-labelledby="quizQ">
+    <p class="eyebrow" id="quizEyebrow"></p>
+    <div class="timer" id="timerWrap" hidden><span id="timerNum">20s</span><div class="bar"><i id="timerFill" style="width:100%"></i></div></div>
+    <h2 id="quizQ"></h2>
+    <div class="opts" id="quizOpts"></div>
+    <div class="result" id="quizResult" hidden></div>
+    <button type="button" class="btn primary" id="quizClose" disabled>정답을 고르세요</button>
+  </div>
+</div>
+
+<!-- 사망 -->
+<div class="layer" id="deadLayer" hidden>
+  <div class="card">
+    <p class="big" style="color:var(--danger)">쓰러졌습니다</p>
+    <p class="center">경험치 10%를 잃고 시작 지점에서 부활합니다.</p>
+    <div class="actions"><button type="button" class="btn primary" id="reviveBtn">부활</button></div>
+  </div>
+</div>
+
+<!-- 보스 클리어 -->
+<div class="layer" id="clearLayer" hidden>
+  <div class="card boss">
+    <p class="eyebrow">BOSS DEFEATED</p>
+    <p class="big" style="color:var(--gold)">대단원 클리어!</p>
+    <p class="center" id="clearDesc"></p>
+    <div class="actions"><button type="button" class="btn primary" id="exitBossBtn">맵으로 돌아가기</button></div>
+  </div>
+</div>
+
+<!-- 초기화 확인 -->
+<div class="layer" id="resetLayer" hidden>
+  <div class="card">
+    <h2>모든 진행도를 삭제할까요?</h2>
+    <p class="center" style="text-align:left">레벨, 스탯, 클리어 기록이 모두 지워지고 되돌릴 수 없습니다.</p>
+    <div class="actions"><button type="button" class="btn danger" id="resetYes">삭제</button><button type="button" class="btn" id="resetNo">취소</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= 데이터 (src/data/scienceData.json) ================= */
+const DATA = {
+  grades: [{
+    gradeId: 'm1', gradeName: '중학교 1학년',
+    majorUnits: [{
+      unitId: 'm1_u1', unitName: '1. 지권의 변화',
+      subUnits: [
+        {
+          mapId: 'm1_u1_s1', mapName: '지구의 층상 구조 협곡',
+          look: { layout: 'A', tint: 'day', monster: 'frog', bgm: 'field' },
+          clearCondition: { killCount: 10 },
+          monster: { name: '지각 슬라임', hp: 30, atk: 5, exp: 25 },
+          quizzes: [
+            { id: 'q_m1_1_1', question: '지구 내부 구조 중 가장 부피가 큰 층은 무엇인가요?', options: ['지각', '맨틀', '외핵', '내핵'], answerIndex: 1, explanation: '맨틀은 지구 전체 부피의 약 80%를 차지하는 가장 두꺼운 층입니다.' },
+            { id: 'q_m1_1_2', question: '액체 상태로 추정되며 지구 자기장을 만드는 층은?', options: ['대륙 지각', '맨틀', '외핵', '내핵'], answerIndex: 2, explanation: '외핵은 철과 니켈이 액체 상태로 존재하며 대류를 통해 지구 자기장을 형성합니다.' },
+          ],
+        },
+        {
+          mapId: 'm1_u1_s2', mapName: '암석과 광물의 광산',
+          look: { layout: 'B', tint: 'dusk', monster: 'opossum', bgm: 'mine' },
+          clearCondition: { killCount: 12 },
+          monster: { name: '화강암 골렘', hp: 45, atk: 8, exp: 35 },
+          quizzes: [
+            { id: 'q_m1_1_3', question: '마그마가 지하 깊은 곳에서 천천히 식어 결정이 큰 화성암은?', options: ['현무암', '화강암', '유문암', '안산암'], answerIndex: 1, explanation: '화강암은 대표적인 심성암으로, 지하 깊은 곳에서 천천히 식어 광물 결정이 큽니다.' },
+          ],
+        },
+      ],
+      bossStage: {
+        bossId: 'boss_m1_u1', bossName: '대륙 이동의 군주 판게아', hp: 500, atk: 20,
+        quizTriggers: [0.7, 0.4, 0.15],
+        bossQuizzes: [
+          { id: 'bq_m1_1_1', question: "대륙 이동설을 주장하며 과거 하나의 초대륙 '판게아'를 제시한 과학자는?", options: ['뉴턴', '베게너', '갈릴레이', '다윈'], answerIndex: 1, rewardSkill: 'ULTIMATE_BEAM' },
+          { id: 'bq_m1_1_2', question: '조암 광물 중 묽은 염산과 반응하여 이산화탄소 기체를 발생시키는 광물은?', options: ['석영', '장석', '방해석', '흑운모'], answerIndex: 2, rewardSkill: 'INVINCIBLE_SHIELD' },
+        ],
+      },
+    }],
+  }, {
+    "gradeId":  "m3",
+    "gradeName":  "중학교 3학년",
+    "majorUnits":  [
+                       {
+                           "unitId":  "m3_u1",
+                           "unitName":  "Ⅰ. 화학 반응의 규칙과 에너지 변화",
+                           "subUnits":  [
+                                            {
+                                                "mapId":  "m3_u1_s1",
+                                                "mapName":  "물질 변화와 화학 반응식",
+                                                "look":  {
+                                                             "layout":  "A",
+                                                             "tint":  "day",
+                                                             "monster":  "frog",
+                                                             "bgm":  "field"
+                                                         },
+                                                "clearCondition":  {
+                                                                       "killCount":  10
+                                                                   },
+                                                "monster":  {
+                                                                "name":  "반응식 개구리",
+                                                                "hp":  40,
+                                                                "atk":  8,
+                                                                "exp":  25
+                                                            },
+                                                "quizzes":  [
+                                                                {
+                                                                    "id":  "g3-001",
+                                                                    "level":  1,
+                                                                    "question":  "물질의 모양이나 상태만 변하고 고유한 성질은 그대로인 변화는?",
+                                                                    "options":  [
+                                                                                    "화학 반응",
+                                                                                    "연소",
+                                                                                    "화학 변화",
+                                                                                    "물리 변화"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "모양·크기·상태만 바뀌고 성질이 유지되면 물리 변화이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-002",
+                                                                    "level":  1,
+                                                                    "question":  "원자의 배열이 바뀌어 성질이 다른 새로운 물질이 생기는 변화는?",
+                                                                    "options":  [
+                                                                                    "화학 변화",
+                                                                                    "확산",
+                                                                                    "상태 변화",
+                                                                                    "물리 변화"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "원자 배열이 달라져 새로운 물질이 생기면 화학 변화이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-003",
+                                                                    "level":  1,
+                                                                    "question":  "다음 중 물리 변화는?",
+                                                                    "options":  [
+                                                                                    "양초가 녹아 촛농이 된다",
+                                                                                    "양초가 연소한다",
+                                                                                    "김치가 시어진다",
+                                                                                    "은수저가 검게 변한다"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "양초가 녹는 것은 상태만 변하는 물리 변화이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-004",
+                                                                    "level":  1,
+                                                                    "question":  "다음 중 화학 변화는?",
+                                                                    "options":  [
+                                                                                    "종이를 접는다",
+                                                                                    "버터가 녹는다",
+                                                                                    "오븐 속 반죽이 부풀어 빵이 된다",
+                                                                                    "잉크가 물에 퍼진다"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "빵이 될 때 탄산수소 나트륨 분해 등으로 새로운 물질(이산화 탄소)이 생긴다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-005",
+                                                                    "level":  1,
+                                                                    "question":  "화학 반응을 화학식과 기호, 계수로 나타낸 것은?",
+                                                                    "options":  [
+                                                                                    "이온식",
+                                                                                    "모형도",
+                                                                                    "분자식",
+                                                                                    "화학 반응식"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "화학 반응을 화학식·기호·계수로 나타낸 식이 화학 반응식이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-006",
+                                                                    "level":  2,
+                                                                    "question":  "화학 변화 전후에 변하지 않는 것은?",
+                                                                    "options":  [
+                                                                                    "분자의 종류",
+                                                                                    "원자의 배열",
+                                                                                    "원자의 종류와 개수",
+                                                                                    "물질의 성질"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "화학 변화에서는 원자의 배열만 바뀌고 원자의 종류와 개수는 그대로다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-007",
+                                                                    "level":  2,
+                                                                    "question":  "물리 변화가 일어날 때 변하는 것은?",
+                                                                    "options":  [
+                                                                                    "원자의 개수",
+                                                                                    "분자의 종류",
+                                                                                    "분자의 배열",
+                                                                                    "원자의 종류"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "물리 변화에서는 분자의 배열만 달라진다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-008",
+                                                                    "level":  2,
+                                                                    "question":  "화학 반응식을 쓸 때 계수를 맞추는 기준은?",
+                                                                    "options":  [
+                                                                                    "반응 전후 원자의 종류와 개수",
+                                                                                    "반응 전후 부피",
+                                                                                    "반응 전후 분자의 개수",
+                                                                                    "반응 전후 물질의 상태"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "반응 전후 원자의 종류와 개수가 같도록 계수를 맞춘다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-009",
+                                                                    "level":  2,
+                                                                    "question":  "2H₂ + O₂ → 2H₂O에서 수소 : 산소 : 물의 분자 수비는?",
+                                                                    "options":  [
+                                                                                    "1 : 1 : 1",
+                                                                                    "2 : 1 : 2",
+                                                                                    "2 : 2 : 1",
+                                                                                    "1 : 2 : 2"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "화학 반응식의 계수비는 분자 수비와 같다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-010",
+                                                                    "level":  2,
+                                                                    "question":  "N₂ + 3H₂ → 2NH₃에서 질소 : 수소 : 암모니아의 분자 수비는?",
+                                                                    "options":  [
+                                                                                    "1 : 3 : 4",
+                                                                                    "1 : 1 : 1",
+                                                                                    "1 : 3 : 2",
+                                                                                    "3 : 1 : 2"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "계수비 1 : 3 : 2가 분자 수비이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-011",
+                                                                    "level":  2,
+                                                                    "question":  "구리를 가열하면 산화 구리(CuO)가 된다. 옳은 화학 반응식은?",
+                                                                    "options":  [
+                                                                                    "2Cu + O₂ → CuO",
+                                                                                    "2Cu + O₂ → 2CuO",
+                                                                                    "Cu + O₂ → CuO",
+                                                                                    "Cu + O → CuO"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "반응 전후 Cu 2개, O 2개가 같아야 한다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-012",
+                                                                    "level":  3,
+                                                                    "question":  "C + □O₂ → □CO 에서 빈칸의 계수를 순서대로 맞게 고친 식은?",
+                                                                    "options":  [
+                                                                                    "2C + O₂ → CO",
+                                                                                    "C + O₂ → CO",
+                                                                                    "2C + O₂ → 2CO",
+                                                                                    "C + 2O₂ → CO"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "산소 원자 2개를 맞추려면 CO가 2개, 그러면 탄소도 2개가 필요하다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-013",
+                                                                    "level":  3,
+                                                                    "question":  "에어백 속 아자이드화 나트륨의 분해 반응식으로 옳은 것은?",
+                                                                    "options":  [
+                                                                                    "2NaN₃ → 2Na + 3N₂",
+                                                                                    "2NaN₃ → Na + 3N₂",
+                                                                                    "NaN₃ → Na + N₂",
+                                                                                    "NaN₃ → Na + 3N₂"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "Na 2개, N 6개로 반응 전후 원자 수가 같다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-014",
+                                                                    "level":  3,
+                                                                    "question":  "메테인 분자 3개가 완전히 연소하면 생기는 물 분자는 몇 개인가? (CH₄ + 2O₂ → CO₂ + 2H₂O)",
+                                                                    "options":  [
+                                                                                    "9개",
+                                                                                    "2개",
+                                                                                    "3개",
+                                                                                    "6개"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "메테인 : 물 = 1 : 2이므로 3개 → 6개."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-291",
+                                                                    "level":  1,
+                                                                    "question":  "설탕이 물에 녹는 것은 어떤 변화인가?",
+                                                                    "options":  [
+                                                                                    "화학 변화",
+                                                                                    "핵 변화",
+                                                                                    "연소",
+                                                                                    "물리 변화"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "새로운 물질이 생기지 않으므로 물리 변화이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-292",
+                                                                    "level":  1,
+                                                                    "question":  "철이 녹스는 것은 어떤 변화인가?",
+                                                                    "options":  [
+                                                                                    "확산",
+                                                                                    "물리 변화",
+                                                                                    "상태 변화",
+                                                                                    "화학 변화"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "성질이 다른 새로운 물질이 생기는 화학 변화이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-293",
+                                                                    "level":  2,
+                                                                    "question":  "화학 반응식 2H₂ + O₂ → 2H₂O에서 반응 물질은?",
+                                                                    "options":  [
+                                                                                    "수소, 물",
+                                                                                    "물",
+                                                                                    "수소, 산소",
+                                                                                    "산소, 물"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "화살표 왼쪽이 반응 물질, 오른쪽이 생성 물질이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-294",
+                                                                    "level":  2,
+                                                                    "question":  "화학 변화가 일어날 때 변하는 것은?",
+                                                                    "options":  [
+                                                                                    "원자의 종류",
+                                                                                    "원자의 배열",
+                                                                                    "원자의 개수",
+                                                                                    "전체 질량"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "원자의 배열이 바뀌어 새로운 물질이 생긴다."
+                                                                }
+                                                            ]
+                                            },
+                                            {
+                                                "mapId":  "m3_u1_s2",
+                                                "mapName":  "화학 반응의 규칙",
+                                                "look":  {
+                                                             "layout":  "B",
+                                                             "tint":  "dusk",
+                                                             "monster":  "opossum",
+                                                             "bgm":  "mine"
+                                                         },
+                                                "clearCondition":  {
+                                                                       "killCount":  12
+                                                                   },
+                                                "monster":  {
+                                                                "name":  "질량 보존 주머니쥐",
+                                                                "hp":  55,
+                                                                "atk":  10,
+                                                                "exp":  30
+                                                            },
+                                                "quizzes":  [
+                                                                {
+                                                                    "id":  "g3-015",
+                                                                    "level":  1,
+                                                                    "question":  "화학 반응 전후 물질의 총 질량이 같다는 법칙은?",
+                                                                    "options":  [
+                                                                                    "에너지 보존 법칙",
+                                                                                    "기체 반응 법칙",
+                                                                                    "일정 성분비 법칙",
+                                                                                    "질량 보존 법칙"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "반응 물질의 총 질량 = 생성 물질의 총 질량."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-016",
+                                                                    "level":  1,
+                                                                    "question":  "화합물의 성분 원소 사이에 일정한 질량비가 성립한다는 법칙은?",
+                                                                    "options":  [
+                                                                                    "일정 성분비 법칙",
+                                                                                    "질량 보존 법칙",
+                                                                                    "기체 반응 법칙",
+                                                                                    "배수 비례 법칙"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "원자들이 일정한 개수비로 결합하기 때문이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-017",
+                                                                    "level":  1,
+                                                                    "question":  "기체끼리 반응해 기체가 생길 때 부피 사이에 간단한 정수비가 성립한다는 법칙은?",
+                                                                    "options":  [
+                                                                                    "기체 반응 법칙",
+                                                                                    "질량 보존 법칙",
+                                                                                    "일정 성분비 법칙",
+                                                                                    "보일 법칙"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "같은 온도·압력에서 기체의 부피비는 간단한 정수비를 이룬다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-018",
+                                                                    "level":  1,
+                                                                    "question":  "화학 반응에서 질량이 보존되는 까닭은?",
+                                                                    "options":  [
+                                                                                    "분자의 종류가 변하지 않기 때문",
+                                                                                    "부피가 변하지 않기 때문",
+                                                                                    "원자의 배열이 그대로이기 때문",
+                                                                                    "원자의 종류와 개수가 변하지 않기 때문"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "원자의 종류와 개수가 같으므로 총 질량도 같다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-019",
+                                                                    "level":  1,
+                                                                    "question":  "화합물의 성분 원소 사이 질량비가 일정한 까닭은?",
+                                                                    "options":  [
+                                                                                    "반응 속도가 일정하기 때문",
+                                                                                    "분자의 모양이 같기 때문",
+                                                                                    "원자들이 일정한 개수비로 결합하기 때문",
+                                                                                    "원자의 크기가 같기 때문"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "질량이 일정한 원자들이 일정한 개수비로 결합한다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-020",
+                                                                    "level":  1,
+                                                                    "question":  "온도와 압력이 같을 때 같은 부피 속에 들어 있는 기체의 분자 수는?",
+                                                                    "options":  [
+                                                                                    "가벼운 기체일수록 많다",
+                                                                                    "기체의 종류와 관계없이 같다",
+                                                                                    "무거운 기체일수록 많다",
+                                                                                    "기체마다 모두 다르다"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "아보가드로 법칙: 같은 온도·압력·부피면 분자 수가 같다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-021",
+                                                                    "level":  2,
+                                                                    "question":  "탄산 나트륨 수용액과 염화 칼슘 수용액을 섞어 앙금이 생길 때 전체 질량은?",
+                                                                    "options":  [
+                                                                                    "증가한다",
+                                                                                    "감소한다",
+                                                                                    "반응 전과 같다",
+                                                                                    "앙금 양만큼 감소한다"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "앙금 생성 반응은 기체가 빠져나가지 않아 질량이 보존된다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-022",
+                                                                    "level":  2,
+                                                                    "question":  "열린 공간에서 종이를 태우면 남은 재의 질량이 줄어드는 까닭은?",
+                                                                    "options":  [
+                                                                                    "생성된 기체가 공기 중으로 날아가서",
+                                                                                    "질량 보존 법칙이 성립하지 않아서",
+                                                                                    "원자가 사라져서",
+                                                                                    "산소가 반응하지 않아서"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "이산화 탄소, 수증기가 빠져나가 측정되지 않을 뿐 질량은 보존된다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-023",
+                                                                    "level":  2,
+                                                                    "question":  "열린 공간에서 강철 솜을 태우면 연소 후 질량은?",
+                                                                    "options":  [
+                                                                                    "증가한다",
+                                                                                    "감소한다",
+                                                                                    "0이 된다",
+                                                                                    "변하지 않는다"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "결합한 산소의 질량만큼 산화 철의 질량이 늘어난다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-024",
+                                                                    "level":  2,
+                                                                    "question":  "물(H₂O)을 이루는 수소와 산소의 질량비(수소 : 산소)는?",
+                                                                    "options":  [
+                                                                                    "1 : 8",
+                                                                                    "2 : 1",
+                                                                                    "1 : 2",
+                                                                                    "1 : 16"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "교과서 자료: 물의 수소 : 산소 질량비는 1 : 8."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-025",
+                                                                    "level":  2,
+                                                                    "question":  "과산화 수소(H₂O₂)를 이루는 수소와 산소의 질량비는?",
+                                                                    "options":  [
+                                                                                    "2 : 1",
+                                                                                    "1 : 16",
+                                                                                    "1 : 8",
+                                                                                    "1 : 1"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "교과서 자료: 과산화 수소의 수소 : 산소 질량비는 1 : 16."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-026",
+                                                                    "level":  2,
+                                                                    "question":  "수소 기체 2부피와 산소 기체 1부피가 반응하면 수증기는 몇 부피 생기나?",
+                                                                    "options":  [
+                                                                                    "4부피",
+                                                                                    "2부피",
+                                                                                    "3부피",
+                                                                                    "1부피"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "2H₂ + O₂ → 2H₂O, 부피비 2 : 1 : 2."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-027",
+                                                                    "level":  2,
+                                                                    "question":  "질소 1 L와 수소 3 L가 모두 반응하면 암모니아는 몇 L 생기나?",
+                                                                    "options":  [
+                                                                                    "1 L",
+                                                                                    "4 L",
+                                                                                    "3 L",
+                                                                                    "2 L"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "N₂ + 3H₂ → 2NH₃, 부피비 1 : 3 : 2."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-028",
+                                                                    "level":  3,
+                                                                    "question":  "질소 14 g과 수소 3 g이 모두 반응해 생긴 암모니아의 질량은?",
+                                                                    "options":  [
+                                                                                    "14 g",
+                                                                                    "17 g",
+                                                                                    "11 g",
+                                                                                    "42 g"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "질량 보존 법칙에 따라 14 + 3 = 17 g."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-029",
+                                                                    "level":  3,
+                                                                    "question":  "질소 14 g에 수소 6 g을 반응시키면 생기는 암모니아는? (질소 14 g은 수소 3 g과 반응)",
+                                                                    "options":  [
+                                                                                    "17 g, 수소 3 g이 남는다",
+                                                                                    "20 g, 남는 것 없음",
+                                                                                    "34 g, 남는 것 없음",
+                                                                                    "17 g, 질소가 남는다"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "일정 성분비 법칙에 따라 수소는 3 g만 반응하고 3 g이 남는다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-030",
+                                                                    "level":  3,
+                                                                    "question":  "수소 20 mL와 산소 20 mL를 반응시킬 때 생기는 수증기와 남는 기체는?",
+                                                                    "options":  [
+                                                                                    "수증기 20 mL, 산소 10 mL 남음",
+                                                                                    "수증기 40 mL, 남는 것 없음",
+                                                                                    "수증기 20 mL, 수소 10 mL 남음",
+                                                                                    "수증기 10 mL, 산소 10 mL 남음"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "수소 : 산소 = 2 : 1로 반응 → 수소 20, 산소 10 반응, 수증기 20 생성, 산소 10 남음."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-031",
+                                                                    "level":  3,
+                                                                    "question":  "탄소 원자 5개와 산소 원자 10개로 만들 수 있는 이산화 탄소 분자 수는?",
+                                                                    "options":  [
+                                                                                    "10개",
+                                                                                    "5개",
+                                                                                    "15개",
+                                                                                    "2개"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "CO₂ 1개 = C 1 + O 2이므로 5개를 만들 수 있다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-032",
+                                                                    "level":  3,
+                                                                    "question":  "물의 수소 : 산소 질량비가 1 : 8일 때, 수소 15 t을 모두 태우는 데 필요한 산소는?",
+                                                                    "options":  [
+                                                                                    "120 t",
+                                                                                    "8 t",
+                                                                                    "15 t",
+                                                                                    "30 t"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "15 × 8 = 120 t."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-033",
+                                                                    "level":  3,
+                                                                    "question":  "마그네슘과 산소가 3 : 2의 질량비로 반응할 때, 마그네슘 3 g이 연소해 생기는 산화 마그네슘은?",
+                                                                    "options":  [
+                                                                                    "6 g",
+                                                                                    "2 g",
+                                                                                    "3 g",
+                                                                                    "5 g"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "마그네슘 3 g + 산소 2 g = 산화 마그네슘 5 g."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-034",
+                                                                    "level":  3,
+                                                                    "question":  "일산화 탄소와 산소가 반응해 이산화 탄소가 될 때 부피비(일산화 탄소 : 산소 : 이산화 탄소)는?",
+                                                                    "options":  [
+                                                                                    "1 : 2 : 2",
+                                                                                    "1 : 1 : 1",
+                                                                                    "2 : 1 : 2",
+                                                                                    "2 : 1 : 3"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "2CO + O₂ → 2CO₂."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-295",
+                                                                    "level":  2,
+                                                                    "question":  "닫힌 용기에서 강철 솜을 연소시키면 반응 전후 전체 질량은?",
+                                                                    "options":  [
+                                                                                    "증가한다",
+                                                                                    "변하지 않는다",
+                                                                                    "0이 된다",
+                                                                                    "감소한다"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "닫힌 용기에서는 질량 보존 법칙이 그대로 확인된다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-296",
+                                                                    "level":  2,
+                                                                    "question":  "물을 전기 분해할 때 생기는 수소와 산소 기체의 부피비(수소 : 산소)는?",
+                                                                    "options":  [
+                                                                                    "8 : 1",
+                                                                                    "1 : 2",
+                                                                                    "1 : 8",
+                                                                                    "2 : 1"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "2H₂O → 2H₂ + O₂이므로 부피비는 2 : 1이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-297",
+                                                                    "level":  3,
+                                                                    "question":  "물 18 g이 분해되면 생기는 수소의 질량은? (수소 : 산소 = 1 : 8)",
+                                                                    "options":  [
+                                                                                    "2 g",
+                                                                                    "9 g",
+                                                                                    "1 g",
+                                                                                    "16 g"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "18 g의 1/9인 2 g이 수소이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-298",
+                                                                    "level":  3,
+                                                                    "question":  "이산화 탄소를 이루는 탄소와 산소의 질량비가 3 : 8일 때, 탄소 6 g과 반응하는 산소는?",
+                                                                    "options":  [
+                                                                                    "24 g",
+                                                                                    "8 g",
+                                                                                    "3 g",
+                                                                                    "16 g"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "3 : 8 = 6 : 16."
+                                                                }
+                                                            ]
+                                            },
+                                            {
+                                                "mapId":  "m3_u1_s3",
+                                                "mapName":  "화학 반응에서의 에너지 출입",
+                                                "look":  {
+                                                             "layout":  "C",
+                                                             "tint":  "heat",
+                                                             "monster":  "eagle",
+                                                             "bgm":  "heat"
+                                                         },
+                                                "clearCondition":  {
+                                                                       "killCount":  12
+                                                                   },
+                                                "monster":  {
+                                                                "name":  "발열 독수리",
+                                                                "hp":  60,
+                                                                "atk":  12,
+                                                                "exp":  35
+                                                            },
+                                                "quizzes":  [
+                                                                {
+                                                                    "id":  "g3-035",
+                                                                    "level":  1,
+                                                                    "question":  "화학 반응이 일어날 때 주위로 열에너지를 방출하는 반응은?",
+                                                                    "options":  [
+                                                                                    "분해 반응",
+                                                                                    "흡열 반응",
+                                                                                    "발열 반응",
+                                                                                    "중화 반응"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "열을 내보내 주위 온도가 높아지는 반응이 발열 반응이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-036",
+                                                                    "level":  1,
+                                                                    "question":  "화학 반응이 일어날 때 주위에서 열에너지를 흡수하는 반응은?",
+                                                                    "options":  [
+                                                                                    "연소 반응",
+                                                                                    "흡열 반응",
+                                                                                    "발열 반응",
+                                                                                    "산화 반응"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "열을 흡수해 주위 온도가 낮아지는 반응이 흡열 반응이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-037",
+                                                                    "level":  1,
+                                                                    "question":  "손난로는 어떤 반응을 이용할까?",
+                                                                    "options":  [
+                                                                                    "철과 산소의 반응(발열)",
+                                                                                    "물의 전기 분해",
+                                                                                    "탄산수소 나트륨의 분해(흡열)",
+                                                                                    "수산화 바륨과 염화 암모늄의 반응(흡열)"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "철가루가 산소와 반응해 산화 철이 될 때 열을 방출한다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-038",
+                                                                    "level":  1,
+                                                                    "question":  "손냉장고는 어떤 반응을 이용할까?",
+                                                                    "options":  [
+                                                                                    "산화 칼슘과 물의 반응",
+                                                                                    "수산화 바륨과 염화 암모늄의 반응",
+                                                                                    "메테인의 연소",
+                                                                                    "철과 산소의 반응"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "수산화 바륨과 염화 암모늄이 반응할 때 열을 흡수한다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-039",
+                                                                    "level":  2,
+                                                                    "question":  "다음 중 흡열 반응은?",
+                                                                    "options":  [
+                                                                                    "마그네슘과 염산의 반응",
+                                                                                    "염산과 수산화 나트륨의 반응",
+                                                                                    "메테인의 연소",
+                                                                                    "탄산수소 나트륨의 열분해"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "탄산수소 나트륨 분해는 열을 계속 공급해야 하는 흡열 반응이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-040",
+                                                                    "level":  2,
+                                                                    "question":  "다음 중 발열 반응이 아닌 것은?",
+                                                                    "options":  [
+                                                                                    "연소",
+                                                                                    "산과 염기의 반응",
+                                                                                    "금속이 녹스는 반응",
+                                                                                    "광합성"
+                                                                                ],
+                                                                    "answerIndex":  3,
+                                                                    "explanation":  "광합성은 빛에너지를 흡수하는 흡열 반응이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-041",
+                                                                    "level":  2,
+                                                                    "question":  "석고 붕대가 물과 반응해 굳을 때 따뜻해지는 까닭은?",
+                                                                    "options":  [
+                                                                                    "물리 변화가 일어나서",
+                                                                                    "물이 증발해서",
+                                                                                    "발열 반응이 일어나서",
+                                                                                    "흡열 반응이 일어나서"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "석고(황산 칼슘)가 물과 반응하며 열을 방출한다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-042",
+                                                                    "level":  2,
+                                                                    "question":  "구제역 방역에 산화 칼슘과 물을 함께 뿌리는 까닭은?",
+                                                                    "options":  [
+                                                                                    "반응할 때 열이 나서 고온에 약한 바이러스를 없애려고",
+                                                                                    "반응할 때 열을 흡수해 소독하려고",
+                                                                                    "물을 증발시키려고",
+                                                                                    "산소를 만들려고"
+                                                                                ],
+                                                                    "answerIndex":  0,
+                                                                    "explanation":  "산화 칼슘과 물의 반응은 발열 반응이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-043",
+                                                                    "level":  3,
+                                                                    "question":  "자동차 엔진 속 고온에서 질소와 산소가 반응해 일산화 질소가 생긴다. 이 반응은?",
+                                                                    "options":  [
+                                                                                    "열 출입이 없는 반응",
+                                                                                    "물리 변화",
+                                                                                    "흡열 반응",
+                                                                                    "발열 반응"
+                                                                                ],
+                                                                    "answerIndex":  2,
+                                                                    "explanation":  "높은 온도(열)를 공급받아야 일어나는 흡열 반응이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-044",
+                                                                    "level":  3,
+                                                                    "question":  "에어컨 실외기의 더운 바람과 손난로의 열, 그 차이는?",
+                                                                    "options":  [
+                                                                                    "둘 다 화학 반응",
+                                                                                    "실외기는 상태 변화, 손난로는 화학 반응에서 열 방출",
+                                                                                    "둘 다 상태 변화",
+                                                                                    "실외기는 흡열 반응, 손난로는 발열 반응"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "실외기는 냉매의 액화(물리 변화), 손난로는 철의 산화(화학 반응)이다."
+                                                                },
+                                                                {
+                                                                    "id":  "g3-299",
+                                                                    "level":  3,
+                                                                    "question":  "발열 반응을 이용한 예로 옳지 않은 것은?",
+                                                                    "options":  [
+                                                                                    "발열 도시락",
+                                                                                    "손냉장고",
+                                                                                    "연료의 연소",
+                                                                                    "손난로"
+                                                                                ],
+                                                                    "answerIndex":  1,
+                                                                    "explanation":  "손냉장고는 수산화 바륨과 염화 암모늄의 흡열 반응을 이용한다."
+                                                                }
+                                                            ]
+                                            }
+                                        ],
+                           "bossStage":  {
+                                             "bossId":  "boss_m3_u1",
+                                             "bossName":  "연소의 망령 플로지스톤",
+                                             "hp":  700,
+                                             "atk":  24,
+                                             "quizTriggers":  [
+                                                                  0.7,
+                                                                  0.4,
+                                                                  0.15
+                                                              ],
+                                             "bossQuizzes":  [
+                                                                 {
+                                                                     "id":  "g3-012",
+                                                                     "level":  3,
+                                                                     "question":  "C + □O₂ → □CO 에서 빈칸의 계수를 순서대로 맞게 고친 식은?",
+                                                                     "options":  [
+                                                                                     "2C + O₂ → CO",
+                                                                                     "C + O₂ → CO",
+                                                                                     "2C + O₂ → 2CO",
+                                                                                     "C + 2O₂ → CO"
+                                                                                 ],
+                                                                     "answerIndex":  2,
+                                                                     "explanation":  "산소 원자 2개를 맞추려면 CO가 2개, 그러면 탄소도 2개가 필요하다.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-013",
+                                                                     "level":  3,
+                                                                     "question":  "에어백 속 아자이드화 나트륨의 분해 반응식으로 옳은 것은?",
+                                                                     "options":  [
+                                                                                     "2NaN₃ → 2Na + 3N₂",
+                                                                                     "2NaN₃ → Na + 3N₂",
+                                                                                     "NaN₃ → Na + N₂",
+                                                                                     "NaN₃ → Na + 3N₂"
+                                                                                 ],
+                                                                     "answerIndex":  0,
+                                                                     "explanation":  "Na 2개, N 6개로 반응 전후 원자 수가 같다.",
+                                                                     "rewardSkill":  "INVINCIBLE_SHIELD"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-014",
+                                                                     "level":  3,
+                                                                     "question":  "메테인 분자 3개가 완전히 연소하면 생기는 물 분자는 몇 개인가? (CH₄ + 2O₂ → CO₂ + 2H₂O)",
+                                                                     "options":  [
+                                                                                     "9개",
+                                                                                     "2개",
+                                                                                     "3개",
+                                                                                     "6개"
+                                                                                 ],
+                                                                     "answerIndex":  3,
+                                                                     "explanation":  "메테인 : 물 = 1 : 2이므로 3개 → 6개.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-028",
+                                                                     "level":  3,
+                                                                     "question":  "질소 14 g과 수소 3 g이 모두 반응해 생긴 암모니아의 질량은?",
+                                                                     "options":  [
+                                                                                     "14 g",
+                                                                                     "17 g",
+                                                                                     "11 g",
+                                                                                     "42 g"
+                                                                                 ],
+                                                                     "answerIndex":  1,
+                                                                     "explanation":  "질량 보존 법칙에 따라 14 + 3 = 17 g.",
+                                                                     "rewardSkill":  "INVINCIBLE_SHIELD"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-029",
+                                                                     "level":  3,
+                                                                     "question":  "질소 14 g에 수소 6 g을 반응시키면 생기는 암모니아는? (질소 14 g은 수소 3 g과 반응)",
+                                                                     "options":  [
+                                                                                     "17 g, 수소 3 g이 남는다",
+                                                                                     "20 g, 남는 것 없음",
+                                                                                     "34 g, 남는 것 없음",
+                                                                                     "17 g, 질소가 남는다"
+                                                                                 ],
+                                                                     "answerIndex":  0,
+                                                                     "explanation":  "일정 성분비 법칙에 따라 수소는 3 g만 반응하고 3 g이 남는다.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-030",
+                                                                     "level":  3,
+                                                                     "question":  "수소 20 mL와 산소 20 mL를 반응시킬 때 생기는 수증기와 남는 기체는?",
+                                                                     "options":  [
+                                                                                     "수증기 20 mL, 산소 10 mL 남음",
+                                                                                     "수증기 40 mL, 남는 것 없음",
+                                                                                     "수증기 20 mL, 수소 10 mL 남음",
+                                                                                     "수증기 10 mL, 산소 10 mL 남음"
+                                                                                 ],
+                                                                     "answerIndex":  0,
+                                                                     "explanation":  "수소 : 산소 = 2 : 1로 반응 → 수소 20, 산소 10 반응, 수증기 20 생성, 산소 10 남음.",
+                                                                     "rewardSkill":  "INVINCIBLE_SHIELD"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-031",
+                                                                     "level":  3,
+                                                                     "question":  "탄소 원자 5개와 산소 원자 10개로 만들 수 있는 이산화 탄소 분자 수는?",
+                                                                     "options":  [
+                                                                                     "10개",
+                                                                                     "5개",
+                                                                                     "15개",
+                                                                                     "2개"
+                                                                                 ],
+                                                                     "answerIndex":  1,
+                                                                     "explanation":  "CO₂ 1개 = C 1 + O 2이므로 5개를 만들 수 있다.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-032",
+                                                                     "level":  3,
+                                                                     "question":  "물의 수소 : 산소 질량비가 1 : 8일 때, 수소 15 t을 모두 태우는 데 필요한 산소는?",
+                                                                     "options":  [
+                                                                                     "120 t",
+                                                                                     "8 t",
+                                                                                     "15 t",
+                                                                                     "30 t"
+                                                                                 ],
+                                                                     "answerIndex":  0,
+                                                                     "explanation":  "15 × 8 = 120 t.",
+                                                                     "rewardSkill":  "INVINCIBLE_SHIELD"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-033",
+                                                                     "level":  3,
+                                                                     "question":  "마그네슘과 산소가 3 : 2의 질량비로 반응할 때, 마그네슘 3 g이 연소해 생기는 산화 마그네슘은?",
+                                                                     "options":  [
+                                                                                     "6 g",
+                                                                                     "2 g",
+                                                                                     "3 g",
+                                                                                     "5 g"
+                                                                                 ],
+                                                                     "answerIndex":  3,
+                                                                     "explanation":  "마그네슘 3 g + 산소 2 g = 산화 마그네슘 5 g.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-034",
+                                                                     "level":  3,
+                                                                     "question":  "일산화 탄소와 산소가 반응해 이산화 탄소가 될 때 부피비(일산화 탄소 : 산소 : 이산화 탄소)는?",
+                                                                     "options":  [
+                                                                                     "1 : 2 : 2",
+                                                                                     "1 : 1 : 1",
+                                                                                     "2 : 1 : 2",
+                                                                                     "2 : 1 : 3"
+                                                                                 ],
+                                                                     "answerIndex":  2,
+                                                                     "explanation":  "2CO + O₂ → 2CO₂.",
+                                                                     "rewardSkill":  "INVINCIBLE_SHIELD"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-043",
+                                                                     "level":  3,
+                                                                     "question":  "자동차 엔진 속 고온에서 질소와 산소가 반응해 일산화 질소가 생긴다. 이 반응은?",
+                                                                     "options":  [
+                                                                                     "열 출입이 없는 반응",
+                                                                                     "물리 변화",
+                                                                                     "흡열 반응",
+                                                                                     "발열 반응"
+                                                                                 ],
+                                                                     "answerIndex":  2,
+                                                                     "explanation":  "높은 온도(열)를 공급받아야 일어나는 흡열 반응이다.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-044",
+                                                                     "level":  3,
+                                                                     "question":  "에어컨 실외기의 더운 바람과 손난로의 열, 그 차이는?",
+                                                                     "options":  [
+                                                                                     "둘 다 화학 반응",
+                                                                                     "실외기는 상태 변화, 손난로는 화학 반응에서 열 방출",
+                                                                                     "둘 다 상태 변화",
+                                                                                     "실외기는 흡열 반응, 손난로는 발열 반응"
+                                                                                 ],
+                                                                     "answerIndex":  1,
+                                                                     "explanation":  "실외기는 냉매의 액화(물리 변화), 손난로는 철의 산화(화학 반응)이다.",
+                                                                     "rewardSkill":  "INVINCIBLE_SHIELD"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-297",
+                                                                     "level":  3,
+                                                                     "question":  "물 18 g이 분해되면 생기는 수소의 질량은? (수소 : 산소 = 1 : 8)",
+                                                                     "options":  [
+                                                                                     "2 g",
+                                                                                     "9 g",
+                                                                                     "1 g",
+                                                                                     "16 g"
+                                                                                 ],
+                                                                     "answerIndex":  0,
+                                                                     "explanation":  "18 g의 1/9인 2 g이 수소이다.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-298",
+                                                                     "level":  3,
+                                                                     "question":  "이산화 탄소를 이루는 탄소와 산소의 질량비가 3 : 8일 때, 탄소 6 g과 반응하는 산소는?",
+                                                                     "options":  [
+                                                                                     "24 g",
+                                                                                     "8 g",
+                                                                                     "3 g",
+                                                                                     "16 g"
+                                                                                 ],
+                                                                     "answerIndex":  3,
+                                                                     "explanation":  "3 : 8 = 6 : 16.",
+                                                                     "rewardSkill":  "INVINCIBLE_SHIELD"
+                                                                 },
+                                                                 {
+                                                                     "id":  "g3-299",
+                                                                     "level":  3,
+                                                                     "question":  "발열 반응을 이용한 예로 옳지 않은 것은?",
+                                                                     "options":  [
+                                                                                     "발열 도시락",
+                                                                                     "손냉장고",
+                                                                                     "연료의 연소",
+                                                                                     "손난로"
+                                                                                 ],
+                                                                     "answerIndex":  1,
+                                                                     "explanation":  "손냉장고는 수산화 바륨과 염화 암모늄의 흡열 반응을 이용한다.",
+                                                                     "rewardSkill":  "ULTIMATE_BEAM"
+                                                                 }
+                                                             ]
+                                         }
+                       }
+                   ]
+}],
+};
+
+/* ================= GameStateManager (Phase 1~6) ================= */
+const SAVE_KEY = 'science_rpg_save_v1';
+const NUM_KEYS = ['level', 'exp', 'maxExp', 'hp', 'maxHp', 'atk', 'def', 'statPoints'];
+const createDefaultPlayer = () => ({ level: 1, exp: 0, maxExp: 100, hp: 100, maxHp: 100, atk: 15, def: 5, statPoints: 0, isInvincible: false });
+
+class GameStateManager {
+  constructor() {
+    this.player = createDefaultPlayer();
+    this.clearedMaps = new Set();
+    this.currentMapKills = 0;
+    this._shieldTimer = null;
+  }
+  onMonsterDefeated(expReward, targetKills, mapId) {
+    this.currentMapKills += 1;
+    this.player.exp += expReward;
+    const result = { leveledUp: false, mapCleared: false };
+    if (this.player.exp >= this.player.maxExp) {
+      this.player.exp -= this.player.maxExp;
+      this.player.level += 1;
+      this.player.maxExp = Math.floor(this.player.maxExp * 1.3);
+      this.player.hp = this.player.maxHp;
+      result.leveledUp = true;
+    }
+    if (this.currentMapKills >= targetKills && !this.clearedMaps.has(mapId)) {
+      this.clearedMaps.add(mapId);
+      result.mapCleared = true;
+      this.save();
+    }
+    return result;
+  }
+  onLevelUpQuizResult(isCorrect) {
+    if (isCorrect) this.player.statPoints += 1;
+    this.save();
+  }
+  allocateStat(stat) {
+    if (this.player.statPoints <= 0) return false;
+    this.player.statPoints -= 1;
+    if (stat === 'atk') this.player.atk += 5;
+    if (stat === 'maxHp') { this.player.maxHp += 25; this.player.hp += 25; }
+    if (stat === 'def') this.player.def += 2;
+    this.save();
+    return true;
+  }
+  isBossUnlocked(ids) { return ids.every((id) => this.clearedMaps.has(id)); }
+  onBossDefeated(bossId) { this.clearedMaps.add(bossId); this.save(); }
+  activateBossSkill(skill, bossCurrentHp, bossMaxHp) {
+    if (skill === 'ULTIMATE_BEAM') {
+      const damage = Math.floor(bossMaxHp * 0.2);
+      return { newBossHp: Math.max(0, bossCurrentHp - damage), effect: 'ULTIMATE' };
+    }
+    if (skill === 'INVINCIBLE_SHIELD') {
+      this.player.isInvincible = true;
+      clearTimeout(this._shieldTimer);
+      this._shieldTimer = setTimeout(() => { this.player.isInvincible = false; }, 5000);
+      return { newBossHp: bossCurrentHp, effect: 'INVINCIBLE' };
+    }
+  }
+  save() {
+    try {
+      const { isInvincible, ...stats } = this.player;
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, player: stats, clearedMaps: [...this.clearedMaps], savedAt: Date.now() }));
+      return true;
+    } catch (e) { return false; }
+  }
+  load() {
+    let raw;
+    try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    try {
+      const data = JSON.parse(raw);
+      const p = data && data.player;
+      if (!data || data.version !== 1 || !p || !Array.isArray(data.clearedMaps)) throw new Error('bad format');
+      const next = createDefaultPlayer();
+      for (const k of NUM_KEYS) {
+        const v = p[k];
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) throw new Error('bad value ' + k);
+        next[k] = Math.floor(v);
+      }
+      next.level = Math.max(1, next.level);
+      next.maxExp = Math.max(1, next.maxExp);
+      next.maxHp = Math.max(1, next.maxHp);
+      next.hp = Math.min(next.maxHp, Math.max(1, next.hp));
+      Object.assign(this.player, next);
+      this.clearedMaps.clear();
+      for (const id of data.clearedMaps) if (typeof id === 'string') this.clearedMaps.add(id);
+      this.currentMapKills = 0;
+      return true;
+    } catch (e) {
+      this.reset();
+      return false;
+    }
+  }
+  reset() {
+    clearTimeout(this._shieldTimer);
+    Object.assign(this.player, createDefaultPlayer());
+    this.clearedMaps.clear();
+    this.currentMapKills = 0;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 무시 */ }
+  }
+}
+
+/* ================= 사운드 (Phase 5: mp3 대신 Web Audio 합성음) ================= */
+const Sound = (() => {
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) { /* 무시 */ } },
+  };
+  let ac = null, sfxGain = null, bgmGain = null, bgmTimer = null, nextTime = 0, step = 0;
+  let unlocked = false;
+  let muted = store.get('sfx_muted', false);
+  let bgmOn = store.get('bgm_on', false);
+
+  function ensure() {
+    if (!ac) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      ac = new C();
+      const master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination);
+      sfxGain = ac.createGain(); sfxGain.gain.value = 0.55; sfxGain.connect(master);
+      bgmGain = ac.createGain(); bgmGain.gain.value = 0.2; bgmGain.connect(master);
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  function tone(freq, dur, opt) {
+    const o = Object.assign({ type: 'square', vol: 0.35, to: null, at: 0, dest: sfxGain, abs: null }, opt);
+    const t = o.abs != null ? o.abs : ac.currentTime + o.at;
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = o.type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    g.gain.setValueAtTime(o.vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(o.dest);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  }
+  const SFX = {
+    attack() { tone(760, 0.08, { vol: 0.18, to: 240 }); },
+    hit() { tone(240, 0.2, { type: 'sawtooth', vol: 0.3, to: 60 }); tone(120, 0.16, { vol: 0.15, to: 45, at: 0.02 }); },
+    kill() { tone(330, 0.12, { type: 'triangle', vol: 0.3, to: 660 }); },
+    levelup() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.32, at: i * 0.09 })); },
+    beam() { tone(1400, 0.5, { type: 'sawtooth', vol: 0.22, to: 180 }); tone(70, 0.5, { vol: 0.25, to: 40 }); },
+    shield() { [392, 523, 659].forEach((f, i) => tone(f, 0.35, { type: 'sine', vol: 0.3, at: i * 0.06 })); },
+    clear() { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'square', vol: 0.18, at: i * 0.12 })); },
+  };
+  // 가 단조 8비트 루프
+  const MEL = [69, 72, 76, 72, 69, 72, 76, 79, 65, 69, 72, 69, 67, 71, 74, 71];
+  const BASS = [45, 45, 41, 43];
+  const STEP = 0.19;
+  const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  function schedule() {
+    while (nextTime < ac.currentTime + 0.3) {
+      tone(midi(MEL[step % 16]), STEP * 0.85, { type: 'triangle', vol: 0.22, dest: bgmGain, abs: nextTime });
+      if (step % 4 === 0) tone(midi(BASS[Math.floor(step / 4) % 4]), STEP * 3.6, { type: 'square', vol: 0.09, dest: bgmGain, abs: nextTime });
+      nextTime += STEP;
+      step = (step + 1) % 64;
+    }
+  }
+  function startSynth() {
+    if (bgmTimer || !ensure()) return;
+    nextTime = ac.currentTime + 0.05;
+    bgmTimer = setInterval(schedule, 80);
+  }
+  function stopSynth() { clearInterval(bgmTimer); bgmTimer = null; }
+
+  // 맵별 BGM 파일. 재생할 수 없는 형식이거나 파일이 없으면 합성 BGM으로 대체
+  const TRACKS = {
+    field: ['assets/bgm-field.mp3', 'audio/mpeg'],
+    mine: ['assets/bgm-mine.ogg', 'audio/ogg; codecs="vorbis"'],
+    heat: ['assets/bgm-heat.ogg', 'audio/ogg; codecs="vorbis"'],
+    boss: ['assets/bgm-boss.ogg', 'audio/ogg; codecs="vorbis"'],
+  };
+  const music = {};
+  let track = 'field', playing = null;
+  function getTrack(name) {
+    if (music[name]) return music[name];
+    const [src, type] = TRACKS[name];
+    const a = new Audio();
+    a.loop = true; a.volume = 0.45; a.preload = 'auto';
+    a._failed = !a.canPlayType(type);
+    a.addEventListener('error', () => {
+      a._failed = true;
+      if (playing === a) { playing = null; if (bgmOn) startSynth(); }
+    });
+    if (!a._failed) a.src = src;
+    music[name] = a;
+    return a;
+  }
+  function startBgm() {
+    if (!unlocked || !bgmOn) return;
+    const a = getTrack(track);
+    if (a._failed) { startSynth(); return; }
+    stopSynth();
+    if (playing && playing !== a) playing.pause();
+    playing = a;
+    a.play().catch(() => { if (a._failed && playing === a) { playing = null; startSynth(); } });
+  }
+  function stopBgm() { if (playing) playing.pause(); playing = null; stopSynth(); }
+  return {
+    unlock() { if (unlocked) return; unlocked = true; ensure(); startBgm(); },
+    playSfx(name) { if (muted || !unlocked || !ensure()) return; const f = SFX[name]; if (f) f(); },
+    toggleBgm() { bgmOn = !bgmOn; store.set('bgm_on', bgmOn); if (bgmOn) { unlocked = true; startBgm(); } else stopBgm(); return bgmOn; },
+    setTrack(name) {
+      if (name === track) return;
+      track = name;
+      if (playing) { playing.pause(); playing = null; }
+      stopSynth();
+      startBgm();
+    },
+    toggleMute() { muted = !muted; store.set('sfx_muted', muted); if (!muted) unlocked = true; return muted; },
+    state() { return { bgmOn, muted }; },
+  };
+})();
+const playSfx = Sound.playSfx;
+
+/* ================= 월드 ================= */
+const W = 960, H = 540;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+const GROUND_Y = 480;
+// 발판 폭은 platform-long 타일(2배 = 64px)의 배수
+// 소단원 데이터의 look.layout 값으로 고름 (A 들판 · B 상자 창고 · C 계단식 절벽)
+const LAYOUTS = {
+  A: { width: 2400, platforms: [
+    { x: 0, y: GROUND_Y, w: 2400, h: 60, ground: true },
+    { x: 300, y: 372, w: 192, h: 18 }, { x: 640, y: 290, w: 192, h: 18 }, { x: 980, y: 380, w: 256, h: 18 },
+    { x: 1340, y: 300, w: 192, h: 18 }, { x: 1700, y: 372, w: 256, h: 18 }, { x: 2060, y: 285, w: 192, h: 18 },
+  ], props: [
+    { img: 'sign', x: 120 }, { img: 'tree', x: 460, sink: 6 }, { img: 'rock', x: 760 }, { img: 'bush', x: 880 },
+    { img: 'pine', x: 1180, sink: 6 }, { img: 'shrooms', x: 1480 }, { img: 'tree', x: 1860, sink: 6 }, { img: 'bush', x: 2250 },
+  ] },
+  B: { width: 2400, platforms: [
+    { x: 0, y: GROUND_Y, w: 2400, h: 60, ground: true },
+    { x: 260, y: 360, w: 256, h: 18 }, { x: 600, y: 270, w: 192, h: 18 }, { x: 900, y: 360, w: 320, h: 18 },
+    { x: 1300, y: 280, w: 192, h: 18 }, { x: 1620, y: 365, w: 256, h: 18 }, { x: 2000, y: 300, w: 256, h: 18 },
+  ], props: [
+    { img: 'sign', x: 120 }, { img: 'big-crate', x: 430 }, { img: 'crate', x: 494 }, { img: 'rock', x: 760 },
+    { img: 'skulls', x: 1120 }, { img: 'big-crate', x: 1480 }, { img: 'rock', x: 1820 }, { img: 'crate', x: 2180 }, { img: 'skulls', x: 2290 },
+  ] },
+  C: { width: 2400, platforms: [
+    { x: 0, y: GROUND_Y, w: 2400, h: 60, ground: true },
+    { x: 240, y: 390, w: 192, h: 18 }, { x: 500, y: 310, w: 192, h: 18 }, { x: 760, y: 230, w: 256, h: 18 },
+    { x: 1150, y: 330, w: 320, h: 18 }, { x: 1560, y: 250, w: 192, h: 18 }, { x: 1820, y: 360, w: 256, h: 18 }, { x: 2140, y: 290, w: 192, h: 18 },
+  ], props: [
+    { img: 'sign', x: 120 }, { img: 'pine', x: 420, sink: 6 }, { img: 'rock', x: 700 }, { img: 'shrooms', x: 1000 },
+    { img: 'tree', x: 1260, sink: 6 }, { img: 'bush', x: 1650 }, { img: 'pine', x: 2000, sink: 6 }, { img: 'rock', x: 2300 },
+  ] },
+  arena: { width: 960, platforms: [
+    { x: 0, y: GROUND_Y, w: 960, h: 60, ground: true },
+    { x: 100, y: 345, w: 192, h: 18 }, { x: 670, y: 345, w: 192, h: 18 },
+  ], props: [
+    { img: 'skulls', x: 380 }, { img: 'rock', x: 540 }, { img: 'skulls', x: 880 },
+  ] },
+};
+const SPAWN = { x: 70, y: GROUND_Y - 44 };
+// 소단원 데이터의 look.monster 값으로 고름. 원본 스프라이트는 모두 왼쪽을 봄 (faceLeft)
+// 히트박스 w·h, 프레임 크기 fw·fh, 프레임 수 n, hover = 발판 위로 떠 있는 높이
+const MONSTER_SPRITES = {
+  frog: { w: 44, h: 32, img: 'frog-jump', fw: 35, fh: 32, n: 3, hop: true, faceLeft: true, barOff: 30 },
+  opossum: { w: 52, h: 34, img: 'opossum', fw: 36, fh: 28, n: 6, faceLeft: true },
+  eagle: { w: 50, h: 44, img: 'eagle', fw: 40, fh: 41, n: 4, faceLeft: true, hover: 26, bob: true, barOff: 42 },
+};
+
+/* ================= 이미지 에셋 (Sunny Land by ansimuz) ================= */
+const IMG = {};
+const IMAGE_NAMES = [
+  'fox-idle', 'fox-run', 'fox-jump', 'fox-hurt', 'fox-roll', 'fox-crouch', 'frog-jump', 'opossum', 'eagle', 'enemy-death',
+  'tileset', 'back', 'middle', 'platform-long', 'tree', 'pine', 'bush', 'shrooms', 'rock', 'sign', 'crate', 'big-crate', 'skulls',
+];
+function tintCanvas(img, color) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0);
+  x.globalCompositeOperation = 'source-atop';
+  x.fillStyle = color;
+  x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+IMAGE_NAMES.forEach((n) => {
+  const img = new Image();
+  img.onload = () => { IMG[n] = img; if (n === 'eagle') IMG['eagle-red'] = tintCanvas(img, 'rgba(230,40,30,0.5)'); };
+  img.src = 'assets/' + n + '.png';
+});
+
+const gs = new GameStateManager();
+const hadSave = gs.load();
+
+const G = {
+  gradeIdx: 0, unitIdx: 0, subIdx: 0,
+  isBossMode: false,
+  started: false, dead: false, bossCleared: false, confirmReset: false,
+  layout: LAYOUTS.A,
+  decks: {},
+  player: { x: SPAWN.x, y: SPAWN.y, w: 28, h: 44, vx: 0, vy: 0, facing: 1, onGround: false, attackTimer: 0, attackCd: 0, kb: 0, jumpHeld: false, walk: 0, hurtAnim: 0 },
+  cam: 0,
+  monsters: [], boss: null, projectiles: [], floats: [], effects: [],
+  fx: { beamUntil: 0, aoeUntil: 0 },
+  combat: { swing: 0, prevAttacking: false, playerHurtUntil: 0 },
+};
+let quiz = null;
+
+const cur = () => {
+  const grade = DATA.grades[G.gradeIdx];
+  const unit = grade.majorUnits[G.unitIdx];
+  return { grade, unit, sub: unit.subUnits[G.subIdx] };
+};
+const isPaused = () => !G.started || !!quiz || G.dead || G.bossCleared || G.confirmReset;
+
+/* ================= 입력 ================= */
+const keys = { left: false, right: false, jump: false, attack: false, down: false };
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyJ: 'attack', KeyZ: 'attack', ArrowDown: 'down', KeyS: 'down' };
+const clearKeys = () => { for (const k in keys) keys[k] = false; document.querySelectorAll('.touch .on').forEach((b) => b.classList.remove('on')); resetStick(); };
+
+window.addEventListener('keydown', (e) => {
+  Sound.unlock();
+  if (quiz) {
+    const m = /^(Digit|Numpad)([1-4])$/.exec(e.code);
+    if (m && !quiz.done) { e.preventDefault(); pickOption(Number(m[2]) - 1); return; }
+    if (e.code === 'Enter' && quiz.done) { e.preventDefault(); closeQuiz(); return; }
+  }
+  const k = KEYMAP[e.code];
+  if (k) { e.preventDefault(); if (!isPaused()) keys[k] = true; }
+});
+window.addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+window.addEventListener('blur', clearKeys);
+window.addEventListener('pointerdown', () => Sound.unlock());
+document.querySelectorAll('[data-key]').forEach((b) => {
+  const k = b.dataset.key;
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!isPaused()) { keys[k] = true; b.classList.add('on'); } });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, () => { keys[k] = false; b.classList.remove('on'); }));
+});
+
+/* 가상 조이스틱: 좌우로 밀면 이동, 위로 크게 밀면 점프 */
+const stickEl = document.getElementById('stick');
+const knobEl = document.getElementById('knob');
+let stickId = null, stickJump = false;
+function resetStick() {
+  stickId = null;
+  knobEl.style.transform = '';
+  stickEl.classList.remove('on');
+  keys.left = false;
+  keys.right = false;
+  keys.down = false;
+  if (stickJump) { keys.jump = false; stickJump = false; }
+}
+function moveStick(e) {
+  const r = stickEl.getBoundingClientRect();
+  const R = r.width / 2;
+  const max = R - knobEl.offsetWidth / 2;
+  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+  const d = Math.hypot(dx, dy);
+  if (d > max) { dx = (dx / d) * max; dy = (dy / d) * max; }
+  knobEl.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+  if (isPaused()) return;
+  const nx = dx / max, ny = dy / max;
+  keys.left = nx < -0.3;
+  keys.right = nx > 0.3;
+  keys.down = ny > 0.6;
+  const up = ny < -0.6;
+  if (up !== stickJump) { keys.jump = up; stickJump = up; }
+}
+stickEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  Sound.unlock();
+  stickId = e.pointerId;
+  try { stickEl.setPointerCapture(e.pointerId); } catch (err) { /* 캡처 불가 시 무시 */ }
+  stickEl.classList.add('on');
+  moveStick(e);
+});
+stickEl.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) moveStick(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => stickEl.addEventListener(t, (e) => { if (e.pointerId === stickId) resetStick(); }));
+
+const enableTouch = () => document.body.classList.add('touch-on');
+if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) enableTouch();
+window.addEventListener('touchstart', enableTouch, { once: true, passive: true });
+
+/* ================= 몬스터 (Phase 2) ================= */
+// 맵 전체에 고르게 배치: 지면은 시작 지점 근처를 비우고 약 420px마다 1마리(좁은 구역만 순찰),
+// 공중 발판은 발판마다 1마리. 2400px 맵 기준 11~12마리
+const GROUND_SPACING = 420, GROUND_PATROL = 180, SAFE_START = 380;
+function spawnMonsters(sub) {
+  const look = MONSTER_SPRITES[sub.look && sub.look.monster] || MONSTER_SPRITES.frog;
+  const plats = G.layout.platforms;
+  const slots = [];
+  const ground = plats.find((p) => p.ground);
+  if (ground) {
+    for (let x = ground.x + SAFE_START; x < ground.x + ground.w - look.w - 60; x += GROUND_SPACING) {
+      slots.push({ p: ground, x, minX: Math.max(ground.x, x - GROUND_PATROL), maxX: Math.min(ground.x + ground.w - look.w, x + GROUND_PATROL) });
+    }
+  }
+  for (const p of plats) {
+    if (p.ground || p.w < look.w * 2) continue;
+    slots.push({ p, x: p.x + (p.w - look.w) / 2, minX: p.x, maxX: p.x + p.w - look.w });
+  }
+  return slots.map((s, i) => {
+    const y = s.p.y - look.h - (look.hover || 0);
+    return {
+      x: s.x, y, w: look.w, h: look.h, look,
+      name: sub.monster.name, hp: sub.monster.hp, maxHp: sub.monster.hp, atk: sub.monster.atk, exp: sub.monster.exp,
+      dir: i % 2 ? -1 : 1, speed: 0.8 + Math.random() * 0.6, minX: s.minX, maxX: s.maxX,
+      alive: true, respawnAt: 0, lastHitSwing: -1, flashUntil: 0, spawn: { x: s.x, y }, bob: Math.random() * 6,
+    };
+  });
+}
+
+function updateMonsters(now) {
+  for (const m of G.monsters) {
+    if (!m.alive) {
+      if (now >= m.respawnAt) Object.assign(m, { alive: true, hp: m.maxHp, x: m.spawn.x, y: m.spawn.y, lastHitSwing: -1 });
+      continue;
+    }
+    m.x += m.dir * m.speed;
+    if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
+    if (m.x >= m.maxX) { m.x = m.maxX; m.dir = -1; }
+  }
+}
+
+function getAttackHitbox(p) {
+  const w = 44;
+  return { x: p.facing === 1 ? p.x + p.w : p.x - w, y: p.y + p.h * 0.05, w, h: p.h * 0.85 };
+}
+
+function addFloat(x, y, text, color) { G.floats.push({ x, y, text, color, life: 50 }); }
+
+function knockback(fromX) {
+  const p = G.player;
+  p.vx = (p.x + p.w / 2 < fromX ? -1 : 1) * 6;
+  p.vy = -5;
+  p.kb = 12;
+  p.onGround = false;
+}
+
+function damagePlayer(amount, fromX, now) {
+  gs.player.hp = Math.max(0, gs.player.hp - amount);
+  G.combat.playerHurtUntil = now + 1000;
+  G.player.hurtAnim = 18;
+  addFloat(G.player.x + G.player.w / 2, G.player.y - 6, '-' + amount, '#ff8a8a');
+  playSfx('hit');
+  if (fromX != null) knockback(fromX);
+  if (gs.player.hp === 0) { handleDeath(); return true; }
+  return false;
+}
+
+function swingEdge(isAttacking) {
+  const c = G.combat;
+  if (isAttacking && !c.prevAttacking) { c.swing++; playSfx('attack'); }
+  c.prevAttacking = isAttacking;
+}
+
+function stepCombat(now, isAttacking) {
+  const { sub } = cur();
+  swingEdge(isAttacking);
+  let leveledUp = false, mapCleared = false;
+
+  if (isAttacking) {
+    const hb = getAttackHitbox(G.player);
+    for (const m of G.monsters) {
+      if (!m.alive || m.lastHitSwing === G.combat.swing || !overlap(hb, m)) continue;
+      m.lastHitSwing = G.combat.swing;
+      m.hp -= gs.player.atk;
+      m.flashUntil = now + 120;
+      m.x = clamp(m.x + G.player.facing * 10, m.minX, m.maxX);
+      addFloat(m.x + m.w / 2, m.y - 14, String(gs.player.atk), '#ffe08a');
+      if (m.hp <= 0) {
+        m.hp = 0; m.alive = false; m.respawnAt = now + 3000;
+        playSfx('kill');
+        G.effects.push({ x: m.x + m.w / 2, y: m.y + m.h / 2, t: now });
+        addFloat(m.x + m.w / 2, m.y - 30, '+' + m.exp + ' EXP', '#8fd3ff');
+        const r = gs.onMonsterDefeated(m.exp, sub.clearCondition.killCount, sub.mapId);
+        leveledUp = leveledUp || r.leveledUp;
+        mapCleared = mapCleared || r.mapCleared;
+      }
+    }
+  }
+
+  if (now >= G.combat.playerHurtUntil && !gs.player.isInvincible) {
+    for (const m of G.monsters) {
+      if (!m.alive || !overlap(G.player, m)) continue;
+      if (damagePlayer(Math.max(1, m.atk - gs.player.def), m.x + m.w / 2, now)) return;
+      break;
+    }
+  }
+
+  if (mapCleared) onMapCleared(sub);
+  if (leveledUp) onLevelUp(sub);
+}
+
+/* ================= 보스 (Phase 4) ================= */
+function spawnBoss(stage) {
+  const ground = G.layout.platforms.find((p) => p.ground);
+  const bw = 110, bh = 120;
+  return {
+    x: ground.x + ground.w - bw - 60, y: ground.y - bh - 24, baseY: ground.y - bh - 24, t: 0, w: bw, h: bh,
+    name: stage.bossName, hp: stage.hp, maxHp: stage.hp, atk: stage.atk,
+    triggers: [...stage.quizTriggers].sort((a, b) => b - a), triggerIdx: 0,
+    minX: ground.x, maxX: ground.x + ground.w - bw, shotTimer: 0,
+    flashUntil: 0, lastHitSwing: -1, alive: true, dir: -1,
+  };
+}
+
+function updateBoss(boss) {
+  if (!boss.alive) return;
+  const p = G.player;
+  const dx = p.x + p.w / 2 - (boss.x + boss.w / 2);
+  if (Math.abs(dx) > 4) boss.x = clamp(boss.x + Math.sign(dx) * 0.6, boss.minX, boss.maxX);
+  boss.dir = dx < 0 ? -1 : 1;
+  boss.t += 1;
+  boss.y = boss.baseY + Math.sin(boss.t / 30) * 10;
+  if (++boss.shotTimer >= 180) {
+    boss.shotTimer = 0;
+    const sx = boss.x + boss.w / 2, sy = boss.y + boss.h * 0.35;
+    const tx = p.x + p.w / 2, ty = p.y + p.h / 2;
+    const d = Math.hypot(tx - sx, ty - sy) || 1;
+    G.projectiles.push({ x: sx, y: sy, r: 11, vx: ((tx - sx) / d) * 4, vy: ((ty - sy) / d) * 4, life: 300 });
+  }
+}
+
+function updateProjectiles() {
+  for (let i = G.projectiles.length - 1; i >= 0; i--) {
+    const pr = G.projectiles[i];
+    pr.x += pr.vx; pr.y += pr.vy;
+    if (--pr.life <= 0 || pr.y > H + 40) G.projectiles.splice(i, 1);
+  }
+}
+
+const circleRect = (c, r) => {
+  const nx = clamp(c.x, r.x, r.x + r.w), ny = clamp(c.y, r.y, r.y + r.h);
+  return (c.x - nx) ** 2 + (c.y - ny) ** 2 <= c.r * c.r;
+};
+
+function stepBossCombat(now, isAttacking) {
+  const boss = G.boss, p = G.player;
+  swingEdge(isAttacking);
+  if (!boss || !boss.alive) return;
+
+  if (isAttacking && boss.lastHitSwing !== G.combat.swing && overlap(getAttackHitbox(p), boss)) {
+    boss.lastHitSwing = G.combat.swing;
+    boss.hp = Math.max(0, boss.hp - gs.player.atk);
+    boss.flashUntil = now + 120;
+    addFloat(boss.x + boss.w / 2, boss.y - 18, String(gs.player.atk), '#ffe08a');
+  }
+
+  if (boss.hp <= 0) {
+    boss.alive = false;
+    G.projectiles.length = 0;
+    G.effects.push({ x: boss.x + boss.w / 2, y: boss.y + boss.h / 2, t: now, s: 4 });
+    onBossDefeated();
+    return;
+  }
+  const t = boss.triggers[boss.triggerIdx];
+  if (t !== undefined && boss.hp / boss.maxHp <= t) { onBossQuizTrigger(boss.triggerIdx++); return; }
+
+  for (let i = G.projectiles.length - 1; i >= 0; i--) {
+    const pr = G.projectiles[i];
+    if (!circleRect(pr, p)) continue;
+    G.projectiles.splice(i, 1);
+    if (gs.player.isInvincible || now < G.combat.playerHurtUntil) continue;
+    if (damagePlayer(Math.max(1, boss.atk - gs.player.def), pr.x, now)) return;
+  }
+  if (!gs.player.isInvincible && now >= G.combat.playerHurtUntil && overlap(p, boss)) {
+    damagePlayer(Math.max(1, boss.atk - gs.player.def), boss.x + boss.w / 2, now);
+  }
+}
+
+function resolveBossQuiz(q, isCorrect) {
+  const boss = G.boss;
+  if (!boss || !boss.alive) return;
+  const now = performance.now();
+  if (isCorrect) {
+    const r = gs.activateBossSkill(q.rewardSkill, boss.hp, boss.maxHp);
+    if (r && r.effect === 'ULTIMATE') {
+      addFloat(boss.x + boss.w / 2, boss.y - 30, '-' + (boss.hp - r.newBossHp), '#9ff0ff');
+      boss.hp = r.newBossHp;
+      boss.flashUntil = now + 500;
+      G.fx.beamUntil = now + 500;
+      playSfx('beam');
+    } else if (r && r.effect === 'INVINCIBLE') {
+      playSfx('shield');
+    }
+    return;
+  }
+  G.fx.aoeUntil = now + 400;
+  if (gs.player.isInvincible) return;
+  damagePlayer(Math.floor(boss.atk * 1.5), null, now);
+}
+
+/* ================= 플레이어 물리 (Phase 1) ================= */
+function updatePlayer() {
+  const p = G.player;
+  const ax = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (ax && p.kb <= 0) p.facing = ax;
+  // 아래 키: 땅·발판 위에서 엎드림 (이동 멈춤)
+  p.crouch = keys.down && p.onGround && p.kb <= 0;
+  p.crouchT = p.crouch ? p.crouchT + 1 : 0;
+  if (p.kb > 0) { p.kb--; p.vx *= 0.9; } else p.vx = p.crouch ? 0 : ax * 4.2;
+  p.walk = ax && p.onGround && !p.crouch ? p.walk + 1 : 0;
+
+  if (keys.jump && !p.jumpHeld && p.onGround) {
+    if (p.crouch) {
+      // 엎드린 채 점프: 공중 발판이면 아래로 내려감 (바닥 지면에서는 아무 일 없음)
+      if (p.standOn && !p.standOn.ground) {
+        p.dropFrom = p.standOn;
+        p.dropTimer = 16;
+        p.y += 2; p.vy = 1; p.onGround = false; p.crouch = false;
+      }
+    } else {
+      p.vy = -12.8; p.onGround = false;
+    }
+  }
+  p.jumpHeld = keys.jump;
+  if (p.dropTimer > 0) p.dropTimer--;
+  if (keys.attack && p.attackCd <= 0) { p.attackTimer = 14; p.attackCd = 24; }
+  if (p.attackTimer > 0) p.attackTimer--;
+  if (p.attackCd > 0) p.attackCd--;
+  if (p.hurtAnim > 0) p.hurtAnim--;
+
+  p.vy = Math.min(p.vy + 0.6, 14);
+  p.x = clamp(p.x + p.vx, 0, G.layout.width - p.w);
+  const prevBottom = p.y + p.h;
+  p.y += p.vy;
+  p.onGround = false;
+  p.standOn = null;
+  if (p.vy >= 0) {
+    for (const pl of G.layout.platforms) {
+      if (p.dropTimer > 0 && pl === p.dropFrom) continue; // 내려가는 중인 발판은 통과
+      if (p.x + p.w > pl.x + 2 && p.x < pl.x + pl.w - 2 && prevBottom <= pl.y + 0.5 && p.y + p.h >= pl.y) {
+        p.y = pl.y - p.h; p.vy = 0; p.onGround = true; p.standOn = pl; break;
+      }
+    }
+  }
+  G.cam = clamp(p.x + p.w / 2 - W / 2, 0, Math.max(0, G.layout.width - W));
+}
+
+function resetPlayer() {
+  Object.assign(G.player, { x: SPAWN.x, y: SPAWN.y, vx: 0, vy: 0, facing: 1, kb: 0, attackTimer: 0, attackCd: 0, crouch: false, crouchT: 0, dropTimer: 0, dropFrom: null, standOn: null });
+  G.cam = 0;
+}
+
+function setupMap() {
+  const { unit, sub } = cur();
+  G.layout = G.isBossMode ? LAYOUTS.arena : (LAYOUTS[sub.look && sub.look.layout] || LAYOUTS.A);
+  G.projectiles = [];
+  G.floats = [];
+  G.effects = [];
+  G.combat = { swing: 0, prevAttacking: false, playerHurtUntil: 0 };
+  Sound.setTrack(G.isBossMode ? 'boss' : (sub.look && sub.look.bgm) || 'field');
+  if (G.isBossMode) { G.boss = spawnBoss(unit.bossStage); G.monsters = []; }
+  else { G.boss = null; gs.currentMapKills = 0; G.monsters = spawnMonsters(sub); }
+  resetPlayer();
+}
+
+/* ================= 이벤트 처리 ================= */
+function onLevelUp(sub) {
+  playSfx('levelup');
+  const q = drawQuiz(sub.mapId, sub.quizzes);
+  openQuiz('level', q, {
+    onAnswer: (ok) => { gs.onLevelUpQuizResult(ok); renderStats(); },
+  });
+}
+function onMapCleared(sub) {
+  showToast(sub.mapName + ' 클리어!');
+  renderHeader();
+}
+// 문제 덱: 섞어서 한 번씩 모두 낸 뒤 다시 섞음 (같은 문제가 연달아 나오지 않게)
+function drawQuiz(key, list) {
+  let deck = G.decks[key];
+  if (!deck || deck.length === 0) {
+    deck = list.slice();
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    G.decks[key] = deck;
+  }
+  return deck.pop();
+}
+function onBossQuizTrigger() {
+  const stage = cur().unit.bossStage;
+  const q = drawQuiz(stage.bossId, stage.bossQuizzes);
+  openQuiz('boss', q, { onClose: (ok) => resolveBossQuiz(q, ok) });
+}
+function onBossDefeated() {
+  const { unit } = cur();
+  gs.onBossDefeated(unit.bossStage.bossId);
+  playSfx('clear');
+  G.bossCleared = true;
+  clearKeys();
+  el('clearDesc').textContent = unit.unitName + ' · ' + unit.bossStage.bossName + ' 격파';
+  el('clearLayer').hidden = false;
+  renderHeader();
+}
+function handleDeath() {
+  const p = gs.player;
+  p.hp = p.maxHp;
+  p.exp = Math.max(0, p.exp - Math.floor(p.maxExp * 0.1));
+  resetPlayer();
+  G.combat.playerHurtUntil = performance.now() + 2000;
+  G.projectiles = [];
+  if (G.isBossMode) G.boss = spawnBoss(cur().unit.bossStage);
+  else G.monsters = spawnMonsters(cur().sub);
+  G.dead = true;
+  clearKeys();
+  el('deadLayer').hidden = false;
+}
+
+/* ================= 렌더링 ================= */
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function theme() { const s = cur().sub; return G.isBossMode ? 'boss' : (s.look && s.look.tint) || 'day'; }
+
+// 스프라이트 시트 한 프레임 그리기. flip이면 ctx.scale(-1, 1)로 좌우 반전
+function sheet(name, frame, fw, fh, dx, dy, scale, flip) {
+  const img = IMG[name];
+  if (!img) return false;
+  const w = fw * scale, h = fh * scale;
+  if (flip) {
+    ctx.save();
+    ctx.translate(Math.round(dx + w), Math.round(dy));
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, frame * fw, 0, fw, fh, 0, 0, w, h);
+    ctx.restore();
+  } else {
+    ctx.drawImage(img, frame * fw, 0, fw, fh, Math.round(dx), Math.round(dy), w, h);
+  }
+  return true;
+}
+function tile(sx, sy, dx, dy) { ctx.drawImage(IMG.tileset, sx, sy, 16, 16, dx, dy, 32, 32); }
+
+const THEME_TINT = { day: null, dusk: 'rgba(34,16,58,0.55)', heat: 'rgba(190,70,10,0.38)', boss: 'rgba(120,14,24,0.5)' };
+
+function drawBackground() {
+  const cam = G.cam;
+  if (IMG.back) {
+    const w = 384 * (H / 240);
+    for (let x = -((cam * 0.08) % w); x < W; x += w) ctx.drawImage(IMG.back, 0, 0, 384, 240, Math.floor(x), 0, Math.ceil(w) + 1, H);
+  } else {
+    ctx.fillStyle = '#4fa4b8'; ctx.fillRect(0, 0, W, H);
+  }
+  if (IMG.middle) {
+    const w = 176 * 2;
+    for (let x = -((cam * 0.3) % w); x < W; x += w) ctx.drawImage(IMG.middle, 0, 0, 176, 368, Math.floor(x), 150, w, 736);
+  }
+  const tint = THEME_TINT[theme()];
+  if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); }
+}
+
+function drawProps() {
+  for (const pr of G.layout.props || []) {
+    const img = IMG[pr.img];
+    if (!img) continue;
+    const w = img.width * 2, h = img.height * 2;
+    if (pr.x + w < G.cam - 10 || pr.x > G.cam + W + 10) continue;
+    ctx.drawImage(img, pr.x, GROUND_Y - h + (pr.sink || 2), w, h);
+  }
+}
+
+function drawPlatforms() {
+  const left = G.cam - 64, right = G.cam + W + 64;
+  for (const pl of G.layout.platforms) {
+    if (pl.x + pl.w < left || pl.x > right) continue;
+    if (pl.ground) {
+      if (!IMG.tileset) { ctx.fillStyle = '#7a4a33'; ctx.fillRect(pl.x, pl.y, pl.w, pl.h); continue; }
+      const x0 = Math.max(pl.x, Math.floor(left / 32) * 32), x1 = Math.min(pl.x + pl.w, right);
+      for (let x = x0; x < x1; x += 32) {
+        const i = Math.round(x / 32);
+        tile(48, 16, x, pl.y);
+        if (i % 9 === 4) tile(112, 112, x, pl.y + 32);
+        else if (i % 13 === 7) tile(80, 112, x, pl.y + 32);
+        else tile(48, 48, x, pl.y + 32);
+        if (i % 5 === 2) tile(i % 2 ? 16 : 48, 112, x, pl.y - 26);
+      }
+    } else if (IMG['platform-long']) {
+      for (let x = pl.x; x < pl.x + pl.w; x += 64) ctx.drawImage(IMG['platform-long'], 0, 0, 32, 16, x, pl.y - 2, 64, 32);
+    } else {
+      ctx.fillStyle = '#9a5b34'; ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+    }
+  }
+}
+
+// 여우: idle 4 · run 6 · jump 2 · hurt 2 · roll(공격) 4 프레임, 33x32, 오른쪽을 봄
+function drawPlayer(now) {
+  const p = G.player;
+  const blinking = p.hurtAnim <= 0 && now < G.combat.playerHurtUntil && Math.floor(now / 100) % 2 === 0;
+  let name, frame;
+  if (p.hurtAnim > 0) { name = 'fox-hurt'; frame = Math.floor(now / 100) % 2; }
+  else if (p.attackTimer > 0) { name = 'fox-roll'; frame = Math.min(3, Math.floor((14 - p.attackTimer) / 3.5)); }
+  else if (p.crouch) { name = 'fox-crouch'; frame = Math.min(2, Math.floor(p.crouchT / 4)); }
+  else if (!p.onGround) { name = 'fox-jump'; frame = p.vy < 0 ? 0 : 1; }
+  else if (Math.abs(p.vx) > 0.2) { name = 'fox-run'; frame = Math.floor(now / 80) % 6; }
+  else { name = 'fox-idle'; frame = Math.floor(now / 150) % 4; }
+  if (!blinking && !sheet(name, frame, 33, 32, p.x + p.w / 2 - 33, p.y + p.h - 62, 2, p.facing === -1)) {
+    ctx.fillStyle = '#e07a3a'; ctx.fillRect(p.x, p.y, p.w, p.h);
+  }
+  if (p.attackTimer > 0) {
+    const t = 1 - p.attackTimer / 14;
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    ctx.strokeStyle = 'rgba(255,236,190,' + (0.9 - t * 0.7) + ')';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    if (p.facing === 1) ctx.arc(cx, cy, 50, -1.1 + t * 0.3, 1.0);
+    else ctx.arc(cx, cy, 50, Math.PI - 1.0, Math.PI + 1.1 - t * 0.3);
+    ctx.stroke();
+  }
+  if (gs.player.isInvincible) {
+    const r = 40 + Math.sin(now / 120) * 3;
+    ctx.fillStyle = 'rgba(242,193,78,0.18)';
+    ctx.strokeStyle = '#f2c14e';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+}
+
+function drawMonsters(now) {
+  for (const m of G.monsters) {
+    if (!m.alive) continue;
+    const L = m.look, S = 2;
+    const frame = Math.floor(now / 110 + m.bob * 3) % L.n;
+    const hop = L.hop ? Math.abs(Math.sin(now / 220 + m.bob)) * 10 : L.bob ? Math.sin(now / 200 + m.bob) * 6 : 0;
+    const flip = L.faceLeft ? m.dir === 1 : m.dir === -1;
+    if (now < m.flashUntil) ctx.globalAlpha = 0.4;
+    if (!sheet(L.img, frame, L.fw, L.fh, m.x + m.w / 2 - (L.fw * S) / 2, m.y + m.h - L.fh * S + 2 - hop, S, flip)) {
+      ctx.fillStyle = '#8b5cf6'; ctx.fillRect(m.x, m.y, m.w, m.h);
+    }
+    ctx.globalAlpha = 1;
+
+    const bw = m.w + 8, bx = m.x - 4, by = m.y - (L.barOff || 14) - hop;
+    ctx.fillStyle = '#222'; ctx.fillRect(bx, by, bw, 5);
+    ctx.fillStyle = m.hp / m.maxHp > 0.3 ? '#3fb27f' : '#e5484d'; ctx.fillRect(bx, by, bw * (m.hp / m.maxHp), 5);
+    ctx.fillStyle = '#fff'; ctx.font = '11px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(m.name, m.x + m.w / 2, by - 4);
+  }
+}
+
+function drawEffects(now) {
+  for (let i = G.effects.length - 1; i >= 0; i--) {
+    const e = G.effects[i];
+    const f = Math.floor((now - e.t) / 70);
+    if (f >= 6) { G.effects.splice(i, 1); continue; }
+    const s = e.s || 2;
+    sheet('enemy-death', f, 40, 41, e.x - 20 * s, e.y - 20.5 * s, s, false);
+  }
+}
+
+// 보스: 독수리 4프레임(40x41)을 붉게 물들여 4배로. 원본은 왼쪽을 봄
+function drawBoss(now) {
+  const b = G.boss;
+  if (!b || !b.alive) return;
+  const S = 4, fw = 40, fh = 41;
+  if (now < b.flashUntil) ctx.globalAlpha = 0.45;
+  const ok = sheet(IMG['eagle-red'] ? 'eagle-red' : 'eagle', Math.floor(now / 140) % 4, fw, fh, b.x + b.w / 2 - (fw * S) / 2, b.y + b.h / 2 - (fh * S) / 2, S, b.dir === 1);
+  if (!ok) { ctx.fillStyle = '#c62f2f'; ctx.fillRect(b.x, b.y, b.w, b.h); }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(b.name, b.x + b.w / 2, b.y - 26);
+}
+
+function drawProjectiles() {
+  for (const p of G.projectiles) {
+    ctx.fillStyle = '#ff6b3d'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.45, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawFloats() {
+  ctx.textAlign = 'center';
+  for (const f of G.floats) {
+    ctx.globalAlpha = Math.min(1, f.life / 25);
+    ctx.fillStyle = f.color;
+    ctx.font = 'bold 15px "Noto Sans KR", sans-serif';
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function bar(x, y, w, ratio, color, label) {
+  ctx.fillStyle = '#1b1f29'; ctx.fillRect(x, y, w, 13);
+  ctx.fillStyle = color; ctx.fillRect(x, y, w * clamp(ratio, 0, 1), 13);
+  ctx.fillStyle = '#fff'; ctx.font = '10px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(label, x + w / 2, y + 10);
+}
+
+function drawHUD() {
+  const p = gs.player, { sub } = cur();
+  ctx.fillStyle = 'rgba(8,10,15,0.66)'; ctx.fillRect(10, 10, 270, 74);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f2c14e'; ctx.font = '20px "Do Hyeon", "Noto Sans KR", sans-serif'; ctx.fillText('Lv.' + p.level, 18, 32);
+  ctx.fillStyle = '#ece8dd'; ctx.font = '12px "Noto Sans KR", sans-serif';
+  if (G.isBossMode) ctx.fillText('보스전', 78, 31);
+  else {
+    const target = sub.clearCondition.killCount;
+    ctx.fillText('처치 ' + Math.min(gs.currentMapKills, target) + ' / ' + target + (gs.clearedMaps.has(sub.mapId) ? '  ✓ 클리어' : ''), 78, 31);
+  }
+  if (p.isInvincible) { ctx.fillStyle = '#f2c14e'; ctx.fillText('보호막', 226, 31); }
+  bar(18, 42, 254, p.hp / p.maxHp, '#e5484d', 'HP ' + p.hp + ' / ' + p.maxHp);
+  bar(18, 62, 254, p.exp / p.maxExp, '#3b82f6', 'EXP ' + p.exp + ' / ' + p.maxExp);
+}
+
+function drawBossHUD() {
+  const b = G.boss;
+  if (!b) return;
+  const w = 400, x = W - w - 16, y = 16;
+  ctx.fillStyle = 'rgba(8,10,15,0.66)'; ctx.fillRect(x - 8, y - 6, w + 16, 40);
+  ctx.fillStyle = '#3f0d0d'; ctx.fillRect(x, y + 14, w, 13);
+  ctx.fillStyle = '#e5484d'; ctx.fillRect(x, y + 14, w * (b.hp / b.maxHp), 13);
+  ctx.fillStyle = '#f2c14e';
+  for (const t of b.triggers) ctx.fillRect(x + w * t - 1, y + 11, 2, 19);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Noto Sans KR", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(b.name + '   ' + b.hp + ' / ' + b.maxHp, x, y + 8);
+}
+
+function drawScreenFx(now) {
+  const b = G.boss;
+  if (b && now < G.fx.beamUntil) {
+    const k = (G.fx.beamUntil - now) / 500;
+    const cy = b.y + b.h / 2, h = 80 * k + 12;
+    const g = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
+    g.addColorStop(0, 'rgba(95,208,189,0)');
+    g.addColorStop(0.5, 'rgba(255,255,255,' + (0.6 + 0.4 * k) + ')');
+    g.addColorStop(1, 'rgba(95,208,189,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, cy - h / 2, W, h);
+  }
+  if (now < G.fx.aoeUntil) {
+    ctx.fillStyle = 'rgba(229,72,77,' + ((G.fx.aoeUntil - now) / 400) * 0.5 + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function draw(now) {
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  ctx.save();
+  ctx.translate(-Math.round(G.cam), 0);
+  drawProps();
+  drawPlatforms();
+  if (G.isBossMode) { drawBoss(now); drawProjectiles(); } else drawMonsters(now);
+  drawEffects(now);
+  drawPlayer(now);
+  drawFloats();
+  ctx.restore();
+  drawHUD();
+  if (G.isBossMode) drawBossHUD();
+  drawScreenFx(now);
+}
+
+/* ================= 루프 ================= */
+function update(now) {
+  updatePlayer();
+  const isAttacking = G.player.attackTimer > 0;
+  if (G.isBossMode) {
+    if (G.boss) { updateBoss(G.boss); updateProjectiles(); stepBossCombat(now, isAttacking); }
+  } else {
+    updateMonsters(now);
+    stepCombat(now, isAttacking);
+  }
+  for (let i = G.floats.length - 1; i >= 0; i--) { const f = G.floats[i]; f.y -= 0.8; if (--f.life <= 0) G.floats.splice(i, 1); }
+}
+
+const STEP_MS = 1000 / 60;
+let last = performance.now(), acc = 0;
+function frame(t) {
+  acc += Math.min(100, t - last);
+  last = t;
+  while (acc >= STEP_MS) {
+    if (!isPaused()) update(performance.now());
+    acc -= STEP_MS;
+  }
+  draw(performance.now());
+  requestAnimationFrame(frame);
+}
+
+/* ================= DOM UI (Phase 3~6) ================= */
+const el = (id) => document.getElementById(id);
+
+function chip(label, active, onClick, tick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chip' + (active ? ' on' : '');
+  if (tick) { const s = document.createElement('span'); s.className = 'tick'; s.textContent = '✓ '; b.appendChild(s); }
+  b.appendChild(document.createTextNode(label));
+  b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  b.addEventListener('click', (e) => { e.currentTarget.blur(); onClick(); });
+  return b;
+}
+
+function changeMap(fn) {
+  fn();
+  G.isBossMode = false;
+  setupMap();
+  renderHeader();
+}
+
+function renderHeader() {
+  const { grade, unit } = cur();
+  const gr = el('gradeRow'), ur = el('unitRow'), sr = el('subRow');
+  gr.replaceChildren(...DATA.grades.map((g, i) => chip(g.gradeName, i === G.gradeIdx, () => changeMap(() => { G.gradeIdx = i; G.unitIdx = 0; G.subIdx = 0; }))));
+  ur.replaceChildren(...grade.majorUnits.map((u, i) => chip(u.unitName, i === G.unitIdx, () => changeMap(() => { G.unitIdx = i; G.subIdx = 0; }))));
+  sr.replaceChildren(...unit.subUnits.map((s, i) => chip(s.mapName, !G.isBossMode && i === G.subIdx, () => changeMap(() => { G.subIdx = i; }), gs.clearedMaps.has(s.mapId))));
+
+  const unlocked = gs.isBossUnlocked(unit.subUnits.map((s) => s.mapId));
+  const defeated = gs.clearedMaps.has(unit.bossStage.bossId);
+  const bb = el('bossBtn');
+  bb.disabled = !unlocked || G.isBossMode;
+  bb.classList.toggle('ready', unlocked && !G.isBossMode);
+  bb.textContent = G.isBossMode ? '보스전 진행 중' : unlocked ? '보스전 입장' + (defeated ? ' (격파 ✓)' : '') : '보스전 잠김 · 소단원 모두 클리어';
+  el('subtitle').textContent = grade.gradeName + ' · ' + unit.unitName + ' · ' + (G.isBossMode ? unit.bossStage.bossName : cur().sub.mapName);
+
+  const a = Sound.state();
+  el('bgmBtn').textContent = a.bgmOn ? 'BGM 끄기' : 'BGM 켜기';
+  el('bgmBtn').classList.toggle('on', a.bgmOn);
+  el('sfxBtn').textContent = a.muted ? '효과음 꺼짐' : '효과음 켜짐';
+  el('sfxBtn').classList.toggle('on', !a.muted);
+}
+
+function renderStats() {
+  const p = gs.player;
+  el('stats').hidden = p.statPoints <= 0;
+  el('statTitle').textContent = '스탯 포인트 ' + p.statPoints;
+  el('sAtk').textContent = 'ATK ' + p.atk;
+  el('sHp').textContent = 'HP ' + p.maxHp;
+  el('sDef').textContent = 'DEF ' + p.def;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = el('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2500);
+}
+
+/* ---------- 퀴즈 모달 ---------- */
+const BOSS_QUIZ_SECONDS = 20; // 보스 돌발 퀴즈 제한 시간(초)
+const SKILL_LABEL = { ULTIMATE_BEAM: '궁극기 레이저! 보스 최대 체력 20% 피해', INVINCIBLE_SHIELD: '황금 보호막! 5초간 피해 면역' };
+
+function openQuiz(mode, data, handlers) {
+  clearKeys();
+  quiz = Object.assign({ mode, data, picked: null, done: false, correct: false, timeLeft: BOSS_QUIZ_SECONDS, timer: null }, handlers);
+  const card = el('quizCard');
+  card.classList.toggle('boss', mode === 'boss');
+  el('quizLayer').classList.toggle('boss-tint', mode === 'boss');
+  const LEVEL_LABEL = { 1: '기초', 2: '보통', 3: '도전' };
+  const lv = LEVEL_LABEL[data.level] ? ' · ' + LEVEL_LABEL[data.level] : '';
+  el('quizEyebrow').textContent = mode === 'boss' ? '보스 돌발 퀴즈 · ' + BOSS_QUIZ_SECONDS + '초 안에 답하세요' + lv : 'LEVEL UP! Lv.' + gs.player.level + ' · 형성평가' + lv;
+  el('quizQ').textContent = data.question;
+  el('quizOpts').replaceChildren(...data.options.map((o, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt';
+    const n = document.createElement('b'); n.textContent = String(i + 1);
+    b.append(n, document.createTextNode(o));
+    b.addEventListener('click', () => pickOption(i));
+    return b;
+  }));
+  el('quizResult').hidden = true;
+  const close = el('quizClose');
+  close.disabled = true;
+  close.textContent = '정답을 고르세요';
+
+  const tw = el('timerWrap');
+  tw.hidden = mode !== 'boss';
+  if (mode === 'boss') {
+    renderTimer();
+    quiz.timer = setInterval(() => {
+      if (!quiz || quiz.done) return;
+      quiz.timeLeft -= 1;
+      renderTimer();
+      if (quiz.timeLeft <= 0) finishQuiz(false, true);
+    }, 1000);
+  }
+  el('quizLayer').hidden = false;
+}
+
+function renderTimer() {
+  const n = el('timerNum');
+  n.textContent = Math.max(0, quiz.timeLeft) + 's';
+  n.classList.toggle('hurry', quiz.timeLeft <= 3);
+  el('timerFill').style.width = (Math.max(0, quiz.timeLeft) / BOSS_QUIZ_SECONDS) * 100 + '%';
+}
+
+function pickOption(i) {
+  if (!quiz || quiz.done) return;
+  quiz.picked = i;
+  finishQuiz(i === quiz.data.answerIndex, false);
+}
+
+function finishQuiz(isCorrect, timedOut) {
+  const q = quiz;
+  q.done = true;
+  q.correct = isCorrect;
+  clearInterval(q.timer);
+  [...el('quizOpts').children].forEach((b, i) => {
+    b.disabled = true;
+    if (i === q.data.answerIndex) b.classList.add('correct');
+    else if (i === q.picked) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  const r = el('quizResult');
+  r.className = 'result ' + (isCorrect ? 'good' : 'bad');
+  const head = document.createElement('strong');
+  const body = document.createElement('span');
+  const answer = q.data.options[q.data.answerIndex];
+  if (q.mode === 'level') {
+    head.textContent = isCorrect ? '정답! 보너스 스탯 포인트 +1' : '오답! 정답은 ' + answer;
+    body.textContent = q.data.explanation || '';
+  } else {
+    head.textContent = isCorrect ? '정답! ' + SKILL_LABEL[q.data.rewardSkill] : (timedOut ? '시간 초과! ' : '오답! ') + '정답은 ' + answer;
+    body.textContent = isCorrect ? '창을 닫으면 스킬이 발동합니다.' : gs.player.isInvincible ? '보호막이 보스의 반격을 막아 줍니다.' : '창을 닫으면 보스가 반격합니다. 광역 피해 ' + Math.floor(cur().unit.bossStage.atk * 1.5);
+  }
+  const parts = [head];
+  if (q.mode === 'boss' && q.data.explanation) {
+    const ex = document.createElement('span');
+    ex.textContent = q.data.explanation;
+    parts.push(ex);
+  }
+  parts.push(body);
+  r.replaceChildren(...parts);
+  r.hidden = false;
+  const close = el('quizClose');
+  close.disabled = false;
+  close.textContent = q.mode === 'boss' ? '전투 재개' : '닫기 (게임 재개)';
+  close.focus();
+  if (q.onAnswer) q.onAnswer(isCorrect);
+}
+
+function closeQuiz() {
+  if (!quiz || !quiz.done) return;
+  const q = quiz;
+  quiz = null;
+  el('quizLayer').hidden = true;
+  if (q.onClose) q.onClose(q.correct);
+}
+
+el('quizClose').addEventListener('click', closeQuiz);
+
+/* ---------- 버튼 ---------- */
+el('startBtn').addEventListener('click', () => {
+  Sound.unlock();
+  G.started = true;
+  el('startLayer').hidden = true;
+});
+el('reviveBtn').addEventListener('click', () => { G.dead = false; el('deadLayer').hidden = true; });
+el('exitBossBtn').addEventListener('click', () => {
+  G.bossCleared = false;
+  el('clearLayer').hidden = true;
+  changeMap(() => {});
+});
+el('bossBtn').addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  G.isBossMode = true;
+  setupMap();
+  renderHeader();
+  showToast('보스전 시작! 체력 70% · 40% · 15%에서 돌발 퀴즈');
+});
+el('bgmBtn').addEventListener('click', (e) => { e.currentTarget.blur(); Sound.toggleBgm(); renderHeader(); });
+el('sfxBtn').addEventListener('click', (e) => { e.currentTarget.blur(); Sound.toggleMute(); renderHeader(); });
+el('resetBtn').addEventListener('click', (e) => { e.currentTarget.blur(); G.confirmReset = true; clearKeys(); el('resetLayer').hidden = false; el('resetNo').focus(); });
+el('resetNo').addEventListener('click', () => { G.confirmReset = false; el('resetLayer').hidden = true; });
+el('resetYes').addEventListener('click', () => {
+  gs.reset();
+  if (quiz) { clearInterval(quiz.timer); quiz = null; el('quizLayer').hidden = true; }
+  G.confirmReset = false; G.dead = false; G.bossCleared = false;
+  ['resetLayer', 'deadLayer', 'clearLayer'].forEach((id) => { el(id).hidden = true; });
+  changeMap(() => { G.gradeIdx = 0; G.unitIdx = 0; G.subIdx = 0; });
+  renderStats();
+  showToast('진행도를 초기화했습니다');
+});
+document.querySelectorAll('[data-stat]').forEach((b) => b.addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  if (gs.allocateStat(b.dataset.stat)) renderStats();
+}));
+
+/* ---------- 시작 ---------- */
+el('saveInfo').textContent = hadSave
+  ? '저장된 기록을 불러왔습니다 · Lv.' + gs.player.level + ' · 클리어한 맵 ' + gs.clearedMaps.size + '개'
+  : '새 게임 · 진행도는 이 브라우저에 자동 저장됩니다';
+setupMap();
+renderHeader();
+renderStats();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
