@@ -620,6 +620,14 @@ function Lpatch(obj){if(!L.room)return;
 function ansFrom(tree,k){const q=LIVE[k],W=tree.why||{},W2=tree.why2||{},WH=tree.who||{},NU=tree.num||{},o={};
   q.items.forEach(it=>{const b=k+'_'+it.id;Object.entries(W[b]||{}).forEach(([c,v])=>{(o[c]=o[c]||{})[it.id]=String(v)+String((W2[b]||{})[c]||'')})});
   Object.keys(o).forEach(c=>{o[c].g=q.group&&/^g\d$/.test(c)?+c.slice(1):(WH[c]||'');o[c].n=NU[c]||''});return o}
+/* 반별 누적 기록: 방(차시)이 바뀌어도 출석 번호 기준으로 한 학생의 응답을 합쳐요 */
+function mergeInto(arch,room,t){arch=arch||{};const A=arch.tree=arch.tree||{};['who','num','why','why2'].forEach(k=>A[k]=A[k]||{});
+  const W=t.who||{},N=t.num||{},ids=new Set([...Object.keys(W),...Object.keys(N)]);Object.values(t.why||{}).forEach(o=>Object.keys(o||{}).forEach(c=>ids.add(c)));
+  const idOf={};ids.forEach(c=>{idOf[c]=/^g\d$/.test(c)?c:(N[c]?'n'+N[c]:room+'_'+c)});
+  ids.forEach(c=>{if(N[c]){const o=room+'_'+c;delete A.who[o];delete A.num[o];Object.values(A.why).forEach(x=>{delete x[o]});Object.values(A.why2).forEach(x=>{delete x[o]})}});
+  Object.entries(W).forEach(([c,g])=>{A.who[idOf[c]]=g});Object.entries(N).forEach(([c,n])=>{A.num[idOf[c]]=n});
+  Object.entries(t.why||{}).forEach(([b,o])=>{A.why[b]=A.why[b]||{};A.why2[b]=A.why2[b]||{};Object.entries(o||{}).forEach(([c,v])=>{const id=idOf[c];A.why[b][id]=v;const v2=((t.why2||{})[b]||{})[c];if(v2)A.why2[b][id]=v2;else delete A.why2[b][id]})});
+  arch.rooms=arch.rooms||[];if(!arch.rooms.includes(room))arch.rooms.push(room);arch.at=Date.now();return arch}
 function Lclose(){if(!L.room)return;if(L.mode==='fb')fetch(`${DB}/${PATH}/${L.room}.json`,{method:'DELETE'}).catch(()=>{});else{try{localStorage.removeItem('cloudlive'+L.room)}catch(e){}try{L.bc&&L.bc.postMessage({p:'',v:null})}catch(e){}}
   if(L.es)L.es.close();L.es=null;L.room=null;L.tree={}}
 const T=()=>L.tree||{};
@@ -632,13 +640,14 @@ function student(){
   document.body.classList.add('stu');
   const room=window.__JOIN;const box=document.createElement('div');box.id='stu';document.body.appendChild(box);
   const me=ls.get('cloudme'+room,null)||{cid:'c'+Math.random().toString(36).slice(2,10),g:0,n:''};
-  const saved=ls.get('cloudans'+room,{});let lastK=null,joined=!!me.g,closedF=false;
+  const saved=ls.get('cloudans'+room,{});let lastK=null,joined=!!(me.g&&me.n),closedF=false;
   const head=()=>`<div class="sh"><b>구름이 만들어지기까지</b><span>방 ${room}${joined?` · ${me.g}모둠${me.n?' '+esc(me.n)+'번':''}`:''}</span></div>`;
   function sendMe(){Lpatch({['who/'+me.cid]:me.g,['num/'+me.cid]:me.n?+me.n:null})}
   function joinView(){box.innerHTML=head()+`<div class="sc"><h1>모둠을 골라 주세요</h1><div class="gg">${Array.from({length:GMAX},(_,i)=>`<button class="gb${me.g===i+1?' on':''}" data-g="${i+1}">${i+1}모둠</button>`).join('')}</div>
-    <label class="fl">번호 (출석 번호, 선택)<input id="sn" inputmode="numeric" maxlength="2" value="${esc(me.n)}" placeholder="예: 12"></label>
-    <button class="go" id="sj" ${me.g?'':'disabled'}>들어가기</button><p class="nt">이름은 받지 않아요.</p></div>`;
-    $$('.gb',box).forEach(b=>b.onclick=()=>{me.g=+b.dataset.g;$$('.gb',box).forEach(x=>x.classList.toggle('on',x===b));$('#sj',box).disabled=false});
+    <label class="fl">출석 번호<input id="sn" inputmode="numeric" maxlength="2" value="${esc(me.n)}" placeholder="예: 12"></label>
+    <button class="go" id="sj" disabled>들어가기</button><p class="nt">이름은 받지 않아요. 번호로 내 응답이 차시마다 이어서 모여요.</p></div>`;
+    const okJ=()=>{const n=parseInt($('#sn',box).value.replace(/\D/g,''));$('#sj',box).disabled=!(me.g&&n>=1&&n<=45)};$('#sn',box).oninput=okJ;okJ();
+    $$('.gb',box).forEach(b=>b.onclick=()=>{me.g=+b.dataset.g;$$('.gb',box).forEach(x=>x.classList.toggle('on',x===b));okJ()});
     $('#sj',box).onclick=()=>{const nn=parseInt($('#sn',box).value.replace(/\D/g,''));me.n=nn>=1&&nn<=45?String(nn):'';joined=true;ls.set('cloudme'+room,me);sendMe();lastK=null;render()}}
   function form(k){const q=LIVE[k],sv=(q.group?saved['g'+k]:saved[k])||{};
     box.innerHTML=head()+`<div class="sc"><p class="tg">${q.group?me.g+'모둠이 함께 보내요':'선생님 질문'}</p><h1>${esc(q.t)}</h1><form id="sf">${q.items.map(it=>{
@@ -704,7 +713,7 @@ function teacher(){
   function pushState(){if(!L.room||!curS)return;Lput('state',{k:curS.dataset.live||'',ti:curS.dataset.t||'',t:Date.now()})}
   document.addEventListener('slidechange',e=>{curS=SL[e.detail];pushState();render()});
   curS=$('#deck .sl.on');
-  L.cbs.push(()=>{render();if(L.room){const t=T();ls.set('cloudarch_'+cls(),{room:L.room,tree:{who:t.who||{},num:t.num||{},why:t.why||{},why2:t.why2||{}},at:Date.now()})}if($('#mR').classList.contains('on'))renderReport()});
+  L.cbs.push(()=>{render();if(L.room){const t=T();ls.set('cloudarch_'+cls(),mergeInto(ls.get('cloudarch_'+cls(),null),L.room,t))}if($('#mR').classList.contains('on'))renderReport()});
   // 접속 슬라이드
   const msg=$('#liveMsg');
   async function openRoom(room){const m=await detect();if(m==='norules'){msg.textContent='Firebase 규칙에 '+PATH+' 항목이 필요해요';return}
@@ -724,7 +733,7 @@ function teacher(){
   mR.innerHTML=`<div class="rpanel"><button class="rx" data-x>닫기</button><h4>학생 응답 정리 (학생부 작성용)</h4>
     <div class="rrow"><label>반 <select id="rCls">${CLS.map(c=>`<option>${c}</option>`).join('')}</select></label><label>항목 <select id="rSec">${RSEC.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>
     <button class="rb o" id="rPdf">PDF 파일로 저장</button><button class="rb" id="rCopy">표 복사(엑셀 붙여넣기)</button><button class="rb w" id="rDel">이 반 기록 지우기</button><span class="rmsg" id="rMsg"></span></div>
-    <p class="rhint">고른 항목이 A4 PDF 파일로 바로 내려받아져요(쪽 번호 포함). 출석 번호순으로 정리되고, 방을 닫은 뒤에도 이 컴퓨터에는 반별로 남아 있어요. 수업 전에 반을 먼저 고르고 방을 만들어 주세요. claude.ai 미리보기 화면에서는 파일 내려받기가 막혀 있어서 학교 사이트에서 써야 해요.</p>
+    <p class="rhint">고른 항목이 A4 PDF 파일로 바로 내려받아져요(쪽 번호 포함). 출석 번호순으로 정리되고, 같은 반은 방을 새로 만들어도(다음 차시 포함) 출석 번호 기준으로 기록이 이어서 쌓이고, 방을 닫은 뒤에도 이 컴퓨터에 남아 있어요. 수업 전에 반을 먼저 고르고 방을 만들어 주세요. claude.ai 미리보기 화면에서는 파일 내려받기가 막혀 있어서 학교 사이트에서 써야 해요.</p>
     <div id="rPrev" class="rp"></div></div>`;
   document.body.appendChild(mR);
   ['keydown','pointerdown','pointerup','click','wheel'].forEach(t=>mR.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Escape')mR.classList.remove('on')}));
@@ -732,7 +741,7 @@ function teacher(){
   const rCls=$('#rCls',mR),rSec=$('#rSec',mR),rMsg=$('#rMsg',mR);
   function openReport(){rCls.value=cls();rMsg.textContent='';mR.classList.add('on');renderReport()}
   rCls.onchange=()=>{ls.set('cloud_cls',rCls.value);const j=$('#jCls');if(j)j.value=rCls.value;renderReport()};rSec.onchange=renderReport;
-  function RD(){const a=ls.get('cloudarch_'+rCls.value,null);if(L.room&&rCls.value===cls())return{tree:T(),at:Date.now()};return a||{tree:{},at:Date.now()}}
+  function RD(){return ls.get('cloudarch_'+rCls.value,null)||{tree:{},at:Date.now(),rooms:[]}}
   const byNum=(a,b)=>((+a[1].n||999)-(+b[1].n||999))||((+a[1].g||99)-(+b[1].g||99));
   const val=(it,x)=>x==null||x===''?'':it.type==='choice'?(it.opts[+x]||x)+(it.ok!=null?(+x===it.ok?' (○)':' (×)'):''):String(x);
   function secQ(tree,k){const q=LIVE[k],o=ansFrom(tree,k),ent=Object.entries(o);
@@ -747,7 +756,7 @@ function teacher(){
     const cell=(k,c)=>{const v=(A[k]||{})[c];if(!v)return'';return LIVE[k].items.map(it=>v[it.id]===''||v[it.id]==null?'':`<b>${esc(SHORT[k+'_'+it.id]||'')}</b> ${esc(val(it,v[it.id]))}`).filter(Boolean).join('<br>')};
     return`<h2>학생별 전체 응답 <small>(${ids.length}명)</small></h2><table><tr><th style="width:6%">번호</th><th style="width:6%">모둠</th><th>실험 결과 예상</th><th>의사소통하기</th><th>스스로 점검·창의적 사고력</th></tr>${ids.map(([c,v])=>`<tr><td class="c">${esc(v.n||'-')}</td><td class="c">${esc(v.g)}</td><td>${cell('pred',c)}</td><td>${cell('talk',c)}</td><td>${[cell('cloud',c),cell('check',c),cell('spray',c)].filter(Boolean).join('<br>')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">응답 없음</td></tr>'}</table>`}
   function reportHTML(sec){const d=RD(),day=new Date(d.at||Date.now()),ds=`${day.getFullYear()}.${day.getMonth()+1}.${day.getDate()}`;
-    const head=`<div class="rp-h"><b>구름이 만들어지기까지 · 학생 응답 정리</b><span>${esc(rCls.value)} · ${ds}</span></div>`;
+    const head=`<div class="rp-h"><b>구름이 만들어지기까지 · 학생 응답 정리</b><span>${esc(rCls.value)} · 수업 ${(d.rooms||[]).length}회 누적 · ${ds}</span></div>`;
     const one=k=>k==='stu'?secStu(d.tree):secQ(d.tree,k);
     if(sec==='all')return head+RSEC.filter(x=>x[0]!=='all').map((x,i)=>`<div class="${i?'rp-pb':''}">${one(x[0])}</div>`).join('');
     return head+one(sec)}
