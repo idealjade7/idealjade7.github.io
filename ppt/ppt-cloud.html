@@ -1,0 +1,681 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex"><meta name="googlebot" content="noindex, nofollow">
+<title>구름이 만들어지기까지 · 수업 PPT</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script>window.__JOIN=/^#join-\d{6}$/.test(location.hash)?location.hash.slice(6):null</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>:root{--display:var(--font);--bg:#060914;--ink:#eef2ff;--mut:#9aa6c8;--line:rgba(160,180,255,.18);--card:rgba(22,30,58,.72);--y:#ffd24a;--b:#6fb7ff;--g:#43e08a;--p:#c59bff;--r:#ff7a7a;--font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent}
+#wrap{position:fixed;inset:0 0 52px 0;display:flex;align-items:center;justify-content:center}
+#deck{position:relative;width:1600px;height:900px;transform-origin:50% 50%;flex:none}
+.sl{position:absolute;inset:0;overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 70% 0%,#18244e 0%,#0b1128 55%,#070a18 100%);opacity:0;visibility:hidden;transition:opacity .45s ease,transform .45s ease;transform:translateX(30px)}
+.sl.on{opacity:1;visibility:visible;transform:none}.sl.past{transform:translateX(-30px)}
+.sl::before{content:'';position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 22%,#fff8,transparent),radial-gradient(1px 1px at 33% 71%,#fff6,transparent),radial-gradient(1.5px 1.5px at 58% 14%,#fff9,transparent),radial-gradient(1px 1px at 81% 63%,#fff7,transparent),radial-gradient(1px 1px at 91% 31%,#fff5,transparent),radial-gradient(1px 1px at 7% 88%,#fff6,transparent),radial-gradient(1.5px 1.5px at 46% 92%,#fff5,transparent);pointer-events:none}
+/* 머리글 */
+.hd{position:absolute;left:64px;right:64px;top:42px;display:flex;align-items:center;gap:16px;z-index:2}
+.tag{flex:none;font-size:22px;font-weight:800;padding:6px 18px;border-radius:999px;background:var(--y);color:#2a2000;letter-spacing:-.02em}
+.tag.b{background:var(--b);color:#04203a}.tag.g{background:var(--g);color:#032412}.tag.p{background:var(--p);color:#22073f}.tag.w{background:#e9eef8;color:#121a33}
+.hd h2{margin:0;font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.pg{margin-left:auto;flex:none;font-size:18px;color:var(--mut);border:1px solid var(--line);padding:4px 14px;border-radius:999px}
+.bd{position:absolute;left:64px;right:64px;top:128px;bottom:52px}
+/* 글 */
+.lead{font-size:38px;font-weight:700;line-height:1.55;letter-spacing:-.03em;margin:0}
+.txt{font-size:34px;line-height:1.6;letter-spacing:-.02em;margin:0}
+.txt b,.lead b{color:var(--y)}
+.small{font-size:24px;color:var(--mut)}
+ul.pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}
+ul.pts li{position:relative;padding-left:52px;font-size:33px;line-height:1.5;letter-spacing:-.02em}
+ul.pts li::before{content:attr(data-n);position:absolute;left:0;top:4px;width:38px;height:38px;border-radius:50%;background:rgba(111,183,255,.18);border:2px solid var(--b);color:var(--b);font-size:21px;font-weight:800;display:flex;align-items:center;justify-content:center}
+ul.pts li b{color:var(--y)}ul.pts li em{font-style:normal;color:var(--b);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 34px;backdrop-filter:blur(6px)}
+.row{display:flex;gap:40px;align-items:center;height:100%}
+.col{flex:1;min-width:0}
+.fig{display:flex;flex-direction:column;align-items:center;gap:12px}
+.fig img{max-width:100%;max-height:100%;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.45);display:block}
+.fig figcaption{font-size:20px;color:var(--mut)}
+.num{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--y);color:#2a2000;font-weight:900;font-size:24px;margin-right:12px;flex:none;vertical-align:middle}
+.step{display:flex;align-items:flex-start;gap:4px;font-size:36px;line-height:1.5;letter-spacing:-.02em;margin:0 0 24px}
+/* 정답 가리기 */
+.ans{position:relative;margin-top:26px;border-radius:20px;padding:24px 32px;font-size:32px;line-height:1.6;background:rgba(255,210,74,.1);border:2px solid rgba(255,210,74,.55);color:#fff3c4;cursor:pointer;transition:background .3s}
+.ans::before{content:'정답';position:absolute;left:24px;top:-17px;font-size:18px;font-weight:800;background:var(--y);color:#2a2000;padding:2px 12px;border-radius:999px}
+.ans.ex::before{content:'예시 답안'}
+.ans>div{transition:opacity .35s,filter .35s}
+.ans.hid{background:rgba(255,255,255,.04);border:2px dashed rgba(200,210,255,.35)}
+.ans.hid>div{opacity:0;filter:blur(8px)}
+.ans.hid::after{content:'눌러서 확인';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--mut);font-weight:700}
+.bl{display:inline-block;min-width:3.2em;text-align:center;border-bottom:3px solid var(--y);margin:0 .2em;padding:0 .3em;color:var(--y);font-weight:800;cursor:pointer;transition:color .3s;line-height:1.25}
+.bl.hid{color:transparent}
+.sw{position:relative;cursor:pointer;display:inline-block;max-width:100%}.sw img{display:block;width:100%;border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.45)}.sw img+img{position:absolute;left:0;top:0;transition:opacity .45s;opacity:1}.sw.hid img+img{opacity:0}
+/* 표지 */
+.cover{display:flex;flex-direction:column;justify-content:center;padding:0 120px;height:100%;position:relative;z-index:1}
+.cover .unit{font-size:28px;color:var(--b);font-weight:700;letter-spacing:.04em}
+.cover .no{font-size:120px;font-weight:900;line-height:1;color:var(--y);margin:18px 0 6px}
+.cover h1{font-size:92px;line-height:1.15;margin:0;font-weight:900;letter-spacing:-.04em}
+.cover .sub{margin-top:28px;font-size:28px;color:var(--mut)}
+.coverbg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.55;mask-image:linear-gradient(90deg,transparent 0%,#000 55%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 55%)}
+.mascot{position:absolute;filter:drop-shadow(0 16px 30px rgba(0,0,0,.4))}
+/* 장 표지 */
+.sec{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;position:relative;z-index:1}
+.sec .tag{font-size:28px;padding:8px 26px}
+.sec h1{font-size:80px;font-weight:900;letter-spacing:-.04em;margin:30px 0 10px;line-height:1.2}
+.sec p{font-size:30px;color:var(--mut);margin:10px 0 0}
+.meta{display:flex;gap:26px;margin-top:46px;flex-wrap:wrap;justify-content:center}
+.meta .card{font-size:27px;padding:18px 30px;text-align:left}
+.meta .card b{color:var(--b);margin-right:14px}
+/* 영상 */
+.vid{position:absolute;left:64px;right:64px;top:128px;bottom:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.vid video{max-width:100%;max-height:100%;border-radius:16px;background:#000;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.vtabs{display:flex;gap:10px}.vtabs button{font:inherit;font-size:22px;font-weight:700;padding:8px 22px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}.vtabs button.on{background:var(--b);color:#04203a;border-color:var(--b)}
+/* 3D 앱 */
+.app{position:absolute;left:32px;right:32px;top:116px;bottom:24px;border-radius:18px;overflow:hidden;border:2px solid rgba(111,183,255,.5);box-shadow:0 0 0 6px rgba(111,183,255,.08),0 24px 60px rgba(0,0,0,.5);background:#0b1128}
+.app iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.app .ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--mut)}
+.tag.app3{background:linear-gradient(90deg,#6fb7ff,#c59bff);color:#0b0f24}
+.open{margin-left:12px;font:inherit;font-size:18px;font-weight:700;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;text-decoration:none}
+/* 표 */
+table.tb{border-collapse:separate;border-spacing:0;font-size:28px;width:100%;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.tb th,.tb td{padding:16px 20px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.tb th{background:rgba(111,183,255,.16);color:#cfe6ff;font-weight:800}
+.tb td{background:rgba(255,255,255,.03)}
+.tb tr:last-child td{border-bottom:0}.tb td:last-child,.tb th:last-child{border-right:0}
+.tb td.cell{cursor:pointer;color:var(--y);font-weight:800}
+.tb td.cell.hid{color:transparent;background:rgba(255,255,255,.07)}
+/* 말풍선 */
+.bub{position:relative;background:#f4f7ff;color:#14203f;border-radius:22px;padding:18px 24px;font-size:24px;line-height:1.5;font-weight:600;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.bub::after{content:'';position:absolute;left:-14px;top:30px;border:10px solid transparent;border-right:16px solid #f4f7ff;border-left:0}
+/* 바닥 막대 */
+#bar{position:fixed;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#0a0f22;border-top:1px solid var(--line);z-index:10}
+#bar button{font:inherit;font-size:15px;font-weight:700;height:36px;min-width:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}
+#bar button:hover{background:rgba(255,255,255,.12)}
+#prog{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;cursor:pointer}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--b),var(--y));transition:width .4s}
+#cnt{font-size:15px;color:var(--mut);min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+#ttl{font-size:14px;color:var(--mut);max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.credit{position:absolute;right:30px;bottom:14px;font-size:15px;color:rgba(200,210,240,.45);z-index:3}
+/* 한눈에 보기 */
+#grid{position:fixed;inset:0 0 52px 0;background:rgba(5,8,18,.96);z-index:9;overflow:auto;padding:24px;display:none;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;align-content:start}
+#grid.on{display:grid}
+#grid button{font:inherit;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;cursor:pointer;font-size:15px;line-height:1.4;min-height:78px}
+#grid button small{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}
+#grid button.cur{border-color:var(--y);box-shadow:0 0 0 2px var(--y) inset}
+#grid button.app3{border-color:rgba(111,183,255,.6)}
+@media (max-width:720px){#ttl{display:none}#bar{gap:6px;padding:0 8px}#bar button{padding:0 8px;font-size:13px}}
+.bl.hid{position:relative}.bl.hid::before{content:attr(data-h);position:absolute;left:0;right:0;text-align:center;color:var(--mut);font-weight:600}
+.dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:30px}
+.dirs .card{padding:18px;text-align:center}.dirs h4{margin:0 0 10px;font-size:26px;color:var(--b)}
+.dirs svg{width:100%;height:300px;display:block;background:linear-gradient(#0d1a3f,#1b2b5c);border-radius:14px}
+.dirs .hid svg .ar{opacity:0}.dirs .card.hid{cursor:pointer;position:relative}.dirs .card.hid::after{content:'눌러서 확인';position:absolute;left:0;right:0;bottom:24px;font-size:20px;color:var(--mut)}
+.dirs .ar{transition:opacity .4s}
+.next{display:flex;align-items:center;justify-content:center;height:100%;gap:60px;position:relative;z-index:1}
+.next h1{font-size:64px;line-height:1.3;margin:12px 0 0;font-weight:900;letter-spacing:-.03em}.next h1 b{color:var(--y)}
+
+.bd.mid{display:flex;flex-direction:column;justify-content:center}
+
+/* 단계 메뉴 */
+#stages{display:flex;gap:4px;flex:none}
+#stages button{min-width:0!important;padding:0 10px!important;font-size:14px!important;color:var(--mut)!important}
+#stages button.on{background:var(--y)!important;color:#2a2000!important;border-color:var(--y)!important}
+#stages button.app3.on{background:linear-gradient(90deg,#6fb7ff,#c59bff)!important;color:#0b0f24!important}
+@media (max-width:1100px){#stages{display:none}}
+/* 판서 */
+#ink{position:absolute;inset:0;width:1600px;height:900px;z-index:20;pointer-events:none;touch-action:none}
+body.pen #ink{pointer-events:auto;cursor:crosshair}
+#pal{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);display:none;gap:8px;align-items:center;padding:8px 12px;border-radius:16px;background:#0f1530;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:12}
+body.pen #pal{display:flex}
+#pal button{font:inherit;font-size:14px;font-weight:700;height:36px;min-width:36px;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;padding:0 10px}
+#pal button.dot{width:36px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
+#pal button.on{border-color:var(--y)}
+#bPen.on{background:var(--y)!important;color:#2a2000!important}
+/* 확인 문제 */
+.qz{margin-top:22px}
+.qz .opts{display:flex;flex-wrap:wrap;gap:16px}
+.qo{font:inherit;font-size:30px;font-weight:700;padding:14px 34px;border-radius:18px;border:2px solid rgba(160,180,255,.35);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.qo:hover:not(:disabled){background:rgba(111,183,255,.16);border-color:var(--b);transform:translateY(-2px)}
+.qo.ok{background:rgba(67,224,138,.22);border-color:var(--g);color:#c8ffde}
+.qo.ok::before{content:'✔ '}
+.qo.no{border-color:var(--r);color:#ff9d9d;animation:shake .4s}
+.qo:disabled:not(.ok){opacity:.45;cursor:default}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.qex{margin-top:18px;font-size:28px;line-height:1.6;color:#fff3c4;padding:18px 26px;border-radius:16px;background:rgba(255,210,74,.1);border:2px solid rgba(255,210,74,.5);display:none}
+.qex.on{display:block;animation:fadeup .4s}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}}
+/* 여백 정리: 글을 조금 키워요 */
+#celebrate{position:fixed;inset:0;z-index:8;pointer-events:none;display:none}
+#celebrate.show{display:block}
+#celebrate canvas{position:absolute;inset:0;width:100%;height:100%}
+#celebrate::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(255,244,190,.75),rgba(255,244,190,.18) 45%,rgba(255,244,190,0) 75%);animation:celFlash 1.3s ease-out forwards}
+.cel-card{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.5);opacity:0;background:#fff;color:#1b2a17;border-radius:20px;padding:14px 28px 16px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.45),0 0 0 4px #ffe38a,0 0 40px 10px rgba(255,227,138,.55);animation:celPop .55s cubic-bezier(.2,1.6,.4,1) forwards,celOut .5s ease-in 2.8s forwards;max-width:calc(100% - 32px)}
+.cel-t{font-family:var(--display);font-size:clamp(36px,6.5vw,58px);color:#e09a00;line-height:1.1;letter-spacing:.02em}
+.cel-s{font-size:15px;font-weight:700;margin-top:4px}
+@keyframes celFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+@keyframes celPop{to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes celOut{to{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
+@media (prefers-reduced-motion:reduce){#celebrate::before{animation:none;opacity:0}.cel-card{animation:celOut .5s ease-in 2.8s forwards;transform:translate(-50%,-50%);opacity:1}}
+
+/* 복제 방지 · 저작권 안내 */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,video{-webkit-user-drag:none;user-drag:none;pointer-events:auto}
+.cnote{position:absolute;left:30px;bottom:14px;right:260px;font-size:13px;color:rgba(200,210,240,.5);z-index:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media print{body{display:none}}
+
+/* ── 이 차시 추가: 가상 실험 · 구름 생성 사슬 ── */
+.sim{position:absolute;left:52px;right:52px;top:120px;bottom:40px;display:flex;gap:30px;align-items:stretch;z-index:2}
+.sim canvas{flex:none;border-radius:18px;border:1px solid var(--line);background:#0b1430;touch-action:none}
+.sim .pnl{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
+.sbr{display:flex;gap:12px}
+.sbtn{flex:1;font:inherit;font-size:27px;font-weight:800;padding:16px 12px;border-radius:16px;border:2px solid rgba(160,180,255,.35);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;transition:transform .12s,background .2s}
+.sbtn:hover:not(:disabled){background:rgba(111,183,255,.18)}
+.sbtn:active:not(:disabled){transform:scale(.97)}
+.sbtn.y{background:var(--y);color:#2a2000;border-color:var(--y)}
+.sbtn.g{flex:.7}
+.sbtn.on{background:var(--b);color:#04203a;border-color:var(--b)}
+.sbtn:disabled{opacity:.4;cursor:default}
+.rd{display:flex;flex-direction:column;gap:8px}
+.rd>div{display:flex;justify-content:space-between;align-items:center;font-size:25px;padding:9px 20px;border-radius:12px;background:rgba(255,255,255,.05)}
+.rd b{color:var(--y);font-size:31px;font-variant-numeric:tabular-nums}
+.msg{flex:1;font-size:25px;line-height:1.55;color:#fff3c4;padding:16px 20px;border-radius:14px;background:rgba(255,210,74,.08);border:2px solid rgba(255,210,74,.35)}
+.sl-h{display:flex;align-items:center;gap:16px;font-size:26px;font-weight:800}
+.sl-h input{flex:1;height:44px;accent-color:#ffd24a}
+.chain{display:flex;flex-direction:column;gap:12px}
+.ck{position:relative;font-size:32px;padding:14px 26px;border-radius:16px;background:var(--card);border:1px solid var(--line);cursor:pointer;transition:opacity .35s,filter .35s}
+.ck b{color:var(--y)}
+.ck:not(:last-child)::after{content:'▼';position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:16px;color:var(--b)}
+.ck.hid{color:transparent;background:rgba(255,255,255,.03);border-style:dashed}
+.ck.hid b{color:transparent}
+.flow{min-width:150px}
+.arrow-sep{color:var(--b);font-size:40px}
+/* ── 실시간 응답 ── */
+#liveInd{font-size:14px;font-weight:800;color:#43e08a;white-space:nowrap}
+.joinbox{display:flex;gap:56px;align-items:center}
+#qrBox{width:400px;height:400px;background:#fff;border-radius:26px;display:flex;align-items:center;justify-content:center;padding:30px;flex:none;color:#14203f;font-size:26px;text-align:center}
+#qrBox img,#qrBox canvas{width:340px!important;height:340px!important}
+#roomNo{font-size:110px;font-weight:900;letter-spacing:10px;color:var(--y);line-height:1.05;margin:4px 0 6px}
+#joinUrl{font-size:18px;color:var(--mut);overflow-wrap:anywhere;margin:0 0 18px}
+.jcnt{font-size:38px;font-weight:800;margin:0}.jcnt b{color:var(--g)}
+.jtools{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.jtools button{font:inherit;font-size:24px;font-weight:800;padding:12px 24px;border-radius:999px;border:2px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer}
+.jtools button.y{background:var(--y);color:#2a2000;border-color:var(--y)}
+#liveMsg{display:block;margin-top:14px;font-size:21px;color:#fff3c4;min-height:30px}
+.lstrip{position:absolute;right:30px;bottom:40px;z-index:4;display:flex;align-items:center;gap:10px;font-size:20px;color:var(--mut);background:rgba(10,15,34,.85);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 16px}
+.lstrip b{color:var(--g);font-size:24px}
+.lbtn{font:inherit;font-size:18px;font-weight:800;padding:6px 16px;border-radius:999px;border:0;background:var(--g);color:#032412;cursor:pointer}
+.lwall{position:absolute;left:44px;right:44px;top:112px;bottom:84px;z-index:6;display:none;flex-direction:column;background:rgba(9,14,34,.97);border:2px solid rgba(67,224,138,.55);border-radius:22px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.lwall.on{display:flex;animation:fadeup .3s}
+.lwh{display:flex;align-items:center;gap:18px;padding:18px 26px;border-bottom:1px solid var(--line);font-size:30px}
+.lwn{color:var(--g);font-size:24px;font-weight:800}.lwh .lx{margin-left:auto;background:rgba(255,255,255,.1);color:var(--ink)}
+.lwb{flex:1;overflow:auto;padding:20px 28px;display:flex;flex-direction:column;gap:22px}
+.lq>p{margin:0 0 10px;font-size:26px;font-weight:800;color:#cfe6ff}
+.lb{display:flex;align-items:center;gap:16px;margin:6px 0;font-size:24px}
+.lb .lo{width:330px;flex:none}.lb .lt{flex:1;height:30px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.lb .lt i{display:block;height:100%;background:linear-gradient(90deg,var(--b),#9fd0ff);border-radius:99px;transition:width .5s}
+.lb.ok .lt i{background:linear-gradient(90deg,#2fbf73,var(--g))}.lb.ok .lo{color:var(--g);font-weight:800}
+.lb b{width:80px;text-align:right;color:var(--y)}
+.lcs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.lc{background:#f4f7ff;color:#14203f;border-radius:14px;padding:12px 16px;font-size:22px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
+.lc small{display:block;font-size:15px;color:#5b6a8f;font-weight:700}
+.lc.hd{background:rgba(255,255,255,.08);color:var(--mut)}
+.ltb{font-size:22px}.ltb th,.ltb td{padding:10px 8px;white-space:nowrap}.ltb td.dl{color:var(--y);font-weight:800}
+.cmp{display:flex;gap:36px;align-items:flex-start;height:100%}.cmp>div{flex:1;min-width:0}.cmp>div:first-child{flex:.75}
+.cr{display:flex;justify-content:space-between;font-size:24px;padding:8px 16px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.05)}.cr b{color:var(--y)}
+/* 학생 화면 */
+body.stu{overflow:auto;height:auto;background:#eef3fb;color:#14203f;-webkit-user-select:auto;user-select:auto}
+body.stu #wrap,body.stu #bar,body.stu #grid,body.stu #pal,body.stu #celebrate{display:none!important}
+#stu{max-width:560px;margin:0 auto;min-height:100vh;font-size:17px}
+#stu .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;background:#14204a;color:#fff;font-size:15px;position:sticky;top:0;z-index:2}
+#stu .sh span{color:#ffd24a;font-weight:700}
+#stu .sc{padding:22px 18px 40px}
+#stu h1{font-size:24px;line-height:1.3;margin:4px 0 18px;letter-spacing:-.02em}
+#stu .tg{display:inline-block;margin:0;font-size:13px;font-weight:800;background:#ffd24a;color:#2a2000;border-radius:99px;padding:3px 12px}
+#stu .gg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#stu .gb{font:inherit;font-weight:800;min-height:52px;border-radius:12px;border:2px solid #c9d5ea;background:#fff;color:#14203f}
+#stu .gb.on{background:#1f6fc5;color:#fff;border-color:#1f6fc5}
+#stu .fl{display:block;font-weight:700;margin:18px 0 0}
+#stu input,#stu textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:2px solid #c9d5ea;background:#fff;color:#14203f}
+#stu input:focus,#stu textarea:focus{outline:3px solid #ffd24a;border-color:#1f6fc5}
+#stu fieldset{border:0;margin:18px 0 0;padding:0}#stu legend{font-weight:700;margin-bottom:8px;padding:0}
+#stu .op{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;margin:6px 0;border-radius:12px;border:2px solid #c9d5ea;background:#fff}
+#stu .op input{width:22px;height:22px;margin:0;flex:none}#stu .op:has(input:checked){border-color:#1f6fc5;background:#e5f0ff}
+#stu .go{display:block;width:100%;margin-top:24px;font:inherit;font-size:18px;font-weight:800;min-height:54px;border:0;border-radius:14px;background:#1f6fc5;color:#fff}
+#stu .go:disabled{opacity:.4}
+#stu .ok{color:#14864f;font-weight:700;min-height:24px;margin:12px 0 0}
+#stu .nt{color:#5b6a8f;font-size:14px}
+#stu .wait{text-align:center;padding-top:60px}#stu .wait .cl{font-size:64px}
+#stu .rejoin{margin-top:30px;font:inherit;font-size:14px;color:#5b6a8f;background:none;border:0;text-decoration:underline;min-height:44px}
+</style></head><body>
+<div id="wrap"><div id="deck">
+<section class="sl" data-t="구름이 만들어지기까지" data-k="표지" ><div class="coverbg" style="background-image:url(a3/cu.jpg)"></div><div class="cover"><div class="unit">Ⅱ. 기권과 날씨 · 2. 구름과 강수</div><div class="no">02</div><h1>구름이<br>만들어지기까지</h1><div class="sub">중학교 3학년 과학 · 교과서 76~79쪽</div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="전시 학습 확인" data-k="이전에 배웠어요" ><div class="hd"><span class="tag w">지난 시간에 배웠어요</span><h2>이슬점과 상대 습도</h2><span class="pg">교과서 73~75쪽</span></div><div class="bd mid" style=""><p class="step" style=""><span class="num">1</span><span>공기가 냉각되어 수증기가 응결하기 시작할 때의 온도를 <span class="bl hid" data-h="ㅇㅅㅈ">이슬점</span>이라고 한다.</span></p><p class="step" style="margin-top:30px"><span class="num">2</span><span>공기의 온도가 이슬점에 도달하면 공기는 포화 상태가 되어 상대 습도가 <span class="bl hid" data-h="">100</span> %가 된다.</span></p><p class="step" style="margin-top:30px"><span class="num">3</span><span>기온이 내려가면 포화 수증기량이 <span class="bl hid" data-h="ㄱㅅ">감소</span>하므로, 같은 양의 수증기를 포함한 공기의 상대 습도는 <span class="bl hid" data-h="ㄴㅇㅈㄷ">높아진다</span>.</span></p><div class="bub" style="margin:40px 0 0 60px;display:inline-block;align-self:flex-start">오늘은 이 개념들로 <b>하늘 높이 떠 있는 구름</b>이 어떻게 생기는지 설명해 볼 거예요.</div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="학습 목표" data-k="학습 목표" ><div class="hd"><span class="tag g">학습 목표</span><h2>이 시간에 나는</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><div class="card" style="font-size:40px;font-weight:800;line-height:1.6;padding:46px 52px"><p style="margin:0 0 26px"><span class="num">1</span><span style="color:var(--y)">단열 팽창</span>과 <span style="color:var(--y)">응결 현상</span>의 관계를 설명할 수 있다.</p><p style="margin:0"><span class="num">2</span><span style="color:var(--y)">구름의 생성 과정</span>을 설명할 수 있다.</p></div></div><div class="col" style="flex:.62"><figure class="fig" style="margin:0;"><img src="a3/gen.jpg" alt="" loading="lazy" style="max-height:600px"></figure></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="실시간 참여" data-k="도입" data-joinslide><div class="hd"><span class="tag b">실시간 참여</span><h2>휴대폰으로 접속해요</h2></div><div class="bd mid"><div class="joinbox"><div id="qrBox">QR 준비 전</div><div style="flex:1;min-width:0"><p class="lead" style="font-size:30px;color:var(--mut)">방 번호</p><p id="roomNo">------</p><p id="joinUrl"></p><p class="jcnt">접속 <b id="joinCnt">0</b>명 <span class="small" id="joinGroups"></span></p><div class="jtools"><button class="y" id="mkRoom">실시간 방 만들기</button><button id="clRoom" hidden>방 닫기</button><button id="cpAns">응답 모두 복사</button></div><span id="liveMsg"></span><p class="small" style="margin-top:8px">휴대폰 카메라로 QR을 찍고 모둠을 고르면 돼요. 이름은 받지 않아요.</p></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="생각 열기" data-k="궁금해" data-live="cloud"><div class="hd"><span class="tag ">생각 열기</span><h2>구름은 무엇으로 이루어져 있을까?</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style="gap:0"><div style="text-align:center"><figure class="fig" style="margin:0;display:inline-flex"><img src="a3/cover.jpg" alt="" loading="lazy" style="width:1000px"></figure></div><div class="qz hid" data-a="1"><div class="opts"><button class="qo">수증기</button><button class="qo">작은 물방울이나 얼음 알갱이</button><button class="qo">먼지</button><button class="qo">공기</button></div><div class="qex">수증기는 기체라서 <b>눈에 보이지 않아요</b>. 우리 눈에 하얗게 보이는 구름은 수증기가 응결하여 생긴 <b>작은 물방울이나 얼음 알갱이</b>가 하늘에 떠 있는 거예요.</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="이슬, 안개, 구름" data-k="궁금해" ><div class="hd"><span class="tag ">생각 열기</span><h2>이슬, 안개, 구름은 무엇이 같고 무엇이 다를까?</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style=""><table class="tb" style="font-size:32px"><tr><th style="width:18%">구분</th><th>이슬</th><th>안개</th><th>구름</th></tr><tr><td>생기는 곳</td><td class="cell hid">차가운 물체의 표면</td><td class="cell hid">지표 가까이의 공기 중</td><td class="cell hid">하늘 높은 곳</td></tr><tr><td>공통점</td><td colspan="3" class="cell hid">공기 중의 수증기가 <u>응결</u>하여 생긴 물방울</td></tr></table><p class="lead" style="margin-top:46px;text-align:center">이슬과 안개는 지표 가까이에서 생기는데,<br><b>구름은 어떻게 하늘 높은 곳에서 만들어질까?</b></p></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="탐구 · 구름 발생 실험하기" data-k="탐구" ><div class="sec"><span class="tag g">실험 탐구</span><h1>구름 발생 실험하기</h1><p>교과서 76~77쪽</p><div class="meta"><div class="card"><b>목표</b>구름이 생성되는 원리를 설명할 수 있다.</div><div class="card"><b>준비물</b>페트병, 물, 스포이트, 간이 펌프, 액정 온도계, 향, 점화기, 실험복</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="안전 수칙" data-k="탐구" ><div class="hd"><span class="tag g">실험 탐구</span><h2>실험 전에 꼭 지켜요</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><ul class="pts"><li data-n="1"><b>실험복</b>을 입고, 긴 머리는 묶어요.</li><li data-n="2"><b>향과 점화기</b>는 선생님이 정한 모둠원만 다뤄요. 향은 연기만 조금 넣고 바로 꺼요.</li><li data-n="3">펌프는 병이 <b>단단해질 때까지만</b> 눌러요. 너무 많이 누르지 않아요.</li><li data-n="4">뚜껑을 열 때는 <b>잠금장치를 살짝 밀어서</b> 열고, 병 입구가 얼굴을 향하지 않게 해요.</li><li data-n="5">뚜껑을 꼭 막아 펌프를 누를 때 <b>공기가 새지 않게</b> 해요.</li></ul></div><div class="col" style="flex:.42"><div class="card" style="text-align:center;font-size:30px;line-height:1.7"><div style="font-size:84px">🔥 🥼</div><b style="color:var(--r)">불 사용 주의</b><br>실험복 착용</div></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="모둠 역할" data-k="탐구" ><div class="hd"><span class="tag g">실험 탐구</span><h2>모둠 역할을 나눠요</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style=""><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:26px"><div class="card" style="text-align:center;padding:34px 22px"><div style="font-size:72px">💪</div><div style="font-size:34px;font-weight:900;color:var(--y);margin:10px 0">펌프 담당</div><div style="font-size:26px;line-height:1.55">펌프를 눌러 공기를 채우고<br>뚜껑을 열어요</div></div><div class="card" style="text-align:center;padding:34px 22px"><div style="font-size:72px">🌡️</div><div style="font-size:34px;font-weight:900;color:var(--y);margin:10px 0">온도 측정</div><div style="font-size:26px;line-height:1.55">액정 온도계의<br>초록색 숫자를 읽어요</div></div><div class="card" style="text-align:center;padding:34px 22px"><div style="font-size:72px">👀</div><div style="font-size:34px;font-weight:900;color:var(--y);margin:10px 0">관찰 담당</div><div style="font-size:26px;line-height:1.55">병 안이 어떻게 변하는지<br>자세히 봐요</div></div><div class="card" style="text-align:center;padding:34px 22px"><div style="font-size:72px">📝</div><div style="font-size:34px;font-weight:900;color:var(--y);margin:10px 0">기록 담당</div><div style="font-size:26px;line-height:1.55">온도와 현상을<br>활동지에 적어요</div></div></div><p class="small" style="margin-top:30px;text-align:center">과정 ➍(향 연기 넣기)에서는 역할을 바꿔서 한 번 더 해 봐요.</p></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="예상하기" data-k="탐구" data-live="pred"><div class="hd"><span class="tag g">실험 탐구</span><h2>실험 전에 먼저 예상해 봐요</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style=""><p class="step" style=""><span class="num">1</span><span>펌프를 여러 번 눌러 공기를 채우면 페트병 안의 온도는 어떻게 될까?</span></p><p class="step" style="margin-top:26px"><span class="num">2</span><span>뚜껑을 열면 페트병 안의 온도는 어떻게 될까? 병 안에서는 어떤 일이 일어날까?</span></p><p class="step" style="margin-top:26px"><span class="num">3</span><span>향 연기를 조금 넣고 다시 하면 무엇이 달라질까?</span></p><div class="bub" style="margin:34px 0 0 60px;display:inline-block;align-self:flex-start">휴대폰으로 내 예상을 보내요. 실험이 끝나면 우리 반 예상과 결과를 비교해 봐요.</div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="과정 1·2" data-k="탐구" ><div class="hd"><span class="tag g">실험 탐구</span><h2>구름 발생 실험하기 · 과정</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><p class="step" style=""><span class="num">1</span><span>페트병에 물 2 mL 정도와 액정 온도계를 넣고 간이 펌프가 달린 뚜껑으로 입구를 막는다.</span></p><p class="step" style="margin-top:30px"><span class="num">2</span><span>펌프를 여러 번 눌러 공기를 채운 후 페트병 안의 온도를 측정한다.</span></p><p class="small" style="margin:20px 0 0 60px">물은 스포이트로 넣어요. 병 안쪽 벽을 물로 살짝 적셔 두면 변화가 더 잘 보여요.</p></div><div class="col" style="flex:.6"><figure class="fig" style="margin:0;"><img src="a3/s2.jpg" alt="" loading="lazy" style="height:600px;width:auto"></figure></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="과정 3·4" data-k="탐구" ><div class="hd"><span class="tag g">실험 탐구</span><h2>구름 발생 실험하기 · 과정</h2><span class="pg">교과서 76쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><p class="step" style=""><span class="num">3</span><span>뚜껑을 열었을 때 페트병 안의 온도 변화와 페트병 안에서 일어나는 현상을 관찰한다.</span></p><p class="step" style="margin-top:30px"><span class="num">4</span><span>점화기로 향에 불을 붙여 페트병 안에 향 연기를 조금 넣은 다음, 과정 ➋와 ➌을 반복하면서 페트병 안의 온도 변화와 페트병 안에서 일어나는 현상을 관찰한다.</span></p></div><div class="col" style="flex:1.05"><div style="display:flex;gap:18px"><figure class="fig" style="margin:0;"><img src="a3/s3.jpg" alt="과정 ➌" loading="lazy" style="height:430px;width:auto"><figcaption>과정 ➌</figcaption></figure><figure class="fig" style="margin:0;"><img src="a3/s4.jpg" alt="과정 ➍" loading="lazy" style="height:430px;width:auto"><figcaption>과정 ➍</figcaption></figure></div></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="액정 온도계 읽는 법" data-k="탐구" ><div class="hd"><span class="tag g">실험 탐구</span><h2>액정 온도계 읽는 법</h2><span class="pg">교과서 77쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><ul class="pts"><li data-n="1">온도가 올라가면 숫자의 바탕색이 <em>파란색 → 초록색 → 황갈색</em> 순서로 변한다.</li><li data-n="2">바탕색이 <b>초록색</b>인 숫자가 현재 온도에 가장 가깝다.</li><li data-n="3">액정 온도계는 반응이 조금 느리므로, 뚜껑을 연 뒤 <b>몇 초 동안</b> 숫자의 색 변화를 지켜본다.</li></ul><p class="lead" style="margin-top:40px">오른쪽 온도계가 나타내는 온도는? <span class="bl hid" data-h="">24 ℃</span></p></div><div class="col" style="flex:.3"><figure class="fig" style="margin:0;"><img src="a3/lcd.jpg" alt="" loading="lazy" style="height:640px;width:auto;border-radius:8px"></figure></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="관찰 기록" data-k="탐구" data-live="obs"><div class="hd"><span class="tag g">실험 탐구</span><h2>관찰한 결과를 기록해요</h2><span class="pg">교과서 77쪽</span></div><div class="bd mid" style=""><table class="tb" style="font-size:31px"><tr><th style="width:22%">구분</th><th>펌프로 공기를 채웠을 때</th><th>뚜껑을 열었을 때</th></tr><tr><td>온도 변화</td><td class="cell hid">올라간다</td><td class="cell hid">내려간다</td></tr><tr><td>병 안의 모습<br><span style="font-size:24px;color:var(--mut)">(향 연기 없음)</span></td><td class="cell hid">맑아진다</td><td class="cell hid">약간 뿌옇게 흐려진다</td></tr><tr><td>병 안의 모습<br><span style="font-size:24px;color:var(--mut)">(향 연기 있음)</span></td><td class="cell hid">맑아진다</td><td class="cell hid">더 뿌옇게 흐려진다</td></tr></table><p class="small" style="margin-top:22px">모둠 기록 담당이 휴대폰으로 결과를 보내요. 칸을 누르면 교과서의 결과가 나타나요.</p></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="가상 실험 · 페트병 속 구름" data-k="가상 실험" ><div class="hd"><span class="tag app3">가상 실험</span><h2>페트병 속에서는 무슨 일이?</h2><span class="small" style="margin-left:8px">공기 입자와 물방울로 다시 보기</span></div><div class="sim" id="simB"><canvas width="1720" height="1420" style="width:860px;height:710px"></canvas><div class="pnl"><div class="sbr"><button class="sbtn y" data-a="pump">💪 펌프 누르기</button><button class="sbtn" data-a="cap">🔓 뚜껑 열기</button></div><div class="sbr"><button class="sbtn" data-a="smoke">🌫️ 향 연기 넣기</button><button class="sbtn g" data-a="reset">↺ 처음으로</button></div><div class="rd"><div>페트병 안의 온도<b data-o="t">24.0 ℃</b></div><div>공기의 부피<b data-o="v">-</b></div><div>병 안의 모습<b data-o="s">맑음</b></div><div>향 연기<b data-o="k">없음</b></div></div><div class="msg" data-o="m">펌프를 여러 번 눌러 공기를 채워 보세요.</div><p class="small" style="font-size:19px;margin:0">온도 변화는 이해를 돕기 위한 대략적인 값이에요.</p></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="정리 1·2" data-k="탐구" ><div class="hd"><span class="tag g">실험 탐구</span><h2>구름 발생 실험하기 · 정리</h2><span class="pg">교과서 77쪽</span></div><div class="bd mid" style=""><p class="step" style=""><span class="num">1</span><span>뚜껑을 열었을 때 페트병 안의 온도 변화와 페트병 안에서 일어나는 현상을 적어 보자.</span></p><table class="tb" style="width:auto;margin:6px 0 0 60px;font-size:31px"><tr><th>페트병 안의 온도 변화</th><th>페트병 안에서 일어나는 현상</th></tr><tr><td class="cell hid" style="padding:18px 60px">온도가 내려간다.</td><td class="cell hid" style="padding:18px 60px">뿌옇게 흐려진다.</td></tr></table><p class="step" style="margin-top:44px"><span class="num">2</span><span>페트병 안에 향 연기를 넣으면 넣지 않았을 때와 비교하여 어떤 차이가 있는가?</span></p><div class="ans hid" style="margin-left:60px;margin-top:10px"><div>향 연기를 넣고 공기를 넣은 후 뚜껑을 열면, 향 연기를 넣지 않았을 때보다 페트병 안이 <b>더욱 뿌옇게</b> 흐려진다.</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="예상과 결과 비교" data-k="탐구" data-cmp><div class="hd"><span class="tag g">실험 탐구</span><h2>우리 반의 예상 vs 실험 결과</h2><span class="pg">교과서 77쪽</span></div><div class="bd" style="top:120px"><div class="cmp"><div><div class="cmpL"></div><p class="small cmpN" style="margin-top:8px"></p></div><div class="cmpR"></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="정리 3 · 의사소통하기" data-k="탐구" data-live="talk"><div class="hd"><span class="tag g">실험 탐구</span><h2>구름 발생 실험하기 · 정리</h2><span class="pg">교과서 77쪽</span></div><div class="bd mid" style=""><p class="step" style=""><span class="num">3</span><span><span class="tag w" style="font-size:22px;margin-right:10px">의사소통하기</span>실험 결과를 바탕으로 구름이 어떤 과정을 통해 생성되는지 토의해 보자.</span></p><div style="display:flex;gap:26px;margin:16px 0 0 60px"><div class="card" style="flex:1;height:170px;font-size:26px;color:var(--mut)">내 생각</div><div class="card" style="flex:1;height:170px;font-size:26px;color:var(--mut)">친구 생각</div></div><div class="ans hid ex" style="margin-left:60px"><div>페트병 안의 공기가 <b>팽창</b>하면 온도가 내려가고 수증기가 <b>응결</b>하여 물방울이 되기 때문에 뿌옇게 흐려진다. 구름도 공기 덩어리가 <b>팽창하면서 온도가 내려가</b> 수증기가 응결하여 만들어진다고 생각할 수 있다.</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="단열 변화와 단열 팽창" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>단열 변화와 단열 팽창</h2><span class="pg">교과서 77쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><ul class="pts"><li data-n="1"><b>단열 변화</b>: 외부로부터 열을 얻거나 외부로 열을 빼앗기지 않고 공기의 <span class="bl hid" data-h="ㅂㅍ">부피</span>가 변하여 온도가 변하는 것</li><li data-n="2"><b>단열 팽창</b>: 단열 변화에서 공기의 부피가 늘어나는 것 → 공기의 온도가 <span class="bl hid" data-h="ㄴㄹㄱㄷ">내려간다</span>.</li><li data-n="3">페트병의 뚜껑을 열면 병 안의 공기가 단열 팽창하여 온도가 낮아진다.</li></ul></div><div class="col" style="flex:.85"><figure class="fig" style="margin:0;"><img src="a3/adb.jpg" alt="단열 팽창에 따른 온도 변화" loading="lazy" style="width:620px"><figcaption>단열 팽창에 따른 온도 변화</figcaption></figure></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="왜 뿌옇게 흐려질까" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>페트병 안이 뿌옇게 흐려지는 까닭</h2><span class="pg">교과서 77쪽</span></div><div class="bd mid" style=""><div style="display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:800"><div class="card flow" style="padding:22px 24px;text-align:center">뚜껑을 연다</div><span class="arrow-sep">→</span><div class="card flow" style="padding:22px 24px;text-align:center">공기가<br>단열 팽창</div><span class="arrow-sep">→</span><div class="card flow" style="padding:22px 24px;text-align:center">온도가<br>내려감</div><span class="arrow-sep">→</span><div class="card flow" style="padding:22px 24px;text-align:center">수증기가<br><span class="bl hid" data-h="ㅇㄱ">응결</span></div><span class="arrow-sep">→</span><div class="card flow" style="padding:22px 24px;text-align:center">뿌옇게<br>흐려짐</div></div><ul class="pts" style="margin-top:56px"><li data-n="1">향 연기처럼 <b>미세한 입자</b>가 있으면 수증기의 응결이 <span class="bl hid" data-h="ㄷ ㅅㄱ">더 쉽게</span> 일어난다.</li><li data-n="2">반대로 펌프로 공기를 더 넣어 주면 온도가 올라가고 물방울이 <span class="bl hid" data-h="ㅈㅂ">증발</span>하여 수증기가 되므로 페트병 안은 다시 맑아진다.</li></ul></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="Q · 펌프로 공기를 넣으면" data-k="Q" ><div class="hd"><span class="tag p">Q</span><h2>공기를 다시 넣으면 왜 맑아질까?</h2><span class="pg">교과서 77쪽</span></div><div class="bd mid" style=""><p class="step" style=""><span class="num">Q</span><span>뿌옇게 흐려진 페트병의 뚜껑을 닫고 펌프로 공기를 다시 넣으면 병 안이 맑아진다. 그 까닭으로 옳은 것은?</span></p><div class="qz hid" data-a="0"><div class="opts"><button class="qo">공기가 압축되어 온도가 올라가 물방울이 증발하기 때문</button><button class="qo">공기가 팽창하여 온도가 내려가기 때문</button><button class="qo">향 연기가 밖으로 빠져나가기 때문</button></div><div class="qex">공기를 넣으면 병 안 공기가 <b>압축</b>되어 온도가 올라가요. 그러면 포화 수증기량이 늘어나 물방울이 <b>증발</b>하여 다시 수증기가 되므로 맑아져요.</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="실험과 자연 연결하기" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>실험 속 페트병 ↔ 실제 자연</h2><span class="pg">교과서 77~78쪽</span></div><div class="bd mid" style=""><table class="tb" style="font-size:30px"><tr><th style="width:40%">구름 발생 실험</th><th style="width:8%"></th><th>실제 자연</th></tr><tr><td>페트병 안의 공기</td><td>↔</td><td class="cell hid">공기 덩어리</td></tr><tr><td>뚜껑을 연다 (공기가 팽창)</td><td>↔</td><td class="cell hid">공기 덩어리가 상승한다 (주변 기압이 낮아져 팽창)</td></tr><tr><td>병 안의 온도가 내려간다</td><td>↔</td><td class="cell hid">공기 덩어리의 온도가 내려간다</td></tr><tr><td>병 안이 뿌옇게 흐려진다</td><td>↔</td><td class="cell hid">수증기가 응결하여 구름이 생긴다</td></tr><tr><td>향 연기</td><td>↔</td><td class="cell hid">응결핵 (먼지, 소금 입자 등)</td></tr></table></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="공기 덩어리의 상승과 단열 팽창" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>공기 덩어리가 상승하면?</h2><span class="pg">교과서 78쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><ul class="pts"><li data-n="1">기권에서는 위로 올라갈수록 기압이 <span class="bl hid" data-h="ㄴㅇㅈㄷ">낮아진다</span>.</li><li data-n="2">공기 덩어리가 상승하면 <span class="bl hid" data-h="ㄷㅇ ㅍㅊ">단열 팽창</span>하여 공기 덩어리 내부의 온도가 낮아진다.</li><li data-n="3">온도가 낮아져 <span class="bl hid" data-h="ㅇㅅㅈ">이슬점</span>에 도달하면 상대 습도가 100 %가 되고, 수증기가 응결하여 작은 물방울이 생기기 시작한다.</li><li data-n="4">공기 덩어리 내부의 온도가 <span class="bl hid" data-h="">0 ℃</span> 이하가 되면 얼음 알갱이가 되기도 한다.</li></ul></div><div class="col" style="flex:.72"><figure class="fig" style="margin:0;"><img src="a3/gen.jpg" alt="" loading="lazy" style="max-height:640px"></figure></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="구름의 생성 과정" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>구름의 생성 과정</h2><span class="pg">교과서 78쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style="flex:.8"><div class="chain"><div class="ck hid" data-h0="1">공기 덩어리 <b>상승</b></div><div class="ck hid" data-h0="1"><b>단열 팽창</b></div><div class="ck hid" data-h0="1">온도 <b>하강</b></div><div class="ck hid" data-h0="1"><b>이슬점</b> 도달 (상대 습도 100 %)</div><div class="ck hid" data-h0="1">수증기 <b>응결</b></div><div class="ck hid" data-h0="1"><b>구름</b> 생성</div></div><p class="small" style="margin-top:16px">칸을 누르거나 → 키로 한 단계씩 나타나요.</p></div><div class="col" style=""><figure class="fig" style="margin:0;"><img src="a3/gen.jpg" alt="구름의 생성 과정" loading="lazy" style="max-height:640px"><figcaption>구름의 생성 과정</figcaption></figure></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="응결핵" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>구름이 더 잘 생기려면? — 응결핵</h2><span class="pg">교과서 78쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><ul class="pts"><li data-n="1"><b>구름</b>: 단열 팽창으로 공기 중의 수증기가 응결하여 생긴 작은 물방울이나 얼음 알갱이가 하늘에 떠 있는 것</li><li data-n="2"><b>응결핵</b>: 수증기가 응결할 때 물방울을 쉽게 달라붙게 하는 작은 입자 (예: <span class="bl hid" data-h="">먼지</span> 입자, <span class="bl hid" data-h="">소금</span> 입자)</li><li data-n="3">공기 중에 응결핵이 많으면 수증기가 쉽게 응결하므로 구름이 더 잘 생긴다.</li></ul></div><div class="col" style="flex:.55"><div class="card" style="font-size:28px;line-height:1.6"><b style="color:var(--b)">실험에서는?</b><br>향 연기의 작은 입자가<br><span class="bl hid" data-h="ㅇㄱㅎ">응결핵</span> 역할을 해서<br>병 안이 더 뿌옇게 흐려졌어요.</div></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="가상 실험 · 공기 덩어리 띄우기" data-k="가상 실험" ><div class="hd"><span class="tag app3">가상 실험</span><h2>공기 덩어리를 띄워 보자</h2><span class="small" style="margin-left:8px">어느 높이에서 구름이 생길까?</span></div><div class="sim" id="simP"><canvas width="1720" height="1420" style="width:860px;height:710px"></canvas><div class="pnl"><div class="sbr hum"><button class="sbtn on" data-h="21">습한 공기</button><button class="sbtn" data-h="17">보통</button><button class="sbtn" data-h="10">건조한 공기</button></div><label class="sl-h">높이 <input type="range" min="0" max="5" step="0.02" value="0"></label><div class="sbr"><button class="sbtn y" data-a="up">▲ 천천히 올리기</button><button class="sbtn g" data-a="reset">↺ 처음으로</button></div><div class="rd"><div>높이<b data-o="h">0.0 km</b></div><div>주변 기압<b data-o="p">1013 hPa</b></div><div>공기 덩어리 온도<b data-o="t">25.0 ℃</b></div><div>이슬점<b data-o="d">21.0 ℃</b></div><div>상대 습도<b data-o="r">78 %</b></div></div><div class="msg" data-o="m">공기 덩어리를 위로 올려 보세요.</div><p class="small" style="font-size:19px;margin:0">수치는 이해를 돕기 위한 대략적인 값이에요.</p></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="공기 덩어리가 상승하는 경우" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>공기 덩어리가 상승하여 구름이 만들어지는 경우</h2><span class="pg">교과서 79쪽</span></div><div class="bd mid" style="justify-content:flex-start"><p class="lead" style="font-size:32px;margin-bottom:14px">구름이 만들어지려면 공기 덩어리가 <b>상승</b>해야 한다.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 34px"><div style="text-align:center"><img src="a3/r1.jpg" style="height:232px;border-radius:12px" alt=""><div style="font-size:27px;margin-top:4px">지표의 일부분이 <span class="bl hid" data-h="ㄱㅎㄱ ㄱㅇ">강하게 가열</span>될 때</div></div><div style="text-align:center"><img src="a3/r2.jpg" style="height:232px;border-radius:12px" alt=""><div style="font-size:27px;margin-top:4px">공기가 <span class="bl hid" data-h="">산</span>을 타고 오를 때</div></div><div style="text-align:center"><img src="a3/r3.jpg" style="height:232px;border-radius:12px" alt=""><div style="font-size:27px;margin-top:4px">기압이 <span class="bl hid" data-h="ㄴㅇ">낮은</span> 곳으로 공기가 모여들 때</div></div><div style="text-align:center"><img src="a3/r4.jpg" style="height:232px;border-radius:12px" alt=""><div style="font-size:27px;margin-top:4px"><span class="bl hid" data-h="">찬</span> 공기와 <span class="bl hid" data-h="ㄸㄸㅎ">따뜻한</span> 공기가 만날 때</div></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="Q · 어떤 경우일까" data-k="Q" ><div class="hd"><span class="tag p">Q</span><h2>어떤 경우에 해당할까?</h2><span class="pg">교과서 79쪽</span></div><div class="bd mid" style=""><p class="step" style=""><span class="num">1</span><span>맑은 여름날 오후, 햇빛에 뜨겁게 달궈진 운동장 위로 뭉게구름이 솟아올랐다.</span></p><div class="qz hid" data-a="0"><div class="opts"><button class="qo">지표의 일부분이 강하게 가열될 때</button><button class="qo">공기가 산을 타고 오를 때</button><button class="qo">찬 공기와 따뜻한 공기가 만날 때</button></div><div class="qex">뜨겁게 가열된 지표 위의 공기 덩어리가 가벼워져 상승하면서 구름이 만들어져요.</div></div><p class="step" style="margin-top:40px"><span class="num">2</span><span>바다에서 불어온 습한 공기가 산의 경사면을 따라 올라가면서 산허리에 구름이 걸렸다.</span></p><div class="qz hid" data-a="1"><div class="opts"><button class="qo">기압이 낮은 곳으로 공기가 모여들 때</button><button class="qo">공기가 산을 타고 오를 때</button><button class="qo">지표의 일부분이 강하게 가열될 때</button></div><div class="qex">산의 경사면을 따라 공기가 강제로 상승하면서 단열 팽창하여 구름이 만들어져요.</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="구름의 모양" data-k="개념" ><div class="hd"><span class="tag p">개념</span><h2>구름의 모양</h2><span class="pg">교과서 79쪽</span></div><div class="bd mid" style=""><p class="lead" style="font-size:32px">구름의 모양은 공기 덩어리의 <b>상승 운동</b>과 관련이 있다.</p><div style="display:flex;gap:40px;margin-top:26px"><div style="flex:1"><img src="a3/cu.jpg" style="width:100%;height:280px;object-fit:cover;border-radius:16px" alt=""><p class="txt" style="margin-top:14px"><b><span class="bl hid" data-h="ㅈㅇㅎ">적운형</span> 구름</b><br>공기 덩어리가 <em style="color:var(--b);font-style:normal">빠르게</em> 상승 → 위로 솟은 모양</p></div><div style="flex:1"><img src="a3/st.jpg" style="width:100%;height:280px;object-fit:cover;border-radius:16px" alt=""><p class="txt" style="margin-top:14px"><b><span class="bl hid" data-h="ㅊㅇㅎ">층운형</span> 구름</b><br>공기 덩어리가 <em style="color:var(--b);font-style:normal">천천히</em> 상승 → 옆으로 넓게 퍼진 모양</p></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="스스로 점검 1·2" data-k="스스로 확인하기" data-live="check"><div class="hd"><span class="tag b">스스로 점검</span><h2></h2><span class="pg">교과서 79쪽</span></div><div class="bd mid" style=""><p class="step" style=""><span class="num">1</span><span>공기 덩어리가 단열 팽창하면 온도가 (　　　)한다.</span></p><div class="qz hid" data-a="1"><div class="opts"><button class="qo">상승</button><button class="qo">하강</button><button class="qo">일정</button></div><div class="qex">공기가 단열 팽창하면 온도가 <b>하강</b>해요.</div></div><p class="step" style="margin-top:44px"><span class="num">2</span><span>상승하는 공기 덩어리 내부의 온도가 내려가 (　　　)에 도달하고 상대 습도가 (　　　) %가 되면 구름이 생성된다.</span></p><div class="qz hid" data-a="1"><div class="opts"><button class="qo">어는점, 0</button><button class="qo">이슬점, 100</button><button class="qo">끓는점, 100</button><button class="qo">이슬점, 50</button></div><div class="qex">온도가 <b>이슬점</b>에 도달하면 상대 습도가 <b>100 %</b>가 되어 수증기가 응결해요.</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="스스로 점검 3" data-k="스스로 확인하기" data-live="spray"><div class="hd"><span class="tag b">스스로 점검</span><h2>창의적 사고력</h2><span class="pg">교과서 79쪽</span></div><div class="bd mid" style=""><div class="row"><div class="col" style=""><p class="step" style=""><span class="num">3</span><span>스프레이 용기 안에는 공기가 압축된 채로 담겨 있다. 그런데 스프레이를 뿌리는 동안 용기를 만져 보면 매우 차가운 것을 알 수 있다. 스프레이를 뿌리면 용기의 온도가 낮아지는 까닭을 설명해 보자.</span></p><div class="ans hid ex" style=""><div>스프레이를 뿌리면 용기 안에 압축되어 있던 공기가 좁은 입구를 빠져나오면서 <b>단열 팽창</b>하기 때문에 온도가 낮아진다.</div></div></div><div class="col" style="flex:.35"><figure class="fig" style="margin:0;"><img src="a3/spray.jpg" alt="" loading="lazy" style="height:380px;width:auto"></figure></div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="이것만은 꼭" data-k="이것만은 꼭" ><div class="hd"><span class="tag ">이것만은 꼭</span><h2></h2><span class="pg">교과서 79쪽</span></div><div class="bd mid" style=""><div class="sec" style="height:70%"><p class="lead" style="font-size:52px;color:var(--ink);line-height:1.6">공기 덩어리가 상승하면 <span class="bl hid" data-h="ㄷㅇ ㅍㅊ">단열 팽창</span>하여<br>온도가 내려가고, <span class="bl hid" data-h="ㅇㅅㅈ">이슬점</span>에 도달하면<br>수증기가 <span class="bl hid" data-h="ㅇㄱ">응결</span>하여 구름이 생긴다.</p></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="핵심 정리" data-k="핵심 정리" ><div class="hd"><span class="tag ">핵심 정리</span><h2></h2><span class="pg">교과서 79쪽</span></div><div class="bd mid" style=""><div class="card" style="font-size:32px;line-height:1.8"><b style="color:var(--b)">단열 팽창</b> &nbsp;외부와 열을 주고받지 않고 공기의 부피가 늘어나 온도가 <span class="bl hid" data-h="">내려가는</span> 현상<br><b style="color:var(--b)">구름</b> &nbsp;수증기가 응결하여 생긴 작은 <span class="bl hid" data-h="">물방울</span>이나 <span class="bl hid" data-h="">얼음 알갱이</span>가 하늘에 떠 있는 것<br><b style="color:var(--b)">응결핵</b> &nbsp;먼지, 소금 입자처럼 수증기의 응결을 돕는 작은 입자</div><div style="display:flex;align-items:center;gap:12px;margin-top:34px;font-size:30px;font-weight:800;justify-content:center"><div class="card" style="padding:16px 20px">공기 덩어리 <span class="bl hid" data-h="">상승</span></div> <span style="color:var(--mut)">→</span> <div class="card" style="padding:16px 20px"><span class="bl hid" data-h="">단열 팽창</span></div> <span style="color:var(--mut)">→</span> <div class="card" style="padding:16px 20px">온도 하강</div> <span style="color:var(--mut)">→</span> <div class="card" style="padding:16px 20px">이슬점 도달</div> <span style="color:var(--mut)">→</span> <div class="card" style="padding:16px 20px">수증기 응결</div> <span style="color:var(--mut)">→</span> <div class="card" style="padding:16px 20px">구름 생성</div></div></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section><section class="sl" data-t="다음 시간에는" data-k="다음 시간" ><div class="next"><div><span class="tag">다음 시간에는</span><h1><b>구름 입자가 빗방울이 되기까지</b><br>알아보아요.</h1><p class="small" style="margin-top:20px">교과서 80쪽 · 구름이 있어도 비가 오지 않는 날이 있는 까닭은 무엇일까?</p></div><img src="a3/cu.jpg" style="width:360px;height:360px;object-fit:cover;border-radius:24px" alt=""></div><div class="credit">made by 한광여중 이상민</div><div class="cnote">본 자료는 저작권법 제25조에 따라 한광여중 수업 목적으로만 제공되며, 화면 캡처 및 무단 유출을 금합니다. (출처: 천재교과서)</div></section>
+</div></div>
+<div id="grid"></div>
+<div id="pal"><button class="dot on" data-c="#ffffff" style="background:#fff" title="흰색"></button><button class="dot" data-c="#ffd24a" style="background:#ffd24a" title="노랑"></button><button class="dot" data-c="#ff5a5a" style="background:#ff5a5a" title="빨강"></button><button class="dot" data-c="#5ab0ff" style="background:#5ab0ff" title="파랑"></button><button data-c="#fff04a" data-hl="1" title="형광펜">형광펜</button><button id="pErase">지우개</button><button id="pClear">모두 지우기</button><button id="pClose">닫기</button></div>
+<nav id="bar"><button id="bPrev" aria-label="이전">◀</button><button id="bNext" aria-label="다음">▶</button><span id="cnt"></span><div id="prog"><i></i></div><div id="stages"></div><span id="ttl"></span><button id="bHide" title="이 장에서 연 답을 다시 가려요 (R)">다시 가리기</button><button id="bPen" title="판서 (P)">✏️ 판서</button><button id="bGrid">한눈에 보기</button><button id="bFull">전체 화면</button></nav>
+<script>(function(){
+/* 복제 방지: 우클릭·끌기·복사·저장·인쇄 단축키 막기 */
+['contextmenu','dragstart','copy','cut','selectstart'].forEach(t=>document.addEventListener(t,e=>{if(!(e.target.closest&&e.target.closest('input,textarea')))e.preventDefault()}));
+document.addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if((e.ctrlKey||e.metaKey)&&['s','u','p','c'].includes(k)){e.preventDefault();e.stopPropagation()}},true);
+const stage=document.getElementById('wrap');
+function celebrate(title,sub){
+  let o=document.getElementById('celebrate');
+  if(!o){o=document.createElement('div');o.id='celebrate';o.setAttribute('role','status');o.innerHTML='<canvas></canvas><div class="cel-card"><div class="cel-t"></div><div class="cel-s"></div></div>';stage.appendChild(o)}
+  o.querySelector('.cel-t').textContent=title;o.querySelector('.cel-s').textContent=sub||'';
+  o.classList.remove('show');void o.offsetWidth;o.classList.add('show');
+  clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>o.classList.remove('show'),3400);
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=o.querySelector('canvas'),r=stage.getBoundingClientRect(),dp=Math.min(2,window.devicePixelRatio||1);
+  cv.width=r.width*dp;cv.height=r.height*dp;const g=cv.getContext('2d');g.setTransform(dp,0,0,dp,0,0);
+  const cx=r.width/2,cy=r.height*.38,cols=['#ffe38a','#ffffff','#ffd166','#ff9ccc','#9be36a','#8fd3ff'];
+  const P=[];for(let i=0;i<150;i++){const a=Math.random()*Math.PI*2,sp=3+Math.random()*9;
+    P.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-3,s:3+Math.random()*6,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.3,star:i%3===0,life:1})}
+  for(let i=0;i<40;i++)P.push({x:Math.random()*r.width,y:Math.random()*r.height,vx:0,vy:0,s:2+Math.random()*5,c:'#ffffff',rot:0,vr:0,star:true,life:1,tw:Math.random()*6});
+  const star=(x,y,s,rot)=>{g.save();g.translate(x,y);g.rotate(rot);g.beginPath();for(let k=0;k<8;k++){const rr=k%2?s*.38:s;g.lineTo(Math.cos(k*Math.PI/4)*rr,Math.sin(k*Math.PI/4)*rr)}g.closePath();g.fill();g.restore()};
+  const t0=performance.now();cancelAnimationFrame(celebrate.raf);
+  const step=now=>{const t=(now-t0)/1000;g.clearRect(0,0,r.width,r.height);
+    P.forEach(p=>{if(p.tw===undefined){p.vy+=.18;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life=Math.max(0,1-t/2.4)}else p.life=Math.max(0,Math.sin(t*6+p.tw))*(1-t/2.6);
+      g.globalAlpha=p.life;g.fillStyle=p.c;if(p.star)star(p.x,p.y,p.s,p.rot);else{g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}});
+    g.globalAlpha=1;if(t<2.6)celebrate.raf=requestAnimationFrame(step);else g.clearRect(0,0,r.width,r.height)};
+  celebrate.raf=requestAnimationFrame(step);
+}
+
+window.celebrate=celebrate;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const deck=$('#deck'),SL=$$('.sl',deck);let cur=-1;
+/* 화면 크기에 맞춰 1600×900 무대를 키우고 줄여요 */
+function fit(){const w=$('#wrap'),k=Math.min(w.clientWidth/1600,w.clientHeight/900);deck.style.transform='scale('+k+')'}
+addEventListener('resize',fit);fit();
+function reveal(el){if(el.classList.contains('qz')){qzSolve(el,false);return}el.classList.remove('hid')}
+/* 확인 문제: 고르면 바로 맞음·틀림. 한 장의 문제를 모두 맞히면 성공 표지 */
+function qzSolve(q,byClick){q.classList.remove('hid');q.classList.add('done');const a=+q.dataset.a;$$('.qo',q).forEach((b,i)=>{b.disabled=true;b.classList.toggle('ok',i===a)});const ex=$('.qex',q);if(ex)ex.classList.add('on');
+  const s=q.closest('.sl'),all=$$('.qz',s);if(byClick&&all.every(x=>x.classList.contains('done'))&&!s.dataset.cel){s.dataset.cel=1;celebrate('성공!',all.length>1?'모두 맞혔어요':'정답이에요')}}
+$$('.qz').forEach(q=>$$('.qo',q).forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();if(q.classList.contains('done'))return;
+  if(i===+q.dataset.a){qzSolve(q,true)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');b.disabled=true}})));
+$$('.hid',deck).forEach(el=>{if(el.classList.contains('qz'))return;el.addEventListener('click',e=>{if(el.classList.contains('hid')){e.stopPropagation();reveal(el)}})});
+/* 영상 탭 */
+$$('.vid').forEach(v=>{const tabs=$$('.vtabs button',v),vids=$$('video',v);tabs.forEach((b,i)=>b.onclick=()=>{vids.forEach((x,j)=>{x.style.display=i===j?'':'none';if(i!==j)x.pause()});tabs.forEach((x,j)=>x.classList.toggle('on',i===j))});if(tabs[0])tabs[0].onclick()});
+/* 3D 앱: 보이는 슬라이드에서만 불러와요(그래픽 처리 부담을 줄이려고) */
+function appOn(s,on){$$('.app',s).forEach(a=>{let f=$('iframe',a);if(on&&!f){f=document.createElement('iframe');f.src=a.dataset.src;f.allow='fullscreen';f.title=a.dataset.title||'3D 앱';a.appendChild(f)}if(!on&&f)f.remove()})}
+/* 단계 메뉴: 슬라이드 종류를 수업 단계로 묶어요 */
+const STG={'표지':'도입','도입':'도입','궁금해':'도입','이전에 배웠어요':'도입','학습 목표':'도입','해 보기':'해 보기','학습 자료':'학습 자료','개념':'개념','Q':'개념','3D 실험실':'3D 실험실','가상 실험':'가상 실험','탐구':'탐구','스스로 확인하기':'정리','이것만은 꼭':'정리','핵심 정리':'정리','다음 시간':'정리'};
+SL.forEach(s=>s.dataset.st=s.dataset.st||STG[s.dataset.k]||'개념');
+{const gs=[...new Set(SL.map(s=>s.dataset.st))],box=$('#stages');gs.forEach(g=>{const b=document.createElement('button');b.textContent=g;b.dataset.g=g;if(g==='3D 실험실'||g==='가상 실험')b.classList.add('app3');
+  // 같은 단계 안이면 그 단계의 다음 장으로, 아니면(또는 마지막 장이면) 첫 장으로
+  b.onclick=()=>{const idx=SL.flatMap((s,i)=>s.dataset.st===g?[i]:[]),nx=idx.find(i=>i>cur);go(SL[cur].dataset.st===g&&nx!==undefined?nx:idx[0])};box.appendChild(b)})}
+/* 판서: 슬라이드마다 따로 남아요 */
+const PEN={on:false,col:'#ffffff',w:5,mode:'pen',S:{}};
+{const cv=document.createElement('canvas');cv.id='ink';cv.width=1600*2;cv.height=900*2;deck.appendChild(cv);const g=cv.getContext('2d');g.scale(2,2);g.lineCap=g.lineJoin='round';let cur1=null;
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*1600,(e.clientY-r.top)/r.height*900]};
+  const line=s=>{g.globalAlpha=s.a;g.strokeStyle=s.c;g.lineWidth=s.w;g.beginPath();s.p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));if(s.p.length===1)g.lineTo(s.p[0][0]+.1,s.p[0][1]);g.stroke();g.globalAlpha=1};
+  PEN.list=()=>PEN.S[cur]||(PEN.S[cur]=[]);
+  PEN.draw=()=>{g.clearRect(0,0,1600,900);(PEN.S[cur]||[]).forEach(line)};
+  cv.addEventListener('pointerdown',e=>{if(!PEN.on)return;e.preventDefault();e.stopPropagation();cv.setPointerCapture(e.pointerId);const p=pt(e);
+    if(PEN.mode==='erase'){cur1={erase:1};erase(p);return}
+    cur1={c:PEN.col,w:PEN.mode==='hl'?26:PEN.w,a:PEN.mode==='hl'?.35:1,p:[p]};PEN.list().push(cur1);PEN.draw()});
+  cv.addEventListener('pointermove',e=>{if(!cur1)return;const p=pt(e);if(cur1.erase){erase(p);return}cur1.p.push(p);PEN.draw()});
+  addEventListener('pointerup',()=>cur1=null);
+  function erase(p){const L=PEN.list(),n=L.length;for(let i=L.length-1;i>=0;i--)if(L[i].p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<22))L.splice(i,1);if(L.length!==n)PEN.draw()}}
+PEN.set=on=>{PEN.on=on;document.body.classList.toggle('pen',on);$('#bPen').classList.toggle('on',on)};
+$('#bPen').onclick=()=>PEN.set(!PEN.on);
+$$('#pal [data-c]').forEach(b=>b.onclick=()=>{PEN.col=b.dataset.c;PEN.mode=b.dataset.hl?'hl':'pen';$$('#pal button').forEach(x=>x.classList.toggle('on',x===b))});
+$('#pErase').onclick=()=>{PEN.mode='erase';$$('#pal button').forEach(x=>x.classList.toggle('on',x.id==='pErase'))};
+$('#pClear').onclick=()=>{PEN.S[cur]=[];PEN.draw()};$('#pClose').onclick=()=>PEN.set(false);
+function go(n){n=Math.max(0,Math.min(SL.length-1,n));if(n===cur)return;
+  if(cur>=0){const o=SL[cur];o.classList.remove('on');$$('video',o).forEach(v=>v.pause());appOn(o,false)}
+  SL.forEach((s,i)=>s.classList.toggle('past',i<n));cur=n;const s=SL[n];s.classList.add('on');appOn(s,true);
+  $('#prog i').style.width=((n+1)/SL.length*100)+'%';$('#cnt').textContent=(n+1)+' / '+SL.length;$('#ttl').textContent=s.dataset.t||'';
+  if(!window.__JOIN)try{history.replaceState(null,'','#'+(n+1))}catch(e){}
+  $$('#grid button').forEach((b,i)=>b.classList.toggle('cur',i===n));
+  $$('#stages button').forEach(b=>b.classList.toggle('on',b.dataset.g===SL[n].dataset.st));PEN.draw();document.dispatchEvent(new CustomEvent('slidechange',{detail:n}))}
+/* 다시 가리기: 지금 장에서 연 답·빈칸·퀴즈를 처음 상태로 */
+$$('.hid',deck).forEach(el=>el.dataset.h0=1);
+function rehide(){const s=SL[cur];$$('[data-h0]',s).forEach(el=>el.classList.add('hid'));
+  $$('.qz',s).forEach(q=>{q.classList.remove('done');$$('.qo',q).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const ex=$('.qex',q);if(ex)ex.classList.remove('on')});delete s.dataset.cel}
+function next(){const h=$$('.hid',SL[cur]);if(h.length){reveal(h[0]);return}go(cur+1)}
+function prev(){go(cur-1)}
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(SL.length-1);
+  else if(e.key==='g'||e.key==='G'||e.key==='Escape'&&$('#grid').classList.contains('on'))toggleGrid();
+  else if(e.key==='f'||e.key==='F')full();else if(e.key==='p'||e.key==='P')PEN.set(!PEN.on);else if(e.key==='r'||e.key==='R')rehide()});
+/* 넘기기: 슬라이드 빈 곳 누르기, 손가락으로 밀기 */
+let tx=null;
+deck.addEventListener('pointerdown',e=>{if(PEN.on){tx=null;return}tx=e.target.closest('.app,.sim,.lwall,.lstrip,.joinbox,video,button,a,.hid,.vtabs,.qz,.sw')?null:{x:e.clientX,y:e.clientY,t:Date.now()}});
+deck.addEventListener('pointerup',e=>{if(!tx)return;const dx=e.clientX-tx.x,dy=e.clientY-tx.y;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev()}else if(Math.abs(dx)<8&&Math.abs(dy)<8&&Date.now()-tx.t<400){e.clientX<innerWidth*.25?prev():next()}tx=null});
+/* 바닥 막대 */
+$('#bHide').onclick=rehide;$('#bPrev').onclick=prev;$('#bNext').onclick=next;$('#bGrid').onclick=()=>toggleGrid();$('#bFull').onclick=()=>full();
+$('#prog').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();go(Math.floor((e.clientX-r.left)/r.width*SL.length))};
+function full(){const d=document;if(!d.fullscreenElement)(d.documentElement.requestFullscreen||function(){}).call(d.documentElement);else d.exitFullscreen()}
+{const g=$('#grid');SL.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<small>'+(i+1)+(s.dataset.k?' · '+s.dataset.k:'')+'</small>'+(s.dataset.t||'');if($('.app,.sim',s))b.classList.add('app3');b.onclick=()=>{go(i);toggleGrid(false)};g.appendChild(b)})}
+function toggleGrid(on){$('#grid').classList.toggle('on',on)}
+const h=parseInt((location.hash||'').slice(1));go(h>0?h-1:0);
+addEventListener('hashchange',()=>{const k=parseInt(location.hash.slice(1));if(k>0&&k-1!==cur)go(k-1)});
+})();
+</script><script>
+/* ── 가상 실험 두 가지: 페트병 속 구름 / 공기 덩어리 띄우기 ── */
+(function(){
+const W=860,H=710,rnd=(a,b)=>a+Math.random()*(b-a);
+const visible=cv=>cv.closest('.sl').classList.contains('on');
+const cel=(a,b)=>{try{window.celebrate&&window.celebrate(a,b)}catch(e){}};
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+
+/* ───── 1. 페트병 속 구름 ───── */
+(function(){
+const box=document.getElementById('simB');if(!box)return;
+const cv=box.querySelector('canvas'),g=cv.getContext('2d');g.scale(2,2);
+const o=k=>box.querySelector('[data-o="'+k+'"]'),btn=a=>box.querySelector('[data-a="'+a+'"]');
+const B={x0:170,x1:470,y0:215,y1:660};            // 병 몸통 안쪽
+const room=24;let st;
+const mol=[],drop=[],smk=[],esc=[];
+for(let i=0;i<130;i++)mol.push({x:rnd(B.x0+20,B.x1-20),y:rnd(B.y0+20,B.y1-60),a:rnd(0,6.28)});
+for(let i=0;i<170;i++)drop.push({x:rnd(B.x0+14,B.x1-14),y:rnd(B.y0+10,B.y1-50),r:rnd(2.5,6),ph:rnd(0,6.28)});
+for(let i=0;i<60;i++)smk.push({x:rnd(B.x0+14,B.x1-14),y:rnd(B.y0+10,B.y1-50),ph:rnd(0,6.28)});
+function reset(){st={T:room,Tt:room,p:0,open:false,fog:0,fogT:0,smoke:false,exp:0,cel:false};esc.length=0;
+  msg('펌프를 여러 번 눌러 공기를 채워 보세요.');btn('pump').disabled=false;btn('cap').textContent='🔓 뚜껑 열기'}
+function msg(t){o('m').innerHTML=t}
+box.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();act(b.dataset.a)}));
+function act(a){
+  if(a==='reset'){reset();return}
+  if(a==='pump'){
+    if(st.open){msg('뚜껑을 먼저 닫아야 공기를 채울 수 있어요.');return}
+    st.p++;st.Tt+=0.3;st.fogT=Math.max(0,st.fogT-0.35);
+    if(st.fog>0.08)msg('공기를 넣으면 병 안의 공기가 <b>압축</b>되어 온도가 올라가고, 물방울이 <b>증발</b>해서 다시 맑아져요.');
+    else if(st.p>=14){msg('병이 단단해졌어요. 이제 <b>뚜껑을 열어</b> 보세요.');btn('pump').disabled=true}
+    else if(st.p>=6)msg('펌프를 '+st.p+'번 눌렀어요. 병 안의 공기가 압축되어 온도가 조금 올라갔어요. 이제 뚜껑을 열어 볼까요?');
+    else msg('펌프를 '+st.p+'번 눌렀어요. 더 눌러 공기를 채워 보세요.');
+    return}
+  if(a==='cap'){
+    if(!st.open){
+      const p=st.p;st.open=true;st.exp=2.2;btn('cap').textContent='🔒 뚜껑 닫기';btn('pump').disabled=false;
+      for(let i=0;i<Math.min(40,p*3);i++)esc.push({x:rnd(295,345),y:rnd(140,200),vy:rnd(-260,-120),vx:rnd(-60,60),l:1});
+      st.Tt=room+0.3*p-(0.3*p+(p>=5?1.2:0.3));
+      if(p>=5){st.fogT=st.smoke?0.95:0.32;
+        msg(st.smoke?'향 연기 입자를 중심으로 수증기가 많이 <b>응결</b>해서 병 안이 <b>뿌옇게</b> 흐려졌어요!'
+                    :'공기가 <b>단열 팽창</b>하여 온도가 내려가고, 수증기가 응결해서 병 안이 <b>살짝</b> 흐려졌어요. 향 연기를 넣고 다시 해 볼까요?')}
+      else{st.fogT=p>=2?(st.smoke?.25:.08):0;msg('공기를 충분히 넣지 않아서 변화가 작아요. 뚜껑을 닫고 펌프를 더 눌러 보세요.')}
+      st.p=0}
+    else{st.open=false;btn('cap').textContent='🔓 뚜껑 열기';msg('뚜껑을 닫았어요. 다시 펌프를 눌러 공기를 채워 보세요.')}
+    return}
+  if(a==='smoke'){
+    if(!st.open){msg('향 연기는 <b>뚜껑을 연 상태</b>에서 조금만 넣어요.');return}
+    st.smoke=true;msg('향 연기를 조금 넣었어요. 뚜껑을 닫고 과정 ➋, ➌을 반복해 보세요.')}
+}
+function lcd(x,y,h,T){
+  rr(g,x,y,40,h,6);g.fillStyle='#10131f';g.fill();
+  const n=16,dy=h/n,cur=Math.round(T/2)*2;g.font='bold 15px \'Noto Sans KR\',sans-serif';g.textAlign='center';g.textBaseline='middle';
+  for(let i=0;i<n;i++){const v=40-i*2,yy=y+dy*i+dy/2;
+    let bg=null;if(v===cur)bg='#1fa37a';else if(v===cur+2)bg='#a5643a';else if(v===cur-2)bg='#2b47b8';
+    if(bg){g.fillStyle=bg;g.fillRect(x+3,yy-dy/2+1,34,dy-2)}
+    g.fillStyle=bg?'#fff':'#c9d2ea';g.fillText(v,x+20,yy+1)}}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;requestAnimationFrame(frame);if(!visible(cv))return;
+  st.T+=(st.Tt-st.T)*Math.min(1,dt*2.2);st.fog+=(st.fogT-st.fog)*Math.min(1,dt*(st.fogT>st.fog?1.6:2.5));
+  if(st.open){st.Tt+=(room-0.8-st.Tt)*dt*.02;st.fogT=Math.max(0,st.fogT-dt*.012)}
+  st.exp=Math.max(0,st.exp-dt);
+  if(st.fog>.6&&st.smoke&&!st.cel){st.cel=true;cel('성공!','페트병 속에 구름이 생겼어요')}
+  g.clearRect(0,0,W,H);
+  // 배경
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#14204a');bg.addColorStop(1,'#0a1028');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  // 병
+    g.save();g.beginPath();g.moveTo(275,120);g.lineTo(365,120);g.lineTo(365,170);g.quadraticCurveTo(B.x1,175,B.x1,B.y0+40);
+  g.lineTo(B.x1,B.y1-30);g.quadraticCurveTo(B.x1,B.y1,B.x1-30,B.y1);g.lineTo(B.x0+30,B.y1);g.quadraticCurveTo(B.x0,B.y1,B.x0,B.y1-30);
+  g.lineTo(B.x0,B.y0+40);g.quadraticCurveTo(B.x0,175,275,170);g.closePath();
+  g.fillStyle='rgba(180,210,255,.07)';g.fill();g.lineWidth=3;g.strokeStyle='rgba(200,225,255,.65)';g.stroke();g.clip();
+  // 물
+  g.fillStyle='rgba(90,170,255,.45)';g.fillRect(B.x0-5,B.y1-38,B.x1-B.x0+10,40);
+  // 공기 입자
+  const n=60+(st.open?0:Math.min(14,st.p)*5),sp=Math.max(.35,Math.min(4,1.4*(1+(st.T-room)*.35)));
+  g.fillStyle='rgba(170,220,255,.9)';
+  for(let i=0;i<n;i++){const m=mol[i];m.a+=rnd(-.4,.4);m.x+=Math.cos(m.a)*sp*60*dt;m.y+=Math.sin(m.a)*sp*60*dt;
+    if(m.x<B.x0+8||m.x>B.x1-8)m.a=Math.PI-m.a;if(m.y<130||m.y>B.y1-44)m.a=-m.a;
+    m.x=Math.max(B.x0+8,Math.min(B.x1-8,m.x));m.y=Math.max(130,Math.min(B.y1-44,m.y));
+    g.beginPath();g.arc(m.x,m.y,3.2,0,6.28);g.fill()}
+  // 향 연기
+  if(st.smoke){g.fillStyle='rgba(190,190,200,.55)';smk.forEach(s=>{s.ph+=dt;g.beginPath();g.arc(s.x+Math.sin(s.ph)*6,s.y+Math.cos(s.ph*.7)*6,1.8,0,6.28);g.fill()})}
+  // 뿌연 정도와 물방울
+  if(st.fog>.01){g.fillStyle='rgba(235,242,255,'+(st.fog*.42)+')';g.fillRect(B.x0-5,110,B.x1-B.x0+10,H);
+    const k=Math.floor(drop.length*Math.min(1,st.fog*1.1));
+    for(let i=0;i<k;i++){const d=drop[i];d.ph+=dt*.8;const x=st.smoke&&i<smk.length?smk[i].x:d.x,y=(st.smoke&&i<smk.length?smk[i].y:d.y)+Math.sin(d.ph)*3;
+      g.fillStyle='rgba(245,250,255,.85)';g.beginPath();g.arc(x,y,d.r,0,6.28);g.fill()}}
+  g.restore();
+  // 액정 온도계
+  lcd(392,250,340,st.T);
+  // 뚜껑·펌프
+  if(!st.open){g.fillStyle='#1b1d24';rr(g,262,78,116,48,10);g.fill();g.beginPath();g.arc(420,72,40,0,6.28);g.fill();
+    g.fillStyle='#3a3e4a';g.fillRect(372,62,20,22);g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(408,58,14,0,6.28);g.fill()}
+  else{g.save();g.translate(600,110);g.rotate(-.35);g.fillStyle='#1b1d24';rr(g,-58,-24,116,48,10);g.fill();g.beginPath();g.arc(100,-6,40,0,6.28);g.fill();g.restore()}
+  // 빠져나가는 공기
+  esc.forEach(e=>{e.x+=e.vx*dt;e.y+=e.vy*dt;e.l-=dt*.8;g.globalAlpha=Math.max(0,e.l);g.fillStyle='#aee0ff';g.beginPath();g.arc(e.x,e.y,3,0,6.28);g.fill()});g.globalAlpha=1;
+  for(let i=esc.length-1;i>=0;i--)if(esc[i].l<=0)esc.splice(i,1);
+  // 글자
+  g.textAlign='left';g.textBaseline='alphabetic';g.font='bold 22px \'Noto Sans KR\',sans-serif';g.fillStyle='#9aa6c8';
+  g.fillText('● 공기 입자',560,560);g.fillStyle='#f5f9ff';g.fillText('● 물방울',560,595);if(st.smoke){g.fillStyle='#bfc0c8';g.fillText('· 향 연기 입자',560,630)}
+  if(st.exp>0){g.font='900 34px \'Noto Sans KR\',sans-serif';g.fillStyle='rgba(255,210,74,'+Math.min(1,st.exp)+')';g.fillText('단열 팽창!',560,300);g.font='bold 24px \'Noto Sans KR\',sans-serif';g.fillText('온도 하강',560,336)}
+  else if(!st.open&&st.p>0){g.font='900 30px \'Noto Sans KR\',sans-serif';g.fillStyle='#ff9d7a';g.fillText('압축',560,300);g.font='bold 24px \'Noto Sans KR\',sans-serif';g.fillText('온도 상승',560,336)}
+  // 판독
+  o('t').textContent=st.T.toFixed(1)+' ℃';
+  o('v').textContent=st.exp>0?'팽창':(!st.open&&st.p>0?'압축':'-');
+  o('s').textContent=st.fog<.06?'맑음':st.fog<.45?'살짝 흐림':'뿌옇게 흐림';
+  o('k').textContent=st.smoke?'있음':'없음'}
+reset();requestAnimationFrame(frame);
+})();
+
+/* ───── 2. 공기 덩어리 띄우기 ───── */
+(function(){
+const box=document.getElementById('simP');if(!box)return;
+const cv=box.querySelector('canvas'),g=cv.getContext('2d');g.scale(2,2);
+const o=k=>box.querySelector('[data-o="'+k+'"]'),range=box.querySelector('input[type=range]'),upB=box.querySelector('[data-a="up"]');
+const GY=640,TOP=80,PX=(GY-TOP)/5,X=330,T0=25;let Td0=21,h=0,auto=false,celd=false,lastHum=0;
+const yOf=hh=>GY-hh*PX,es=t=>6.112*Math.exp(17.67*t/(t+243.5));
+const hb=()=>(T0-Td0)/8;
+const Tof=hh=>hh<=hb()?T0-10*hh:T0-10*hb()-6*(hh-hb());
+const Tdof=hh=>hh<=hb()?Td0-2*hh:Tof(hh);
+const RH=hh=>hh>=hb()?100:100*es(Tdof(hh))/es(Tof(hh));
+const vap=[],cl=[];for(let i=0;i<90;i++)vap.push({a:rnd(0,6.28),r:Math.sqrt(Math.random()),s:rnd(.6,1.4)});
+for(let i=0;i<60;i++)cl.push({dx:rnd(-1,1),dy:Math.random(),r:rnd(.5,1)});
+box.querySelectorAll('.hum button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();Td0=+b.dataset.h;box.querySelectorAll('.hum button').forEach(x=>x.classList.toggle('on',x===b));
+  lastHum=3;upd()}));
+range.addEventListener('input',()=>{h=+range.value;auto=false;upB.textContent='▲ 천천히 올리기';upd()});
+box.querySelector('[data-a="reset"]').addEventListener('click',e=>{e.stopPropagation();h=0;auto=false;range.value=0;upB.textContent='▲ 천천히 올리기';upd()});
+upB.addEventListener('click',e=>{e.stopPropagation();if(h>=4.98)h=0;auto=!auto;upB.textContent=auto?'■ 멈추기':'▲ 천천히 올리기'});
+// 화면에서 끌어 올리기
+let drag=false;const setY=e=>{const r=cv.getBoundingClientRect();const y=(e.clientY-r.top)/r.height*H;h=Math.max(0,Math.min(5,(GY-y)/PX));range.value=h;upd()};
+cv.addEventListener('pointerdown',e=>{drag=true;auto=false;upB.textContent='▲ 천천히 올리기';cv.setPointerCapture(e.pointerId);setY(e)});
+cv.addEventListener('pointermove',e=>{if(drag)setY(e)});cv.addEventListener('pointerup',()=>drag=false);
+function upd(){const T=Tof(h),Td=Tdof(h),b=hb();
+  o('h').textContent=h.toFixed(1)+' km';o('p').textContent=Math.round(1013*Math.exp(-h/8.4))+' hPa';
+  o('t').textContent=T.toFixed(1)+' ℃';o('d').textContent=Td.toFixed(1)+' ℃';o('r').textContent=Math.round(RH(h))+' %';
+  let m;
+  if(lastHum>0&&h<0.05)m='공기에 수증기가 '+(Td0>=21?'많을수록':Td0>=17?'보통일 때':'적을수록')+' 이슬점이 '+(Td0>=21?'높아서 <b>낮은 곳</b>':'낮아서 <b>더 높은 곳</b>')+'에서 구름이 생겨요. 직접 올려서 확인해 보세요.';
+  else if(h<0.05)m='공기 덩어리를 위로 올려 보세요. 화면을 끌어도 돼요.';
+  else if(h<b)m='위로 올라갈수록 주변 기압이 낮아져 공기 덩어리가 <b>단열 팽창</b>하고, 온도가 내려가요. 아직 온도가 이슬점보다 높아요.';
+  else if(h<b+.2)m='<b>이슬점 도달!</b> 상대 습도가 100 %가 되어 수증기가 응결하기 시작해요. → 구름 생성';
+  else if(T>0)m='계속 상승하면 응결이 더 일어나 구름이 위로 자라요.';
+  else m='공기 덩어리의 온도가 <b>0 ℃ 이하</b>가 되어 <b>얼음 알갱이</b>도 생겨요.';
+  o('m').innerHTML=m;
+  if(h>=b&&!celd){celd=true;cel('성공!','구름이 만들어졌어요')}}
+let last=performance.now(),t=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;requestAnimationFrame(frame);if(!visible(cv))return;
+  if(auto){h=Math.min(5,h+dt*.32);range.value=h;if(h>=5){auto=false;upB.textContent='▲ 천천히 올리기'}upd()}
+  if(lastHum>0)lastHum-=dt;
+  const b=hb(),T=Tof(h);
+  g.clearRect(0,0,W,H);
+  const sky=g.createLinearGradient(0,0,0,GY);sky.addColorStop(0,'#1c3a78');sky.addColorStop(1,'#6aa6e0');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  // 땅
+  g.fillStyle='#4f9a3a';g.fillRect(0,GY,W,H-GY);g.fillStyle='#3d7d2c';g.fillRect(0,GY,W,8);
+  g.fillStyle='rgba(255,140,60,.45)';g.beginPath();g.ellipse(X,GY+6,70,10,0,0,6.28);g.fill();
+  // 눈금
+  g.font='bold 18px \'Noto Sans KR\',sans-serif';g.textAlign='left';
+  for(let k=0;k<=5;k++){const y=yOf(k);g.strokeStyle='rgba(255,255,255,.18)';g.setLineDash([4,6]);g.beginPath();g.moveTo(54,y);g.lineTo(W-20,y);g.stroke();g.setLineDash([]);
+    g.fillStyle='rgba(255,255,255,.85)';g.fillText(k+' km',8,y+6)}
+  // 구름 생성 높이 선
+  const yb=yOf(b);
+  if(h>=b){g.strokeStyle='#ffd24a';g.lineWidth=2.5;g.setLineDash([10,8]);g.beginPath();g.moveTo(54,yb);g.lineTo(W-20,yb);g.stroke();g.setLineDash([]);g.lineWidth=1;
+    g.fillStyle='#ffd24a';g.font='bold 20px \'Noto Sans KR\',sans-serif';g.fillText('구름 생성 높이',62,yb-10)
+    // 0 ℃ 높이
+    const h0=b+(T0-10*b)/6;if(h0<5&&h>=h0){const y0=yOf(h0);g.strokeStyle='rgba(200,235,255,.8)';g.setLineDash([3,6]);g.beginPath();g.moveTo(54,y0);g.lineTo(W-20,y0);g.stroke();g.setLineDash([]);g.fillStyle='#d9f0ff';g.fillText('0 ℃',62,y0-10)}
+    // 구름
+    const yt=yOf(h)-20,hh=yb-yt;
+    const w=36+Math.min(56,hh*.22),sc=Math.min(1,.45+hh/260);
+    cl.forEach(c=>{const rad=(14+22*c.r)*sc,y=Math.min(yb-rad,yb-c.dy*hh+rad*.3),x=X+c.dx*w*(.6+.55*c.dy);
+      g.fillStyle=c.dy>.6?'rgba(255,255,255,.93)':'rgba(236,242,252,.92)';g.beginPath();g.arc(x,y,rad,0,6.28);g.fill()})}
+  // 상승 화살표
+  for(let k=0;k<3;k++){const y=GY-30-((t*60+k*60)%Math.max(40,GY-yOf(h)));if(y>yOf(h)+40&&(h<b||y>yb+16)){g.fillStyle='rgba(255,90,60,.7)';g.beginPath();g.moveTo(X-12,y);g.lineTo(X+12,y);g.lineTo(X,y-18);g.closePath();g.fill()}}
+  // 공기 덩어리
+  const py=yOf(h),pr=24*(1+.14*h);
+  const pg=g.createRadialGradient(X-pr*.3,py-pr*.3,2,X,py,pr);pg.addColorStop(0,h>=b?'rgba(255,255,255,.95)':'rgba(190,230,255,.95)');pg.addColorStop(1,h>=b?'rgba(200,215,240,.85)':'rgba(70,150,230,.75)');
+  g.fillStyle=pg;g.beginPath();g.arc(X,py,pr,0,6.28);g.fill();g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;g.stroke();g.lineWidth=1;
+  g.fillStyle='#ffffff';g.font='bold 20px \'Noto Sans KR\',sans-serif';g.textAlign='center';g.fillText(T.toFixed(1)+' ℃',X,py+pr+26);
+  // 확대 원
+  const ix=690,iy=Math.max(140,Math.min(540,py)),ir=92;
+  g.strokeStyle='rgba(255,255,255,.4)';g.beginPath();g.moveTo(X+pr*.7,py-pr*.7);g.lineTo(ix-ir*.6,iy-ir*.8);g.moveTo(X+pr*.7,py+pr*.7);g.lineTo(ix-ir*.6,iy+ir*.8);g.stroke();
+  g.save();g.beginPath();g.arc(ix,iy,ir,0,6.28);g.fillStyle='rgba(10,25,60,.88)';g.fill();g.lineWidth=3;g.strokeStyle='#cfe6ff';g.stroke();g.clip();
+  const spread=.55+.45*Math.min(1,h/3),cond=h>=b?Math.min(1,(h-b)/1.2+.25):0,ice=T<=0;
+  vap.forEach((v,i)=>{const a=v.a+t*v.s*.6,r=v.r*ir*spread,x=ix+Math.cos(a)*r,y=iy+Math.sin(a)*r;
+    if(i<vap.length*cond*.45){if(ice&&i%2===0){g.strokeStyle='#ffffff';g.lineWidth=2;for(let k=0;k<3;k++){const an=k*Math.PI/3;g.beginPath();g.moveTo(x-Math.cos(an)*7,y-Math.sin(an)*7);g.lineTo(x+Math.cos(an)*7,y+Math.sin(an)*7);g.stroke()}}
+      else{g.fillStyle='#bfe8ff';g.beginPath();g.arc(x,y,6,0,6.28);g.fill()}}
+    else{g.fillStyle='#6fb7ff';g.beginPath();g.arc(x,y,2.4,0,6.28);g.fill()}});
+  g.restore();
+  g.fillStyle='#fff';g.font='bold 20px \'Noto Sans KR\',sans-serif';g.textAlign='center';
+  g.fillText(h<b?'수증기':ice?'물방울 + 얼음 알갱이':'물방울 생성',ix,iy+ir+28);
+  g.textAlign='left'}
+upd();requestAnimationFrame(frame);
+})();
+})();
+</script><script>
+/* ── 실시간 응답: 학생 휴대폰 → 선생님 슬라이드 (Firebase Realtime Database, 미리보기에서는 같은 브라우저 탭끼리) ── */
+(function(){
+const DB="https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app";
+const PATH="ai_lesson";            // 지난 'AI 시대' PPT와 같은 규칙 항목을 함께 써요(방 번호로 나뉘어요)
+const GMAX=8;
+/* 실시간 질문: 슬라이드의 data-live 이름과 짝지어져요 */
+const T3=['올라간다','내려간다','변화 없다'],FOG=['변화 없음','살짝 흐려짐','뿌옇게 흐려짐'];
+const LIVE={
+  cloud:{t:'구름은 무엇으로 이루어져 있을까?',items:[{id:'a',type:'choice',label:'구름은 무엇으로 이루어져 있을까?',opts:['수증기','작은 물방울이나 얼음 알갱이','먼지','공기'],ok:1}]},
+  pred:{t:'실험 결과 예상하기',items:[
+    {id:'p1',type:'choice',label:'① 펌프로 공기를 채우면 병 안의 온도는?',opts:T3},
+    {id:'p2',type:'choice',label:'② 뚜껑을 열면 병 안의 온도는?',opts:T3},
+    {id:'p2t',type:'text',label:'② 뚜껑을 열면 병 안에서 어떤 일이 일어날까?'},
+    {id:'p3',type:'text',label:'③ 향 연기를 넣고 다시 하면 무엇이 달라질까?'}]},
+  obs:{t:'모둠 관찰 결과 보내기',group:true,items:[
+    {id:'t0',type:'num',label:'처음 온도 (℃)'},{id:'t1',type:'num',label:'펌프로 공기를 채운 뒤 온도 (℃)'},{id:'t2',type:'num',label:'뚜껑을 연 뒤 온도 (℃)'},
+    {id:'f1',type:'choice',label:'뚜껑을 열었을 때 병 안 (향 연기 없음)',opts:FOG},
+    {id:'f2',type:'choice',label:'뚜껑을 열었을 때 병 안 (향 연기 있음)',opts:FOG}]},
+  talk:{t:'구름은 어떤 과정으로 생길까?',items:[{id:'a',type:'text',label:'실험 결과를 바탕으로, 구름이 생성되는 과정을 내 말로 써 보자.',long:true}]},
+  check:{t:'스스로 점검 1·2',items:[
+    {id:'c1',type:'choice',label:'1. 공기 덩어리가 단열 팽창하면 온도가 (　)한다.',opts:['상승','하강','일정'],ok:1},
+    {id:'c2',type:'choice',label:'2. 상승하는 공기 덩어리의 온도가 (　)에 도달하고 상대 습도가 (　) %가 되면 구름이 생성된다.',opts:['어는점, 0','이슬점, 100','끓는점, 100','이슬점, 50'],ok:1}]},
+  spray:{t:'창의적 사고력',items:[{id:'a',type:'text',label:'스프레이를 뿌리면 용기의 온도가 낮아지는 까닭을 설명해 보자.',long:true}]}
+};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ── 연결 계층 ── */
+const L={mode:null,room:null,tree:{},es:null,bc:null,cbs:[]};
+function setAt(o,path,v){const ks=String(path).split('/').filter(Boolean);if(!ks.length)return(v&&typeof v==='object')?v:{};if(typeof o!=='object'||!o)o={};let q=o;for(let i=0;i<ks.length-1;i++){if(typeof q[ks[i]]!=='object'||!q[ks[i]])q[ks[i]]={};q=q[ks[i]]}if(v==null)delete q[ks[ks.length-1]];else q[ks[ks.length-1]]=v;return o}
+async function detect(){if(L.mode)return L.mode;try{const r=await fetch(DB+'/'+PATH+'/000000/state.json',{cache:'no-store'});if(r.ok)return L.mode='fb';if(r.status===401||r.status===403)return L.mode='norules'}catch(e){}return L.mode='demo'}
+const fire=()=>L.cbs.forEach(f=>{try{f(L.tree)}catch(e){console.error(e)}});
+function Lconnect(room){L.room=room;L.tree={};if(L.es){L.es.close();L.es=null}if(L.bc){L.bc.close();L.bc=null}
+  if(L.mode==='fb'){const es=L.es=new EventSource(`${DB}/${PATH}/${room}.json`);const h=e=>{try{const d=JSON.parse(e.data);if(e.type==='put')L.tree=setAt(L.tree,d.path,d.data);else Object.entries(d.data||{}).forEach(([k,v])=>{L.tree=setAt(L.tree,d.path.replace(/\/$/,'')+'/'+k,v)});fire()}catch(x){}};es.addEventListener('put',h);es.addEventListener('patch',h)}
+  else{L.tree=ls.get('cloudlive'+room,{})||{};try{L.bc=new BroadcastChannel('cloudlive'+room);L.bc.onmessage=m=>{L.tree=setAt(L.tree,m.data.p,m.data.v);fire()}}catch(e){}setTimeout(fire,0)}}
+function Lput(path,v){if(!L.room)return;
+  if(L.mode==='fb'){fetch(`${DB}/${PATH}/${L.room}/${path}.json`,{method:'PUT',body:JSON.stringify(v)}).catch(()=>{});return}
+  L.tree=setAt(L.tree,path,v);ls.set('cloudlive'+L.room,L.tree);try{L.bc&&L.bc.postMessage({p:path,v})}catch(e){}fire()}
+function Lclose(){if(!L.room)return;if(L.mode==='fb')fetch(`${DB}/${PATH}/${L.room}.json`,{method:'DELETE'}).catch(()=>{});else{try{localStorage.removeItem('cloudlive'+L.room)}catch(e){}try{L.bc&&L.bc.postMessage({p:'',v:null})}catch(e){}}
+  if(L.es)L.es.close();L.es=null;L.room=null;L.tree={}}
+const T=()=>L.tree||{};
+
+const STU=!!window.__JOIN;
+if(STU)student();else teacher();
+
+/* ════════════ 학생 화면 ════════════ */
+function student(){
+  document.body.classList.add('stu');
+  const room=window.__JOIN;const box=document.createElement('div');box.id='stu';document.body.appendChild(box);
+  const me=ls.get('cloudme'+room,null)||{cid:'c'+Math.random().toString(36).slice(2,10),g:0,n:''};
+  const saved=ls.get('cloudans'+room,{});let lastK=null,joined=!!me.g;
+  const head=()=>`<div class="sh"><b>구름이 만들어지기까지</b><span>방 ${room}${joined?` · ${me.g}모둠${me.n?' '+esc(me.n)+'번':''}`:''}</span></div>`;
+  function joinView(){box.innerHTML=head()+`<div class="sc"><h1>모둠을 골라 주세요</h1><div class="gg">${Array.from({length:GMAX},(_,i)=>`<button class="gb${me.g===i+1?' on':''}" data-g="${i+1}">${i+1}모둠</button>`).join('')}</div>
+    <label class="fl">번호 (출석 번호, 선택)<input id="sn" inputmode="numeric" maxlength="3" value="${esc(me.n)}" placeholder="예: 12"></label>
+    <button class="go" id="sj" ${me.g?'':'disabled'}>들어가기</button><p class="nt">이름은 받지 않아요.</p></div>`;
+    $$('.gb',box).forEach(b=>b.onclick=()=>{me.g=+b.dataset.g;$$('.gb',box).forEach(x=>x.classList.toggle('on',x===b));$('#sj',box).disabled=false});
+    $('#sj',box).onclick=()=>{me.n=$('#sn',box).value.replace(/\D/g,'').slice(0,3);joined=true;ls.set('cloudme'+room,me);Lput('who/'+me.cid,{g:me.g,n:me.n});lastK=null;render()}}
+  function form(k){const q=LIVE[k],sv=(q.group?saved['g'+k]:saved[k])||{};
+    box.innerHTML=head()+`<div class="sc"><p class="tg">${q.group?me.g+'모둠이 함께 보내요':'선생님 질문'}</p><h1>${esc(q.t)}</h1><form id="sf">${q.items.map(it=>{
+      if(it.type==='choice')return`<fieldset><legend>${esc(it.label)}</legend>${it.opts.map((o,i)=>`<label class="op"><input type="radio" name="${it.id}" value="${i}" ${sv[it.id]==i&&sv[it.id]!==''?'checked':''}><span>${esc(o)}</span></label>`).join('')}</fieldset>`;
+      if(it.type==='num')return`<label class="fl">${esc(it.label)}<input name="${it.id}" inputmode="decimal" maxlength="5" value="${esc(sv[it.id]||'')}"></label>`;
+      return`<label class="fl">${esc(it.label)}<textarea name="${it.id}" maxlength="${it.long?200:100}" rows="${it.long?4:2}">${esc(sv[it.id]||'')}</textarea></label>`}).join('')}
+      <button class="go" type="submit">보내기</button><p class="ok" id="sok">${Object.keys(sv).length?'보냈어요 ✓ 고쳐서 다시 보낼 수 있어요.':''}</p></form></div>`;
+    $('#sf',box).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),v={};q.items.forEach(it=>{let x=fd.get(it.id);if(x==null)x='';x=String(x).trim();if(it.type==='num')x=x.replace(/[^\d.\-]/g,'').slice(0,5);v[it.id]=x});
+      if(q.items.every(it=>v[it.id]==='')){$('#sok',box).textContent='답을 입력해 주세요.';return}
+      if(q.group){v.g=me.g;Lput(`ans/${k}/g${me.g}`,v);saved['g'+k]=v}else{v.g=me.g;v.n=me.n;Lput(`ans/${k}/${me.cid}`,v);saved[k]=v}
+      ls.set('cloudans'+room,saved);$('#sok',box).textContent='보냈어요 ✓ 고쳐서 다시 보낼 수 있어요.'}}
+  function wait(ti){box.innerHTML=head()+`<div class="sc wait"><div class="cl">☁️</div><h1>선생님 화면을 봐 주세요</h1><p>${esc(ti||'')}</p><p class="nt">질문이 나오면 이 화면이 저절로 바뀌어요.</p>
+    <button class="rejoin" id="rj">모둠 다시 고르기</button></div>`;$('#rj',box).onclick=()=>{joined=false;joinView()}}
+  function render(){if(!joined){joinView();return}const st=T().state;
+    if(T().closed){box.innerHTML=head()+'<div class="sc wait"><h1>수업이 끝났어요</h1><p>참여해 줘서 고마워요!</p></div>';return}
+    const k=st&&LIVE[st.k]?st.k:'';if(k===lastK&&k)return;lastK=k;k?form(k):wait(st&&st.ti)}
+  L.cbs.push(()=>{const k=(T().state||{}).k||'';if(!document.activeElement||!/INPUT|TEXTAREA/.test(document.activeElement.tagName)||k!==lastK)render()});
+  detect().then(m=>{if(m==='norules'){box.innerHTML='<div class="sc wait"><h1>연결할 수 없어요</h1><p>선생님께 알려 주세요.</p></div>';return}
+    Lconnect(room);if(joined)Lput('who/'+me.cid,{g:me.g,n:me.n});render()});
+}
+
+/* ════════════ 선생님 화면 ════════════ */
+function teacher(){
+  const SL=$$('#deck .sl');let curS=null;const H=ls.get('cloudlive-hide',{});
+  const ind=document.createElement('span');ind.id='liveInd';$('#cnt').after(ind);
+  function joinUrl(){return location.href.split('#')[0]+'#join-'+L.room}
+  const who=()=>T().who||{},ans=k=>(T().ans||{})[k]||{};
+  // 실시간 질문 슬라이드에 응답 띠와 응답판을 붙여요
+  SL.forEach(s=>{const k=s.dataset.live;if(!k||!LIVE[k])return;
+    const strip=document.createElement('div');strip.className='lstrip';strip.innerHTML=`<span class="ln">📱 <b>0</b>명 응답</span><button class="lbtn">응답 보기</button>`;s.appendChild(strip);
+    const wall=document.createElement('div');wall.className='lwall';wall.innerHTML=`<div class="lwh"><b>${esc(LIVE[k].t)}</b><span class="lwn"></span><button class="lbtn lx">닫기</button></div><div class="lwb"></div>`;s.appendChild(wall);
+    strip.querySelector('.lbtn').onclick=e=>{e.stopPropagation();wall.classList.toggle('on');paint(s)};
+    wall.querySelector('.lx').onclick=e=>{e.stopPropagation();wall.classList.remove('on')};
+    wall.addEventListener('click',e=>{const c=e.target.closest('[data-hk]');if(!c)return;e.stopPropagation();H[c.dataset.hk]=!H[c.dataset.hk];ls.set('cloudlive-hide',H);paint(s)})});
+  function bars(it,list){const n=it.opts.map(()=>0);list.forEach(v=>{const i=parseInt(v[it.id]);if(i>=0&&i<n.length)n[i]++});const t=n.reduce((a,b)=>a+b,0)||1;
+    return`<div class="lq"><p>${esc(it.label)}</p>${it.opts.map((o,i)=>`<div class="lb${it.ok===i?' ok':''}"><span class="lo">${esc(o)}</span><span class="lt"><i style="width:${n[i]/t*100}%"></i></span><b>${n[i]}명</b></div>`).join('')}</div>`}
+  function cards(k,it,ent){const xs=ent.filter(([c,v])=>v[it.id]);
+    return`<div class="lq"><p>${esc(it.label)}</p><div class="lcs">${xs.map(([c,v])=>{const hk=k+'/'+c+'/'+it.id,h=H[hk];
+      return`<div class="lc${h?' hd':''}" data-hk="${esc(hk)}"><small>${v.g?esc(v.g)+'모둠':''}${v.n?' '+esc(v.n)+'번':''}</small>${h?'(가림)':esc(String(v[it.id]).slice(0,200))}</div>`}).join('')||'<p class="sm">아직 없어요</p>'}</div></div>`}
+  function obsTable(){const a=ans('obs'),gs=Object.keys(a).sort((x,y)=>parseInt(x.slice(1))-parseInt(y.slice(1)));
+    const f=(v,i)=>v===''||v==null?'':esc(FOG[+v]||'');const d=(a1,b1)=>(a1===''||b1===''||isNaN(+a1)||isNaN(+b1))?'':((+b1-+a1)>0?'+':'')+(+b1-+a1).toFixed(1);
+    return`<table class="tb ltb"><tr><th>모둠</th><th>처음</th><th>펌프 후</th><th>연 후</th><th>변화</th><th>향 없음</th><th>향 있음</th></tr>${gs.map(g=>{const v=a[g];
+      return`<tr><td>${esc(g.slice(1))}모둠</td><td>${esc(v.t0)}</td><td>${esc(v.t1)}</td><td>${esc(v.t2)}</td><td class="dl">${d(v.t1,v.t2)}</td><td>${f(v.f1)}</td><td>${f(v.f2)}</td></tr>`}).join('')||'<tr><td colspan="7">아직 보낸 모둠이 없어요</td></tr>'}</table>`}
+  function body(k){const q=LIVE[k];if(k==='obs')return obsTable();const ent=Object.entries(ans(k)),list=ent.map(e=>e[1]);
+    return q.items.map(it=>it.type==='choice'?bars(it,list):cards(k,it,ent)).join('')}
+  function paint(s){const k=s.dataset.live;if(!k)return;const n=Object.keys(ans(k)).length;
+    s.querySelector('.ln b').textContent=n;s.querySelector('.ln').lastChild.textContent=LIVE[k].group?'개 모둠 응답':'명 응답';
+    const w=s.querySelector('.lwall');if(w.classList.contains('on')){w.querySelector('.lwn').textContent=L.room?`${n}${LIVE[k].group?'개 모둠':'명'}`:'실시간 방이 닫혀 있어요 (마지막 기록)';w.querySelector('.lwb').innerHTML=body(k)}}
+  // 예상 vs 결과 비교 슬라이드
+  function paintCmp(){const s=$('#deck .sl[data-cmp]');if(!s)return;const P=Object.values(ans('pred')),O=ans('obs');
+    const it=LIVE.pred.items;s.querySelector('.cmpL').innerHTML=bars(it[0],P)+bars(it[1],P);
+    const gs=Object.keys(O);let up=0,dn=0,fogS=0;gs.forEach(g=>{const v=O[g];if(+v.t1>+v.t0)up++;if(+v.t2<+v.t1)dn++;if(+v.f2>+v.f1)fogS++});
+    s.querySelector('.cmpR').innerHTML=gs.length?`<div class="lq"><p>모둠 실험 결과 (${gs.length}개 모둠)</p>
+      <div class="cr"><span>펌프 후 온도가 올라간 모둠</span><b>${up}</b></div><div class="cr"><span>뚜껑 연 뒤 온도가 내려간 모둠</span><b>${dn}</b></div><div class="cr"><span>향 연기를 넣었을 때 더 흐려진 모둠</span><b>${fogS}</b></div></div>`+obsTable()
+      :'<p class="sm" style="margin-top:20px">모둠 결과가 들어오면 여기에 정리돼요.</p>';
+    s.querySelector('.cmpN').textContent=P.length?`예상 ${P.length}명`:'실시간 방을 열면 학생들의 예상이 여기에 모여요.'}
+  function render(){const n=Object.keys(who()).length;ind.classList.toggle('on',!!L.room);ind.textContent=L.room?`● 실시간 ${n}명`:'';
+    const js=$('#deck .sl[data-joinslide]');if(js){js.querySelector('#joinCnt').textContent=n;const gc={};Object.values(who()).forEach(v=>gc[v.g]=(gc[v.g]||0)+1);
+      js.querySelector('#joinGroups').textContent=Object.keys(gc).sort((a,b)=>a-b).map(g=>`${g}모둠 ${gc[g]}`).join(' · ')}
+    SL.forEach(s=>{if(s.dataset.live)paint(s)});paintCmp()}
+  function pushState(){if(!L.room||!curS)return;Lput('state',{k:curS.dataset.live||'',ti:curS.dataset.t||'',t:Date.now()})}
+  document.addEventListener('slidechange',e=>{curS=SL[e.detail];pushState();render()});
+  curS=$('#deck .sl.on');
+  L.cbs.push(()=>{render();if(L.room){const t=T();ls.set('cloudlive-arch',{room:L.room,who:t.who||{},ans:t.ans||{},at:Date.now()})}});
+  // 접속 슬라이드
+  const msg=$('#liveMsg');
+  async function openRoom(room){const m=await detect();if(m==='norules'){msg.textContent='Firebase 규칙에 '+PATH+' 항목이 필요해요';return}
+    Lconnect(room);ls.set('cloudlive-room',room);$('#roomNo').textContent=room;const u=joinUrl();$('#joinUrl').textContent=u;
+    const q=$('#qrBox');q.innerHTML='';try{new QRCode(q,{text:u,width:340,height:340,correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR을 만들 수 없어요 · 아래 주소로 접속'}
+    msg.textContent=m==='fb'?'연결됨':'미리보기 모드 · 같은 브라우저의 다른 탭에서만 연결돼요';$('#mkRoom').textContent='새 방 만들기';$('#clRoom').hidden=false;pushState();render()}
+  $('#mkRoom').onclick=e=>{e.stopPropagation();if(L.room)Lclose();openRoom(String(100000+Math.floor(Math.random()*900000)))};
+  let closeArm=0;$('#clRoom').onclick=e=>{e.stopPropagation();if(Date.now()-closeArm>3000){closeArm=Date.now();msg.textContent='한 번 더 누르면 방이 닫혀요 (응답은 이 컴퓨터에 남아요)';return}
+    Lput('closed',true);setTimeout(()=>{Lclose();ls.set('cloudlive-room',null);$('#roomNo').textContent='------';$('#qrBox').innerHTML='QR 준비 전';$('#joinUrl').textContent='';$('#mkRoom').textContent='실시간 방 만들기';$('#clRoom').hidden=true;msg.textContent='방을 닫았어요.';render()},400)};
+  $('#cpAns').onclick=async e=>{e.stopPropagation();const d=L.room?{who:T().who||{},ans:T().ans||{}}:ls.get('cloudlive-arch',{who:{},ans:{}});const rows=[['질문','모둠','번호','항목','응답']];
+    Object.entries(d.ans||{}).forEach(([k,o])=>{const q=LIVE[k];if(!q)return;Object.entries(o).forEach(([c,v])=>{q.items.forEach(it=>{let x=v[it.id];if(x===''||x==null)return;if(it.type==='choice')x=it.opts[+x]||x;rows.push([q.t,v.g||'',v.n||'',it.label,String(x).replace(/\s+/g,' ')])})})});
+    const txt=rows.map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(txt);msg.textContent=`응답 ${rows.length-1}개를 복사했어요 · 엑셀에 붙여 넣기`}catch(x){msg.textContent='복사가 막혀 있어요'}};
+  // 이전 방 이어서 열기(새로고침해도 유지)
+  const prevRoom=ls.get('cloudlive-room',null);if(prevRoom)openRoom(prevRoom);
+  render();
+}
+})();
+</script></body></html>
