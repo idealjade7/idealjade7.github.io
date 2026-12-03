@@ -579,6 +579,13 @@ function Lconnect(room){L.room=room;L.tree={};if(L.es){L.es.close();L.es=null}if
 function Lput(path,v){if(!L.room)return;
   if(L.mode==='fb'){fetch(`${DB}/${PATH}/${L.room}/${path}.json`,{method:'PUT',body:JSON.stringify(v)}).catch(()=>{});return}
   L.tree=setAt(L.tree,path,v);ls.set('cloudlive'+L.room,L.tree);try{L.bc&&L.bc.postMessage({p:path,v})}catch(e){}fire()}
+function Lpatch(obj){if(!L.room)return;
+  if(L.mode==='fb'){fetch(`${DB}/${PATH}/${L.room}.json`,{method:'PATCH',body:JSON.stringify(obj)}).catch(()=>{});return}
+  Object.entries(obj).forEach(([p,v])=>{L.tree=setAt(L.tree,p,v);try{L.bc&&L.bc.postMessage({p,v})}catch(e){}});ls.set('cloudlive'+L.room,L.tree);fire()}
+/* 규칙에 맞춘 저장 위치: who/학생=모둠(1~8), num/학생=번호(1~45), why/질문_항목/학생=답(60자), why2=61~120자 */
+function ansFrom(tree,k){const q=LIVE[k],W=tree.why||{},W2=tree.why2||{},WH=tree.who||{},NU=tree.num||{},o={};
+  q.items.forEach(it=>{const b=k+'_'+it.id;Object.entries(W[b]||{}).forEach(([c,v])=>{(o[c]=o[c]||{})[it.id]=String(v)+String((W2[b]||{})[c]||'')})});
+  Object.keys(o).forEach(c=>{o[c].g=q.group&&/^g\d$/.test(c)?+c.slice(1):(WH[c]||'');o[c].n=NU[c]||''});return o}
 function Lclose(){if(!L.room)return;if(L.mode==='fb')fetch(`${DB}/${PATH}/${L.room}.json`,{method:'DELETE'}).catch(()=>{});else{try{localStorage.removeItem('cloudlive'+L.room)}catch(e){}try{L.bc&&L.bc.postMessage({p:'',v:null})}catch(e){}}
   if(L.es)L.es.close();L.es=null;L.room=null;L.tree={}}
 const T=()=>L.tree||{};
@@ -591,31 +598,34 @@ function student(){
   document.body.classList.add('stu');
   const room=window.__JOIN;const box=document.createElement('div');box.id='stu';document.body.appendChild(box);
   const me=ls.get('cloudme'+room,null)||{cid:'c'+Math.random().toString(36).slice(2,10),g:0,n:''};
-  const saved=ls.get('cloudans'+room,{});let lastK=null,joined=!!me.g;
+  const saved=ls.get('cloudans'+room,{});let lastK=null,joined=!!me.g,closedF=false;
   const head=()=>`<div class="sh"><b>구름이 만들어지기까지</b><span>방 ${room}${joined?` · ${me.g}모둠${me.n?' '+esc(me.n)+'번':''}`:''}</span></div>`;
+  function sendMe(){Lpatch({['who/'+me.cid]:me.g,['num/'+me.cid]:me.n?+me.n:null})}
   function joinView(){box.innerHTML=head()+`<div class="sc"><h1>모둠을 골라 주세요</h1><div class="gg">${Array.from({length:GMAX},(_,i)=>`<button class="gb${me.g===i+1?' on':''}" data-g="${i+1}">${i+1}모둠</button>`).join('')}</div>
-    <label class="fl">번호 (출석 번호, 선택)<input id="sn" inputmode="numeric" maxlength="3" value="${esc(me.n)}" placeholder="예: 12"></label>
+    <label class="fl">번호 (출석 번호, 선택)<input id="sn" inputmode="numeric" maxlength="2" value="${esc(me.n)}" placeholder="예: 12"></label>
     <button class="go" id="sj" ${me.g?'':'disabled'}>들어가기</button><p class="nt">이름은 받지 않아요.</p></div>`;
     $$('.gb',box).forEach(b=>b.onclick=()=>{me.g=+b.dataset.g;$$('.gb',box).forEach(x=>x.classList.toggle('on',x===b));$('#sj',box).disabled=false});
-    $('#sj',box).onclick=()=>{me.n=$('#sn',box).value.replace(/\D/g,'').slice(0,3);joined=true;ls.set('cloudme'+room,me);Lput('who/'+me.cid,{g:me.g,n:me.n});lastK=null;render()}}
+    $('#sj',box).onclick=()=>{const nn=parseInt($('#sn',box).value.replace(/\D/g,''));me.n=nn>=1&&nn<=45?String(nn):'';joined=true;ls.set('cloudme'+room,me);sendMe();lastK=null;render()}}
   function form(k){const q=LIVE[k],sv=(q.group?saved['g'+k]:saved[k])||{};
     box.innerHTML=head()+`<div class="sc"><p class="tg">${q.group?me.g+'모둠이 함께 보내요':'선생님 질문'}</p><h1>${esc(q.t)}</h1><form id="sf">${q.items.map(it=>{
       if(it.type==='choice')return`<fieldset><legend>${esc(it.label)}</legend>${it.opts.map((o,i)=>`<label class="op"><input type="radio" name="${it.id}" value="${i}" ${sv[it.id]==i&&sv[it.id]!==''?'checked':''}><span>${esc(o)}</span></label>`).join('')}</fieldset>`;
       if(it.type==='num')return`<label class="fl">${esc(it.label)}<input name="${it.id}" inputmode="decimal" maxlength="5" value="${esc(sv[it.id]||'')}"></label>`;
-      return`<label class="fl">${esc(it.label)}<textarea name="${it.id}" maxlength="${it.long?200:100}" rows="${it.long?4:2}">${esc(sv[it.id]||'')}</textarea></label>`}).join('')}
+      return`<label class="fl">${esc(it.label)}<textarea name="${it.id}" maxlength="${it.long?120:60}" rows="${it.long?4:2}">${esc(sv[it.id]||'')}</textarea></label>`}).join('')}
       <button class="go" type="submit">보내기</button><p class="ok" id="sok">${Object.keys(sv).length?'보냈어요 ✓ 고쳐서 다시 보낼 수 있어요.':''}</p></form></div>`;
     $('#sf',box).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),v={};q.items.forEach(it=>{let x=fd.get(it.id);if(x==null)x='';x=String(x).trim();if(it.type==='num')x=x.replace(/[^\d.\-]/g,'').slice(0,5);v[it.id]=x});
       if(q.items.every(it=>v[it.id]==='')){$('#sok',box).textContent='답을 입력해 주세요.';return}
-      if(q.group){v.g=me.g;Lput(`ans/${k}/g${me.g}`,v);saved['g'+k]=v}else{v.g=me.g;v.n=me.n;Lput(`ans/${k}/${me.cid}`,v);saved[k]=v}
+      const id=q.group?'g'+me.g:me.cid,pt={};q.items.forEach(it=>{const x=v[it.id];if(x==='')return;const b=k+'_'+it.id;
+        if(it.type==='text'){pt[`why/${b}/${id}`]=x.slice(0,60);pt[`why2/${b}/${id}`]=x.length>60?x.slice(60,120):null}else pt[`why/${b}/${id}`]=x.slice(0,20)});
+      if(!q.group)sendMe();Lpatch(pt);if(q.group)saved['g'+k]=v;else saved[k]=v
       ls.set('cloudans'+room,saved);$('#sok',box).textContent='보냈어요 ✓ 고쳐서 다시 보낼 수 있어요.'}}
   function wait(ti){box.innerHTML=head()+`<div class="sc wait"><div class="cl">☁️</div><h1>선생님 화면을 봐 주세요</h1><p>${esc(ti||'')}</p><p class="nt">질문이 나오면 이 화면이 저절로 바뀌어요.</p>
     <button class="rejoin" id="rj">모둠 다시 고르기</button></div>`;$('#rj',box).onclick=()=>{joined=false;joinView()}}
   function render(){if(!joined){joinView();return}const st=T().state;
-    if(T().closed){box.innerHTML=head()+'<div class="sc wait"><h1>수업이 끝났어요</h1><p>참여해 줘서 고마워요!</p></div>';return}
+    if(closedF||(st&&st.k==='__closed')){closedF=true;box.innerHTML=head()+'<div class="sc wait"><h1>수업이 끝났어요</h1><p>참여해 줘서 고마워요!</p></div>';return}
     const k=st&&LIVE[st.k]?st.k:'';if(k===lastK&&k)return;lastK=k;k?form(k):wait(st&&st.ti)}
   L.cbs.push(()=>{const k=(T().state||{}).k||'';if(!document.activeElement||!/INPUT|TEXTAREA/.test(document.activeElement.tagName)||k!==lastK)render()});
   detect().then(m=>{if(m==='norules'){box.innerHTML='<div class="sc wait"><h1>연결할 수 없어요</h1><p>선생님께 알려 주세요.</p></div>';return}
-    Lconnect(room);if(joined)Lput('who/'+me.cid,{g:me.g,n:me.n});render()});
+    Lconnect(room);if(joined)sendMe();render()});
 }
 
 /* ════════════ 선생님 화면 ════════════ */
@@ -623,7 +633,7 @@ function teacher(){
   const SL=$$('#deck .sl');let curS=null;const H=ls.get('cloudlive-hide',{});
   const ind=document.createElement('span');ind.id='liveInd';$('#cnt').after(ind);
   function joinUrl(){return location.href.split('#')[0]+'#join-'+L.room}
-  const who=()=>T().who||{},ans=k=>(T().ans||{})[k]||{};
+  const who=()=>T().who||{},ans=k=>ansFrom(T(),k);
   // 실시간 질문 슬라이드에 응답 띠와 응답판을 붙여요
   SL.forEach(s=>{const k=s.dataset.live;if(!k||!LIVE[k])return;
     const strip=document.createElement('div');strip.className='lstrip';strip.innerHTML=`<span class="ln">📱 <b>0</b>명 응답</span><button class="lbtn">응답 보기</button>`;s.appendChild(strip);
@@ -654,13 +664,13 @@ function teacher(){
       :'<p class="sm" style="margin-top:20px">모둠 결과가 들어오면 여기에 정리돼요.</p>';
     s.querySelector('.cmpN').textContent=P.length?`예상 ${P.length}명`:'실시간 방을 열면 학생들의 예상이 여기에 모여요.'}
   function render(){const n=Object.keys(who()).length;ind.classList.toggle('on',!!L.room);ind.textContent=L.room?`● 실시간 ${n}명`:'';
-    const js=$('#deck .sl[data-joinslide]');if(js){js.querySelector('#joinCnt').textContent=n;const gc={};Object.values(who()).forEach(v=>gc[v.g]=(gc[v.g]||0)+1);
+    const js=$('#deck .sl[data-joinslide]');if(js){js.querySelector('#joinCnt').textContent=n;const gc={};Object.values(who()).forEach(g=>gc[g]=(gc[g]||0)+1);
       js.querySelector('#joinGroups').textContent=Object.keys(gc).sort((a,b)=>a-b).map(g=>`${g}모둠 ${gc[g]}`).join(' · ')}
     SL.forEach(s=>{if(s.dataset.live)paint(s)});paintCmp()}
   function pushState(){if(!L.room||!curS)return;Lput('state',{k:curS.dataset.live||'',ti:curS.dataset.t||'',t:Date.now()})}
   document.addEventListener('slidechange',e=>{curS=SL[e.detail];pushState();render()});
   curS=$('#deck .sl.on');
-  L.cbs.push(()=>{render();if(L.room){const t=T();ls.set('cloudlive-arch',{room:L.room,who:t.who||{},ans:t.ans||{},at:Date.now()})}});
+  L.cbs.push(()=>{render();if(L.room){const t=T();ls.set('cloudlive-arch',{room:L.room,tree:{who:t.who||{},num:t.num||{},why:t.why||{},why2:t.why2||{}},at:Date.now()})}});
   // 접속 슬라이드
   const msg=$('#liveMsg');
   async function openRoom(room){const m=await detect();if(m==='norules'){msg.textContent='Firebase 규칙에 '+PATH+' 항목이 필요해요';return}
@@ -669,8 +679,8 @@ function teacher(){
     msg.textContent=m==='fb'?'연결됨':'미리보기 모드 · 같은 브라우저의 다른 탭에서만 연결돼요';$('#mkRoom').textContent='새 방 만들기';$('#clRoom').hidden=false;pushState();render()}
   $('#mkRoom').onclick=e=>{e.stopPropagation();if(L.room)Lclose();openRoom(String(100000+Math.floor(Math.random()*900000)))};
   let closeArm=0;$('#clRoom').onclick=e=>{e.stopPropagation();if(Date.now()-closeArm>3000){closeArm=Date.now();msg.textContent='한 번 더 누르면 방이 닫혀요 (응답은 이 컴퓨터에 남아요)';return}
-    Lput('closed',true);setTimeout(()=>{Lclose();ls.set('cloudlive-room',null);$('#roomNo').textContent='------';$('#qrBox').innerHTML='QR 준비 전';$('#joinUrl').textContent='';$('#mkRoom').textContent='실시간 방 만들기';$('#clRoom').hidden=true;msg.textContent='방을 닫았어요.';render()},400)};
-  $('#cpAns').onclick=async e=>{e.stopPropagation();const d=L.room?{who:T().who||{},ans:T().ans||{}}:ls.get('cloudlive-arch',{who:{},ans:{}});const rows=[['질문','모둠','번호','항목','응답']];
+    Lput('state',{k:'__closed',ti:'',t:Date.now()});setTimeout(()=>{Lclose();ls.set('cloudlive-room',null);$('#roomNo').textContent='------';$('#qrBox').innerHTML='QR 준비 전';$('#joinUrl').textContent='';$('#mkRoom').textContent='실시간 방 만들기';$('#clRoom').hidden=true;msg.textContent='방을 닫았어요.';render()},400)};
+  $('#cpAns').onclick=async e=>{e.stopPropagation();const tr=L.room?T():((ls.get('cloudlive-arch',{})||{}).tree||{});const d={ans:Object.fromEntries(Object.keys(LIVE).map(k=>[k,ansFrom(tr,k)]))};const rows=[['질문','모둠','번호','항목','응답']];
     Object.entries(d.ans||{}).forEach(([k,o])=>{const q=LIVE[k];if(!q)return;Object.entries(o).forEach(([c,v])=>{q.items.forEach(it=>{let x=v[it.id];if(x===''||x==null)return;if(it.type==='choice')x=it.opts[+x]||x;rows.push([q.t,v.g||'',v.n||'',it.label,String(x).replace(/\s+/g,' ')])})})});
     const txt=rows.map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(txt);msg.textContent=`응답 ${rows.length-1}개를 복사했어요 · 엑셀에 붙여 넣기`}catch(x){msg.textContent='복사가 막혀 있어요'}};
   // 이전 방 이어서 열기(새로고침해도 유지)
