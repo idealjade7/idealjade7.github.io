@@ -258,6 +258,10 @@ table.ranks tr.me td{background:#3a2c18}
  .panel{max-height:94vh;padding:10px 14px}.qtext{font-size:16px;margin:6px 0 8px}.choice{font-size:14px;padding:6px 8px}
  .card{width:180px;padding:8px}.card canvas{width:64px;height:64px}
 }
+.nud{display:none!important}
+.card.bonus{border-color:#ff9a3a}
+body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
+@keyframes feverGlow{from{box-shadow:0 0 6px #ff6a00,inset 0 0 6px #ff6a00}to{box-shadow:0 0 22px #ffb000,inset 0 0 14px #ffb000}}
 </style>
 </head>
 <body>
@@ -289,13 +293,13 @@ table.ranks tr.me td{background:#3a2c18}
    <div class="reels" id="reels"></div>
    <div class="slotSide">
     <button class="bigbtn" id="spinBtn">🎰 스핀<small id="spinCost">10골드</small></button>
-    <div class="mini">너지 <b id="nudgeN">1</b> · 당첨 줄 8개</div>
+    <div class="mini">🃏 <b id="nudgeN">-</b> · 당첨 줄 8개</div>
     <div class="mini" id="slotMsg">같은 선생님 3명이 한 줄!</div>
    </div>
   </div>
   <div class="box mid">
    <div class="roundBox"><div id="roundView"><div class="rt">🎯 정산 퀴즈 <small>웨이브를 막으면 3문제</small></div><div class="mini" id="roundInfo"></div><div class="mini" id="accInfo"></div>
-    <div class="rules">① 정답 1개당 13~17골드 · ② 연속 정답 5개마다 너지+1 · ③ 정답률 75%↑ ×1.15, 90%↑ ×1.3</div></div><div id="dmgView" class="hidden"></div></div>
+    <div class="rules">① 정답 1개당 13~17골드 · ② 연속 정답 5개마다 🃏보너스 카드 · ③ 정답률 75%↑ ×1.15, 90%↑ ×1.3</div></div><div id="dmgView" class="hidden"></div></div>
    <div class="ultRow"><div><div class="mini">📢 개념 폭격 게이지</div><div id="ultPips"></div></div><button class="bigbtn red" id="ultBtn" disabled>📢 개념 폭격</button></div>
   </div>
   <div class="box side">
@@ -1531,6 +1535,16 @@ const RESEARCH = [
  {id:"base", ic:"🏰", n:"기지 수리", d:"기지 최대 체력 +4, 체력 10 회복"},
  {id:"skill",ic:"📜", n:"전술 연구", d:"모든 유닛 스킬·필살 피해 +10% (겹쳐 쌓여요)"},
 ];
+// ================= 개념 보너스 카드 (연속 정답 5개마다 1장 고르기) =================
+const BONUS = [
+ {id:"fever",  ic:"🔥", n:"피버 타임",   d:"지금부터 8초 동안 스핀 공짜 + 별(와일드) 2배!"},
+ {id:"cat",    ic:"🧪", n:"촉매",        d:"다음 스핀 2번이 공짜"},
+ {id:"chain",  ic:"⚛️", n:"연쇄 반응",   d:"다음 당첨 때 선생님이 2명씩 나와요"},
+ {id:"ticket", ic:"🎫", n:"지정 소환권", d:"원하는 직업의 선생님을 바로 1명 소환"},
+ {id:"scope",  ic:"🔭", n:"망원경",      d:"다음 스핀 2번은 별(와일드)이 3배 잘 나와요"},
+ {id:"vaccine",ic:"💉", n:"백신",        d:"기지 최대 체력 +2, 체력 6 회복"},
+ {id:"magnet", ic:"🧲", n:"자석",        d:"다음 전투에서 몬스터를 잡으면 30% 확률로 +1골드"},
+];
 function coreGap(n){ return 5+Math.floor(n/2); }   // 코어를 받을수록 다음 코어까지 스핀이 조금씩 더 필요해요
 function takeResearch(r){
  G.res[r.id]=(G.res[r.id]||0)+1;
@@ -1605,9 +1619,14 @@ function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS)
 function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
 let LATE=1.06, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=1;   // 후반(11웨이브~) 추가 체력 성장
-const waveHp = w => (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
+const waveHp = w => chm(CH_HP,w) * (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
 let DMGG=1.19, HP0=34, BOSSM=5, BOSSI=3;
-const waveDmg = w => 9*Math.pow(DMGG,w-1);
+// 20웨이브 도전 모드는 무한 모드보다 몬스터가 많고 세요 (무한 모드는 오래 버티는 맛이 있도록 그대로)
+let CH_N=1.35, CH_DMG=1.7, CH_HP=1.25;
+const isClearMode = () => !!(G && G.mode==="clear");
+// 1웨이브는 그대로, 10웨이브부터 최대로: 초반은 배우기 쉽고 후반은 긴장감 있게
+const chm = (base,w) => isClearMode() ? 1+(base-1)*Math.min(1,Math.max(0,(w-1)/9)) : 1;
+const waveDmg = w => 9*Math.pow(DMGG,w-1)*chm(CH_DMG,w);
 const isBossWave = w => w%BOSS_EVERY===0;
 
 // ================= 효과음 =================
@@ -1768,7 +1787,7 @@ function newGame(sim){
   wave:1, cleared:false, over:false, phase:"prep", prepT:PREP_SEC, prepOn:false,
   gold:START_GOLD, baseHp:BASE_HP, baseMax:BASE_HP, capBase:6,
   allies:[], enemies:[], projs:[], fx:[], parts:[], texts:[], clouds:[], timers:[], hazards:[],
-  spins:0, coreDue:0, coreNext:5, coreGot:0, res:{}, cores:[], excluded:null, nudges:1,
+  spins:0, coreDue:0, coreNext:5, coreGot:0, res:{}, cores:[], excluded:null, nudges:0, bonusDue:0, feverT:0, scopeN:0, chain:false, magnet:false,
   streak:0, ult:0, quizTotal:0, quizRight:0, qN:0, qUsed:new Set(), uSeen:new Set(), uLast:0, review:[], wrongRun:{}, wrongs:[],
   time:0, spawnQ:[], spawnT:0, speed, firstSpin:false, doubleUsed:false, respinUsed:false, freeSpin:false, freeSpins:0, kc:0, kcT:0, kcPop:0, kcBest:0, perfects:0, nextSpec:null, synSig:"", waveHp0:0, atkBuff:false, nextAtkBuff:false,
   last:{won:true}, bossName:"", shake:0, mergeMode:false, say:null, dmgShow:0, lastRound:null, flashT:0};
@@ -1807,7 +1826,7 @@ function pickQuestion(){
 const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 let reels=[[],[],[]], spinning=false, held=null;
 // 6직업이라 같은 그림 3개가 줄로 맞기 어려워요 → 빛나는 별(와일드)을 넉넉히 넣어 한 번 돌릴 때 평균 0.6줄쯤 맞게 맞췄어요.
-function symWeights(){ const w={}; for(const c of CLS_IDS) w[c]=G&&G.excluded===c?0:10; w.wild=hasCore("golden")?9.5:6; return w; }
+function symWeights(){ const w={}; for(const c of CLS_IDS) w[c]=G&&G.excluded===c?0:10; w.wild=(hasCore("golden")?9.5:6)*(G&&G.scopeN>0?3:1)*(G&&G.feverT>0?2:1); return w; }
 function randSym(){ const w=symWeights(); let t=0; for(const k in w) t+=w[k]; let r=Math.random()*t; for(const k in w){ r-=w[k]; if(r<=0) return k; } return "warrior"; }
 function reelsInit(){ reels=[0,1,2].map(()=>[randSym(),randSym(),randSym()]); held=null; }
 const gridOf = () => [0,1,2].flatMap(r=>[0,1,2].map(c=>reels[c][r]));
@@ -1818,7 +1837,7 @@ function evaluate(grid){
  return wins;
 }
 function spinCost(){
- if(G.freeSpin || G.freeSpins>0) return 0;
+ if(G.freeSpin || G.freeSpins>0 || G.feverT>0) return 0;
  let c=10+Math.floor((G.wave-1)/3)*2 + Math.floor((G.wSpin||0)*SPIN_RAMP);   // 한 웨이브에 많이 돌릴수록 조금씩 비싸져요
  if(hasCore("discount") && !G.firstSpin) c=Math.ceil(c/2);
  return c;
@@ -1831,8 +1850,10 @@ async function doSpin(){
   return; }
  audioInit();
  const starter=G.starter>0 && !G.freeSpin && G.freeSpins>0;
- const cost=spinCost(); G.gold-=cost; if(starter){ G.freeSpins--; G.starter--; toast(`🎰 시작 뽑기! (남은 ${G.starter}번)`); } else if(G.freeSpin){ G.freeSpin=false; toast("🔥 과학 콤보! 공짜 스핀"); } else if(G.freeSpins>0){ G.freeSpins--; toast(`🎁 보물상자 공짜 스핀! (남은 ${G.freeSpins}번)`); }
+ const fever=G.feverT>0 && !starter && !G.freeSpin && !(G.freeSpins>0);
+ const cost=spinCost(); G.gold-=cost; if(fever){ toast("🔥 피버! 공짜 스핀"); } else if(starter){ G.freeSpins--; G.starter--; toast(`🎰 시작 뽑기! (남은 ${G.starter}번)`); } else if(G.freeSpin){ G.freeSpin=false; toast("🔥 과학 콤보! 공짜 스핀"); } else if(G.freeSpins>0){ G.freeSpins--; toast(`🎁 보물상자 공짜 스핀! (남은 ${G.freeSpins}번)`); }
  G.firstSpin=true; G.spins++; if(!starter) G.wSpin=(G.wSpin||0)+1; G.last={won:false};
+ if(G.scopeN>0) G.scopeUse=true;
  held=null;
  await animateSpin([0,1,2,3,4,5,6,7,8]);
  await resolveSpin(true);
@@ -1863,6 +1884,7 @@ function animateSpin(cells){
  });
 }
 async function resolveSpin(first){
+ if(G.scopeUse){ G.scopeUse=false; G.scopeN=Math.max(0,G.scopeN-1); }
  const wins=evaluate(gridOf());
  drawReels(wins);
  if(!wins.length){
@@ -1873,15 +1895,17 @@ async function resolveSpin(first){
     await animateSpin([0,1,2,3,4,5,6,7,8].filter(i=>!best.includes(i))); held=null; return resolveSpin(false); }
   }
   SFX.lose(); G.last={won:false};
-  $("slotMsg").textContent = G.nudges>0 ? "아깝다! ▲▼ 너지로 한 칸 밀어 보세요" : "꽝! 다시 돌려 보세요";
+  $("slotMsg").textContent = "꽝! 다시 돌려 보세요";
   ui(); return;
  }
  G.last={won:true};
  for(const w of wins){
   const cls=w.allWild? pick(CLS_IDS.filter(c=>c!==G.excluded)) : w.cls;
   let n=1; if(hasCore("double") && !G.doubleUsed){ n=2; G.doubleUsed=true; }
+  if(G.chain){ n*=2; G.chainUsed=true; }
   for(let k=0;k<n;k++) summon(cls, {bonus:w.allWild?3:0, wild:w.allWild});
  }
+ if(G.chainUsed){ G.chain=false; G.chainUsed=false; if(!G.sim) toast("⚛️ 연쇄 반응! 선생님이 2명씩!"); }
  if(wins.some(w=>w.allWild)) achGet("jackpot");
  if(wins.length>=2 || wins.some(w=>w.allWild)){ SFX.jackpot(); coinShower(wins.length>=3||wins.some(w=>w.allWild)?90:50); } else SFX.win();
  const names=[...new Set(wins.map(w=>w.allWild?"🌟 별 3개 잭팟":CLS[w.cls].name))].join(", ");
@@ -2052,7 +2076,7 @@ const ELITE_AB = {shield:{n:"보호막",ic:"🔵"}, haste:{n:"가속 오라",ic:
 function bossKind(w){ if(!isBossWave(w)) return null; if(w%20===0) return "final"; if(w%15===0) return "twin"; return "single"; }
 function buildWave(w){
  const types=Object.keys(ETYPES).filter(k=>ETYPES[k].w[0]<=w);
- const n=Math.min(64, 6+Math.floor(w*1.9));
+ const n=Math.min(80, Math.round((6+Math.floor(w*1.9))*chm(CH_N,w)));
  const bk=bossKind(w), cnt=bk?Math.ceil(n*.6):n, list=[];
  const gap=Math.max(.26, .95-w*.03);
  for(let i=0;i<cnt;i++){ let t=pick(types); if(Math.random()<.3) t="slime"; list.push({t, at:i*gap}); }
@@ -2074,7 +2098,7 @@ function buildWave(w){
 }
 function startBattle(){
  if(!G || G.phase!=="prep" || spinning || G.over) return;
- audioInit(); closeTip();
+ audioInit(); closeTip(); G.feverT=0; document.body.classList.remove("fever");
  if(G.wave===1 && !G.starterDone){ G.freeSpins=Math.max(0,G.freeSpins-(G.starter||0)); G.starter=0; starterCheck(); }   // 시작 뽑기를 다 안 돌려도 최소 인원은 보장
  synUpdate();
  if(!G.sim){ if(G.prepOn && G.prepT>=5){ const b=Math.floor(G.prepT/5); G.gold+=b; toast(`⚡ 빠른 준비 보너스 +${b}골드`); SFX.coin(); } saveGame(); }
@@ -2153,6 +2177,7 @@ function killEnemy(e){
  if(e.dead) return; e.dead=true;
  burst(e.x, ecy(e), e.boss||e.gold?"#ffd84a":e.elite?"#ffcf3f":"#e8e0ff", e.boss?60:e.elite||e.mini?30:10, e.boss?320:e.mini?260:140, e.boss?5:3);
  // 연속 처치 콤보
+ if(G.magnet && !e.boss && Math.random()<.3){ G.gold+=1; }
  G.kc++; G.kcT=2.2; G.kcPop=.25; G.kcBest=Math.max(G.kcBest,G.kc);
  if(G.kc%25===0){ G.gold+=3; if(!G.sim){ G.texts.push({x:W/2,y:TOP+70,t:1.2,txt:`🔥 ${G.kc} 콤보! +3골드`,col:"#ffb347",sz:22,skill:true}); SFX.coin2(); } }
  if(G.kc>=50) achGet("combo50"); if(G.kc>=150) achGet("combo150");
@@ -2457,7 +2482,7 @@ function endWave(){
  if(hasCore("interest")) g+=Math.min(20, Math.floor(G.gold*.15));
  G.gold+=g;
  for(const u of G.allies){ if(u.dead){ u.dead=false; u.hp=u.maxHp*.3; } else u.hp=Math.min(u.maxHp, u.hp+u.maxHp*.4); u.shield=0; }
- G.nudges=Math.max(G.nudges,1); G.firstSpin=false; G.wSpin=0; G.doubleUsed=false; G.respinUsed=false; G.atkBuff=false;
+ G.magnet=false; G.firstSpin=false; G.wSpin=0; G.doubleUsed=false; G.respinUsed=false; G.atkBuff=false;
  G.dmgShow=0;
  if(boss && G.baseHp>=G.waveHp0) achGet("nodmg");
  if(G.mode==="endless" && w>=30) achGet("endless30");
@@ -2836,10 +2861,10 @@ function ui(){
  $("hCore").textContent=5-(G.spins%5);
  $("hBoss").className="hb boss"+(isBossWave(G.wave)?"":" hidden");
  const cost=spinCost();
- $("spinCost").textContent=cost===0?(G.freeSpins>0&&!G.freeSpin?`🎁 공짜! (${G.freeSpins})`:"공짜!"):`${cost}골드`;
+ $("spinCost").textContent=G.feverT>0?`🔥 피버 ${Math.ceil(G.feverT)}초!`:cost===0?(G.freeSpins>0&&!G.freeSpin?`🎁 공짜! (${G.freeSpins})`:"공짜!"):`${cost}골드`;
  synUpdate(); drawSyn();
  $("spinBtn").disabled=!canSpin();
- $("nudgeN").textContent=G.nudges;
+ $("nudgeN").textContent=G.bonusDue>0?`${G.bonusDue}장 대기`:[G.scopeN>0?`🔭×${G.scopeN}`:"",G.chain?"⚛️":"",G.magnet?"🧲":""].filter(Boolean).join(" ")||"-";
  const prep=G.phase==="prep" && !G.over;
  $("battleBtn").disabled=!prep||spinning; $("mergeBtn").disabled=!prep;
  $("battleBtn").innerHTML=G.phase==="battle"?"⚔️ 전투 중…":G.prepOn?`✅ 준비 완료!<small>${Math.ceil(G.prepT)}초 뒤 자동 시작 · 지금 누르면 +${Math.floor(G.prepT/5)}골드</small>`:`${isBossWave(G.wave)?"👑 보스전":"⚔️ 전투"} 시작<small>정산 퀴즈 뒤 시작</small>`;
@@ -2848,7 +2873,7 @@ function ui(){
  $("mergeBtn").innerHTML=`🔁 같은 직업 자동 합체 <b>${G.mergeMode?"ON":"OFF"}</b>`;
  $("speedBtn").textContent=G.speed===2?"▶▶ 2배속":"▶ 1배속";
  const LR=G.lastRound;
- $("roundInfo").innerHTML = LR ? `지난 정산 <span style="letter-spacing:1px">${LR.pips}</span> <b>${LR.right}/${ROUND_N}</b> · +${LR.gold}골드${LR.nudge?` · 너지 +${LR.nudge}`:""}` : `웨이브를 막을 때마다 ${ROUND_N}문제!`;
+ $("roundInfo").innerHTML = LR ? `지난 정산 <span style="letter-spacing:1px">${LR.pips}</span> <b>${LR.right}/${ROUND_N}</b> · +${LR.gold}골드${LR.nudge?` · 🃏 보너스 카드 +${LR.nudge}`:""}` : `웨이브를 막을 때마다 ${ROUND_N}문제!`;
  $("accInfo").innerHTML = `정답률 <b>${G.quizTotal?accPct()+"%":"-"}</b> · 연속 정답 <b>${G.streak}</b>${G.quizTotal&&accTier(G.quizRight/G.quizTotal).mul>1?` · 보너스 ×${accTier(G.quizRight/G.quizTotal).mul}`:""}`;
  const need=ultNeed();
  $("ultPips").innerHTML=Array.from({length:need},(_,i)=>`<span class="pip u ${i<G.ult?"on":""}"></span>`).join("");
@@ -2943,7 +2968,7 @@ function quizNext(){
 }
 function finishRound(){
  const R=roundReward(ROUND.res, G.streak, G.quizRight/Math.max(1,G.quizTotal), hasCore("scholar"));
- G.gold+=R.gold; G.nudges+=R.nudge; G.streak=R.streak;
+ G.gold+=R.gold; G.bonusDue=(G.bonusDue||0)+R.nudge; G.streak=R.streak;
  if(hasCore("combo") && R.right===ROUND_N){ G.freeSpin=true; G.nextAtkBuff=true; }
  G.lastRound={pips:roundPips(), right:R.right, gold:R.gold, nudge:R.nudge};
  if(R.right===ROUND_N){ G.perfects++; if(G.perfects>=3) achGet("perfect3"); successFx("퍼펙트!"); SFX.jackpot(); } else SFX.coin();
@@ -2953,7 +2978,7 @@ function finishRound(){
  $("cardList").innerHTML=`<table class="ranks" style="max-width:500px;font-size:16px">
   ${row("①","정답 수 (기초 12 · 보통 14 · 도전 16골드)",`+${R.base}골드`,R.base>0)}
   ${row("🎯","퍼펙트 (3문제 모두 정답)",R.perfect?"+10골드":"3/3이면 +10",R.perfect>0)}
-  ${row("②","연속 정답 5개마다 (판 전체로 이어져요)",R.hits?`+${R.sGold}골드 · 너지 +${R.nudge}`:`다음까지 ${5-(G.streak%5)}개`,R.hits>0)}
+  ${row("②","연속 정답 5개마다 (판 전체로 이어져요)",R.hits?`+${R.sGold}골드 · 🃏 보너스 카드 ${R.nudge}장`:`다음까지 ${5-(G.streak%5)}개`,R.hits>0)}
   ${row("③",R.mulName||"정답률 보너스 (75%↑ ×1.15, 90%↑ ×1.3)",R.mul>1?`×${R.mul} (+${R.mulGold}골드)`:`지금 ${accPct()}%`,R.mul>1)}
   ${row("📢","개념 폭격 게이지",`+${R.ult}칸`,R.ult>0)}
   ${hasCore("combo")&&R.right===ROUND_N?row("🔥","과학 콤보 코어","다음 스핀 공짜 · 공속 +25%",true):""}
@@ -2988,7 +3013,7 @@ function beginPrep(skipTips){
 function saveGame(){
  if(!G||G.sim||G.over) return;
  const d={v:1, day:todayStr(), grade:G.grade, mode:G.mode, units:G.units, wave:G.wave, gold:G.gold, baseHp:G.baseHp, baseMax:G.baseMax, capBase:G.capBase,
-  cores:G.cores, excluded:G.excluded, nudges:G.nudges, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
+  cores:G.cores, excluded:G.excluded, nudges:0, bonusDue:G.bonusDue||0, scopeN:G.scopeN||0, chain:!!G.chain, magnet:!!G.magnet, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
   review:G.review.map(r=>({id:r.q[6],due:r.due})), wrongRun:G.wrongRun, wrongs:G.wrongs.slice(-30), time:G.time, freeSpins:G.freeSpins, freeSpin:G.freeSpin, perfects:G.perfects,
   spins:G.spins, coreDue:G.coreDue, coreNext:G.coreNext, coreGot:G.coreGot, res:G.res, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, starter:G.starter||0, starterDone:!!G.starterDone, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
   allies:G.allies.map(u=>({cls:u.cls,lv:u.lv,eng:u.eng,branch:u.branch,trait:u.trait,col:u.col,row:u.row,triAsked:!!u.triAsked}))};
@@ -3000,7 +3025,7 @@ function resumeGame(){
  const d=loadSave(); if(!d) return;
  sel.grade=d.grade; sel.mode=d.mode; sel.units[d.grade]=d.units.slice();
  newGame(); store.set("slot-plays", Math.max(0,store.get("slot-plays",1)-1));
- Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, nudges:d.nudges, streak:d.streak, ult:d.ult,
+ Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, nudges:0, bonusDue:d.bonusDue||0, scopeN:d.scopeN||0, chain:!!d.chain, magnet:!!d.magnet, streak:d.streak, ult:d.ult,
   quizTotal:d.quizTotal, quizRight:d.quizRight, qN:d.qN, wrongRun:d.wrongRun, wrongs:d.wrongs, time:d.time, freeSpins:d.freeSpins, freeSpin:d.freeSpin, perfects:d.perfects,
   spins:d.spins, coreDue:d.coreDue, coreNext:d.coreNext||G.coreNext, coreGot:d.coreGot||0, res:d.res||{}, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, starter:d.starter||0, starterDone:d.starterDone!==false, speed:d.speed||1, mergeMode:!!d.mergeMode});
  [G.tip2,G.tip3,G.tip4]=d.tips||[];
@@ -3038,6 +3063,33 @@ function showFuseTip(){
 }
 
 // ================= 코어 선택 =================
+// 🃏 개념 보너스 카드: 연속 정답 5개마다 3장 중 1장
+function openBonusPick(){
+ if(!G||G.bonusDue<=0||anyOverlay()) return;
+ const opts=shuffle(BONUS.slice()).slice(0,3);
+ $("cardTitle").textContent="🃏 개념 보너스 카드"; $("cardSub").textContent="연속 정답 5개 달성! 카드 1장을 고르세요.";
+ $("cardExtra").innerHTML=""; const list=$("cardList"); list.innerHTML="";
+ for(const b of opts){ const c=document.createElement("div"); c.className="card bonus"; c.innerHTML=`<div class="ic">${b.ic}</div><div class="nm">${esc(b.n)}</div><div class="ds">${esc(b.d)}</div>`; c.onclick=()=>{ G.bonusDue--; hide("cardOv"); takeBonus(b); }; list.appendChild(c); }
+ show("cardOv"); SFX.win();
+}
+function takeBonus(b){
+ if(b.id==="fever"){ G.feverT=8; document.body.classList.add("fever"); banner("🔥 피버 타임! 8초 동안 공짜 스핀 + 별 2배!"); flashScreen&&flashScreen(.35); SFX.jackpot(); }
+ else if(b.id==="cat"){ G.freeSpins+=2; toast("🧪 촉매! 공짜 스핀 2번"); SFX.coin(); }
+ else if(b.id==="chain"){ G.chain=true; toast("⚛️ 연쇄 반응 준비! 다음 당첨은 2배"); SFX.win(); }
+ else if(b.id==="scope"){ G.scopeN=(G.scopeN||0)+2; toast("🔭 망원경! 다음 스핀 2번은 별이 잘 나와요"); SFX.win(); }
+ else if(b.id==="vaccine"){ G.baseMax+=2; G.baseHp=Math.min(G.baseMax,G.baseHp+6); toast("💉 백신! 기지 튼튼"); SFX.heal&&SFX.heal(); }
+ else if(b.id==="magnet"){ G.magnet=true; toast("🧲 자석! 다음 전투는 처치하면 가끔 +1골드"); SFX.coin(); }
+ else if(b.id==="ticket"){ return openTicketPick(); }
+ ui();
+}
+function openTicketPick(){
+ $("cardTitle").textContent="🎫 지정 소환권"; $("cardSub").textContent="소환할 선생님을 고르세요. 융합 전직을 계획해 보세요!";
+ $("cardExtra").innerHTML=""; const list=$("cardList"); list.innerHTML="";
+ for(const k of CLS_IDS.filter(c=>c!==G.excluded)){ const C=CLS[k], d=document.createElement("div"); d.className="card"; d.appendChild(unitCard(k,1));
+  d.insertAdjacentHTML("beforeend",`<div class="nm">${C.t}쌤</div><div class="ds">${esc(C.name)}</div>`);
+  d.onclick=()=>{ hide("cardOv"); const before=G.allies.length; const u=summon(k); if(u){ banner(`🎫 ${C.t}쌤(${C.name}) 소환!`); SFX.win(); } ui(); }; list.appendChild(d); }
+ show("cardOv");
+}
 function openCorePick(){
  if(!G||G.coreDue<=0||anyOverlay()) return;
  const left=CORES.filter(c=>!G.cores.includes(c.id));
@@ -3245,7 +3297,7 @@ function openGuide(){
  <h3>1. 정산 퀴즈 (3문제)</h3><ul>
  <li>게임을 시작할 때와 <b>웨이브를 막을 때마다</b> 과학 문제 3개를 풀고 보상을 받아요.</li>
  <li><b>① 정답 수</b>: 맞힌 문제마다 기초 13 · 보통 15 · 도전 17골드 (3문제 모두 맞히면 퍼펙트 +10)</li>
- <li><b>② 연속 정답</b>: 판 전체로 이어져요. 연속 5개마다 골드 +10·너지 +1</li>
+ <li><b>② 연속 정답</b>: 판 전체로 이어져요. 연속 5개마다 골드 +10 · <b>🃏 개념 보너스 카드</b> 1장</li>
  <li><b>③ 정답률</b>(이번 판 전체): 75% 이상이면 골드 ×1.15, 90% 이상이면 ×1.3</li>
  <li>정답마다 📢 개념 폭격 게이지가 1칸씩 차요. 틀린 문제는 나중에 다시 나와요.</li></ul>
  <h3>2. 준비 시간 (${PREP_SEC}초) · 슬롯</h3><ul>
@@ -3253,7 +3305,7 @@ function openGuide(){
  <li><b>🎰 스핀</b>: 가로·세로·대각선 <b>8줄</b> 중 같은 그림 3개가 한 줄이면 소환!</li>
  <li>⚔️ 검 = 과학 전사(호선쌤) · 🛡️ 방패 = 과학 방패병(성근쌤) · 🏹 활 = 과학 궁수(여림쌤) · 🔮 마법봉 = 과학 마법사(재경쌤) · 🔱 창 = 과학 창병(상민쌤) · 📖 성서 = 과학 성직자(지연쌤)</li>
  <li><b>🌟 빛나는 별</b>: 어떤 그림이든 대신해요. 별 3개가 한 줄이면 Lv.4 잭팟 소환!</li>
- <li><b>▲▼ 너지</b>: 꽝이 났을 때 릴 하나를 한 칸 밀어 당첨을 노려요.</li>
+ <li><b>🃏 개념 보너스 카드</b>: 3장 중 1장! 🔥피버 타임(8초 공짜 스핀) · 🧪촉매(공짜 스핀 2번) · ⚛️연쇄 반응(당첨 2배) · 🎫지정 소환권 · 🔭망원경(별 3배) · 💉백신 · 🧲자석</li>
  <li><b>💎 코어</b>: 스핀 5번마다 유물 3개 중 1개를 골라요.</li></ul>
  <h3>3. 합체·전직·도감</h3><ul>
  <li>유닛을 끌어서 <b>빈칸에 놓으면 자리 이동</b>, <b>다른 유닛 위에 겹치면 합체</b>예요. 끄는 동안 합친 결과가 말풍선으로 보여요.</li>
@@ -3376,7 +3428,8 @@ function loop(now){
   if(G) updateDmgView(dt);
   if(G && G.phase==="prep"){
    if(G.dmgShow>0) G.dmgShow-=dt;
-   if(!spinning && !blocked){ if(G.coreDue>0 && feat("core")) openCorePick(); else if(promoQueue.length) nextPromo(); else if(fusionQueue.length) nextFusion(); }
+   if(G.feverT>0 && !blocked){ G.feverT-=dt; if(G.feverT<=0){ G.feverT=0; document.body.classList.remove("fever"); toast("🔥 피버 타임 끝!"); } }
+   if(!spinning && !blocked){ if(G.coreDue>0 && feat("core")) openCorePick(); else if(G.bonusDue>0) openBonusPick(); else if(promoQueue.length) nextPromo(); else if(fusionQueue.length) nextFusion(); }
    if(G.prepOn && !blocked && !spinning){ G.prepT-=dt; if(G.prepT<=0){ G.prepT=0; startBattle(); } }
   }
   uiT+=dt; if(uiT>.25 && G){ uiT=0; $("hTime").textContent=fmtT(G.time); ui(); }
