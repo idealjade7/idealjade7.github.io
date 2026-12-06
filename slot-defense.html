@@ -262,6 +262,7 @@ table.ranks tr.me td{background:#3a2c18}
 .card.bonus{border-color:#ff9a3a}
 body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
 @keyframes feverGlow{from{box-shadow:0 0 6px #ff6a00,inset 0 0 6px #ff6a00}to{box-shadow:0 0 22px #ffb000,inset 0 0 14px #ffb000}}
+.sy.near{outline:2px dashed #ffcf3f;animation:feverGlow .8s ease-in-out infinite alternate}.sy small{font-size:10px;opacity:.7}
 </style>
 </head>
 <body>
@@ -303,7 +304,7 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
    <div class="ultRow"><div><div class="mini">📢 개념 폭격 게이지</div><div id="ultPips"></div></div><button class="bigbtn red" id="ultBtn" disabled>📢 개념 폭격</button></div>
   </div>
   <div class="box side">
-   <button class="tbtn" id="mergeBtn">🔁 같은 직업 자동 합체 <b>OFF</b></button>
+   <button class="tbtn" id="mergeBtn">🔁 자동 합체 <b>OFF</b></button>
    <button class="tbtn" id="labBtn">🔬 연구소 <b>40골드</b></button>
    <button class="bigbtn green" id="battleBtn">⚔️ 전투 시작</button>
    <button class="tbtn" id="speedBtn">▶ 1배속</button>
@@ -1597,7 +1598,12 @@ let SYNLV = {};
 const FEAT_WAVE = {merge:2, scout:3, core:4, syn:4};
 function feat(k){ return !G || !G.learn || G.wave>=FEAT_WAVE[k]; }
 function synLevels(){ const c={}; for(const u of (G?G.allies:[])) c[u.cls]=(c[u.cls]||0)+1; const L={}; for(const k of CLS_IDS) L[k]=!feat("syn")?0:(c[k]||0)>=4?2:(c[k]||0)>=2?1:0; return {L,c}; }
-function synUpdate(){ if(!G) return; const {L}=synLevels(); const sig=JSON.stringify(L); if(sig!==G.synSig){ G.synSig=sig; SYNLV=L; for(const u of G.allies) calcStats(u); } }
+function synUpdate(){ if(!G) return; const {L}=synLevels(); const sig=JSON.stringify(L); if(sig!==G.synSig){
+  const prev=SYNLV||{}; G.synSig=sig; SYNLV=L; for(const u of G.allies) calcStats(u);
+  if(!G.sim && G.synInit){ for(const k of CLS_IDS) if((L[k]||0)>(prev[k]||0)){ banner(`${CLS[k].ic} ${CLS[k].name} 시너지 ${"★".repeat(L[k])} 발동! ${SYN[k][L[k]]}`); SFX.win&&SFX.win(); break; } }
+  G.synInit=true; } }
+// 시너지까지 몇 명 남았는지: 1명 → 2명(★), 3명 → 4명(★★)
+function synNext(k){ const n=G?G.allies.filter(u=>u.cls===k).length:0; return n<2?2-n:n<4?4-n:0; }
 // 업적
 const ACH = [
  {id:"fusion",  ic:"🧬", n:"첫 융합",       d:"융합 직업으로 전직하기"},
@@ -1994,9 +2000,12 @@ function summon(cls, o={}){
  if(o.wild && G.allies.length>=cap() && !G.allies.some(x=>x.cls===cls && x.lv<MAX_LV)){ const have=[...new Set(G.allies.filter(x=>x.lv<MAX_LV).map(x=>x.cls))]; if(have.length) cls=pick(have); }
  const same=()=>G.allies.filter(x=>x.cls===cls && x.lv<MAX_LV).sort((a,b)=>b.lv-a.lv)[0];
  // 합체 모드: 새로 뽑은 유닛을 같은 직업 유닛에 바로 합쳐요
- if(G.mergeMode && same()){ const t=same(); absorbNew(t,cls,lv); return t; }
+ // 같은 직업이 4명(★★ 시너지)이 될 때까지는 자리가 있으면 새로 배치하고, 그 뒤부터 합쳐요
+ const sameN=G.allies.filter(x=>x.cls===cls).length;
+ if(G.mergeMode && same() && (sameN>=4 || G.allies.length>=cap())){ const t=same(); absorbNew(t,cls,lv); return t; }
  if(G.allies.length<cap()){
   const u=addUnit(cls,{lv}); SFX.summon(); burst(u.x,u.y-30,CLS[cls].col,14,140,3);
+  if(!G.sim && synNext(cls)===1) setTimeout(()=>toast(`${CLS[cls].ic} ${CLS[cls].name} 1명만 더 모으면 ${G.allies.filter(x=>x.cls===cls).length>=3?"★★":"★"} 시너지!`),400);
   checkLevel(u); return u;
  }
  // 자리가 꽉 찼을 때: 같은 직업에만 자동으로 합쳐요 (다른 직업끼리는 학생이 직접 끌어서 합체)
@@ -2926,7 +2935,7 @@ function ui(){
  $("mergeBtn").style.display=feat("merge")?"":"none"; $("syn").style.display=feat("syn")?"":"none";
  $("mergeBtn").classList.toggle("on",G.mergeMode);
  $("labBtn").disabled=!prep||G.gold<labCost(); $("labBtn").innerHTML=`🔬 연구소 <b>${labCost()}골드</b>`; $("labBtn").style.display=feat("core")?"":"none";
- $("mergeBtn").innerHTML=`🔁 같은 직업 자동 합체 <b>${G.mergeMode?"ON":"OFF"}</b>`;
+ $("mergeBtn").innerHTML=`🔁 자동 합체 <small>(시너지 4명까지 배치)</small> <b>${G.mergeMode?"ON":"OFF"}</b>`;
  $("speedBtn").textContent=G.speed===2?"▶▶ 2배속":"▶ 1배속";
  const LR=G.lastRound;
  $("roundInfo").innerHTML = LR ? `지난 정산 <span style="letter-spacing:1px">${LR.pips}</span> <b>${LR.right}/${ROUND_N}</b> · +${LR.gold}골드${LR.nudge?` · 🃏 보너스 카드 +${LR.nudge}`:""}` : `웨이브를 막을 때마다 ${ROUND_N}문제!`;
@@ -2951,7 +2960,7 @@ function hide(id){ $(id).classList.add("hidden"); }
 // 시너지 표시 (같은 직업 2명·4명)
 function drawSyn(){
  const {L,c}=synLevels(); const el=$("syn"); if(!el) return;
- el.innerHTML=CLS_IDS.filter(k=>c[k]).map(k=>{ const lv=L[k], tip=`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]} / 4명: ${SYN[k][2]}`; return `<span class="sy l${lv}" title="${esc(tip)}">${CLS[k].ic}${c[k]}${lv?`<b>${"★".repeat(lv)}</b>`:""}</span>`; }).join("") || "";
+ el.innerHTML=CLS_IDS.filter(k=>c[k]).map(k=>{ const lv=L[k], tip=`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]} / 4명: ${SYN[k][2]}`, nx=c[k]<2?2:c[k]<4?4:0; return `<span class="sy l${lv}${nx&&nx-c[k]===1?" near":""}" title="${esc(tip)}">${CLS[k].ic}${c[k]}${nx?`<small>/${nx}</small>`:""}${lv?`<b>${"★".repeat(lv)}</b>`:""}</span>`; }).join("") || "";
 }
 // 컷인: MVP·전직·각성 때 선생님이 화면을 가로질러 들어와요
 let cutT=0;
@@ -3151,7 +3160,7 @@ function openTicketPick(){
  $("cardTitle").textContent="🎫 지정 소환권"; $("cardSub").textContent="소환할 선생님을 고르세요. 융합 전직을 계획해 보세요!";
  $("cardExtra").innerHTML=""; const list=$("cardList"); list.innerHTML="";
  for(const k of CLS_IDS.filter(c=>c!==G.excluded)){ const C=CLS[k], d=document.createElement("div"); d.className="card"; d.appendChild(unitCard(k,1));
-  d.insertAdjacentHTML("beforeend",`<div class="nm">${C.t}쌤</div><div class="ds">${esc(C.name)}</div>`);
+  const nx=synNext(k); d.insertAdjacentHTML("beforeend",`<div class="nm">${C.t}쌤</div><div class="ds">${esc(C.name)}${nx===1?`<br><b style="color:#ffcf3f">★ 시너지 완성!</b>`:""}</div>`);
   d.onclick=()=>{ hide("cardOv"); const before=G.allies.length; const u=summon(k); if(u){ banner(`🎫 ${C.t}쌤(${C.name}) 소환!`); SFX.win(); } ui(); }; list.appendChild(d); }
  show("cardOv");
 }
@@ -3382,7 +3391,7 @@ function openGuide(){
  <li>유닛을 끌어서 <b>빈칸에 놓으면 자리 이동</b>, <b>다른 유닛 위에 겹치면 합체</b>예요. 끄는 동안 합친 결과가 말풍선으로 보여요.</li>
  <li>집어 들면 <b>노란 동그라미</b>는 같은 직업, <b>초록 🧬 동그라미</b>는 융합할 수 있는 다른 직업이에요. 레벨이 더해지고, 높은 레벨 쪽의 직업이 남아요.</li>
  <li>합체하면 상대 직업의 <b>각인</b>을 물려받아요. 35% 확률로 ✨강화 각인(1.5배)!</li>
- <li><b>🔁 같은 직업 자동 합체</b>를 켜면 슬롯에서 뽑은 유닛이 같은 직업 유닛에 바로 합쳐져요. 칸이 꽉 차도 스핀할 수 있어요.</li>
+ <li><b>🔁 자동 합체</b>를 켜면 같은 직업이 <b>4명(★★ 시너지)</b>이 될 때까지는 새 칸에 배치하고, 그 뒤부터 같은 직업에 바로 합쳐요. 칸이 꽉 차도 같은 직업이면 합쳐져요. 시너지 칸에 점선으로 깜빡이는 직업은 <b>1명만 더 모으면 시너지</b>!</li>
  <li>최고 레벨은 <b>Lv.70</b>. 만렙이 되면 다른 유닛을 키워 남는 칸을 채워 보세요.</li>
  <li>🧬 <b>융합</b>은 섞은 직업의 특성이 더해지고 무기가 바뀌어요: 💪 전사=힘 · 🔨 방패병=무거운 무기(철퇴·석궁) · 🏃 궁수=민첩 · ✨ 마법사=마력 · 🔱 창병=관통 · 😇 성직자=신성(악령류·보스에 피해 +60%, 성기사·성궁수·성창병…)</li>
  <li>🌈 <b>전설 융합</b>: 융합 직업에 세 번째 직업을 합쳐 Lv.20을 넘기면 세 직업이 하나 된 전설 직업(20종)이 돼요!</li>
