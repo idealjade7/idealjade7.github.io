@@ -2086,7 +2086,8 @@ function buildWave(w){
  const n=Math.min(80, Math.round((6+Math.floor(w*1.9))*chm(CH_N,w)));
  const bk=bossKind(w), cnt=bk?Math.ceil(n*.6):n, list=[];
  const gap=Math.max(.26, .95-w*.03);
- for(let i=0;i<cnt;i++){ let t=pick(types); if(Math.random()<.3) t="slime"; list.push({t, at:i*gap}); }
+ const role=types.filter(t=>t==="ghost"||t==="flask");
+ for(let i=0;i<cnt;i++){ let t=pick(types); if(Math.random()<.3) t="slime"; if(w>=6 && role.length && Math.random()<.18) t=pick(role); list.push({t, at:i*gap}); }
  // 엘리트 몬스터
  const ne = w<3?0 : w<8?1 : w<15?2 : 3;
  const pool=types.filter(t=>t!=="slime"||types.length===1);
@@ -2114,7 +2115,7 @@ function startBattle(){
  G.spawnQ=spec.list.map(x=>Object.assign({},x)); G.spawnT=0; G.curSpec=spec;
  G.phase="battle"; G.prepOn=false; G.atkBuff=G.nextAtkBuff; G.nextAtkBuff=false;
  G.kc=0; G.kcT=0; G.waveHp0=G.baseHp; G.raged=false; G.rageT=0;
- for(const u of G.allies){ u.wDmg=0; u.cd=Math.random()*.5; u.sT=1; u.bT=2; u.rT=4; u.skT=SKILLS[u.cls].map((s,i)=>2+i*1.5+Math.random()); u.revived=false; u.x=u.hx; u.y=u.hy; }
+ for(const u of G.allies){ u.wDmg=0; u.wTank=0; u.wHeal=0; u.cd=Math.random()*.5; u.sT=1; u.bT=2; u.rT=4; u.skT=SKILLS[u.cls].map((s,i)=>2+i*1.5+Math.random()); u.revived=false; u.x=u.hx; u.y=u.hy; }
  Music.set(spec.boss==="final"?"final":spec.boss?"boss":G.wave<=5?"battle1":G.wave<=10?"battle2":"battle3");
  if(!G.sim){ SFX.start();
   if(spec.boss==="final"){ banner(`😈 최종 보스 ‘${G.bossName}’ 오개념 대마왕!`, true); SFX.boss(); }
@@ -2150,8 +2151,17 @@ const erad = e => e.boss?46:13;
 const ucy = u => u.y-24;
 const dist = (u,e) => Math.max(0, Math.hypot(e.x-u.x, ecy(e)-ucy(u))-erad(e));
 const alive = () => G.allies.filter(u=>!u.dead);
+// ================= 역할: 방패병 도발 · 후열을 노리는 몬스터 =================
+const TAUNT_R = 170;                       // 방패병 도발 범위
+const isTaunter = u => !u.dead && u.cls==="shield";
+function tauntOf(e, AL){ let t=null, td=TAUNT_R; for(const u of AL){ if(!isTaunter(u)) continue; const d=Math.hypot(u.x-e.x, ucy(u)-ecy(e)); if(d<td){ td=d; t=u; } } return t; }
+// 후열 딜러: 방패병이 아닌 아군 중 공격력이 가장 센 유닛
+function backlineDealer(AL){ let best=null; for(const u of AL){ if(u.dead||u.cls==="shield") continue; if(!best||u.atk>best.atk) best=u; } return best; }
+// 탄환이 날아가는 줄에 방패병이 있으면 대신 막아요
+function shieldInterceptor(e, t, AL){ for(const u of AL){ if(!isTaunter(u)||u===t) continue; if(Math.abs(ucy(u)-ucy(t))<34 && u.x>t.x && u.x<e.x) return u; } return null; }
 function hurtAlly(u, d){
  if(u.dead) return;
+ u.wTank=(u.wTank||0)+d;
  d*=(1-u.dr);
  if(u.shield>0){ const s=Math.min(u.shield,d); u.shield-=s; d-=s; }
  u.hp-=d; u.flash=.12;
@@ -2159,7 +2169,8 @@ function hurtAlly(u, d){
 }
 function healAlly(u, amt, src){
  if(u.dead||amt<=0) return; const before=u.hp; u.hp=Math.min(u.maxHp,u.hp+amt);
- const h=u.hp-before; if(h>=1 && Math.random()<.5) G.texts.push({x:u.x+rnd(-6,6), y:u.y-70, t:.7, txt:"+"+Math.round(h), col:"#7dffb0", sz:14});
+  const h=u.hp-before; if(src) src.wHeal=(src.wHeal||0)+h;
+ if(h>=1 && Math.random()<.5) G.texts.push({x:u.x+rnd(-6,6), y:u.y-70, t:.7, txt:"+"+Math.round(h), col:"#7dffb0", sz:14});
 }
 function hitEnemy(u, e, dmg, o={}){
  if(!e||e.dead) return;
@@ -2285,9 +2296,9 @@ function attack(u, t){
  if(u.cls==="cleric"){
   // 다친 아군이 있으면 치료, 없으면 빛의 화살
   const hurt=alive().filter(a=>a.hp<a.maxHp*.92 && Math.hypot(a.x-u.x,a.y-u.y)<=u.rng+40).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
-  if(hurt){ const amt=u.atk*2.6*(br.healM||1)*(u.healSyn||1); healAlly(hurt,amt); fxAdd({kind:"beam",x:u.x+10,y:ucy(u)-8,x2:hurt.x,y2:ucy(hurt),t:.25,col:"#7dffb0",w:3+tier}); burst(hurt.x,ucy(hurt),"#7dffb0",6+tier*3,90,3); if(!G.sim&&Math.random()<.3) SFX.heal(); return; }
+  if(hurt){ const amt=u.atk*2.6*(br.healM||1)*(u.healSyn||1); healAlly(hurt,amt,u); fxAdd({kind:"beam",x:u.x+10,y:ucy(u)-8,x2:hurt.x,y2:ucy(hurt),t:.25,col:"#7dffb0",w:3+tier}); burst(hurt.x,ucy(hurt),"#7dffb0",6+tier*3,90,3); if(!G.sim&&Math.random()<.3) SFX.heal(); return; }
   if(br.holyChain){ let cur=t, hit=[]; const pts=[[u.x+10,ucy(u)-8]]; for(let i=0;i<br.holyChain&&cur;i++){ hitEnemy(u,cur,u.atk*1.3,{col:"#fff36b"}); hit.push(cur); pts.push([cur.x,ecy(cur)]); cur=G.enemies.filter(e=>!e.dead&&!hit.includes(e)).sort((a,b)=>Math.hypot(a.x-cur.x,a.y-cur.y)-Math.hypot(b.x-cur.x,b.y-cur.y))[0]; if(cur&&Math.hypot(cur.x-hit[hit.length-1].x,cur.y-hit[hit.length-1].y)>180) cur=null; }
-   fxAdd({kind:"bolt",pts,t:.22,col:"#fff36b",w:3+tier}); for(const a of alive()) if(Math.hypot(a.x-t.x,a.y-t.y)<160) healAlly(a,u.atk*.6); return; }
+   fxAdd({kind:"bolt",pts,t:.22,col:"#fff36b",w:3+tier}); for(const a of alive()) if(Math.hypot(a.x-t.x,a.y-t.y)<160) healAlly(a,u.atk*.6,u); return; }
   shoot(u,t,"holy",u.atk*1.2,{});
   return;
  }
@@ -2391,7 +2402,7 @@ function update(dt){
   const C=CLS[u.cls];
   if(u.stunT>0){ u.stunT-=dt; u.moving=false; continue; }
   if(u.shieldE>0){ u.sT-=dt; if(u.sT<=0){ u.sT=6; u.shield=Math.min(u.maxHp*.5, u.shield+u.shieldE*u.maxHp); } }
-  if(u.regen>0){ u.rT-=dt; if(u.rT<=0){ u.rT=4; for(const a of AL) if(Math.hypot(a.x-u.x,a.y-u.y)<130) healAlly(a,a.maxHp*u.regen); } }
+  if(u.regen>0){ u.rT-=dt; if(u.rT<=0){ u.rT=4; for(const a of AL) if(Math.hypot(a.x-u.x,a.y-u.y)<130) healAlly(a,a.maxHp*u.regen,u); } }
   if(u.br.magnet){ u.bT-=dt; if(u.bT<=0){ u.bT=5; for(const a of AL) if(Math.hypot(a.x-u.x,a.y-u.y)<190) a.shield=Math.min(a.maxHp*.6, a.shield+a.maxHp*.2); fxAdd({kind:"ring",x:u.x,y:ucy(u),t:.5,r:190,col:"#ff6bd5",w:4}); } }
   if(u.br.gravity){ u.bT-=dt; if(u.bT<=0){ u.bT=4; let any=false; for(const e of G.enemies) if(!e.dead && e.x>u.x && e.x-u.x<230 && Math.abs(e.y-u.y)<130){ any=true; e.stun=Math.max(e.stun,e.boss?.4:1.2); if(e.x>u.x+36) knock(e,Math.max(u.x+36, e.x-60)-e.x); } if(any) fxAdd({kind:"ring",x:u.x+60,y:ucy(u),t:.5,r:200,col:"#9b7bff",w:4}); } }
   if(u.br.revive && !u.revived){ const d=G.allies.find(a=>a.dead); if(d){ u.revived=true; d.dead=false; d.hp=d.maxHp*.5; d.x=u.x-20; d.y=u.y; fxAdd({kind:"pillar",x:d.x,y:d.y,t:.9,col:"#ffffff"}); burst(d.x,d.y-30,"#fff36b",24,180,3); } }
@@ -2430,26 +2441,39 @@ function update(dt){
   if(e.t==="fairy" && rage<=0){ e.healT-=dt; if(e.healT<=0){ e.healT=2; for(const o of G.enemies) if(o!==e && !o.dead && !o.boss && Math.hypot(o.x-e.x,o.y-e.y)<130){ o.hp=Math.min(o.maxHp,o.hp+o.maxHp*.06); } fxAdd({kind:"ring",x:e.x,y:ecy(e),t:.4,r:130,col:"#7dffb0",w:2}); } }
   // 자석 수레: 줄을 바꿔 가며 돌진
   if(e.t==="cart"){ e.laneT-=dt; if(e.laneT<=0){ e.laneT=2.5; e.row=(e.row+(Math.random()<.5?1:3))%4; e.ty=rowY(e.row)-4; } if(e.ty!=null){ const d=e.ty-e.y; e.y+=Math.sign(d)*Math.min(Math.abs(d),90*dt); } }
+  // 방패병 도발: 범위 안이면 방패병 쪽 줄로 몰려가요 (보스·황금 슬라임 제외)
+  const tn = !e.boss ? tauntOf(e,AL) : null; e.taunted=tn;
+  if(tn && e.t!=="cart"){ const ty=tn.y-4; const d=ty-e.y; if(Math.abs(d)>2) e.y+=Math.sign(d)*Math.min(Math.abs(d),110*dt); }
   // 앞을 막은 아군 찾기
   let b=null, bd=1e9;
   for(const u of AL){ if(u.dead) continue; const dx=e.x-u.x, dy=Math.abs(ecy(e)-ucy(u)); if(dx>-24 && dx<(e.boss?92:40) && dy<(e.boss?90:30)){ if(dx<bd){ bd=dx; b=u; } } }
   let shooter=null;
-  if(!b && e.ranged){ for(const u of AL){ if(Math.hypot(u.x-e.x,ucy(u)-ecy(e))<e.ranged){ shooter=u; break; } } }
+  if(!b && e.ranged){ // 저격: 도발당하지 않았으면 사거리 안의 가장 센 딜러를 노려요
+   if(tn && Math.hypot(tn.x-e.x,ucy(tn)-ecy(e))<e.ranged) shooter=tn;
+   else { let best=null; for(const u of AL){ if(u.dead) continue; if(Math.hypot(u.x-e.x,ucy(u)-ecy(e))<e.ranged && (!best||u.atk>best.atk)) best=u; } shooter=best; } }
+  // 중반부터 산성 플라스크가 아군 자리에 산성 웅덩이를 던져요 (성직자가 치료해야 버텨요)
+  if(e.t==="flask" && G.wave>=7 && shooter && !e.taunted){ e.acidT=(e.acidT==null?3+Math.random()*3:e.acidT)-dt; if(e.acidT<=0){ e.acidT=7; hazard({kind:"acid", x:shooter.x, y:shooter.y-6, r:46, t:4, delay:.8, dps:e.dmg*.55, col:"#7bd22e"}); } }
+  // 양자 유령: 후열 딜러를 노려 순간이동 (방패병 도발 범위 안이면 못 해요)
+  if(e.t==="ghost" && !tn && !e.dove){ const nearest=AL.reduce((m,u)=>u.dead?m:Math.min(m,e.x-u.x),1e9); if(nearest<260){ const tg=backlineDealer(AL); if(tg){ e.dove=true; if(!G.sim) burst(e.x,ecy(e),"#c8bcff",10,120,3); e.x=tg.x+30; e.y=tg.y-4; e.row=tg.row; if(!G.sim){ burst(e.x,ecy(e),"#7ff3ff",10,120,3); G.texts.push({x:e.x,y:ecy(e)-30,t:.9,txt:"👻 후열 기습!",col:"#c8bcff",sz:14,skill:true}); } } } }
   // 양자 유령: 막히면 순간이동해 뒤로 빠져나가요
-  if(b && e.t==="ghost"){ e.blinkT-=dt; if(e.blinkT<=0){ e.blinkT=4; if(!G.sim) burst(e.x,ecy(e),"#c8bcff",10,120,3); e.x=Math.max(BASE_X+10,b.x-70); if(!G.sim) burst(e.x,ecy(e),"#7ff3ff",10,120,3); continue; } }
+  if(b && e.t==="ghost" && e.dove){ /* 기습한 뒤에는 그 자리에서 싸워요 */ } else if(b && e.t==="ghost"){ e.blinkT-=dt; if(e.blinkT<=0){ e.blinkT=4; if(!G.sim) burst(e.x,ecy(e),"#c8bcff",10,120,3); e.x=Math.max(BASE_X+10,b.x-70); if(!G.sim) burst(e.x,ecy(e),"#7ff3ff",10,120,3); continue; } }
   // 자석 수레가 방패병에 부딪히면 멈칫
   if(b && e.t==="cart" && b.cls==="shield" && !e.bonked){ e.bonked=true; e.stun=1.5; if(!G.sim){ G.texts.push({x:e.x,y:ecy(e)-30,t:.8,txt:"쾅!",col:"#7ff3ff",sz:16,skill:true}); SFX.hit(); } }
   const tgt=b||shooter;
   if(tgt){
    e.atkT-=dt;
    if(e.atkT<=0){ e.atkT=e.boss?1.4:1.1;
-    if(!b){ G.projs.push({kind:"spore", x:e.x-10, y:ecy(e), t:tgt, dmg:e.dmg, src:null, o:{}, spd:300, col:"#c890ff"}); }
+    if(!b){ let pt=tgt; const sh=shieldInterceptor(e,tgt,AL); if(sh){ pt=sh; if(!G.sim && Math.random()<.4) G.texts.push({x:sh.x,y:ucy(sh)-40,t:.7,txt:"🛡 막기!",col:"#7ff3ff",sz:13,skill:true}); }
+     G.projs.push({kind:"spore", x:e.x-10, y:ecy(e), t:pt, dmg:e.dmg, src:null, o:{}, spd:300, col:"#c890ff"}); }
     else { hurtAlly(b,e.dmg*(1+rage)); fxAdd({kind:"bite",x:b.x+14,y:ucy(b),t:.15}); }
    }
    if(!b && e.ranged) e.x-=e.spd*.3*(1-e.slow)*dt;
   } else e.x-=e.spd*(1-e.slow)*hasteMul(e)*(1+rage*.3)*dt;
   if(e.boss){
    bossPattern(e,dt,AL);
+   // 보스 조준 사격: 가장 센 딜러를 노려요. 방패병이 있으면 방패병이 대신 맞아요
+   e.aimT=(e.aimT==null?5:e.aimT)-dt; if(e.aimT<=0 && G.wave>=10){ e.aimT=6.5; const dealer=AL.filter(u=>!u.dead).sort((a,b)=>b.wDmg-a.wDmg)[0]; const tank=AL.filter(isTaunter).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
+    const hitU=tank||dealer; if(hitU){ hurtAlly(hitU,e.dmg*(tank?1.6:2.4)); fxAdd({kind:"beam",x:e.x-20,y:ecy(e),x2:hitU.x,y2:ucy(hitU),t:.3,col:tank?"#7ff3ff":"#ff4a4a",w:6}); if(!G.sim) G.texts.push({x:hitU.x,y:ucy(hitU)-44,t:1,txt:tank?"🛡 도발! 대신 막았다":"🎯 보스 조준 사격!",col:tank?"#7ff3ff":"#ff6b6b",sz:15,skill:true}); } }
    e.slamT-=dt; if(e.slamT<=0){ e.slamT=4; const near=AL.filter(u=>!u.dead && Math.hypot(u.x-e.x,ucy(u)-ecy(e))<170); for(const u of near) hurtAlly(u,e.dmg*1.4); if(near.length){ fxAdd({kind:"blast",x:e.x-30,y:ecy(e)+30,t:.45,r:160,col:"#ff6b6b",w:6}); G.shake=.25; if(!G.sim) SFX.boom(); } }
    e.sumT-=dt; if(e.sumT<=0){ e.sumT=e.final?8:7.5; for(let i=0;i<3;i++) spawnEnemy(pick(e.final?["robot","ghost","atom","rock"]:["slime","atom"]),{row:(Math.random()*4)|0, x:e.x+20}); if(e.final && Math.random()<.15) spawnEnemy(pick(["robot","rock"]),{row:(Math.random()*4)|0, x:e.x+20, elite:"shield"}); }
   }
@@ -2496,6 +2520,9 @@ function endWave(){
  if(boss && G.baseHp>=G.waveHp0) achGet("nodmg");
  if(G.mode==="endless" && w>=30) achGet("endless30");
  const mvp=G.allies.slice().sort((a,b)=>b.wDmg-a.wDmg)[0];
+ const tankM=G.allies.filter(a=>a.cls==="shield").sort((a,b)=>(b.wTank||0)-(a.wTank||0))[0], healM=G.allies.filter(a=>(a.wHeal||0)>0).sort((a,b)=>b.wHeal-a.wHeal)[0];
+ const roleMsg=[tankM&&tankM.wTank>0?`🛡 탱커 MVP ${tankM.branch?tankM.br.name:CLS[tankM.cls].t+"쌤"} · 받아낸 피해 ${Math.round(tankM.wTank).toLocaleString()}`:"", healM?`✚ 힐러 MVP ${healM.branch?healM.br.name:CLS[healM.cls].t+"쌤"} · 치유 ${Math.round(healM.wHeal).toLocaleString()}`:""].filter(Boolean).join("  ");
+ if(roleMsg && !G.sim) setTimeout(()=>toast(roleMsg), 1900);
  if(mvp && mvp.wDmg>0 && !G.sim) setTimeout(()=>cutin(mvp, "🏅 웨이브 MVP!", `${mvp.branch?mvp.br.name:CLS[mvp.cls].name} · 피해 ${Math.round(mvp.wDmg).toLocaleString()}${G.kcBest>=10?` · 최고 ${G.kcBest}콤보`:""}`), 300);
  G.kcBest=0;
  if(boss) G.capBase=Math.min(10, G.capBase+1);
@@ -2680,6 +2707,7 @@ function drawEnemy(e,t){
  if(e.gold){ ctx.font="13px 'Do Hyeon', sans-serif"; ctx.fillStyle="#ffd84a"; ctx.fillText("💰",e.x,e.y-h-4); }
  if(e.stun>0){ ctx.fillStyle="#ffcf3f"; ctx.font="12px sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",e.x+Math.sin(t*10)*6,e.y-h-14); }
  if(e.slow>0){ ctx.fillStyle="rgba(155,200,255,.35)"; ctx.beginPath(); ctx.ellipse(e.x,e.y,w*.45,5,0,0,Math.PI*2); ctx.fill(); }
+ if(e.taunted && !e.dead && !G.sim){ ctx.font="11px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#7ff3ff"; ctx.fillText("🛡",e.x-(e.boss?0:14),ecy(e)-(e.boss?70:24)); }
 }
 // 준비 시간: 다음 웨이브 예고 (몬스터 구성 + 약점 직업)
 // 과학실 안의 학생들: 선생님들이 지켜 줘요
@@ -2731,7 +2759,10 @@ function updateDmgView(dt){
  if(!on) return;
  if(!list.length){ $("dmgView").innerHTML='<div class="dt">📊 피해량 (이번 웨이브)</div><div class="mini">전투가 시작되면 여기에 표시돼요</div>'; return; }
  const top=list[0].wDmg, tot=G.allies.reduce((s,u)=>s+u.wDmg,0)||1;
- $("dmgView").innerHTML='<div class="dt">📊 피해량 (이번 웨이브)</div>'+list.map(u=>`<div class="dr"><i style="width:${(u.wDmg/top*100).toFixed(1)}%;background:${CLS[u.cls].col}"></i><span>${CLS[u.cls].ic} ${esc(u.branch?u.br.name:CLS[u.cls].t+"쌤")} Lv${u.lv}</span><b>${Math.round(u.wDmg/tot*100)}%</b></div>`).join("");
+ const tk=G.allies.filter(u=>u.cls==="shield"&&u.wTank>0).sort((a,b)=>b.wTank-a.wTank)[0], hl=G.allies.filter(u=>u.wHeal>0).sort((a,b)=>b.wHeal-a.wHeal)[0];
+ const nm=u=>esc(u.branch?u.br.name:CLS[u.cls].t+"쌤");
+ const role=(tk||hl)?`<div class="mini" style="text-align:left;margin-top:3px">${tk?`🛡 ${nm(tk)} 받아낸 피해 <b>${Math.round(tk.wTank).toLocaleString()}</b>`:""}${tk&&hl?" · ":""}${hl?`✚ ${nm(hl)} 치유 <b>${Math.round(hl.wHeal).toLocaleString()}</b>`:""}</div>`:"";
+ $("dmgView").innerHTML='<div class="dt">📊 피해량 (이번 웨이브)</div>'+role+list.map(u=>`<div class="dr"><i style="width:${(u.wDmg/top*100).toFixed(1)}%;background:${CLS[u.cls].col}"></i><span>${CLS[u.cls].ic} ${esc(u.branch?u.br.name:CLS[u.cls].t+"쌤")} Lv${u.lv}</span><b>${Math.round(u.wDmg/tot*100)}%</b></div>`).join("");
 }
 function drawFx(t){
  for(const f of G.fx){ const k=f.t/f.t0, w=f.w||3;
@@ -3351,6 +3382,7 @@ function openGuide(){
  <li>준비 시간에 오른쪽 위 <b>🔮 다음 웨이브 예고</b>를 보고 약점 직업을 준비하세요.</li></ul>
  <h3>5. 전투</h3><ul>
  <li><b>★ 엘리트 몬스터</b>(보호막·가속 오라·분신)를 잡으면 🎁 보물상자(공짜 스핀 또는 골드)!</li>
+ <li><b>역할</b>: 🛡 방패병은 주변 몬스터를 <b>도발</b>해 자기에게 끌어오고, 같은 줄로 날아오는 탄환을 대신 막아요. 👻 유령은 후열 딜러에게 순간이동하고, 🧪 플라스크는 가장 센 딜러를 저격하며 7웨이브부터 산성 웅덩이를 던져요 — ✚ 성직자의 치유가 필요해요! 보스는 가끔 딜러를 조준 사격하지만 방패병이 있으면 대신 맞아요.</li>
  <li><b>🛡 슈퍼아머</b>: 보스·중간 보스·엘리트·운석 골렘·녹슨 로봇은 밀치기와 끌어오기가 통하지 않아요. 몬스터는 포탈 뒤로 밀려나지 않아요.</li>
  <li><b>💰 황금 슬라임</b>은 도망가기 전에 잡으면 골드와 공짜 스핀을 줘요.</li>
  <li>3·8·13·18웨이브는 <b>중간 보스</b>, 15웨이브는 <b>쌍둥이 보스</b>, 20웨이브는 <b>오개념 대마왕 + 호위 보스</b>!</li>
