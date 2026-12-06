@@ -1339,6 +1339,7 @@ const CLEAR_WAVE = 20;          // 도전 모드: 20웨이브 보스까지 잡�
 const BOSS_EVERY = 5;
 const BASE_HP = 20;
 const START_GOLD = 20;
+const STARTER_SPINS = 3, STARTER_MIN = 2;   // 시작 뽑기 공짜 스핀 수 · 최소 보장 인원
 const MAX_LV = 70;              // 유닛 최고 레벨
 const PREP_SEC = 35;            // 준비 시간이 끝나면 전투가 자동으로 시작돼요 (준비 완료를 누르면 바로 시작 + 남은 시간 보너스)
 const ROUND_N = 3;              // 정산 퀴즈 문제 수
@@ -1680,10 +1681,21 @@ function newGame(sim){
   streak:0, ult:0, quizTotal:0, quizRight:0, qN:0, qUsed:new Set(), uSeen:new Set(), uLast:0, review:[], wrongRun:{}, wrongs:[],
   time:0, spawnQ:[], spawnT:0, speed, firstSpin:false, doubleUsed:false, respinUsed:false, freeSpin:false, freeSpins:0, kc:0, kcT:0, kcPop:0, kcBest:0, perfects:0, nextSpec:null, synSig:"", waveHp0:0, atkBuff:false, nextAtkBuff:false,
   last:{won:true}, bossName:"", shake:0, mergeMode:false, say:null, dmgShow:0, lastRound:null, flashT:0};
- addUnit("warrior",{lv:1}); addUnit("archer",{lv:1}); addUnit("shield",{lv:1});
+ // 🎰 시작 뽑기: 유닛 없이 시작해서 공짜 스핀 3번으로 시작 인원이 정해져요 (최소 2명 보장)
+ G.starter=STARTER_SPINS; G.freeSpins=STARTER_SPINS;
  if(!sim){ const plays=store.get("slot-plays",0); G.learn = plays<2; store.set("slot-plays",plays+1); } else G.learn=false;
  G.resumes=0;
  reelsInit(); synUpdate(); G.nextSpec=buildWave(1);
+}
+function starterCheck(){
+ if(!G || G.starterDone) return; G.starterDone=true;
+ const n=G.allies.length;
+ if(n<STARTER_MIN){ const need=STARTER_MIN-n; const ids=CLS_IDS.filter(c=>c!==G.excluded);
+  for(let i=0;i<need;i++) summon(pick(ids));
+  if(!G.sim){ banner(`🚑 긴급 지원! 선생님 ${need}명이 달려왔어요`); SFX.win(); } }
+ else if(n>=4 && !G.sim){ banner(`🎉 시작 대박! ${n}명으로 출발!`); SFX.jackpot&&SFX.jackpot(); coinShower&&coinShower(60); flashScreen&&flashScreen(.4); }
+ else if(!G.sim) toast(`🎰 시작 뽑기 끝! ${n}명으로 출발해요`);
+ ui();
 }
 const cap = () => G.capBase + (hasCore("barracks")?2:0);
 
@@ -1727,11 +1739,13 @@ async function doSpin(){
   if(G && G.phase==="prep" && !spinning){ if(fullUnits()&&!G.mergeMode) toast("유닛이 꽉 찼어요! 유닛끼리 끌어서 겹치면 합체돼요. 🔁 같은 직업 자동 합체를 켜도 돼요."); else if(G.gold<spinCost()) toast("골드가 모자라요. 웨이브를 막고 정산 퀴즈로 골드를 모으세요!"); }
   return; }
  audioInit();
- const cost=spinCost(); G.gold-=cost; if(G.freeSpin){ G.freeSpin=false; toast("🔥 과학 콤보! 공짜 스핀"); } else if(G.freeSpins>0){ G.freeSpins--; toast(`🎁 보물상자 공짜 스핀! (남은 ${G.freeSpins}번)`); }
- G.firstSpin=true; G.spins++; G.wSpin=(G.wSpin||0)+1; G.last={won:false};
+ const starter=G.starter>0 && !G.freeSpin && G.freeSpins>0;
+ const cost=spinCost(); G.gold-=cost; if(starter){ G.freeSpins--; G.starter--; toast(`🎰 시작 뽑기! (남은 ${G.starter}번)`); } else if(G.freeSpin){ G.freeSpin=false; toast("🔥 과학 콤보! 공짜 스핀"); } else if(G.freeSpins>0){ G.freeSpins--; toast(`🎁 보물상자 공짜 스핀! (남은 ${G.freeSpins}번)`); }
+ G.firstSpin=true; G.spins++; if(!starter) G.wSpin=(G.wSpin||0)+1; G.last={won:false};
  held=null;
  await animateSpin([0,1,2,3,4,5,6,7,8]);
  await resolveSpin(true);
+ if(starter && G.starter===0) setTimeout(()=>starterCheck(),700);
  if(G.spins>=G.coreNext){ G.coreDue++; G.coreGot++; G.coreNext+=coreGap(G.coreGot); }
  ui();
 }
@@ -1964,7 +1978,9 @@ function buildWave(w){
 }
 function startBattle(){
  if(!G || G.phase!=="prep" || spinning || G.over) return;
- audioInit(); closeTip(); synUpdate();
+ audioInit(); closeTip();
+ if(G.wave===1 && !G.starterDone){ G.freeSpins=Math.max(0,G.freeSpins-(G.starter||0)); G.starter=0; starterCheck(); }   // 시작 뽑기를 다 안 돌려도 최소 인원은 보장
+ synUpdate();
  if(!G.sim){ if(G.prepOn && G.prepT>=5){ const b=Math.floor(G.prepT/5); G.gold+=b; toast(`⚡ 빠른 준비 보너스 +${b}골드`); SFX.coin(); } saveGame(); }
  const w=G.wave, spec=(G.nextSpec&&G.nextSpec.w===w)?G.nextSpec:buildWave(w);
  G.bossName = spec.boss ? bossUnitName() : "";
@@ -2555,7 +2571,7 @@ function drawPreview(){
  const x0=W-262, y0=TOP+6, wd=254, hh=28+rows*24;
  ctx.fillStyle="rgba(18,12,29,.88)"; ctx.fillRect(x0,y0,wd,hh); ctx.strokeStyle="#ff6ad8"; ctx.lineWidth=2; ctx.strokeRect(x0,y0,wd,hh);
  PV_RECT={x:x0,y:y0,w:wd,h:24};
- ctx.font="14px 'Do Hyeon', sans-serif"; ctx.textAlign="left"; ctx.fillStyle="#ffb0f0"; ctx.fillText(`🔮 다음 웨이브 ${S.w} 예고 · 약점 직업`,x0+8,y0+18);
+ ctx.font="14px 'Do Hyeon', sans-serif"; ctx.textAlign="left"; ctx.fillStyle="#ffb0f0"; ctx.fillText(`🔮 웨이브 ${S.w} 예고 · 약점 직업`,x0+8,y0+18);
  ctx.textAlign="right"; ctx.fillStyle="#ff9ad0"; ctx.fillText("접기 ▲",x0+wd-8,y0+18); ctx.textAlign="left";
  let y=y0+26;
  const line=(img,label,weak,col)=>{ if(img){ const s=Math.min(20/img.height*2, 22/img.width*2); ctx.drawImage(img,x0+8,y+2,img.width/2*s,img.height/2*s); }
@@ -2853,7 +2869,7 @@ function unlockCard(title, sub, extra, next){
 }
 function beginPrep(skipTips){
  if(!G) return;
- const start=()=>{ G.prepT=PREP_SEC; G.prepOn=true; saveGame(); ui(); banner(`준비 시간 ${PREP_SEC}초! 다 되면 ✅ 준비 완료`); };
+ const start=()=>{ G.prepT=PREP_SEC; G.prepOn=true; saveGame(); ui(); banner(G.starter>0?`🎰 시작 뽑기! 공짜 스핀 ${G.starter}번으로 선생님을 모아요`:`준비 시간 ${PREP_SEC}초! 다 되면 ✅ 준비 완료`); };
  if(!skipTips){
   if(G.learn){
    if(G.wave===2 && !G.tip2){ G.tip2=true; store.set("slot-tip-fuse",1); showFuseTip(); return; }
@@ -2870,7 +2886,7 @@ function saveGame(){
  const d={v:1, day:todayStr(), grade:G.grade, mode:G.mode, units:G.units, wave:G.wave, gold:G.gold, baseHp:G.baseHp, baseMax:G.baseMax, capBase:G.capBase,
   cores:G.cores, excluded:G.excluded, nudges:G.nudges, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
   review:G.review.map(r=>({id:r.q[6],due:r.due})), wrongRun:G.wrongRun, wrongs:G.wrongs.slice(-30), time:G.time, freeSpins:G.freeSpins, freeSpin:G.freeSpin, perfects:G.perfects,
-  spins:G.spins, coreDue:G.coreDue, coreNext:G.coreNext, coreGot:G.coreGot, res:G.res, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
+  spins:G.spins, coreDue:G.coreDue, coreNext:G.coreNext, coreGot:G.coreGot, res:G.res, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, starter:G.starter||0, starterDone:!!G.starterDone, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
   allies:G.allies.map(u=>({cls:u.cls,lv:u.lv,eng:u.eng,branch:u.branch,trait:u.trait,col:u.col,row:u.row,triAsked:!!u.triAsked}))};
  store.set("slot-save", d);
 }
@@ -2882,7 +2898,7 @@ function resumeGame(){
  newGame(); store.set("slot-plays", Math.max(0,store.get("slot-plays",1)-1));
  Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, nudges:d.nudges, streak:d.streak, ult:d.ult,
   quizTotal:d.quizTotal, quizRight:d.quizRight, qN:d.qN, wrongRun:d.wrongRun, wrongs:d.wrongs, time:d.time, freeSpins:d.freeSpins, freeSpin:d.freeSpin, perfects:d.perfects,
-  spins:d.spins, coreDue:d.coreDue, coreNext:d.coreNext||G.coreNext, coreGot:d.coreGot||0, res:d.res||{}, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, speed:d.speed||1, mergeMode:!!d.mergeMode});
+  spins:d.spins, coreDue:d.coreDue, coreNext:d.coreNext||G.coreNext, coreGot:d.coreGot||0, res:d.res||{}, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, starter:d.starter||0, starterDone:d.starterDone!==false, speed:d.speed||1, mergeMode:!!d.mergeMode});
  [G.tip2,G.tip3,G.tip4]=d.tips||[];
  const byId={}; for(const q of G.pool) byId[q[6]]=q;
  G.review=(d.review||[]).filter(r=>byId[r.id]).map(r=>({q:byId[r.id],due:r.due}));
