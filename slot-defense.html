@@ -79,7 +79,7 @@ canvas#field{display:block;image-rendering:pixelated;touch-action:none}
 .dex b{font-family:"Do Hyeon";font-weight:400;font-size:14px;color:var(--gold);line-height:1.15}
 .dex span{font-size:11px;color:var(--dim);line-height:1.25}
 .dex.off{opacity:.55}.dex.off b{color:var(--dim)}
-.dex.hyb{border-color:#2f7a5a}
+.dex.hyb{border-color:#2f7a5a}.dex.legend{border-color:#ffd84a;background:linear-gradient(#3a2c18,#2e2342)}
 .card.hyb{border-color:#5ee08a}
 .card .new{font-size:12px;color:#5ee08a;margin-top:4px;font-family:"Do Hyeon"}
 .chip.mode{display:flex;flex-direction:column;align-items:center;min-width:150px}.chip.mode small{font-family:"Gowun Dodum";font-size:12px;color:var(--dim)}
@@ -170,7 +170,7 @@ h1.logo{font-family:'Do Hyeon',sans-serif;color:var(--gold);font-size:50px;lette
 .card canvas{width:96px;height:96px;image-rendering:pixelated}
 .ctitle{font-family:'Do Hyeon';font-size:28px;color:var(--gold);text-align:center;font-weight:400}
 .csub{text-align:center;color:var(--dim);font-size:14px;line-height:1.5}
-.absorbBox{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0}
+.absorbBox{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin:10px 0}
 .absorbBox canvas{width:96px;height:96px;image-rendering:pixelated;background:#1c1428;border:2px solid var(--line)}
 .absorbBox .ar{font-size:30px;color:var(--gold)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin:10px 0}
@@ -288,7 +288,7 @@ table.ranks tr.me td{background:#3a2c18}
 <div class="overlay" id="lobby">
  <div class="panel">
   <h1 class="logo">과학실 슬롯 수비대</h1>
-  <div class="sub">문제를 풀어 골드를 벌고, 슬롯을 돌려 선생님 기사단을 소환하세요!</div>
+  <div class="sub">오개념 군단이 과학실을 습격했어요! 문제를 풀어 골드를 벌고, 슬롯을 돌려 선생님 기사단을 소환해 학생들을 지켜 주세요.</div>
   <div class="team" id="team"></div>
   <div class="sec">모드 선택</div>
   <div class="row" id="modeRow"></div>
@@ -587,10 +587,14 @@ const HEROES = [
  {id:"yr", name:"여림", hair:"wave",  female:true, bigEye:true, sharp:true, hc:["#0e0b12","#1d1824","#3a3245"], skin:["#f9d3ab","#e2aa82"], shirt:["#ff6b8a","#c8405f"], legs:["#5a3b6e","#3e2850"]},
  {id:"hs", name:"호선", hair:"long",  female:true, glasses:true, hc:["#2a1810","#4a2a1a","#7a4a2c"], skin:["#fbdcc0","#e8b892"], shirt:["#ff8a3c","#d0661e"], legs:["#2f4a5e","#1f3342"]},
  {id:"sm", name:"상민", chibi:"sm", hair:"mop", lip:"#7a3b34", female:false, glasses:true, blush:true, collar:true, coat:["#cfe0ef","#b3c8dc","#8ea6bf"], hc:["#141018","#23202b","#3d3848"], skin:["#fbe3c4","#e8c29c"], shirt:["#ffffff","#e6ecf3"], legs:["#4a5568","#323a48"]},
+ {id:"st1", chibi:"cw", hair:"long2", uniform:true, female:true, lip:"#e58a8f", coat:["#ffffff","#e6eaf2","#b9c1d3"], hc:["#2a1712","#3e241b","#6a4232"], skin:["#fff1ea","#f1d3c6"], shirt:["#ffffff","#e6eaf2"], legs:["#5d6070","#44475a"]},
+ {id:"st2", chibi:"sy", hair:"long2", uniform:"winter", kneeSocks:true, female:true, lip:"#d9707a", coat:["#2a2f45","#1e2235","#121524"], hc:["#141016","#221b24","#3d3442"], skin:["#fff1ea","#f1d3c6"], shirt:["#ffffff","#e6eaf2"], legs:["#b4b8c4","#7c8193"]},
+ {id:"st3", chibi:"ej", ponyHigh:true, lip:"#d9707a", tie:"#e0475a", hc:["#1e1410","#33231b","#5a4032"], hair:"ponyC", uniform:"winter", kneeSocks:true, female:true, coat:["#2a2f45","#1e2235","#121524"], skin:["#fff1ea","#f1d3c6"], shirt:["#ffffff","#e6eaf2"], legs:["#b4b8c4","#7c8193"]},
+ {id:"st4", chibi:"jh", ponyLow:true, lip:"#e08a90", tie:"#9b7be0", hc:["#141016","#241c26","#43384a"], hair:"ponyC", uniform:true, female:true, coat:["#ffffff","#e6eaf2","#b9c1d3"], skin:["#fff1ea","#f1d3c6"], shirt:["#ffffff","#e6eaf2"], legs:["#5d6070","#44475a"]},
 ];
 const HC={W:"#f6f8fd",w:"#cfd6e8",v:"#98a2bd",F:"#2d3350",G:"#58d2ff",g:"#e6fdff",O:"#3a2a24",o:"#1f1613",m:"#c0605a",e:"#1a1426",b:"#f2a0a0",y:"#ffcf3f",C:"#d8f1ff",c:"#5ff0a0",x:"#2fbf74",sock:"#f2f2f7"};
 // 사진 캐릭터는 머리를 크게(16×15) 손으로 찍은 도트로 그려요.
-const HEAD_PIX={"sm": {"down": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHLLLHHHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHLHHHHh", "hHHHHHHSSSSSHHHh", "hHSGGGSSSSGGGSHh", "sSGSSWGGGGSSWGSs", "sSGSESGSSGSESGSs", ".SGSESGSSGSESGS.", ".SSGGGSSSSGGGSS.", ".SPPSSSSSSSSPPS.", "..sSSSMSSMSSSs..", "...sssSMMSsss..."], "dside": [".....hhhhhhhh...", "...hhHHHHHHHHh..", "..hHHHHLLLHHHHh.", ".hHHHHHHHLLHHHHh", ".hHHHHHHHHHHHHHh", "hHHHHHHHHHHHLHHh", "hHHHHHHHHSSSSSHh", "hHHHSSGGGSSSGGSh", "hHssSGSSWGGGSWG.", "hHssSGSESGSGESG.", "hHsSSGSESGSGESG.", ".hSSSSGGGSSSGGS.", ".hSSSPPSSSSSSPS.", "..sSSSSSMSSMSS..", "...sssSSSMMSs..."], "side": [".....hhhhhhh....", "...hhHHHHHHHh...", "..hHHHHLLLHHHh..", ".hHHHHHHHLLHHHh.", ".hHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHSSSSh", "hHHHHHHHSSSGGGS.", "hHHHHHssSSGSSWG.", "hHHHHHssSSGSESGS", ".hHHHHHSSSGSESG.", ".hHHHHSSSSSGGGS.", "..hHHSSSSSSSPSS.", "...sSSSSSSSSMSS.", "....sssSSSSMMs.."], "up": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLHHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "GHHHHHHHHHHHHHHG", "sHHHHHHHHHHHHHHs", ".hHHHHHHHHHHHHh.", ".hHHHHHHHHHHHHh.", "..hHHHHHHHHHHh..", "..ssHHHHHHHHss..", "...ssssssssss..."]}};
+const HEAD_PIX={"sm": {"down": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHLLLHHHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHLHHHHh", "hHHHHHHSSSSSHHHh", "hHSGGGSSSSGGGSHh", "sSGSSWGGGGSSWGSs", "sSGSESGSSGSESGSs", ".SGSESGSSGSESGS.", ".SSGGGSSSSGGGSS.", ".SPPSSSSSSSSPPS.", "..sSSSMSSMSSSs..", "...sssSMMSsss..."], "dside": [".....hhhhhhhh...", "...hhHHHHHHHHh..", "..hHHHHLLLHHHHh.", ".hHHHHHHHLLHHHHh", ".hHHHHHHHHHHHHHh", "hHHHHHHHHHHHLHHh", "hHHHHHHHHSSSSSHh", "hHHHSSGGGSSSGGSh", "hHssSGSSWGGGSWG.", "hHssSGSESGSGESG.", "hHsSSGSESGSGESG.", ".hSSSSGGGSSSGGS.", ".hSSSPPSSSSSSPS.", "..sSSSSSMSSMSS..", "...sssSSSMMSs..."], "side": [".....hhhhhhh....", "...hhHHHHHHHh...", "..hHHHHLLLHHHh..", ".hHHHHHHHLLHHHh.", ".hHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHSSSSh", "hHHHHHHHSSSGGGS.", "hHHHHHssSSGSSWG.", "hHHHHHssSSGSESGS", ".hHHHHHSSSGSESG.", ".hHHHHSSSSSGGGS.", "..hHHSSSSSSSPSS.", "...sSSSSSSSSMSS.", "....sssSSSSMMs.."], "up": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLHHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "GHHHHHHHHHHHHHHG", "sHHHHHHHHHHHHHHs", ".hHHHHHHHHHHHHh.", ".hHHHHHHHHHHHHh.", "..hHHHHHHHHHHh..", "..ssHHHHHHHHss..", "...ssssssssss..."]}, "cw": {"down": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHhHhhHHhhHhHHh", "hHHESSSSSSSSEHHh", "hHHEWESSSSEWEHHh", "hHHSEESSSSEESHHh", "hHHSSSSSSSSSSHHh", "hHHPPSSSSSSPPHHh", "hHHSSSSRRSSSSHHh", "hHHHsSSSSSSsHHHh", ".LHHHssssssHHHL."], "dside": [".....hhhhhhhh...", "...hhHHHHHHHHh..", "..hHHHHHLLLHHHh.", ".hHHHHHHHHLLHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHhHhhhHhhHh", "hHHHHESSSSSSSEHh", "hHHHHEWESSSWEEHh", "hHHHHSEESSSEESHh", "hHHHHSSSSSSSSSHh", "hHHHHSPPSSSSPSHh", "hHHHHHSSSRRSSSh.", "hHHHHHHsSSSSsHh.", ".LHHHHHHssssHHL."], "side": [".....hhhhhhh....", "...hhHHHHHHHh...", "..hHHHHHLLLHHh..", ".hHHHHHHHHLLHHh.", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHhhhhhh", "hHHHHHHHHHSESSS.", "hHHHHHHHHSSEWES.", "hHHHHHHHHSSSEES.", "hHHHHHHHHSSSSSSS", "hHHHHHHHHSSSSPS.", "hHHHHHHHHHSSSRS.", "hHHHHHHHHHHsSs..", ".LHHHHHHHHHL...."], "up": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", ".LHHHHHHHHHHHHL."]}, "sy": {"down": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHhhhhhhhhhhHHh", "hHHESSSSSSSSEHHh", "hHHEWESSSSEWEHHh", "hHHSEESSSSEESHHh", "hHHSSSSSSSSSSHHh", "hHHSSSSSSSSSSHHh", "hHHSSSSRRSSSSHHh", "hHHHsSSSSSSsHHHh", ".LHHHssssssHHHL."], "dside": [".....hhhhhhhh...", "...hhHHHHHHHHh..", "..hHHHHHLLLHHHh.", ".hHHHHHHHHLLHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHhhhhhhhhHh", "hHHHHESSSSSSSEHh", "hHHHHEWESSSWEEHh", "hHHHHSEESSSEESHh", "hHHHHSSSSSSSSSHh", "hHHHHSSSSSSSSSHh", "hHHHHHSSSRRSSSh.", "hHHHHHHsSSSSsHh.", ".LHHHHHHssssHHL."], "side": [".....hhhhhhh....", "...hhHHHHHHHh...", "..hHHHHHLLLHHh..", ".hHHHHHHHHLLHHh.", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHhhhhhh", "hHHHHHHHHHSESSS.", "hHHHHHHHHSSEWES.", "hHHHHHHHHSSSEES.", "hHHHHHHHHSSSSSSS", "hHHHHHHHHSSSSSS.", "hHHHHHHHHHSSSRS.", "hHHHHHHHHHHsSs..", ".LHHHHHHHHHL...."], "up": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", ".LHHHHHHHHHHHHL."]}, "ej": {"down": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHhhhHHHh", "hHHhhhhhhSSSHHHh", "hHSGGGSSSSGGGSHh", "hSGECCGSSGCCEGSh", "hSGCEEGGGGEECGSh", "hSGCCCGSSGCCCGSh", "hSSGGGSSSSGGGSSh", "hPPSSSSSSSSSSPPh", ".hSSSSSRRSSSSSh.", "..ssssssssssss.."], "dside": [".....hhhhhhhh...", "...hhHHHHHHHHh..", "..hHHHHHLLLHHHh.", ".hHHHHHHHHLLHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHhhhHHh", "hHHHHhhhhhSSSHHh", "hHHHHGGSSSGGGSHh", "hHHHGECGSGCCEGSh", "hHHHGEEGGGEECGSh", "hHHHGCCGSGCCCGSh", "hHHHSGGSSSGGGSSh", "hHHHSPSSSSSSPPSh", ".hHHSSSSSRRSSSh.", "..hHsssssssss..."], "side": [".....hhhhhhh....", "...hhHHHHHHHh...", "..hHHHHHLLLHHh..", ".hHHHHHHHHLLHHh.", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHhhhhhh", "hHHHHHHHHSSGGGS.", "hHHHHHHHHSGECCG.", "hHHHHHHGGGGCEEG.", "hHHHHHHSSSGCCCGS", "hHHHHHHSSSSGGGS.", "hHHHHHHSSSSSSPS.", "hHHHHHHHSSSSSRS.", ".hHHHHHHssssss.."], "up": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", ".hHHHHHHHHHHHHh.", "..hHHHHHHHHHHh..", "...ssssssssss..."]}, "jh": {"down": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHLLHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHhhhhhhhhhhHHh", "hHSGGGSSSSGGGSHh", "hHGCCCGSSGCCCGHh", "hHGCEEGGGGEECGHh", "hHGECCGSSGCCEGHh", "hHSGGGSSSSGGGSHh", "hHPSSSSSSSSSSPHh", ".hHSSSSRRSSSSHh.", "..ssssssssssss.."], "dside": [".....hhhhhhhh...", "...hhHHHHHHHHh..", "..hHHHHHLLLHHHh.", ".hHHHHHHHHLLHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHhhhhhhhhhHh", "hHHHHGGSSSGGGSHh", "hHHHGCCGSGCCCGHh", "hHHHGEEGGGEECGHh", "hHHHGECGSGCCEGHh", "hHHHSGGSSSGGGSHh", "hHHHSPSSSSSSPPHh", ".hHHSSSSSRRSSSh.", "..hHsssssssss..."], "side": [".....hhhhhhh....", "...hhHHHHHHHh...", "..hHHHHHLLLHHh..", ".hHHHHHHHHLLHHh.", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHhhhhhh", "hHHHHHHHHSSGGGS.", "hHHHHHHHHSGCCCG.", "hHHHHHHGGGGCEEG.", "hHHHHHHSHHGECCGS", "hHHHHHHSHHSGGGS.", "hHHHHHHSHHSSSPS.", "hHHHHHHHHHSSSRS.", ".hHHHHHHssssss.."], "up": ["....hhhhhhhh....", "..hhHHHHHHHHhh..", ".hHHHHLLLLHHHHh.", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", "hHHHHHHHHHHHHHHh", ".hHHHHHHHHHHHHh.", "..hHHHHHHHHHHh..", "...ssssssssss..."]}};
 function stampHead(P, H, dir, y0, st){
  const v = dir==="uside" ? "up" : dir; const rows = HEAD_PIX[H.chibi][v]; if(!rows) return;
  const hc=H.hc, S=H.skin;
@@ -1086,7 +1090,8 @@ function unitPix(cls, tier, col, fr, st, sub){
  const H=Object.assign({}, HEROES.find(h=>h.id===heroId), {gear, gearCol:gc});
  const hp=heroPix(H,"side",fr,st);
  const P=new Pix(48,48);
- const ride = cls==="warrior" && tier>=2;
+ const ride = (cls==="warrior" && tier>=2) || (cls==="spear" && tier>=2 && (Array.isArray(sub)?sub:[sub]).includes("warrior"));
+ const subs = Array.isArray(sub)?sub:(sub?[sub]:[]); const has=k=>subs.includes(k);
  const chibi = cls==="spear";
  const ox=12, oy= ride? 4 : 14;
  const back=new Pix(48,48), front=new Pix(48,48);
@@ -1134,22 +1139,29 @@ function unitPix(cls, tier, col, fr, st, sub){
   wing(4,"#fff6d0","#e8d08a"); wing(0,"#ffffff","#ffd84a");
  }
  // 융합 직업: 등 뒤에 다른 직업의 상징 장비
- if(sub==="warrior"){ thick(back,ox+3,oy+24,ox+9,oy+8,1,"#dfe6f2"); back.rect(ox+5,oy+20,5,1,"#ffcf3f"); }
- if(sub==="spear"){ line(back,ox+2,oy+28,ox+10,oy+4,"#8a5a2c"); fillPoly(back,[[ox+9,oy+5],[ox+12,oy+0],[ox+11,oy+6]],"#dfe6f2"); }
- if(sub==="shield"){ back.rect(ox+2,oy+13,6,8,"#4a86e0"); back.rect(ox+4,oy+15,2,4,"#ffcf3f"); }
- if(sub==="archer"){ back.rect(ox+3,oy+12,4,9,"#7a4a24"); for(let i=0;i<3;i++){ back.set(ox+3+i,oy+10,"#ff6b8a"); back.set(ox+3+i,oy+11,"#f2f2f7"); } }
+ if(has("warrior")){ thick(back,ox+3,oy+24,ox+9,oy+8,1,"#dfe6f2"); back.rect(ox+5,oy+20,5,1,"#ffcf3f"); }
+ if(has("spear")){ line(back,ox+2,oy+28,ox+10,oy+4,"#8a5a2c"); fillPoly(back,[[ox+9,oy+5],[ox+12,oy+0],[ox+11,oy+6]],"#dfe6f2"); }
+ if(has("shield")){ back.rect(ox+2,oy+13,6,8,"#4a86e0"); back.rect(ox+4,oy+15,2,4,"#ffcf3f"); }
+ if(has("archer")){ back.rect(ox+3,oy+12,4,9,"#7a4a24"); for(let i=0;i<3;i++){ back.set(ox+3+i,oy+10,"#ff6b8a"); back.set(ox+3+i,oy+11,"#f2f2f7"); } }
  outline(back,K_OUT);
  // ----- 앞쪽 레이어 -----
  const hx=ox+14, hy=oy+18+bob;   // 손 위치(옆모습)
  if(cls==="warrior"){
-  if(tier>=1){ const L=tier>=2?18:14, bc=C1||"#eef4fc", bs=C2||"#9fb0c8";
+  if(tier>=1 && has("shield")){   // 🔨 철퇴병: 무거운 철퇴
+   front.rect(hx+4,hy-12,2,16,"#7a4a24"); ell(front,hx+5,hy-14,4.5,4.5,(x,y,dx,dy)=>dx+dy<-.4?"#dfe6f2":"#8a94a8");
+   for(const [dx,dy] of [[0,-6],[5,0],[-5,0],[0,5],[4,-4],[-4,-4]]) front.set(hx+5+dx,hy-14+dy,"#5e667c");
+   front.rect(ox+9,oy+12+bob,5,3,"#c8d0dc");
+  } else if(tier>=1 && has("spear")){   // 기사 장창
+   line(front,hx+1,hy+4,hx+10,hy-20,"#8a5a2c"); fillPoly(front,[[hx+9,hy-19],[hx+14,hy-28],[hx+12,hy-18]],C1||"#dfe6f2"); front.rect(hx-1,hy,5,2,"#ffcf3f");
+   front.rect(ox+9,oy+12+bob,5,3,"#c8d0dc");
+  } else if(tier>=1){ const L=tier>=2?18:14, bc=C1||"#eef4fc", bs=C2||"#9fb0c8";
    front.rect(hx+1,hy-L,2,L,bc); front.rect(hx+3,hy-L+1,1,L-1,bs); front.set(hx+1,hy-L-1,"#ffffff"); front.set(hx+2,hy-L-1,bc);
    front.rect(hx-2,hy,8,2,"#ffcf3f"); front.rect(hx+1,hy+2,2,3,"#7a4a24"); front.rect(hx+1,hy+5,2,1,"#ffcf3f");
    front.rect(ox+9,oy+12+bob,5,3,"#c8d0dc"); front.rect(ox+9,oy+12+bob,5,1,"#ffffff");   // 어깨 갑옷
    if(tier>=3){ for(let i=0;i<4;i++) front.set(hx+4,hy-L+3+i*4,"#fff36b"); }
   }
-  if(ride){ ell(front,21,32+bob*.5,9,3,(x,y,dx,dy)=>dy<0?"#b07a4a":"#8a5a34"); front.rect(15,29+bob,10,3,C1||"#e0463a"); front.rect(15,29+bob,10,1,"#ffcf3f"); }
- }
+  }
+ if(ride){ ell(front,21,32+bob*.5,9,3,(x,y,dx,dy)=>dy<0?"#b07a4a":"#8a5a34"); front.rect(15,29+bob,10,3,C1||"#e0463a"); front.rect(15,29+bob,10,1,"#ffcf3f"); }
  if(cls==="shield" && tier>=1){
   const w=[0,7,10,12][tier], h=[0,10,15,19][tier], x0=hx-1, y0=hy-Math.round(h*.55);
   fillPoly(front,[[x0,y0],[x0+w,y0],[x0+w,y0+h*.7],[x0+w/2,y0+h],[x0,y0+h*.7]],(x,y)=>x<x0+w/2?(C1||"#4a86e0"):(C2||"#2f5fae"));
@@ -1162,7 +1174,11 @@ function unitPix(cls, tier, col, fr, st, sub){
   front.rect(ox+5,oy+bob,13,3,"#c8d0dc"); front.rect(ox+5,oy+bob,13,1,"#ffffff"); front.rect(ox+15,oy+3+bob,4,1,"#9aa3b8");
   if(tier>=3){ const pc=C1||"#ff4b5c"; front.rect(ox+6,oy-2+bob,9,2,pc); front.rect(ox+5,oy-4+bob,8,2,pc); front.rect(ox+4,oy-5+bob,5,1,pc); front.set(ox+14,oy-1+bob,"#ffcf3f"); }
  }
- if(cls==="archer" && tier>=2){   // 장궁
+ if(cls==="archer" && tier>=2 && has("shield")){   // 석궁
+  front.rect(hx-1,hy-1,12,3,"#7a4a24"); front.rect(hx-1,hy-1,12,1,"#a8642a");
+  for(let y=-7;y<=7;y++) front.set(hx+9+Math.round(2*(1-Math.pow(y/7,2))),hy+y,"#5e667c");
+  line(front,hx+9,hy-7,hx+5,hy,"#f2f2f7"); line(front,hx+9,hy+7,hx+5,hy,"#f2f2f7"); front.rect(hx+3,hy,9,1,"#dfe6f2"); front.set(hx+12,hy,"#ffffff");
+ } else if(cls==="archer" && tier>=2){   // 장궁
   const bc=C1||"#a8642a";
   for(let y=-11;y<=11;y++){ const x=hx+3+Math.round(3.5*(1-Math.pow(y/11,2))); front.set(x,hy+y,bc); front.set(x+1,hy+y,y%3?bc:"#ffcf3f"); }
   line(front,hx+3,hy-11,hx+3,hy+11,"#f2f2f7");
@@ -1194,8 +1210,8 @@ function unitPix(cls, tier, col, fr, st, sub){
   for(let a=0;a<Math.PI*2;a+=.08) front.set(cx+Math.cos(a)*hr, cy+Math.sin(a)*1.8, tier>=3?"#ffffff":"#ffd84a");
   if(tier>=2) for(let i=0;i<4;i++){ const a=i*Math.PI/2+.4; front.set(hx+2+Math.cos(a)*5, hy+1+Math.sin(a)*5, "#fff3a0"); }
  }
- if(sub==="mage"){ const by=oy+2+bob; front.rect(ox+5,by,13,2,"#5a3ab8"); fillPoly(front,[[ox+6,by],[ox+16,by],[ox+9,by-7]],"#7a5ae0"); }
- if(sub==="cleric"){ for(let a=0;a<Math.PI*2;a+=.1) front.set(ox+12+Math.cos(a)*5, oy-2+bob+Math.sin(a)*1.6, "#ffd84a"); }
+ if(has("mage")&&cls!=="mage"){ const by=oy+2+bob; front.rect(ox+5,by,13,2,"#5a3ab8"); fillPoly(front,[[ox+6,by],[ox+16,by],[ox+9,by-7]],"#7a5ae0"); }
+ if(has("cleric")&&cls!=="cleric"){ for(let a=0;a<Math.PI*2;a+=.1) front.set(ox+12+Math.cos(a)*5, oy-2+bob+Math.sin(a)*1.6, "#ffd84a"); }
  outline(front,K_OUT);
  // ----- 합치기 -----
  const put=(S,dx,dy)=>{ for(let y=0;y<S.h;y++) for(let x=0;x<S.w;x++){ const c=S.px[y*S.w+x]; if(c) P.set(x+dx,y+dy,c); } };
@@ -1297,7 +1313,7 @@ const GX0 = 64, CW = 88, GY0 = 66, RH = 102;
 const colX = c => GX0 + c*CW + CW/2;
 const rowY = r => GY0 + r*RH + RH - 12;
 const BASE_X = 40;
-let HPG=1.315, HPG2=1.33, LVK=0.2;
+let HPG=1.30, HPG2=1.33, LVK=0.2;
 
 // ================= 직업 (6직업) =================
 const CLS = {
@@ -1324,25 +1340,37 @@ const BRANCH = {
  cleric:[{id:"angel",  name:"대천사",       ic:"👼", desc:"회복량 1.6배 · 웨이브마다 쓰러진 아군 1명을 되살려요.", healM:1.6, revive:true, col:["#ffffff","#ffd84a"]},
          {id:"judge",  name:"빛의 심판관",  ic:"🌟", desc:"빛의 화살이 적 3마리를 튀며 맞히고, 근처 아군을 치료해요.", holyChain:3, atk:1.4, col:["#fff36b","#ff9a3c"]}],
 };
-// 다른 직업을 흡수해 Lv.10이 되면 나오는 융합 직업 (주 직업 + 흡수한 직업)
+// 융합 직업: 주 직업에 다른 직업을 섞으면 그 직업의 특성이 더해지고 무기·모습이 바뀌어요
 const HYB = {
- warrior:{shield:"성채 기사", archer:"쌍검 사냥꾼", mage:"마검사", spear:"용기병", cleric:"성전사"},
- shield:{warrior:"철갑 투사", archer:"요새 저격수", mage:"결계술사", spear:"근위대장", cleric:"수호 성기사"},
- archer:{warrior:"검무 궁수", shield:"방패 사수", mage:"마탄의 사수", spear:"작살 사냥꾼", cleric:"빛의 궁수"},
- mage:{warrior:"전투 마법사", shield:"방벽 마법사", archer:"별빛 마도사", spear:"뇌창술사", cleric:"현자"},
- spear:{warrior:"기사 창병", shield:"팔랑크스", archer:"투창 명수", mage:"마창 기사", cleric:"성창 기사"},
- cleric:{warrior:"전투 사제", shield:"수호 사제", archer:"천사 궁수", mage:"대현자", spear:"성기병"},
+ warrior:{shield:"철퇴병", archer:"쌍검 사냥꾼", mage:"마검사", spear:"장창 기사", cleric:"성기사"},
+ shield:{warrior:"중장갑 투사", archer:"요새 저격수", mage:"결계 수호자", spear:"팔랑크스", cleric:"성방패병"},
+ archer:{warrior:"검무 궁수", shield:"석궁병", mage:"마탄의 사수", spear:"작살 사수", cleric:"성궁수"},
+ mage:{warrior:"전투 마법사", shield:"방벽 마법사", archer:"별빛 마도사", spear:"번개 창술사", cleric:"현자"},
+ spear:{warrior:"창기병", shield:"근위 창병", archer:"투창병", mage:"마창 기사", cleric:"성창병"},
+ cleric:{warrior:"전투 사제", shield:"수호 사제", archer:"천사 궁수", mage:"대현자", spear:"성전 기사"},
 };
+// 섞은 직업이 주는 특성
 const HYB_FX = {
- warrior:"공격력·체력 1.15배 + 공격이 둘레까지 퍼져요",
- shield:"공격력·체력 1.15배 + 5초마다 자기 보호막(25%)",
- archer:"공격력·체력 1.15배 + 추가 공격 +2",
- mage:"공격력·체력 1.15배 + 폭발과 둔화",
- spear:"공격력·체력 1.15배 + 관통 +2",
- cleric:"공격력·체력 1.15배 + 흡혈 15%",
+ warrior:"💪 힘: 공격력 +25%, 근접 공격이 둘레까지 퍼져요",
+ shield:"🔨 무거운 무기: 공격력·체력 +20%, 때릴 때 20% 기절",
+ archer:"🏃 민첩: 공격·이동 속도 +25%, 추가 공격 +1",
+ mage:"✨ 마력: 폭발 범위 +60, 둔화 +25%",
+ spear:"🔱 관통: 관통 +2, 사거리 +30",
+ cleric:"😇 신성: 악령류(유령·보스) 피해 +60%, 흡혈 10%",
 };
-function hybBranch(cls, sub){ return {id:"h_"+sub, hybrid:true, sub, name:HYB[cls][sub], ic:"🧬", desc:`${CLS[cls].name} + ${CLS[sub].name} 융합 · ${HYB_FX[sub]}`, atk:1.15, hp:1.15, col:[CLS[sub].col,"#ffffff"]}; }
-function getBranch(cls, id){ if(!id) return null; if(id.startsWith("h_")) return hybBranch(cls, id.slice(2)); return BRANCH[cls].find(b=>b.id===id); }
+// 3직업 전설 융합 (융합 직업에 세 번째 직업을 합쳐 Lv.20 이상이 되면)
+const TRIPLE = {
+ "archer,shield,warrior":"만능 용병", "mage,shield,warrior":"룬 기사", "shield,spear,warrior":"철벽 기사단장", "cleric,shield,warrior":"성전 수호기사",
+ "archer,mage,warrior":"마법 레인저", "archer,spear,warrior":"사냥 기병", "archer,cleric,warrior":"빛의 검사", "mage,spear,warrior":"용기사",
+ "cleric,mage,warrior":"성검 마도사", "cleric,spear,warrior":"성창 기사단장", "archer,mage,shield":"요새 마도사", "archer,shield,spear":"성벽 수비대장",
+ "archer,cleric,shield":"수호 천사", "mage,shield,spear":"마법 요새", "cleric,mage,shield":"결계 대주교", "cleric,shield,spear":"신성 팔랑크스",
+ "archer,mage,spear":"폭풍 사수", "archer,cleric,mage":"별의 현자", "archer,cleric,spear":"천공 기병", "cleric,mage,spear":"번개 대사제",
+};
+const triKey = arr => arr.slice().sort().join(",");
+function hybBranch(cls, sub){ return {id:"h_"+sub, hybrid:true, subs:[sub], sub, name:HYB[cls][sub], ic:"🧬", desc:`${CLS[cls].name} + ${CLS[sub].name} · ${HYB_FX[sub]}`, atk:1.1, hp:1.1, col:[CLS[sub].col,"#ffffff"]}; }
+function triBranch(cls, a, b){ const subs=[a,b].sort(); return {id:"t_"+subs.join("_"), triple:true, subs, sub:subs[0], name:TRIPLE[triKey([cls,a,b])], ic:"🌈", desc:`${CLS[cls].name} + ${CLS[a].name} + ${CLS[b].name} 전설 융합 · 공격력·체력 1.3배 + ${HYB_FX[a].split(":")[0]} + ${HYB_FX[b].split(":")[0]}`, atk:1.3, hp:1.3, col:["#ffd84a","#ff6ad8"]}; }
+function getBranch(cls, id){ if(!id) return null; if(id.startsWith("h_")) return hybBranch(cls, id.slice(2)); if(id.startsWith("t_")){ const [a,b]=id.slice(2).split("_"); return triBranch(cls,a,b); } return BRANCH[cls].find(b=>b.id===id); }
+const subsOf = id => !id?null : id.startsWith("h_")?[id.slice(2)] : id.startsWith("t_")?id.slice(2).split("_") : null;
 // 레벨이 오르면 새로 생기는 스킬 (자동 사용)
 const SKILLS = {
  warrior:[{lv:15,n:"회전 베기",cd:6,k:"nova",r:105,m:2.4},{lv:30,n:"질풍 돌진",cd:8,k:"dash",r:95,m:3},{lv:50,n:"천둥 일격",cd:12,k:"nova",r:200,m:5,stun:1,bolt:true}],
@@ -1430,16 +1458,17 @@ const ACH = [
  {id:"lv70",    ic:"👑", n:"만렙",          d:"유닛 하나를 Lv.70까지 키우기"},
  {id:"dex10",   ic:"📖", n:"수집가",        d:"도감 10종 모으기"},
  {id:"dex30",   ic:"📚", n:"박물관장",      d:"도감 30종 모으기"},
- {id:"dex48",   ic:"🏛️", n:"도감 완성",     d:"도감 48종 모두 모으기"},
+ {id:"legend",  ic:"🌈", n:"전설의 탄생",   d:"3직업 전설 융합 만들기"},
+ {id:"dex68",   ic:"🏛️", n:"도감 완성",     d:"도감 68종 모두 모으기"},
  {id:"clear",   ic:"🏆", n:"과학실 수호자", d:"도전 모드 20웨이브 클리어"},
  {id:"endless30",ic:"♾️",n:"끝없는 수비",   d:"무한 모드 30웨이브 도달"},
 ];
 let ACHS = {}, ACHC = {elite:0};
 function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS); if(G&&G.sim) return; const a=ACH.find(x=>x.id===id); if(a){ toast(`🏅 업적 달성! ${a.ic} ${a.n}`); SFX.dex(); } }
-function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=48) achGet("dex48"); }
+function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
 const waveHp = w => w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE);
-let DMGG=1.19, HP0=34, BOSSM=6, BOSSI=3;
+let DMGG=1.19, HP0=34, BOSSM=5, BOSSI=3;
 const waveDmg = w => 9*Math.pow(DMGG,w-1);
 const isBossWave = w => w%BOSS_EVERY===0;
 
@@ -1541,9 +1570,11 @@ let DEX = new Set(store.get("slot-dex", []));
 ACHS = store.get("slot-ach", {}); ACHC = store.get("slot-achc", {elite:0});
 function dexAll(){ const L=[]; for(const c of CLS_IDS){ L.push({id:"b:"+c, cls:c, tier:0, name:CLS[c].name, sub:`${CLS[c].t}쌤 · 기본 직업`, desc:CLS[c].role});
   for(const b of BRANCH[c]) L.push({id:"p:"+c+":"+b.id, cls:c, tier:2, col:b.col, name:b.name, sub:`${CLS[c].name} 전직`, desc:b.desc});
-  for(const s of CLS_IDS) if(s!==c){ const h=hybBranch(c,s); L.push({id:"h:"+c+":"+s, cls:c, sub2:s, tier:2, col:h.col, name:h.name, sub:`${CLS[c].name} + ${CLS[s].name}`, desc:HYB_FX[s]}); } } return L; }
-function dexAdd(id, name){ if(DEX.has(id)) return; DEX.add(id); store.set("slot-dex",[...DEX]); dexAch(); if(id.startsWith("h:")) achGet("fusion"); if(G && !G.sim){ toast(`📖 도감 등록! ${name}`); SFX.dex(); } }
-function dexKey(u){ if(!u.branch) return "b:"+u.cls; if(u.branch.startsWith("h_")) return "h:"+u.cls+":"+u.branch.slice(2); return "p:"+u.cls+":"+u.branch; }
+  for(const s of CLS_IDS) if(s!==c){ const h=hybBranch(c,s); L.push({id:"h:"+c+":"+s, cls:c, sub2:s, tier:2, col:h.col, name:h.name, sub:`${CLS[c].name} + ${CLS[s].name}`, desc:HYB_FX[s]}); } }
+ for(const k in TRIPLE){ const [a,b,c]=k.split(","); L.push({id:"l:"+k, cls:a, tri:[b,c], tier:3, name:TRIPLE[k], sub:k.split(",").map(x=>CLS[x].t).join("+"), desc:"3직업 전설 융합"}); }
+ return L; }
+function dexAdd(id, name){ if(DEX.has(id)) return; DEX.add(id); store.set("slot-dex",[...DEX]); dexAch(); if(id.startsWith("h:")) achGet("fusion"); if(id.startsWith("l:")) achGet("legend"); if(G && !G.sim){ toast(`📖 도감 등록! ${name}`); SFX.dex(); } }
+function dexKey(u){ if(!u.branch) return "b:"+u.cls; if(u.branch.startsWith("h_")) return "h:"+u.cls+":"+u.branch.slice(2); if(u.branch.startsWith("t_")) return "l:"+triKey([u.cls,...u.branch.slice(2).split("_")]); return "p:"+u.cls+":"+u.branch; }
 
 // ================= 스프라이트 =================
 const SPR = {mon:{}};
@@ -1552,13 +1583,13 @@ function heroOf(id){ return HEROES.find(h=>h.id===id); }
 function brCol(cls, branch, tier){ const b=getBranch(cls,branch); return b?b.col:(tier>=3?["#ffd84a","#e0a400"]:null); }
 function unitSet(cls, branch, tier){
  const key=cls+"|"+(branch||"")+"|"+tier; if(UNIT_SETS[key]) return UNIT_SETS[key];
- const col=brCol(cls,branch,tier), sub=branch&&branch.startsWith("h_")?branch.slice(2):null;
+ const col=brCol(cls,branch,tier), sub=subsOf(branch);
  const mk=(fr,st={})=>unitPix(cls,tier,col,fr,st,sub).canvas(2);
  const set={idle:[mk(-1),mk(-1,{breath:1})], blink:mk(-1,{blink:1}), walk:[0,1,2,3].map(f=>mk(f))};
  set.white=set.idle.map(c=>{ const d=document.createElement("canvas"); d.width=c.width; d.height=c.height; const x=d.getContext("2d"); x.drawImage(c,0,0); x.globalCompositeOperation="source-atop"; x.fillStyle="rgba(255,255,255,.85)"; x.fillRect(0,0,d.width,d.height); return d; });
  return UNIT_SETS[key]=set;
 }
-function unitCard(cls, tier, branch){ const sub=branch&&branch.startsWith("h_")?branch.slice(2):null; return unitPix(cls,tier,brCol(cls,branch,tier),-1,{},sub).canvas(2); }
+function unitCard(cls, tier, branch){ const sub=subsOf(branch); return unitPix(cls,tier,brCol(cls,branch,tier),-1,{},sub).canvas(2); }
 function portrait(heroId, gear, dir="down"){ const H=Object.assign({}, heroOf(heroId), {gear}); return heroPix(H,dir,-1,{}).canvas(2); }
 const ICONS = {};
 function symbolIcon(sym){
@@ -1573,6 +1604,7 @@ function buildSprites(){
  const mk=(fn,n)=>{ const fr=[]; for(let f=0;f<n;f++) fr.push(fn(f)); return {n:fr.map(p=>p.canvas(2)), hit:fr.map(p=>p.canvas(2,"#ffffff"))}; };
  const MK={makeSlime,makeAtom,makeRock,makeFlask,makeRobot,makeMolecule,makeAtomKid,makeGhost,makeFairy,makeCart,makeGoldSlime};
  for(const k in ETYPES) SPR.mon[k]=mk(MK[ETYPES[k].mk],2);
+ SPR.students=["st1","st2","st3","st4"].map(id=>{ const H=Object.assign({},heroOf(id),{gear:null}); return [heroPix(H,"side",-1,{}).canvas(2),heroPix(H,"side",-1,{breath:1}).canvas(2)]; });
 }
 
 // ================= 게임 상태 =================
@@ -1586,7 +1618,7 @@ function newGame(sim){
  G = {sim:!!sim, grade:g, mode:sel.mode, units, pool, allUnits:units.length===QDATA[g].units.length,
   wave:1, cleared:false, over:false, phase:"prep", prepT:PREP_SEC, prepOn:false,
   gold:START_GOLD, baseHp:BASE_HP, baseMax:BASE_HP, capBase:6,
-  allies:[], enemies:[], projs:[], fx:[], parts:[], texts:[], clouds:[], timers:[],
+  allies:[], enemies:[], projs:[], fx:[], parts:[], texts:[], clouds:[], timers:[], hazards:[],
   spins:0, coreDue:0, cores:[], excluded:null, nudges:1,
   streak:0, ult:0, quizTotal:0, quizRight:0, qN:0, qUsed:new Set(), uSeen:new Set(), uLast:0, review:[], wrongRun:{}, wrongs:[],
   time:0, spawnQ:[], spawnT:0, speed, firstSpin:false, doubleUsed:false, respinUsed:false, freeSpin:false, freeSpins:0, kc:0, kcT:0, kcPop:0, kcBest:0, perfects:0, nextSpec:null, synSig:"", waveHp0:0, atkBuff:false, nextAtkBuff:false,
@@ -1725,7 +1757,16 @@ function calcStats(u){
  if((SYNLV.shield||0)>=2) dr+=.1;
  if((SYNLV.cleric||0)>=2) regen+=.02;
  if(br.splash) splash+=br.splash;
- if(br.hybrid){ const s=br.sub; if(s==="warrior") splash+=60; if(s==="shield") shieldE+=.25; if(s==="archer") extra+=2; if(s==="mage"){ splash+=60; slow+=.3; } if(s==="spear") pierce+=2; if(s==="cleric") steal+=.15; }
+ let holy = u.cls==="cleric"?.3:0, mv=1;
+ for(const s of (br.subs||[])){
+  if(s==="warrior"){ atkM+=.25; if(C.melee) splash+=50; }
+  if(s==="shield"){ atkM+=.2; hpM+=.2; stun+=.2; }
+  if(s==="archer"){ asM+=.25; mv+=.25; extra+=1; }
+  if(s==="mage"){ splash+=60; slow+=.25; }
+  if(s==="spear"){ pierce+=2; rng+=30; }
+  if(s==="cleric"){ holy+=.6; steal+=.1; }
+ }
+ u.holy=holy; u.mv=mv;
  const old=u.maxHp||0;
  u.maxHp=C.hp*lvM*hpM*awM*(br.hp||1);
  u.atk=C.atk*lvM*awM*atkM*(br.atk||1);
@@ -1783,6 +1824,10 @@ function mergePreview(A, B){
   if(!br && lv>=10) return {txt:`Lv.${lv} ${C.name} · ⭐ 전직!`, col:"#ffcf3f"};
   return {txt:`Lv.${lv} ${br?getBranch(keep.cls,br).name:C.name}`, col:"#ffcf3f"};
  }
+ const ks=subsOf(keep.branch)||[];
+ if(keep.branch && keep.branch.startsWith("t_")) return {txt:`Lv.${lv} ${keep.br.name}`, col:"#ffd84a"};
+ if(ks.length===1 && ks[0]!==give.cls){ const tb=triBranch(keep.cls,ks[0],give.cls), tk="l:"+triKey([keep.cls,ks[0],give.cls]), kn=DEX.has(tk);
+  return lv>=20 ? {txt:`🌈 전설 융합 ${kn?tb.name:"???"}${kn?"":" (도감 NEW)"} · Lv.${lv}`, col:"#ffd84a", fuse:true} : {txt:`Lv.${lv} · Lv.20에 🌈 전설 융합 ${kn?tb.name:"???"}`, col:"#ffd84a", fuse:true}; }
  const h=hybBranch(keep.cls, give.cls), known=DEX.has("h:"+keep.cls+":"+give.cls), nm=known?h.name:"???";
  if(keep.branch===h.id) return {txt:`Lv.${lv} ${h.name}`, col:"#7dffb0", fuse:true};
  if(lv>=10) return {txt:`🧬 ${nm}${known?"":" (도감 NEW)"} · Lv.${lv}`, col:"#7dffb0", fuse:true};
@@ -1796,7 +1841,11 @@ function mergeUnits(A, B){
  keep.eng.push({c:give.cls,p}); for(const e of give.eng) keep.eng.push(e); trimEng(keep);
  if(!keep.branch && give.branch && give.cls===keep.cls) keep.branch=give.branch;
  // 이미 전직한 유닛에 다른 직업을 합체하면 융합 직업으로 바꿀 수 있어요 (예: 전직한 전사 + 마법사 → 마검사)
- if(keep.branch && give.cls!==keep.cls && keep.branch!=="h_"+give.cls && !fusionQueue.some(f=>f.u===keep)) fusionQueue.push({u:keep, sub:give.cls});
+ if(keep.branch && give.cls!==keep.cls && !keep.branch.startsWith("t_") && !fusionQueue.some(f=>f.u===keep)){
+  const subs=subsOf(keep.branch)||[];
+  if(subs.length===1 && !subs.includes(give.cls) && keep.lv>=20){ keep.triAsked=true; fusionQueue.push({u:keep, tri:[subs[0],give.cls]}); }
+  else if(!subs.includes(give.cls)) fusionQueue.push({u:keep, sub:give.cls});
+ }
  const bc=B.col, br=B.row;
  G.allies.splice(G.allies.indexOf(give),1);
  setCell(keep,bc,br,true);
@@ -1808,6 +1857,8 @@ function mergeUnits(A, B){
 let promoQueue=[], fusionQueue=[];
 function checkLevel(u){
  if(u.lv>=10 && !u.branch && !promoQueue.includes(u)) promoQueue.push(u);
+ // 융합 직업이 Lv.20이 되었을 때 세 번째 직업 각인이 있으면 전설 융합을 제안해요
+ if(u.branch && u.branch.startsWith("h_") && u.lv>=20 && !u.triAsked && typeof fusionQueue!=="undefined" && !fusionQueue.some(f=>f.u===u)){ const x=u.branch.slice(2); const cnt={}; for(const e of u.eng) if(e.c!==u.cls && e.c!==x) cnt[e.c]=(cnt[e.c]||0)+1; const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]; if(top){ u.triAsked=true; fusionQueue.push({u, tri:[x,top]}); } }
  const aw=awakeOf(u.lv); if(aw>(u.aw||0)){ u.aw=aw; if(!G.sim){ cutin(u,`✨ ${AWAKE[aw]}!`,`Lv.${u.lv} ${u.branch?u.br.name:CLS[u.cls].name}`); SFX.promo(); burst(u.x,u.y-40,"#ffffff",40,260,4); } }
  if(u.lv>=MAX_LV && !u.maxed){ u.maxed=true; if(!G.sim) toast(`👑 ${CLS[u.cls].t}쌤 만렙 달성!`); }
  const sk=SKILLS[u.cls].filter(s=>u.lv>=s.lv).length; if(sk>(u.skN||0)){ if(u.skN!=null && !G.sim){ const s=SKILLS[u.cls][sk-1]; toast(`✨ 새 스킬! ${CLS[u.cls].t}쌤 「${s.n}」`); } u.skN=sk; }
@@ -1858,7 +1909,7 @@ function startBattle(){
  G.bossName = spec.boss ? bossUnitName() : "";
  G.spawnQ=spec.list.map(x=>Object.assign({},x)); G.spawnT=0; G.curSpec=spec;
  G.phase="battle"; G.prepOn=false; G.atkBuff=G.nextAtkBuff; G.nextAtkBuff=false;
- G.kc=0; G.kcT=0; G.waveHp0=G.baseHp; G.raged=false;
+ G.kc=0; G.kcT=0; G.waveHp0=G.baseHp; G.raged=false; G.rageT=0;
  for(const u of G.allies){ u.wDmg=0; u.cd=Math.random()*.5; u.sT=1; u.bT=2; u.rT=4; u.skT=SKILLS[u.cls].map((s,i)=>2+i*1.5+Math.random()); u.revived=false; u.x=u.hx; u.y=u.hy; }
  Music.set(spec.boss?"boss":"battle");
  if(!G.sim){ SFX.start();
@@ -1875,16 +1926,16 @@ function spawnEnemy(t, o={}){
   const k=((Math.floor(w/BOSS_EVERY)-1)%10)+1, bi=Math.floor(w/BOSS_EVERY);
   let hp=waveHp(w)*(BOSSM+bi*BOSSI), title=BOSS_TITLES[(k-1)%4], kk=k, y=rowY(1)+RH/2, sc=1, fin=false;
   if(o.twin!=null){ hp*=.62; y=o.twin? rowY(2)+RH/2 : rowY(0)+RH/2; kk=((k+o.twin-1)%4)+1; title=BOSS_TITLES[(kk-1)%4]; }
-  if(o.final){ hp*=1.15; fin=true; title="오개념 대마왕"; }
-  if(o.escort!=null){ hp*=.25; y=o.escort? rowY(3)+RH/2-30 : rowY(0)+RH/2; kk=((k+o.escort)%4)+1; title="호위 "+BOSS_TITLES[(kk-1)%4]; sc=.75; }
-  const e={t, boss:true, final:fin, k:kk, title, x:W+60, y, hp, maxHp:hp, spd:fin?14:17, dmg:waveDmg(w)*(fin?4:3.2), atkT:1, slamT:3.5, sumT:fin?5:6, slow:0, slowT:0, stun:0, flash:0, armor:.15, name:G.bossName, anim:0, sc, trait:null};
+  if(o.final){ hp*=.85; fin=true; title="오개념 대마왕"; }
+  if(o.escort!=null){ hp*=.2; y=o.escort? rowY(3)+RH/2-30 : rowY(0)+RH/2; kk=((k+o.escort)%4)+1; title="호위 "+BOSS_TITLES[(kk-1)%4]; sc=.75; }
+  const e={t, boss:true, final:fin, k:kk, title, x:W+60, y, hp, maxHp:hp, spd:fin?14:17, dmg:waveDmg(w)*(fin?3:3.2), atkT:1, slamT:3.5, sumT:fin?5:6, slow:0, slowT:0, stun:0, flash:0, armor:.15, name:G.bossName, anim:0, sc, trait:null, demon:true, pT:3, phase:0, kind:fin?"final":((kk-1)%4)};
   G.enemies.push(e); return e;
  }
  const T=ETYPES[t]; let hp=waveHp(w)*T.hp*(o.mul||1), dmg=waveDmg(w)*T.dmg*(o.mul||1), spd=T.spd*rnd(.92,1.08);
  if(o.elite){ hp*=6; dmg*=1.6; }
  if(o.mini){ hp=waveHp(w)*T.hp*8; dmg*=2.5; spd*=.7; }
  const e={t, row, x:o.x||W+20+Math.random()*30, y:o.y||rowY(row)-4+Math.random()*8, hp, maxHp:hp, spd, dmg, atkT:.5, slow:0, slowT:0, stun:0, flash:0, armor:T.armor||0, ranged:T.ranged||0, split:T.split&&!o.child, small:!!o.child, anim:Math.random()*10,
-  trait:T.trait, elite:o.elite||null, mini:!!o.mini, gold:t==="gold", blinkT:3, healT:2, laneT:2.5, ty:null, eshield:0, eshT:0, cloned:false, weakT:0};
+  trait:T.trait, demon:t==="ghost"||!!o.mini, elite:o.elite||null, mini:!!o.mini, gold:t==="gold", blinkT:3, healT:2, laneT:2.5, ty:null, eshield:0, eshT:0, cloned:false, weakT:0};
  if(e.elite==="shield") e.eshield=hp*.25;
  if(e.gold){ e.y=rowY(row)-4; }
  G.enemies.push(e); return e;
@@ -1911,6 +1962,7 @@ function hitEnemy(u, e, dmg, o={}){
  dmg*=(1-e.armor);
  if(o.crit) dmg*=1.8;
  if(u && isWeak(u,e)){ dmg*=WEAK_MUL/(1-e.armor*.5); if(e.weakT<=0 && !G.sim){ e.weakT=.8; G.texts.push({x:e.x, y:ecy(e)-34, t:.8, txt:"효과 굉장!", col:"#ffe58a", sz:14, skill:true}); } }
+ if(u && u.holy>0 && e.demon){ dmg*=1+u.holy; if(e.weakT<=0 && !G.sim){ e.weakT=.8; G.texts.push({x:e.x, y:ecy(e)-(e.boss?110:34), t:.8, txt:"✝ 신성!", col:"#fff6b0", sz:15, skill:true}); } }
  if(e.eshield>0){ const a=Math.min(e.eshield,dmg); e.eshield-=a; dmg-=a; if(dmg<=0){ e.flash=.05; return; } }
  e.hp-=dmg; e.flash=.1;
  if(u){ u.wDmg+=dmg; u.totDmg+=dmg;
@@ -1939,6 +1991,42 @@ function killEnemy(e){
  if(e.gold){ G.gold+=12+w; G.freeSpins++; achGet("golden"); if(!G.sim){ coinShower(60); banner(`💰 황금 슬라임 처치! +${12+w}골드 · 공짜 스핀`); SFX.jackpot(); } }
  if(e.split){ for(const dy of [-14,14]){ spawnEnemy("kid",{row:e.row, x:e.x+10, y:e.y+dy, mul:.45, child:true}); } }
  if(e.boss && !G.sim){ SFX.boom(); G.shake=.6; flashScreen(.5); banner("👑 보스 격파!"); }
+}
+// ---------- 보스 고유 패턴 ----------
+const BOSS_SKILL = ["산성 플라스크 투척","낙뢰","자력 흡인","중력 블랙홀"];
+function bossSay(e,txt){ if(!G.sim) G.texts.push({x:e.x, y:ecy(e)-90, t:1.3, txt, col:"#ff9ad0", sz:19, skill:true}); }
+function hazard(h){ h.t0=h.t; G.hazards.push(h); }
+function bossPattern(e,dt,AL){
+ e.pT-=dt;
+ // 대마왕: 체력 66%·33%에서 단계가 바뀌어요
+ if(e.final){ const ph=e.hp<e.maxHp*.33?2:e.hp<e.maxHp*.66?1:0;
+  if(ph>e.phase){ e.phase=ph; e.eshield=e.maxHp*.08; bossSay(e,`😈 대마왕 ${ph+1}단계! 오개념 결계!`); spawnEnemy(pick(["robot","rock","ghost"]),{row:(Math.random()*4)|0,x:e.x+10,elite:pick(Object.keys(ELITE_AB))}); if(!G.sim){ flashScreen(.4); SFX.boss(); } G.shake=.5; } }
+ if(e.pT>0 || !AL.length) return;
+ const k = e.final ? [1,0,3][e.phase] : e.kind;
+ if(k===0){ // 플라스크 대왕: 아군 자리에 산성 웅덩이
+  e.pT=(e.final?4.5:6)*(G.wave<=5?1.4:1); bossSay(e,"🧪 "+BOSS_SKILL[0]+"!");
+  for(const u of shuffle(AL.slice()).slice(0,e.final?4:3)) hazard({kind:"acid", x:u.x, y:u.y-6, r:48, t:4.6, delay:.9, dps:e.dmg*.2, col:"#7bd22e"});
+ } else if(k===1){ // 먹구름 대마왕: 예고 원 뒤에 낙뢰
+  e.pT=(e.final?4.5:5.5)*(G.wave<=5?1.4:1); bossSay(e,"⚡ "+BOSS_SKILL[1]+"!");
+  for(const u of shuffle(AL.slice()).slice(0,e.final?4:3)) hazard({kind:"bolt", x:u.x, y:u.y-6, r:44, t:.9, delay:.9, dmg:e.dmg*.75, stun:.7, col:"#fff36b"});
+ } else if(k===2){ // 자석 골렘: 아군을 끌어당기고 잠깐 묶어요
+  e.pT=7*(G.wave<=5?1.4:1); bossSay(e,"🧲 "+BOSS_SKILL[2]+"!");
+  for(const u of AL){ const d=Math.hypot(u.x-e.x,u.y-e.y); if(d<340){ const p=Math.min(90,d-60); if(p>0){ u.x+= (e.x-u.x)/d*p; u.y+=(e.y-u.y)/d*p*.5; } u.stunT=Math.max(u.stunT||0,.4); } }
+  fxAdd({kind:"blast",x:e.x,y:ecy(e),t:.6,r:340,col:"#7ff3ff",w:4}); G.shake=Math.max(G.shake,.25);
+ } else { // 블랙홀 슬라임: 아군이 모인 곳에 중력장
+  e.pT=(e.final?6:8)*(G.wave<=5?1.4:1); bossSay(e,"🌀 "+BOSS_SKILL[3]+"!");
+  let best=AL[0], bn=0; for(const u of AL){ const n=AL.filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<120).length; if(n>bn){ bn=n; best=u; } }
+  hazard({kind:"hole", x:best.x, y:best.y-10, r:120, t:3.2, delay:.7, dps:e.dmg*.16, col:"#8a3ad0"});
+ }
+}
+function updateHazards(dt, AL){
+ for(const h of G.hazards){ h.t-=dt; const live=h.t0-h.t>=h.delay;
+  if(!live) continue;
+  if(h.kind==="bolt" && !h.done){ h.done=true; for(const u of AL) if(Math.hypot(u.x-h.x,u.y-h.y)<h.r){ hurtAlly(u,h.dmg); u.stunT=Math.max(u.stunT||0,h.stun); } fxAdd({kind:"bolt",pts:[[h.x+rnd(-20,20),TOP],[h.x+rnd(-14,14),h.y-60],[h.x,h.y]],t:.35,col:"#fff36b",w:6}); burst(h.x,h.y,"#fff36b",18,200,3); if(!G.sim) SFX.big(); G.shake=Math.max(G.shake,.2); }
+  if(h.kind==="acid"){ for(const u of AL) if(Math.hypot(u.x-h.x,u.y-h.y)<h.r) hurtAlly(u,h.dps*dt); }
+  if(h.kind==="hole"){ for(const u of AL){ const d=Math.hypot(u.x-h.x,u.y-h.y); if(d<h.r){ hurtAlly(u,h.dps*dt); if(d>8){ u.x+=(h.x-u.x)/d*70*dt; u.y+=(h.y-u.y)/d*70*dt; } } } }
+ }
+ G.hazards=G.hazards.filter(h=>h.t>0);
 }
 function hasteMul(e){ for(const o of G.enemies) if(o.elite==="haste" && !o.dead && o!==e && Math.hypot(o.x-e.x,o.y-e.y)<150) return 1.4; return e.elite==="haste"?1.2:1; }
 function enemiesNear(x,y,r){ return G.enemies.filter(e=>!e.dead && e.x<W+20 && Math.hypot(e.x-x, ecy(e)-y)-erad(e)<=r); }
@@ -2074,15 +2162,19 @@ function update(dt){
    const dx=u.hx-u.x, dy=u.hy-u.y, d=Math.hypot(dx,dy); if(d>2){ const s=Math.min(d,260*dt); u.x+=dx/d*s; u.y+=dy/d*s; u.walk+=dt*10; u.face=dx<-1?-1:1; u.moving=true; } else { u.x=u.hx; u.y=u.hy; u.face=1; u.moving=false; } }
   return; }
  G.spawnT+=dt;
- const rage = Math.max(0, G.spawnT-75)/15;   // 전투가 너무 길어지면 몬스터가 폭주해요 (교착 방지)
+ // 전투가 60초를 넘기면 몬스터가 폭주해요 (교착 방지). 보스와 싸우는 동안은 폭주하지 않고, 보스가 쓰러진 뒤부터 다시 재요.
+ if(G.enemies.some(e=>e.boss||e.mini) || G.spawnQ.some(s=>s.t==="boss"||s.mini)) G.rageT=0; else G.rageT=(G.rageT||0)+dt;
+ const rage = Math.max(0, G.rageT-60)/15;
  if(rage>0 && !G.raged && !G.sim){ G.raged=true; banner("⚠️ 오개념 폭주! 몬스터가 거칠어져요", true); }
  while(G.spawnQ.length && G.spawnQ[0].at<=G.spawnT){ const s=G.spawnQ.shift(); const e=spawnEnemy(s.t, s); if(!G.sim){ if(s.elite) G.texts.push({x:W-80,y:e.y-50,t:1.2,txt:`★ 엘리트 ${ETYPES[s.t].n}`,col:"#ffcf3f",sz:16,skill:true}); if(s.t==="gold"){ banner("💰 황금 슬라임 출현! 도망가기 전에 잡아요!"); SFX.coin(); } } }
  for(const tm of G.timers){ tm.t-=dt; if(tm.t<=0&&!tm.done){ tm.done=true; tm.fn(); } } G.timers=G.timers.filter(t=>!t.done);
  const AL=alive();
+ updateHazards(dt, AL);
  // 아군: 앞으로 걸어 나가 소탕해요
  for(const u of AL){
   u.lunge=Math.max(0,u.lunge-dt);
   const C=CLS[u.cls];
+  if(u.stunT>0){ u.stunT-=dt; u.moving=false; continue; }
   if(u.shieldE>0){ u.sT-=dt; if(u.sT<=0){ u.sT=6; u.shield=Math.min(u.maxHp*.5, u.shield+u.shieldE*u.maxHp); } }
   if(u.regen>0){ u.rT-=dt; if(u.rT<=0){ u.rT=4; for(const a of AL) if(Math.hypot(a.x-u.x,a.y-u.y)<130) healAlly(a,a.maxHp*u.regen); } }
   if(u.br.magnet){ u.bT-=dt; if(u.bT<=0){ u.bT=5; for(const a of AL) if(Math.hypot(a.x-u.x,a.y-u.y)<190) a.shield=Math.min(a.maxHp*.6, a.shield+a.maxHp*.2); fxAdd({kind:"ring",x:u.x,y:ucy(u),t:.5,r:190,col:"#ff6bd5",w:4}); } }
@@ -2096,7 +2188,7 @@ function update(dt){
   if(t){ gx=t.x; gy=t.y+ (t.boss?40:0); stopAt = C.melee? u.rng*.75 : u.rng*.85; if(u.cls==="cleric") stopAt=Math.min(stopAt,200); }
   else { gx=Math.min(W-200, u.hx+(C.melee?300:160)); gy=u.hy; stopAt=4; }
   const d = t? dist(u,t) : Math.hypot(gx-u.x,gy-u.y);
-  if(d>stopAt){ const dx=gx-u.x, dy=gy-u.y, l=Math.hypot(dx,dy)||1, sp=C.spd*(1+u.tier*.08)*dt; u.x+=dx/l*Math.min(sp,d-stopAt+1); u.y+=dy/l*Math.min(sp,d-stopAt+1)*.8; u.walk+=dt*10; u.face=dx<-2?-1:1; u.moving=true; } else { u.face=t&&t.x<u.x?-1:1; u.moving=false; }
+  if(d>stopAt){ const dx=gx-u.x, dy=gy-u.y, l=Math.hypot(dx,dy)||1, sp=C.spd*(1+u.tier*.08)*(u.mv||1)*dt; u.x+=dx/l*Math.min(sp,d-stopAt+1); u.y+=dy/l*Math.min(sp,d-stopAt+1)*.8; u.walk+=dt*10; u.face=dx<-2?-1:1; u.moving=true; } else { u.face=t&&t.x<u.x?-1:1; u.moving=false; }
   u.x=clamp(u.x,BASE_X+24,W-60); u.y=clamp(u.y,GY0+44,H-6);
   // 공격
   u.cd-=dt*u.as*(G.atkBuff?1.25:1);
@@ -2142,10 +2234,11 @@ function update(dt){
    if(!b && e.ranged) e.x-=e.spd*.3*(1-e.slow)*dt;
   } else e.x-=e.spd*(1-e.slow)*hasteMul(e)*(1+rage*.3)*dt;
   if(e.boss){
+   bossPattern(e,dt,AL);
    e.slamT-=dt; if(e.slamT<=0){ e.slamT=4; const near=AL.filter(u=>!u.dead && Math.hypot(u.x-e.x,ucy(u)-ecy(e))<170); for(const u of near) hurtAlly(u,e.dmg*1.4); if(near.length){ fxAdd({kind:"blast",x:e.x-30,y:ecy(e)+30,t:.45,r:160,col:"#ff6b6b",w:6}); G.shake=.25; if(!G.sim) SFX.boom(); } }
-   e.sumT-=dt; if(e.sumT<=0){ e.sumT=e.final?6:7.5; for(let i=0;i<(e.final?4:3);i++) spawnEnemy(pick(e.final?["robot","ghost","atom","rock"]:["slime","atom"]),{row:(Math.random()*4)|0, x:e.x+20}); if(e.final && Math.random()<.25) spawnEnemy(pick(["robot","rock"]),{row:(Math.random()*4)|0, x:e.x+20, elite:"shield"}); }
+   e.sumT-=dt; if(e.sumT<=0){ e.sumT=e.final?8:7.5; for(let i=0;i<3;i++) spawnEnemy(pick(e.final?["robot","ghost","atom","rock"]:["slime","atom"]),{row:(Math.random()*4)|0, x:e.x+20}); if(e.final && Math.random()<.15) spawnEnemy(pick(["robot","rock"]),{row:(Math.random()*4)|0, x:e.x+20, elite:"shield"}); }
   }
-  if(e.x<BASE_X){ e.dead=true; G.baseHp-=e.boss?10:e.mini?5:e.elite?2:1; if(!G.sim){ SFX.leak(); fxAdd({kind:"leak",t:.4}); } G.shake=.3; if(G.baseHp<=0) G.baseHp=0; }
+  if(e.x<BASE_X){ e.dead=true; G.baseHp-=e.boss?10:e.mini?5:e.elite?2:1; G.scare=1.2; if(!G.sim){ SFX.leak(); fxAdd({kind:"leak",t:.4}); } G.shake=.3; if(G.baseHp<=0) G.baseHp=0; }
  }
  G.enemies=G.enemies.filter(e=>!e.dead);
  // 투사체
@@ -2167,7 +2260,7 @@ function updateFx(dt){
  for(const t of G.texts){ t.t-=dt; t.y-=(t.skill?20:40)*dt; } G.texts=G.texts.filter(t=>t.t>0);
  for(const u of G.allies){ u.flash=Math.max(0,u.flash-dt); u.born=Math.max(0,u.born-dt*2); u.anim+=dt; }
  if(G.say){ G.say.t-=dt; if(G.say.t<=0) G.say=null; }
- G.shake=Math.max(0,G.shake-dt); G.flashT=Math.max(0,G.flashT-dt);
+ G.shake=Math.max(0,G.shake-dt); G.flashT=Math.max(0,G.flashT-dt); G.scare=Math.max(0,(G.scare||0)-dt);
  if(G.kcT>0){ G.kcT-=dt; if(G.kcT<=0) G.kc=0; } G.kcPop=Math.max(0,G.kcPop-dt);
  for(const p of G.parts) if(p.g) p.vy+=p.g*dt;
 }
@@ -2178,7 +2271,7 @@ function slashFx(x,y,col,tier,crit){ if(G.sim) return; fxAdd({kind:"slash",x,y,t
 function flashScreen(v){ if(G) G.flashT=Math.max(G.flashT,v); }
 function endWave(){
  const w=G.wave, boss=isBossWave(w);
- G.phase="prep"; G.projs=[]; G.clouds=[]; G.timers=[];
+ G.phase="prep"; G.projs=[]; G.clouds=[]; G.timers=[]; G.hazards=[]; for(const u of G.allies) u.stunT=0;
  let g=3+Math.floor(w/3)+(boss?15:0);
  if(hasCore("interest")) g+=Math.min(20, Math.floor(G.gold*.15));
  G.gold+=g;
@@ -2314,10 +2407,11 @@ function drawUnit(u, t){
  const lx=u.lunge>0?(u.face*(CLS[u.cls].melee||u.cls==="spear"?14:-4))*Math.sin(u.lunge/.16*Math.PI):0;
  const x=u.x+lx, y=u.y;
  const col=u.br.col?u.br.col[0]:CLS[u.cls].col;
+ if(u.br.triple && !u.dead){ ctx.strokeStyle=`hsl(${(t*160)%360},100%,70%)`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(x,y-4,40,13,0,0,Math.PI*2); ctx.stroke(); }
  if(u.lv>=5 || u.branch){
   const pul=.5+.5*Math.sin(t*3+u.id);
   ctx.globalAlpha=.3+.25*pul;
-  const ac=aw>=1?`hsl(${(t*120+u.id*40)%360},100%,65%)`:col;
+  const ac=(aw>=1||u.br.triple)?`hsl(${(t*120+u.id*40)%360},100%,65%)`:col;
   const rr=26+tier*8;
   const g=ctx.createRadialGradient(x,y-4,3,x,y-4,rr); g.addColorStop(0,ac); g.addColorStop(1,"rgba(0,0,0,0)"); ctx.fillStyle=g;
   ctx.beginPath(); ctx.ellipse(x,y-4,rr+6,10+tier*2,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
@@ -2372,6 +2466,19 @@ function drawEnemy(e,t){
  if(e.slow>0){ ctx.fillStyle="rgba(155,200,255,.35)"; ctx.beginPath(); ctx.ellipse(e.x,e.y,w*.45,5,0,0,Math.PI*2); ctx.fill(); }
 }
 // 준비 시간: 다음 웨이브 예고 (몬스터 구성 + 약점 직업)
+// 과학실 안의 학생들: 선생님들이 지켜 줘요
+const STUDENT_POS=[[22,TOP+196],[38,TOP+262],[20,TOP+330],[36,TOP+404]];
+function drawStudents(t){
+ if(!SPR.students) return;
+ const near=G.enemies.some(e=>!e.dead && e.x<300), scared=G.scare>0||near;
+ STUDENT_POS.forEach(([x,y],i)=>{ const set=SPR.students[i], img=set[Math.floor(t*2+i)%2];
+  const jx=scared?Math.sin(t*40+i)*1.5:0, w=img.width*.62, h=img.height*.62;
+  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x+jx,y,10,3,0,0,Math.PI*2); ctx.fill();
+  ctx.drawImage(img,x-w/2+jx,y-h+2,w,h);
+  if(scared && (Math.floor(t*1.3+i*.7)%4===0)){ ctx.font="11px 'Do Hyeon', sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.fillText(G.scare>0?"😱":["꺄!","무서워…","쌤!","힘내요!"][i],x+jx+4,y-h-2); }
+  else if(G.phase==="prep" && !G.over && (Math.floor(t*.5+i)%7===0)){ ctx.font="11px 'Do Hyeon', sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffe58a"; ctx.fillText(["화이팅!","쌤 최고!","지켜 주세요!","오개념 싫어!"][i],x+4,y-h-2); }
+ });
+}
 function drawPreview(){
  const S=G.nextSpec; if(!S || G.phase!=="prep" || G.over) return;
  const cnt={}; let el=0; for(const x of S.list){ if(x.t==="boss"||x.t==="gold") continue; if(x.elite){ el++; continue; } if(x.mini) continue; cnt[x.t]=(cnt[x.t]||0)+1; }
@@ -2438,6 +2545,12 @@ function render(t){
    if(!same){ ctx.font="14px sans-serif"; ctx.textAlign="center"; ctx.fillText("🧬",o.x+24,o.y+4); } }
   const c=cellAt(drag.wx,drag.wy); if(c){ const o=cellUnit(c.c,c.r); ctx.fillStyle=o&&o!==drag.u?(o.cls===drag.u.cls?"rgba(255,207,63,.3)":"rgba(125,255,176,.35)"):"rgba(255,255,255,.12)"; ctx.fillRect(GX0+c.c*CW+3,GY0+c.r*RH+3,CW-6,RH-6); } }
  ctx.font="13px 'Do Hyeon', sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#120c1d"; ctx.fillRect(2,TOP+2,52,16); ctx.fillStyle="#ff8a9a"; ctx.fillText(`🏫 ${G.baseHp}`, 28, TOP+15);
+ for(const h of G.hazards){ const el=h.t0-h.t, live=el>=h.delay;
+  if(!live){ const k=el/h.delay; ctx.strokeStyle="rgba(255,60,80,.9)"; ctx.lineWidth=2; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.ellipse(h.x,h.y,h.r,h.r*.45,0,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle="rgba(255,60,80,.18)"; ctx.beginPath(); ctx.ellipse(h.x,h.y,h.r*k,h.r*.45*k,0,0,Math.PI*2); ctx.fill(); ctx.font="16px sans-serif"; ctx.textAlign="center"; ctx.fillText("⚠",h.x,h.y-h.r*.45-4); }
+  else if(h.kind==="acid"){ ctx.fillStyle=`rgba(123,210,46,${.35*Math.min(1,h.t)})`; ctx.beginPath(); ctx.ellipse(h.x,h.y,h.r,h.r*.45,0,0,Math.PI*2); ctx.fill(); for(let i=0;i<3;i++){ const a=t*3+i*2; ctx.fillStyle="#d8ffb0"; ctx.fillRect(h.x+Math.cos(a)*h.r*.6,h.y+Math.sin(a*1.3)*h.r*.25,3,3); } }
+  else if(h.kind==="hole"){ for(let i=0;i<3;i++){ ctx.strokeStyle=`rgba(138,58,208,${.6-i*.15})`; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(h.x,h.y,h.r*(.3+i*.3+.1*Math.sin(t*6)),h.r*.45*(.3+i*.3),t*2,0,Math.PI*2); ctx.stroke(); } ctx.fillStyle="#0a0612"; ctx.beginPath(); ctx.ellipse(h.x,h.y,14,7,0,0,Math.PI*2); ctx.fill(); }
+ }
+ drawStudents(t);
  for(const c of G.clouds){ ctx.fillStyle=`rgba(125,255,106,${.2*Math.min(1,c.t)})`; ctx.beginPath(); ctx.arc(c.x,c.y,c.r,0,Math.PI*2); ctx.fill(); }
  const list=[...G.allies.filter(u=>!(drag.on&&drag.moved&&drag.u===u)).map(u=>({y:u.y,f:()=>drawUnit(u,t)})), ...G.enemies.map(e=>({y:e.y+(e.boss?40:0),f:()=>drawEnemy(e,t)}))];
  list.sort((a,b)=>a.y-b.y).forEach(d=>d.f());
@@ -2714,14 +2827,15 @@ function nextPromo(){
 function nextFusion(){
  if(!fusionQueue.length || anyOverlay()) return;
  const f=fusionQueue.shift(), u=f.u; if(!G.allies.includes(u)||!u.branch) return nextFusion();
- const C=CLS[u.cls], nb=hybBranch(u.cls,f.sub), cur=u.br;
- const isNew=!DEX.has("h:"+u.cls+":"+f.sub);
- $("cardTitle").textContent=`🧬 융합 전직 가능!`;
- $("cardSub").innerHTML=`${esc(cur.name)}에 <b>${CLS[f.sub].ic} ${CLS[f.sub].name}</b>를 합체했어요. 새로운 융합 직업으로 바꿀까요?`;
+ const C=CLS[u.cls], cur=u.br;
+ const nb = f.tri ? triBranch(u.cls,f.tri[0],f.tri[1]) : hybBranch(u.cls,f.sub);
+ const isNew = f.tri ? !DEX.has("l:"+triKey([u.cls,...f.tri])) : !DEX.has("h:"+u.cls+":"+f.sub);
+ $("cardTitle").textContent= f.tri ? "🌈 전설 융합 가능!" : "🧬 융합 전직 가능!";
+ $("cardSub").innerHTML= f.tri ? `${esc(cur.name)}에 <b>${CLS[f.tri[1]].ic} ${CLS[f.tri[1]].name}</b>의 힘이 더해졌어요. 세 직업이 하나 된 <b style="color:#ffd84a">전설 직업</b>으로 바꿀까요?` : `${esc(cur.name)}에 <b>${CLS[f.sub].ic} ${CLS[f.sub].name}</b>를 합체했어요. 새로운 융합 직업으로 바꿀까요?`;
  $("cardExtra").innerHTML="";
  const list=$("cardList"); list.innerHTML="";
- const mk=(b,label,fn,hyb)=>{ const d=document.createElement("div"); d.className="card"+(hyb?" hyb":""); d.appendChild(unitCard(u.cls,Math.max(2,u.tier),b.id)); d.insertAdjacentHTML("beforeend",`<div class="nm">${b.ic} ${esc(b.name)}</div><div class="ds">${esc(b.desc)}</div><div class="new" style="color:${hyb?"#5ee08a":"var(--dim)"}">${label}</div>`); d.onclick=fn; list.appendChild(d); };
- mk(nb, isNew?"📖 도감 NEW · 융합하기":"융합하기", ()=>{ applyPromo(u,nb); hide("cardOv"); SFX.promo(); successFx("융합!"); burst(u.x,u.y-40,nb.col[0],60,320,4); fxAdd({kind:"blast",x:u.x,y:u.y-30,t:.8,r:100,col:nb.col[0],w:6}); toast(`🧬 ${C.t}쌤이 ${nb.name}(으)로 융합 전직했어요!`); ui(); }, true);
+ const mk=(b,label,fn,hyb)=>{ const d=document.createElement("div"); d.className="card"+(hyb?" hyb":""); d.appendChild(unitCard(u.cls,Math.max(b.triple?3:2,u.tier),b.id)); d.insertAdjacentHTML("beforeend",`<div class="nm">${b.ic} ${esc(b.name)}</div><div class="ds">${esc(b.desc)}</div><div class="new" style="color:${hyb?"#5ee08a":"var(--dim)"}">${label}</div>`); d.onclick=fn; list.appendChild(d); };
+ mk(nb, isNew?"📖 도감 NEW · 융합하기":"융합하기", ()=>{ applyPromo(u,nb); hide("cardOv"); SFX.promo(); successFx(f.tri?"전설!":"융합!"); cutin(u, f.tri?"🌈 전설 융합!":"🧬 융합 전직!", nb.name); burst(u.x,u.y-40,nb.col[0],60,320,4); fxAdd({kind:"blast",x:u.x,y:u.y-30,t:.8,r:100,col:nb.col[0],w:6}); toast(`🧬 ${C.t}쌤이 ${nb.name}(으)로 융합 전직했어요!`); ui(); }, true);
  mk(cur, "지금 직업 유지", ()=>{ hide("cardOv"); toast(`${cur.name} 그대로 유지해요`); });
  show("cardOv");
 }
@@ -2733,13 +2847,14 @@ function openDex(){
  for(const c of CLS_IDS){
   html+=`<div class="sec">${CLS[c].ic} ${CLS[c].name} (${CLS[c].t}쌤)</div><div class="dexrow" data-c="${c}"></div>`;
  }
+ html+=`<div class="sec">🌈 3직업 전설 융합 · 융합 직업에 세 번째 직업을 합쳐 Lv.20을 넘기면 돼요</div><div class="dexrow" data-c="legend"></div>`;
  const ah=ACH.filter(a=>ACHS[a.id]).length;
  html+=`<div class="sec">🏅 업적 ${ah} / ${ACH.length}</div><div class="achrow">${ACH.map(a=>`<div class="ach ${ACHS[a.id]?"":"off"}" title="${esc(a.d)}"><i>${ACHS[a.id]?a.ic:"🔒"}</i><b>${esc(a.n)}</b><span>${esc(a.d)}</span></div>`).join("")}</div>`;
  html+=`<button class="btn sec2" id="dexClose">닫기</button>`;
  $("dexBody").innerHTML=html;
  for(const c of CLS_IDS){
   const row=$("dexBody").querySelector(`.dexrow[data-c="${c}"]`);
-  for(const e of all.filter(x=>x.cls===c)){
+  for(const e of all.filter(x=>x.cls===c && !x.id.startsWith("l:"))){
    const on=DEX.has(e.id), d=document.createElement("div"); d.className="dex"+(on?"":" off")+(e.id.startsWith("h:")?" hyb":"");
    const br=e.id.startsWith("p:")?e.id.split(":")[2]:e.id.startsWith("h:")?"h_"+e.sub2:null;
    const cv2=unitCard(c, e.tier, br);
@@ -2750,6 +2865,11 @@ function openDex(){
    row.appendChild(d);
   }
  }
+ const lr=$("dexBody").querySelector('.dexrow[data-c="legend"]');
+ for(const e of all.filter(x=>x.id.startsWith("l:"))){ const on=DEX.has(e.id), d=document.createElement("div"); d.className="dex legend"+(on?"":" off");
+  const cv2=unitCard(e.cls,3,"t_"+e.tri.slice().sort().join("_"));
+  if(!on){ const x=cv2.getContext("2d"); x.globalCompositeOperation="source-atop"; x.fillStyle="#1c1428"; x.fillRect(0,0,cv2.width,cv2.height); }
+  d.appendChild(cv2); d.insertAdjacentHTML("beforeend",`<b>${on?esc(e.name):"???"}</b><span>${e.id.slice(2).split(",").map(x=>CLS[x].ic).join(" + ")}</span>`); lr.appendChild(d); }
  show("dexOv"); $("dexClose").onclick=()=>hide("dexOv");
 }
 
@@ -2776,7 +2896,7 @@ function bindRankForm(mode){
 }
 function showVictory(){
  const b=$("resultBody");
- b.innerHTML=`<div class="ctitle" style="font-size:40px">🎉 20웨이브 클리어! 성공!</div><div class="csub">${G.grade}학년 ${G.allUnits?"전 범위":"선택 단원"} · 과학실을 끝까지 지켜냈어요!</div>
+ b.innerHTML=`<div class="ctitle" style="font-size:40px">🎉 20웨이브 클리어! 성공!</div><div class="csub">${G.grade}학년 ${G.allUnits?"전 범위":"선택 단원"} · 오개념 대마왕을 물리치고 학생들을 끝까지 지켜냈어요!</div>
  ${statsHtml(`<div class="stat"><b>${fmtT(G.clearTime)}</b><span>클리어 타임</span></div>`)}
  ${rankForm()}
  <div class="btnrow"><button class="btn" id="goAgain">다시 하기</button><button class="btn sec2" id="goRank">🏆 순위표</button><button class="btn sec2" id="goDex">📖 도감</button><button class="btn sec2" id="goLobby">🏠 처음으로</button></div>
@@ -2792,7 +2912,7 @@ function showResult(kind){
   ${rankForm()}<div class="btnrow"><button class="btn" id="goAgain">다시 하기</button><button class="btn sec2" id="goRank">🏆 순위표</button><button class="btn sec2" id="goDex">📖 도감</button><button class="btn sec2" id="goLobby">🏠 처음으로</button></div>${wrongHtml()}`;
   show("resultOv"); bindRankForm("endless");
  } else {
-  b.innerHTML=`<div class="ctitle" style="color:#ff8a8a">💥 기지가 무너졌어요</div><div class="csub">웨이브 ${G.wave}까지 버텼어요. 정답을 더 맞혀 골드를 모으고, 합체로 유닛을 키워 보세요!</div>
+  b.innerHTML=`<div class="ctitle" style="color:#ff8a8a">💥 과학실이 뚫렸어요</div><div class="csub">웨이브 ${G.wave}까지 학생들을 지켰어요. 정답을 더 맞혀 골드를 모으고, 약점 직업과 합체로 다시 지켜 주세요!</div>
   ${statsHtml(`<div class="stat"><b>${G.wave}</b><span>도달 웨이브</span></div><div class="stat"><b>${fmtT(G.time)}</b><span>플레이 시간</span></div>`)}
   <div class="btnrow"><button class="btn" id="goAgain">다시 도전</button><button class="btn sec2" id="goDex">📖 도감</button><button class="btn sec2" id="goLobby">🏠 단원 다시 고르기</button></div>${wrongHtml()}`;
   show("resultOv");
@@ -2861,9 +2981,11 @@ function openGuide(){
  <li>합체하면 상대 직업의 <b>각인</b>을 물려받아요. 35% 확률로 ✨강화 각인(1.5배)!</li>
  <li><b>🔁 같은 직업 자동 합체</b>를 켜면 슬롯에서 뽑은 유닛이 같은 직업 유닛에 바로 합쳐져요. 칸이 꽉 차도 스핀할 수 있어요.</li>
  <li>최고 레벨은 <b>Lv.70</b>. 만렙이 되면 다른 유닛을 키워 남는 칸을 채워 보세요.</li>
+ <li>🧬 <b>융합</b>은 섞은 직업의 특성이 더해지고 무기가 바뀌어요: 💪 전사=힘 · 🔨 방패병=무거운 무기(철퇴·석궁) · 🏃 궁수=민첩 · ✨ 마법사=마력 · 🔱 창병=관통 · 😇 성직자=신성(악령류·보스에 피해 +60%, 성기사·성궁수·성창병…)</li>
+ <li>🌈 <b>전설 융합</b>: 융합 직업에 세 번째 직업을 합쳐 Lv.20을 넘기면 세 직업이 하나 된 전설 직업(20종)이 돼요!</li>
  <li><b>Lv.5</b> 장비 강화 → <b>Lv.10 전직</b> (다른 직업을 합체해 두면 <b>🧬 융합 직업</b>도 고를 수 있어요. 이미 전직한 유닛에 다른 직업을 합체해도 융합 직업으로 바꿀 수 있어요!) → <b>Lv.20 각성</b> → Lv.30 초월…</li>
  <li><b>Lv.15 · 30 · 50</b>에 새 스킬이 생겨요. 스킬은 전투 중 자동으로 써요.</li>
- <li>처음 만난 직업은 <b>📖 도감</b>에 등록돼요. 6직업 · 전직 12종 · 융합 30종을 모두 모아 보세요!</li></ul>
+ <li>처음 만난 직업은 <b>📖 도감</b>에 등록돼요. 6직업 · 전직 12종 · 융합 30종 · 전설 20종, 모두 68종!</li></ul>
  <h3>4. 상성·시너지·예고</h3><ul>
  <li>몬스터마다 성질이 있어요. <b>약점 직업</b>으로 때리면 피해 1.6배 「효과 굉장!」</li>
  <li>💨 날쌘형(전자) → 🏹🔱 · 🔩 장갑형(운석·로봇) → 🔮🔱 · 🎯 원거리형(플라스크) → ⚔️🛡️ · 🧫 분열형(분자) → 🔮📖 · 👻 위상형(유령) → 📖🏹 · 💚 지원형(요정) → 🏹⚔️ · ⚡ 돌진형(수레) → 🛡️⚔️</li>
@@ -2874,6 +2996,8 @@ function openGuide(){
  <li><b>★ 엘리트 몬스터</b>(보호막·가속 오라·분신)를 잡으면 🎁 보물상자(공짜 스핀 또는 골드)!</li>
  <li><b>💰 황금 슬라임</b>은 도망가기 전에 잡으면 골드와 공짜 스핀을 줘요.</li>
  <li>3·8·13·18웨이브는 <b>중간 보스</b>, 15웨이브는 <b>쌍둥이 보스</b>, 20웨이브는 <b>오개념 대마왕 + 호위 보스</b>!</li>
+ <li>보스마다 고유 패턴이 있어요: 🧪 플라스크 대왕(산성 웅덩이) · ⚡ 먹구름 대마왕(낙뢰) · 🧲 자석 골렘(끌어당기기) · 🌀 블랙홀 슬라임(중력장) · 😈 대마왕(체력이 줄면 단계가 바뀌며 결계). <b>빨간 ⚠ 원</b>이 보이면 곧 공격이 떨어져요!</li>
+ <li>왼쪽 과학실 안에는 학생들이 있어요. 몬스터가 문에 닿으면 학생들이 위험해요!</li>
  <li>연속으로 처치하면 <b>🔥 콤보</b>가 쌓이고, 25콤보마다 골드 +3!</li>
  <li>선생님들이 <b>직접 앞으로 걸어 나가</b> 몬스터를 소탕해요. 근접 직업은 앞줄(오른쪽), 원거리·성직자는 뒷줄에 두면 좋아요.</li>
  <li>오른쪽 균열에서 오개념 몬스터가 몰려와요. 과학실 문(왼쪽)에 닿으면 기지 체력이 줄어요.</li>
@@ -2914,7 +3038,19 @@ $("selNone").onclick=()=>{ sel.units[sel.grade]=[]; buildLobby(); };
 $("selWeak").onclick=()=>{ const g=sel.grade; const weak=QDATA[g].units.map((_,i)=>i+1).filter(u=>{ const a=unitAcc(g,u); return a.acc!=null&&a.n>=3&&a.acc<.7; });
  if(!weak.length){ $("lobbyWarn").textContent="아직 취약 단원이 없어요. (문제를 3개 이상 푼 단원 중 정답률 70% 미만인 단원을 골라 줘요)"; setTimeout(()=>$("lobbyWarn").textContent="",3500); return; }
  sel.units[g]=weak; buildLobby(); };
-$("startBtn").onclick=()=>{ audioInit(); if(!sel.units[sel.grade].length) return; hide("lobby"); newGame(); ui(); SFX.start(); Music.set("prep"); if(!store.get("slot-guided2",0)){ store.set("slot-guided2",1); openGuide(); } else startRound("출발 퀴즈"); };
+function showStory(next){
+ $("cardTitle").textContent="📜 과학실을 지켜라!";
+ $("cardSub").innerHTML="어느 날 밤, 오른쪽 보라색 균열에서 <b style='color:#ff9ad0'>오개념 군단</b>이 쏟아져 나왔어요.<br>과학실에 남아 있던 학생들이 갇혀 버렸어요!<br><b style='color:var(--gold)'>과학 문제를 풀어 힘을 모으고, 선생님 기사단을 소환해 학생들을 지켜 주세요.</b>";
+ const list=$("cardList"); list.innerHTML="";
+ const box=document.createElement("div"); box.className="absorbBox";
+ for(const c of ["warrior","shield","spear"]) box.appendChild(unitCard(c,0,null));
+ box.insertAdjacentHTML("beforeend",`<span class="ar">🛡</span>`);
+ for(const s of SPR.students.slice(0,3)){ const c=document.createElement("canvas"); c.width=48; c.height=62; c.getContext("2d").drawImage(s[0],0,0); c.style.width="48px"; c.style.height="62px"; box.appendChild(c); }
+ list.appendChild(box);
+ $("cardExtra").innerHTML=`<button class="btn" id="storyGo">학생들을 지키러 출동! ⚔️</button>`;
+ show("cardOv"); $("storyGo").onclick=()=>{ hide("cardOv"); next(); };
+}
+$("startBtn").onclick=()=>{ audioInit(); if(!sel.units[sel.grade].length) return; hide("lobby"); newGame(); ui(); SFX.start(); Music.set("prep"); const go=()=>{ if(!store.get("slot-guided2",0)){ store.set("slot-guided2",1); openGuide(); } else startRound("출발 퀴즈"); }; if(!store.get("slot-story",0)){ store.set("slot-story",1); showStory(go); } else go(); };
 $("lGuide").onclick=openGuide; $("lRank").onclick=()=>{ rankGrade=sel.grade; rankMode=sel.mode; openRanks(); }; $("lWrong").onclick=openWrong; $("lDex").onclick=openDex;
 function toLobby(){ ["resultOv","quizOv","cardOv","rankOv","dexOv"].forEach(hide); QZ=null; ROUND=null; promoQueue=[]; fusionQueue=[]; G=null; buildLobby(); show("lobby"); Music.set("prep"); }
 
