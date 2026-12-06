@@ -272,6 +272,12 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
 #lobby .lobbyPanel{z-index:1;background:rgba(24,16,40,.80);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-color:#6a4fa0;box-shadow:0 0 0 3px #120c1d,0 0 40px rgba(160,90,255,.35),0 10px 40px rgba(0,0,0,.6)}
 #lobby .escHint{font-size:12px;opacity:.6;text-align:center;margin-top:6px}
 #spinBtn.nudgeMe{animation:spinNudge .7s ease-in-out infinite alternate}@keyframes spinNudge{from{box-shadow:0 0 0 0 rgba(255,207,63,.0)}to{box-shadow:0 0 0 6px rgba(255,207,63,.75),0 0 22px rgba(255,207,63,.8)}}
+#reels{position:relative}
+#reelLines{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:visible}
+#reelLines .wl-glow{animation:wlPulse .5s ease-in-out infinite alternate}#reelLines .wl-core{stroke-dasharray:400;stroke-dashoffset:400;animation:wlDraw .35s ease-out forwards}
+@keyframes wlDraw{to{stroke-dashoffset:0}}@keyframes wlPulse{from{opacity:.35}to{opacity:.9}}
+.cell.lit{border-color:var(--lit,#ffcf3f)!important;box-shadow:0 0 14px var(--lit,#ffcf3f),inset 0 0 14px var(--lit,#ffcf3f)!important;background:radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,0) 70%)!important;animation:litFlash .25s ease-out 3}
+@keyframes litFlash{0%{filter:brightness(2.2)}100%{filter:brightness(1)}}
 </style>
 </head>
 <body>
@@ -2722,11 +2728,35 @@ function buildReelsDom(){
   for(let r=0;r<3;r++){ const d=document.createElement("div"); d.className="cell"; d.id=`cell${r*3+c}`; const cc=document.createElement("canvas"); cc.width=48; cc.height=48; d.appendChild(cc); col.appendChild(d); }
   const dn=document.createElement("button"); dn.className="nud"; dn.textContent="▼"; dn.onclick=()=>nudge(c,1); col.appendChild(dn); box.appendChild(col); }
 }
+let WIN_SHOW=null;   // 당첨 줄 불빛은 다음 스핀 전까지(최대 4초) 유지돼요
 function drawReels(wins){
+ if(wins && wins.length) WIN_SHOW={wins, until:performance.now()+4000, drawn:false};
+ if(spinning || (WIN_SHOW && performance.now()>WIN_SHOW.until)) WIN_SHOW=null;
+ if(!wins || !wins.length) wins = WIN_SHOW ? WIN_SHOW.wins : [];
  const g=gridOf(); const winSet=new Set((wins||[]).flatMap(w=>w.line));
- for(let i=0;i<9;i++){ const el=$("cell"+i); drawReelsCell(el,g[i]); el.classList.toggle("win",winSet.has(i)); el.classList.toggle("held",!!held&&held.includes(i)); }
+ for(let i=0;i<9;i++){ const el=$("cell"+i); drawReelsCell(el,g[i]); el.classList.toggle("win",winSet.has(i)); if(!winSet.has(i)) el.classList.remove("lit"); el.classList.toggle("held",!!held&&held.includes(i)); }
  const showN = G && G.phase==="prep" && !spinning && G.nudges>0 && G.last && G.last.won===false && G.spins>0;
  document.querySelectorAll(".nud").forEach(b=>b.classList.toggle("on",!!showN));
+ if(!WIN_SHOW || !WIN_SHOW.drawn || !wins.length){ drawWinLines(wins); if(WIN_SHOW) WIN_SHOW.drawn=true; }
+}
+// 당첨 줄에 불빛 줄기: 칸 가운데를 잇는 빛나는 선 (별 3개 잭팟은 무지개)
+function drawWinLines(wins){
+ const box=$("reels"); let svg=document.getElementById("reelLines");
+ if(!svg){ svg=document.createElementNS("http://www.w3.org/2000/svg","svg"); svg.id="reelLines"; box.appendChild(svg); }
+ svg.innerHTML=""; if(!wins.length){ svg.style.display="none"; return; }
+ const br=box.getBoundingClientRect(); svg.style.display="block"; svg.setAttribute("width",br.width); svg.setAttribute("height",br.height); svg.setAttribute("viewBox",`0 0 ${br.width} ${br.height}`);
+ const ctr=i=>{ const r=$("cell"+i).getBoundingClientRect(); return [r.left-br.left+r.width/2, r.top-br.top+r.height/2]; };
+ let defs=`<defs><linearGradient id="rbw" x1="0" x2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#6aff9a"/><stop offset=".75" stop-color="#5ac8ff"/><stop offset="1" stop-color="#c88aff"/></linearGradient>
+  <filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+ let body="";
+ wins.forEach((w,k)=>{ const [a,b,c]=w.line.map(ctr); const col=w.allWild?"url(#rbw)":(w.cls?CLS[w.cls].col:"#ffcf3f");
+  const d=`M${a[0]},${a[1]} L${b[0]},${b[1]} L${c[0]},${c[1]}`;
+  body+=`<path d="${d}" stroke="${col}" stroke-width="${w.allWild?11:9}" stroke-linecap="round" fill="none" opacity=".55" filter="url(#glw)" class="wl-glow" style="animation-delay:${k*.12}s"/>
+   <path d="${d}" stroke="#fffbe6" stroke-width="3" stroke-linecap="round" fill="none" class="wl-core" style="animation-delay:${k*.12}s"/>
+   <circle r="5" fill="#fff" filter="url(#glw)"><animateMotion dur="${w.allWild?.6:.9}s" repeatCount="indefinite" path="${d}" begin="${k*.12}s"/></circle>`; });
+ svg.innerHTML=defs+body;
+ for(const w of wins) for(const i of w.line){ const el=$("cell"+i); el.classList.add("lit"); el.style.setProperty("--lit", w.allWild?"#fff3a0":(w.cls?CLS[w.cls].col:"#ffcf3f")); }
+ clearTimeout(drawWinLines._t); drawWinLines._t=setTimeout(()=>{ document.querySelectorAll(".cell.lit").forEach(el=>el.classList.remove("lit")); },2600);
 }
 function drawUnit(u, t){
  const tier=u.tier, set=unitSet(u.cls,u.branch,tier), aw=awakeOf(u.lv);
