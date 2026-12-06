@@ -1646,11 +1646,11 @@ function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS)
 function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
 let WAVE_BASE=40, WAVE_GROW=1.2;   // 웨이브를 막으면 받는 기본 골드(퀴즈와 별개)
-let LATE=1.0, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=0.75;   // 5웨이브 첫 보스는 입문 보스(체력 75%, 분노 없음)   // 후반(11웨이브~) 추가 체력 성장
+let LATE=1.04, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=0.75;   // 5웨이브 첫 보스는 입문 보스(체력 75%, 분노 없음)   // 후반(11웨이브~) 추가 체력 성장
 const waveHp = w => chm(CH_HP,w) * (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
 let DMGG=1.19, HP0=34, BOSSM=4, BOSSI=2.5;
 // 20웨이브 도전 모드는 무한 모드보다 몬스터가 많고 세요 (무한 모드는 오래 버티는 맛이 있도록 그대로)
-let CH_N=1.35, CH_DMG=1.4, CH_HP=1.12;
+let CH_N=1.35, CH_DMG=1.4, CH_HP=1.25;
 const isClearMode = () => !!(G && G.mode==="clear");
 // 1웨이브는 그대로, 10웨이브부터 최대로: 초반은 배우기 쉽고 후반은 긴장감 있게
 const chm = (base,w) => isClearMode() ? 1+(base-1)*Math.min(1,Math.max(0,(w-5)/5)) : 1;   // 1~5웨이브는 그대로, 6웨이브부터 올라가 10웨이브에 최대
