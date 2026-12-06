@@ -1434,6 +1434,20 @@ const CORES = [
  {id:"fortify",  ic:"🧱", n:"기지 보강",     d:"기지 체력 최대치 +8, 바로 8 회복."},
  {id:"lucky",    ic:"🍀", n:"행운의 합체",   d:"합체할 때 강화 각인(1.5배)이 나올 확률 35% → 70%."},
 ];
+// 고유 코어를 다 모으면 계속 겹쳐 쌓을 수 있는 '연구 코어'가 나와요
+const RESEARCH = [
+ {id:"atk",  ic:"🔬", n:"공격 연구", d:"모든 유닛 공격력 +7% (겹쳐 쌓여요)"},
+ {id:"hp",   ic:"🧪", n:"체력 연구", d:"모든 유닛 체력 +10% (겹쳐 쌓여요)"},
+ {id:"as",   ic:"⚙️", n:"속도 연구", d:"모든 유닛 공격 속도 +5% (겹쳐 쌓여요)"},
+ {id:"base", ic:"🏰", n:"기지 수리", d:"기지 최대 체력 +4, 체력 10 회복"},
+ {id:"skill",ic:"📜", n:"전술 연구", d:"모든 유닛 스킬·필살 피해 +10% (겹쳐 쌓여요)"},
+];
+function coreGap(n){ return 5+Math.floor(n/2); }   // 코어를 받을수록 다음 코어까지 스핀이 조금씩 더 필요해요
+function takeResearch(r){
+ G.res[r.id]=(G.res[r.id]||0)+1;
+ if(r.id==="base"){ G.baseMax+=4; G.baseHp=Math.min(G.baseMax,G.baseHp+10); }
+ for(const u of G.allies) calcStats(u);
+}
 let G = null;
 const hasCore = id => G && G.cores.includes(id);
 const ultNeed = () => hasCore("megaphone")?3:5;
@@ -1501,7 +1515,8 @@ let ACHS = {}, ACHC = {elite:0};
 function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS); if(G&&G.sim) return; const a=ACH.find(x=>x.id===id); if(a){ toast(`🏅 업적 달성! ${a.ic} ${a.n}`); SFX.dex(); } }
 function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
-const waveHp = w => w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE);
+let LATE=1.04, LATE_W=10, SPIN_RAMP=1;   // 후반(11웨이브~) 추가 체력 성장
+const waveHp = w => (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
 let DMGG=1.19, HP0=34, BOSSM=5, BOSSI=3;
 const waveDmg = w => 9*Math.pow(DMGG,w-1);
 const isBossWave = w => w%BOSS_EVERY===0;
@@ -1654,7 +1669,7 @@ function newGame(sim){
   wave:1, cleared:false, over:false, phase:"prep", prepT:PREP_SEC, prepOn:false,
   gold:START_GOLD, baseHp:BASE_HP, baseMax:BASE_HP, capBase:6,
   allies:[], enemies:[], projs:[], fx:[], parts:[], texts:[], clouds:[], timers:[], hazards:[],
-  spins:0, coreDue:0, cores:[], excluded:null, nudges:1,
+  spins:0, coreDue:0, coreNext:5, coreGot:0, res:{}, cores:[], excluded:null, nudges:1,
   streak:0, ult:0, quizTotal:0, quizRight:0, qN:0, qUsed:new Set(), uSeen:new Set(), uLast:0, review:[], wrongRun:{}, wrongs:[],
   time:0, spawnQ:[], spawnT:0, speed, firstSpin:false, doubleUsed:false, respinUsed:false, freeSpin:false, freeSpins:0, kc:0, kcT:0, kcPop:0, kcBest:0, perfects:0, nextSpec:null, synSig:"", waveHp0:0, atkBuff:false, nextAtkBuff:false,
   last:{won:true}, bossName:"", shake:0, mergeMode:false, say:null, dmgShow:0, lastRound:null, flashT:0};
@@ -1694,7 +1709,7 @@ function evaluate(grid){
 }
 function spinCost(){
  if(G.freeSpin || G.freeSpins>0) return 0;
- let c=10+Math.floor((G.wave-1)/3)*2;
+ let c=10+Math.floor((G.wave-1)/3)*2 + Math.floor((G.wSpin||0)*SPIN_RAMP);   // 한 웨이브에 많이 돌릴수록 조금씩 비싸져요
  if(hasCore("discount") && !G.firstSpin) c=Math.ceil(c/2);
  return c;
 }
@@ -1706,11 +1721,11 @@ async function doSpin(){
   return; }
  audioInit();
  const cost=spinCost(); G.gold-=cost; if(G.freeSpin){ G.freeSpin=false; toast("🔥 과학 콤보! 공짜 스핀"); } else if(G.freeSpins>0){ G.freeSpins--; toast(`🎁 보물상자 공짜 스핀! (남은 ${G.freeSpins}번)`); }
- G.firstSpin=true; G.spins++; G.last={won:false};
+ G.firstSpin=true; G.spins++; G.wSpin=(G.wSpin||0)+1; G.last={won:false};
  held=null;
  await animateSpin([0,1,2,3,4,5,6,7,8]);
  await resolveSpin(true);
- if(G.spins%5===0) G.coreDue++;
+ if(G.spins>=G.coreNext){ G.coreDue++; G.coreGot++; G.coreNext+=coreGap(G.coreGot); }
  ui();
 }
 function animateSpin(cells){
@@ -1804,6 +1819,7 @@ function calcStats(u){
   if(s==="cleric"){ holy+=.6; steal+=.1; }
  }
  u.holy=holy; u.mv=mv;
+ if(G&&G.res){ atkM+=.07*(G.res.atk||0); hpM+=.1*(G.res.hp||0); asM+=.05*(G.res.as||0); }
  const old=u.maxHp||0;
  u.maxHp=C.hp*lvM*hpM*awM*(br.hp||1);
  u.atk=C.atk*lvM*awM*atkM*(br.atk||1);
@@ -2147,7 +2163,7 @@ function projHit(p){
 }
 // ---------- 스킬 ----------
 function castSkill(u, s){
- const C=CLS[u.cls], col=u.br.col?u.br.col[0]:C.col, A=u.atk;
+ const C=CLS[u.cls], col=u.br.col?u.br.col[0]:C.col, A=u.atk*(1+.1*((G.res&&G.res.skill)||0));
  const say=()=>{ G.texts.push({x:u.x, y:u.y-92, t:1.2, txt:`「${s.n}」`, col:"#ffe58a", sz:18, skill:true}); if(!G.sim) SFX.skill(); };
  const tgt=findTarget(u);
  const k=s.k;
@@ -2188,7 +2204,7 @@ function castSkill(u, s){
 function useUlt(){
  if(!G || G.phase!=="battle" || G.ult<ultNeed()) return;
  G.ult=0; if(!G.sim){ SFX.ult(); flashScreen(.6); } G.shake=.6;
- const mul=hasCore("megaphone")?1.3:1;
+ const mul=(hasCore("megaphone")?1.3:1)*(1+.1*((G.res&&G.res.skill)||0));
  for(const e of G.enemies){ if(e.dead) continue; hitEnemy(null,e,(e.boss?e.maxHp*.05:e.maxHp*.38)*mul,{col:"#ffcf3f",big:true}); e.stun=Math.max(e.stun,1.2); }
  fxAdd({kind:"wave", t:.8});
  G.say={t:2, txt:"📢 개념 폭격!!"};
@@ -2314,7 +2330,7 @@ function endWave(){
  if(hasCore("interest")) g+=Math.min(20, Math.floor(G.gold*.15));
  G.gold+=g;
  for(const u of G.allies){ if(u.dead){ u.dead=false; u.hp=u.maxHp*.3; } else u.hp=Math.min(u.maxHp, u.hp+u.maxHp*.4); u.shield=0; }
- G.nudges=Math.max(G.nudges,1); G.firstSpin=false; G.doubleUsed=false; G.respinUsed=false; G.atkBuff=false;
+ G.nudges=Math.max(G.nudges,1); G.firstSpin=false; G.wSpin=0; G.doubleUsed=false; G.respinUsed=false; G.atkBuff=false;
  G.dmgShow=0;
  if(boss && G.baseHp>=G.waveHp0) achGet("nodmg");
  if(G.mode==="endless" && w>=30) achGet("endless30");
@@ -2698,7 +2714,8 @@ function ui(){
  const need=ultNeed();
  $("ultPips").innerHTML=Array.from({length:need},(_,i)=>`<span class="pip u ${i<G.ult?"on":""}"></span>`).join("");
  $("ultBtn").disabled=!(G.phase==="battle" && G.ult>=need);
- $("cores").innerHTML=G.cores.map(id=>{ const c=CORES.find(x=>x.id===id); return `<div class="core" title="${esc(c.n)}: ${esc(c.d)}${id==="exclude"&&G.excluded?` (제외: ${CLS[G.excluded].name})`:""}">${c.ic}</div>`; }).join("") || `<span class="mini">💎 코어: 스핀 5번마다 1개</span>`;
+ $("cores").innerHTML=G.cores.map(id=>{ const c=CORES.find(x=>x.id===id); return `<div class="core" title="${esc(c.n)}: ${esc(c.d)}${id==="exclude"&&G.excluded?` (제외: ${CLS[G.excluded].name})`:""}">${c.ic}</div>`; }).join("") || `<span class="mini">💎 코어: 스핀 ${G.coreNext}번째에 1개</span>`;
+ $("cores").innerHTML+=RESEARCH.filter(r=>G.res&&G.res[r.id]).map(r=>`<div class="core" title="${esc(r.n)} ${G.res[r.id]}단계: ${esc(r.d)}">${r.ic}<sub style="font-size:10px">${G.res[r.id]}</sub></div>`).join("");
  drawReels();
 }
 let toastT=0;
@@ -2730,13 +2747,14 @@ function toggleMerge(v){ if(!G||G.phase!=="prep") return; G.mergeMode=v!=null?v:
 let QZ=null, ROUND=null;
 function startRound(title){ if(!G) return; ROUND={res:[], title}; G.prepOn=false; openQuiz(); }
 function roundPips(){ return ROUND.res.map(r=>r.ok?"✅":"❌").join("")+"⬜".repeat(ROUND_N-ROUND.res.length); }
-function accTier(acc){ return acc>=.9?{mul:1.3,n:"우등생 보너스 (정답률 90% 이상)"}:acc>=.75?{mul:1.15,n:"성실 보너스 (정답률 75% 이상)"}:{mul:1,n:""}; }
+let ACC_HI=1.3, ACC_MID=1.15, PERF=10;
+function accTier(acc){ return acc>=.9?{mul:ACC_HI,n:"우등생 보너스 (정답률 90% 이상)"}:acc>=.75?{mul:ACC_MID,n:"성실 보너스 (정답률 75% 이상)"}:{mul:1,n:""}; }
 // 보상: ① 정답 수 ② 연속 정답(판 전체로 이어져요) ③ 이번 판 누적 정답률
 function roundReward(res, streakBefore, accTotal, scholar){
  const right=res.filter(r=>r.ok).length;
  const base=res.reduce((s,r)=>s+(r.ok?GOLD_LV[r.lv]+(scholar?4:0):0),0);
  let st=streakBefore, hits=0; for(const r of res){ if(r.ok){ st++; if(st%5===0) hits++; } else st=0; }
- const perfect = right===res.length ? 10 : 0;
+ const perfect = right===res.length ? PERF : 0;
  const sGold=hits*10, nudge=hits;
  const at=accTier(accTotal), sub=base+sGold+perfect, gold=Math.round(sub*at.mul);
  return {right, base, perfect, hits, sGold, nudge, mul:at.mul, mulName:at.n, mulGold:gold-sub, gold, ult:right, streak:st};
@@ -2833,7 +2851,7 @@ function saveGame(){
  const d={v:1, day:todayStr(), grade:G.grade, mode:G.mode, units:G.units, wave:G.wave, gold:G.gold, baseHp:G.baseHp, baseMax:G.baseMax, capBase:G.capBase,
   cores:G.cores, excluded:G.excluded, nudges:G.nudges, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
   review:G.review.map(r=>({id:r.q[6],due:r.due})), wrongRun:G.wrongRun, wrongs:G.wrongs.slice(-30), time:G.time, freeSpins:G.freeSpins, freeSpin:G.freeSpin, perfects:G.perfects,
-  spins:G.spins, coreDue:G.coreDue, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
+  spins:G.spins, coreDue:G.coreDue, coreNext:G.coreNext, coreGot:G.coreGot, res:G.res, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
   allies:G.allies.map(u=>({cls:u.cls,lv:u.lv,eng:u.eng,branch:u.branch,trait:u.trait,col:u.col,row:u.row,triAsked:!!u.triAsked}))};
  store.set("slot-save", d);
 }
@@ -2845,7 +2863,7 @@ function resumeGame(){
  newGame(); store.set("slot-plays", Math.max(0,store.get("slot-plays",1)-1));
  Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, nudges:d.nudges, streak:d.streak, ult:d.ult,
   quizTotal:d.quizTotal, quizRight:d.quizRight, qN:d.qN, wrongRun:d.wrongRun, wrongs:d.wrongs, time:d.time, freeSpins:d.freeSpins, freeSpin:d.freeSpin, perfects:d.perfects,
-  spins:d.spins, coreDue:d.coreDue, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, speed:d.speed||1, mergeMode:!!d.mergeMode});
+  spins:d.spins, coreDue:d.coreDue, coreNext:d.coreNext||G.coreNext, coreGot:d.coreGot||0, res:d.res||{}, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, speed:d.speed||1, mergeMode:!!d.mergeMode});
  [G.tip2,G.tip3,G.tip4]=d.tips||[];
  const byId={}; for(const q of G.pool) byId[q[6]]=q;
  G.review=(d.review||[]).filter(r=>byId[r.id]).map(r=>({q:byId[r.id],due:r.due}));
@@ -2885,12 +2903,13 @@ function openCorePick(){
  if(!G||G.coreDue<=0||anyOverlay()) return;
  const left=CORES.filter(c=>!G.cores.includes(c.id));
  const opts=shuffle(left.slice()).slice(0,3);
- $("cardTitle").textContent="💎 코어 선택"; $("cardSub").textContent="스핀 5번 달성! 코어(유물) 1개를 고르세요. 판이 끝날 때까지 효과가 계속돼요.";
+ const resOpts=shuffle(RESEARCH.slice()).slice(0,3-opts.length);
+ $("cardTitle").textContent=opts.length?"💎 코어 선택":"🔬 연구 코어 선택"; $("cardSub").textContent=(opts.length?"코어(유물) 1개를 고르세요. 판이 끝날 때까지 효과가 계속돼요.":"고유 코어를 모두 모았어요! 이제 연구 코어를 겹쳐 쌓아 더 강해져요.")+` (다음 코어: 스핀 ${G.coreNext}번째)`;
  $("cardExtra").innerHTML="";
  const list=$("cardList"); list.innerHTML="";
  const mk=(ic,n,d,fn)=>{ const c=document.createElement("div"); c.className="card"; c.innerHTML=`<div class="ic">${ic}</div><div class="nm">${esc(n)}</div><div class="ds">${esc(d)}</div>`; c.onclick=fn; list.appendChild(c); };
  for(const c of opts) mk(c.ic,c.n,c.d,()=>{ G.coreDue--; hide("cardOv"); takeCore(c); });
- if(opts.length<3) mk("🪙","골드 주머니","골드 +30",()=>{ G.coreDue--; G.gold+=30; hide("cardOv"); SFX.coin(); ui(); });
+ for(const r of resOpts){ const lv=G.res[r.id]||0; mk(r.ic,`${r.n}${lv?` ★${lv+1}`:""}`,r.d,()=>{ G.coreDue--; hide("cardOv"); takeResearch(r); SFX.win(); toast(`${r.ic} ${r.n} ${lv+1}단계!`); ui(); }); }
  show("cardOv");
 }
 function takeCore(c){
