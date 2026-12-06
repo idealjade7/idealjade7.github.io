@@ -373,10 +373,10 @@ function drawGear(P,g,x,y,col){
  const R=(a,b,w,h,c)=>P.rect(a,b,w,h,c), D=(a,b,c)=>P.set(a,b,c);
  const c1=col?col[0]:null, c2=col?col[1]:null;
  if(g==="sword"){ R(x+1,y-9,1,10,c1||"#e8f0fb"); R(x+2,y-8,1,9,c2||"#9fb0c8"); D(x+1,y-10,"#ffffff"); R(x-1,y+1,5,1,"#ffcf3f"); R(x+1,y+2,2,2,"#7a4a24"); D(x+1,y+4,"#ffcf3f"); }
- else if(g==="shield"){ R(x-2,y-3,6,8,"#1a1426"); R(x-1,y-2,4,6,c1||"#4a86e0"); R(x-1,y-2,4,1,c2||"#9fd0ff"); D(x,y+1,"#ffcf3f"); D(x+1,y+1,"#ffcf3f"); D(x,y,"#ffcf3f"); D(x+1,y+2,"#ffcf3f"); }
+ else if(g==="shield"){ R(x-2,y-3,6,8,"#1a1426"); R(x-1,y-2,4,6,"#a8b0bc"); R(x-1,y-2,2,3,"#d0182c"); R(x+1,y-2,2,3,"#ffffff"); R(x-1,y+1,2,3,"#ffffff"); R(x+1,y+1,2,3,"#d0182c"); }
  else if(g==="bow"){ const bc=c1||"#a8642a"; D(x+2,y-7,bc); D(x+3,y-6,bc); R(x+4,y-5,1,9,bc); D(x+3,y+4,bc); D(x+2,y+5,bc); R(x+2,y-6,1,11,"#f2f2f7"); D(x+5,y-1,c2||"#ff6b8a"); R(x,y-1,4,1,"#d8c0a0"); D(x-1,y-1,"#9fb0c8"); }
  else if(g==="spear"){ R(x+1,y-12,1,18,"#8a5a2c"); R(x+2,y-11,1,16,"#5a3a1c"); R(x,y-14,3,2,c1||"#dfe6f2"); D(x+1,y-16,c1||"#eef4fc"); D(x+1,y-15,"#ffffff"); R(x,y-12,3,1,"#ffcf3f"); }
- else if(g==="book"){ R(x-2,y-1,5,6,c1||"#3a6ad0"); R(x-1,y,3,4,"#fbf6ea"); D(x,y+1,"#ffcf3f"); D(x,y+2,"#ffcf3f"); D(x-1,y+2,"#ffcf3f"); D(x+1,y+2,"#ffcf3f"); D(x,y+3,"#ffcf3f"); }
+ else if(g==="book"){ R(x-2,y-1,5,6,"#c98a00"); R(x-1,y,3,4,"#ffd23f"); D(x+2,y,"#fbf6ea"); D(x+2,y+1,"#fbf6ea"); D(x+2,y+2,"#fbf6ea"); D(x,y+1,"#7a3a10"); D(x,y+2,"#7a3a10"); D(x-1,y+2,"#7a3a10"); D(x+1,y+2,"#7a3a10"); D(x,y+3,"#7a3a10"); }
  else if(g==="staff"){ R(x+1,y-7,1,13,"#8a5a2c"); R(x+2,y-6,1,11,"#5a3a1c"); R(x,y-11,3,3,c1||"#7ff3ff"); D(x+1,y-12,c2||"#e0fdff"); D(x-1,y-10,c2||"#e0fdff"); D(x+3,y-10,c2||"#e0fdff"); D(x,y-11,"#ffffff"); }
 }
 const LIGHT=(()=>{const v=[-.55,-.7,.5]; const l=Math.hypot(...v); return v.map(a=>a/l);})();
@@ -929,10 +929,10 @@ function iconPix(sym){
   line(P,2,8,7,13,"#ffcf3f"); line(P,3,8,8,13,"#e0a400");
   P.set(4,11,"#7a4a24"); P.set(3,12,"#7a4a24"); P.set(2,13,"#5a3418"); P.rect(0,14,2,2,"#ffcf3f");
  } else if(sym==="shield"){   // 방패
-  fillPoly(P,[[2,1],[14,1],[14,8],[8,15],[2,8]],(x,y)=>x<8?"#4a86e0":"#2f5fae");
-  fillPoly(P,[[4,3],[12,3],[12,8],[8,12.5],[4,8]],(x,y)=>x<8?"#6aa8ff":"#4a86e0");
-  P.rect(7,4,2,7,"#ffcf3f"); P.rect(5,6,6,2,"#ffcf3f"); P.set(7,4,"#fff3a0");
-  for(let x=2;x<15;x++) P.set(x,1,"#dfe6f2");
+  // 빨강·하양이 엇갈린 기사 방패 (은색 테두리)
+  fillPoly(P,[[1,0.5],[15,0.5],[15,8],[8,15.6],[1,8]],(x,y)=>x<8?"#c4cad4":"#8e96a4");
+  fillPoly(P,[[2.5,2],[13.5,2],[13.5,7.8],[8,13.8],[2.5,7.8]],(x,y)=>((x<8)===(y<7))?"#d0182c":"#ffffff");
+  for(let x=3;x<8;x++) P.set(x,2,"#e8404f");
  } else if(sym==="archer"){   // 활
   for(let y=1;y<15;y++){ const x=Math.round(3+4.2*Math.pow((y-7.5)/6.5,2)); P.set(x,y,"#b8743a"); P.set(x+1,y,"#7a4a24"); }
   line(P,7,1,7,14,"#f2f2f7");
@@ -947,8 +947,11 @@ function iconPix(sym){
   fillPoly(P,[[10,6],[15.5,0.5],[13,7.5]],"#eef4fc"); fillPoly(P,[[10,6],[13,7.5],[11.5,8.5]],"#9fb0c8");
   P.rect(9,7,3,2,"#ffcf3f"); fillPoly(P,[[7,8],[10,10],[5,12]],"#e0463a");
  } else if(sym==="cleric"){   // 성서
-  P.rect(2,3,12,11,"#2f5fae"); P.rect(3,4,10,9,"#3f7ad0"); P.rect(13,4,1,10,"#fbf6ea"); P.rect(2,13,12,1,"#fbf6ea");
-  P.rect(7,5,2,7,"#ffcf3f"); P.rect(5,7,6,2,"#ffcf3f"); P.set(7,5,"#fff3a0");
+  // 노란 표지의 성서 (흰 책장 + 진한 십자가)
+  P.rect(2,2,12,12,"#c98a00"); P.rect(3,3,10,10,"#ffd23f"); P.rect(3,3,10,1,"#fff09a");
+  P.rect(13,3,1,11,"#fbf6ea"); P.rect(2,13,12,1,"#fbf6ea"); P.rect(14,4,1,10,"#d8cfb8");
+  P.rect(7,4,2,8,"#7a3a10"); P.rect(5,6,6,2,"#7a3a10");
+  P.rect(3,3,1,10,"#b07800");
   for(const [x,y] of [[1,1],[14,1],[15,6]]) P.set(x,y,"#fff3a0");
  } else if(sym==="wild"){     // 빛나는 별(지연쌤)
   const pts=[]; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=i%2?3.1:7.6; pts.push([7.5+Math.cos(a)*r, 8.2+Math.sin(a)*r]); }
@@ -1172,7 +1175,7 @@ function unitPix(cls, tier, col, fr, st, sub){
  // 융합 직업: 등 뒤에 다른 직업의 상징 장비
  if(has("warrior")){ thick(back,ox+3,oy+24,ox+9,oy+8,1,"#dfe6f2"); back.rect(ox+5,oy+20,5,1,"#ffcf3f"); }
  if(has("spear")){ line(back,ox+2,oy+28,ox+10,oy+4,"#8a5a2c"); fillPoly(back,[[ox+9,oy+5],[ox+12,oy+0],[ox+11,oy+6]],"#dfe6f2"); }
- if(has("shield")){ back.rect(ox+2,oy+13,6,8,"#4a86e0"); back.rect(ox+4,oy+15,2,4,"#ffcf3f"); }
+ if(has("shield")){ back.rect(ox+1,oy+12,8,10,"#a8b0bc"); back.rect(ox+2,oy+13,3,4,"#d0182c"); back.rect(ox+5,oy+13,3,4,"#ffffff"); back.rect(ox+2,oy+17,3,4,"#ffffff"); back.rect(ox+5,oy+17,3,4,"#d0182c"); }
  if(has("archer")){ back.rect(ox+3,oy+12,4,9,"#7a4a24"); for(let i=0;i<3;i++){ back.set(ox+3+i,oy+10,"#ff6b8a"); back.set(ox+3+i,oy+11,"#f2f2f7"); } }
  outline(back,K_OUT);
  // ----- 앞쪽 레이어 -----
@@ -1195,10 +1198,10 @@ function unitPix(cls, tier, col, fr, st, sub){
  if(ride){ ell(front,21,32+bob*.5,9,3,(x,y,dx,dy)=>dy<0?"#b07a4a":"#8a5a34"); front.rect(15,29+bob,10,3,C1||"#e0463a"); front.rect(15,29+bob,10,1,"#ffcf3f"); }
  if(cls==="shield" && tier>=1){
   const w=[0,7,10,12][tier], h=[0,10,15,19][tier], x0=hx-1, y0=hy-Math.round(h*.55);
-  fillPoly(front,[[x0,y0],[x0+w,y0],[x0+w,y0+h*.7],[x0+w/2,y0+h],[x0,y0+h*.7]],(x,y)=>x<x0+w/2?(C1||"#4a86e0"):(C2||"#2f5fae"));
-  for(let x=x0;x<x0+w;x++) front.set(x,y0,"#dfe6f2");
   const ex=Math.round(x0+w/2), ey=Math.round(y0+h*.42);
-  front.rect(ex-1,ey-Math.floor(h/4),2,Math.floor(h/2),"#ffcf3f"); front.rect(ex-Math.floor(w/4),ey-1,Math.floor(w/2)+1,2,"#ffcf3f");
+  fillPoly(front,[[x0-1,y0-1],[x0+w+1,y0-1],[x0+w+1,y0+h*.7],[x0+w/2,y0+h+1.5],[x0-1,y0+h*.7]],"#a8b0bc");
+  fillPoly(front,[[x0,y0],[x0+w,y0],[x0+w,y0+h*.7],[x0+w/2,y0+h],[x0,y0+h*.7]],(x,y)=>((x<ex)===(y<ey))?"#d0182c":"#ffffff");
+  for(let x=x0;x<x0+w;x++) front.set(x,y0-1,"#e6ebf2");
   if(tier>=3){ for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+(fr<0?0:fr); front.set(ex+Math.cos(a)*(w/2+2),ey+Math.sin(a)*(h/2+1),"#7ff3ff"); } }
  }
  if(cls==="shield" && tier>=2){   // 투구
