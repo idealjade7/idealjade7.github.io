@@ -1,0 +1,6 @@
+t=open('template.html').read()
+game=''.join(open(f).read()+'\n' for f in ['tier.js','g1.js','g2.js','bg.js','g3.js','g4.js','lobbybg.js'])
+open('game_v3.js','w').write(game)
+t=t.replace('/*__DATA__*/',open('data.js').read()).replace('/*__SPRITES__*/',open('sprites.js').read()+'\n'+open('art.js').read()).replace('/*__GAME__*/',game)
+open('slot-defense.html','w').write(t)
+print(len(t))
