@@ -64,6 +64,10 @@ canvas#field{display:block;image-rendering:pixelated;touch-action:none}
 .pip.u{background:#3a2c52}.pip.u.on{background:#ff7bd5}
 .roundBox{background:#1c1428;border:2px solid #16507a;padding:6px 10px;text-align:center}
 .roundBox .rt{font-family:"Do Hyeon";font-size:20px;color:#7fe0ff}.roundBox .rt small{font-size:13px;color:var(--dim)}
+#dmgView .dt{font-family:"Do Hyeon";font-size:15px;color:#ffcf3f;text-align:left;margin-bottom:2px}
+#dmgView .dr{position:relative;height:16px;background:#2e2342;margin:2px 0;font-size:12px;color:#fff;text-align:left;overflow:hidden}
+#dmgView .dr i{position:absolute;left:0;top:0;bottom:0}
+#dmgView .dr span{position:relative;padding-left:4px;line-height:16px;white-space:nowrap}#dmgView .dr b{position:absolute;right:4px;top:0;line-height:16px;font-weight:normal}
 .roundBox .rules{font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4}
 .ultRow{display:flex;align-items:center;gap:8px;justify-content:center}
 .ultRow .mini,#ultPips{white-space:nowrap}
@@ -290,8 +294,8 @@ table.ranks tr.me td{background:#3a2c18}
    </div>
   </div>
   <div class="box mid">
-   <div class="roundBox"><div class="rt">🎯 정산 퀴즈 <small>웨이브를 막으면 3문제</small></div><div class="mini" id="roundInfo"></div><div class="mini" id="accInfo"></div>
-    <div class="rules">① 정답 1개당 13~17골드 · ② 연속 정답 5개마다 너지+1 · ③ 정답률 75%↑ ×1.15, 90%↑ ×1.3</div></div>
+   <div class="roundBox"><div id="roundView"><div class="rt">🎯 정산 퀴즈 <small>웨이브를 막으면 3문제</small></div><div class="mini" id="roundInfo"></div><div class="mini" id="accInfo"></div>
+    <div class="rules">① 정답 1개당 13~17골드 · ② 연속 정답 5개마다 너지+1 · ③ 정답률 75%↑ ×1.15, 90%↑ ×1.3</div></div><div id="dmgView" class="hidden"></div></div>
    <div class="ultRow"><div><div class="mini">📢 개념 폭격 게이지</div><div id="ultPips"></div></div><button class="bigbtn red" id="ultBtn" disabled>📢 개념 폭격</button></div>
   </div>
   <div class="box side">
@@ -2537,14 +2541,22 @@ function drawStudents(t){
   else if(G.phase==="prep" && !G.over && (Math.floor(t*.5+i)%7===0)){ ctx.font="11px 'Do Hyeon', sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffe58a"; ctx.fillText(["화이팅!","쌤 최고!","지켜 주세요!","오개념 싫어!"][i],x+4,y-h-2); }
  });
 }
+// 예고판 접기/펴기 (오른쪽 위 제목줄을 누르면 접혀요)
+let PV_FOLD=store.get("slot-pv-fold",0), PV_RECT=null;
 function drawPreview(){
+ PV_RECT=null;
  const S=G.nextSpec; if(!S || G.phase!=="prep" || G.over || !feat("scout")) return;
+ if(PV_FOLD){ const wd=150, x0=W-wd-8, y0=TOP+6; PV_RECT={x:x0,y:y0,w:wd,h:24};
+  ctx.fillStyle="rgba(18,12,29,.85)"; ctx.fillRect(x0,y0,wd,24); ctx.strokeStyle="#ff6ad8"; ctx.lineWidth=2; ctx.strokeRect(x0,y0,wd,24);
+  ctx.font="14px 'Do Hyeon', sans-serif"; ctx.textAlign="left"; ctx.fillStyle="#ffb0f0"; ctx.fillText(`🔮 웨이브 ${S.w} 예고 ▼`,x0+8,y0+17); return; }
  const cnt={}; let el=0; for(const x of S.list){ if(x.t==="boss"||x.t==="gold") continue; if(x.elite){ el++; continue; } if(x.mini) continue; cnt[x.t]=(cnt[x.t]||0)+1; }
  const ks=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
  const rows=ks.length+(el?1:0)+(S.mini?1:0)+(S.boss?1:0);
  const x0=W-262, y0=TOP+6, wd=254, hh=28+rows*24;
  ctx.fillStyle="rgba(18,12,29,.88)"; ctx.fillRect(x0,y0,wd,hh); ctx.strokeStyle="#ff6ad8"; ctx.lineWidth=2; ctx.strokeRect(x0,y0,wd,hh);
+ PV_RECT={x:x0,y:y0,w:wd,h:24};
  ctx.font="14px 'Do Hyeon', sans-serif"; ctx.textAlign="left"; ctx.fillStyle="#ffb0f0"; ctx.fillText(`🔮 다음 웨이브 ${S.w} 예고 · 약점 직업`,x0+8,y0+18);
+ ctx.textAlign="right"; ctx.fillStyle="#ff9ad0"; ctx.fillText("접기 ▲",x0+wd-8,y0+18); ctx.textAlign="left";
  let y=y0+26;
  const line=(img,label,weak,col)=>{ if(img){ const s=Math.min(20/img.height*2, 22/img.width*2); ctx.drawImage(img,x0+8,y+2,img.width/2*s,img.height/2*s); }
   ctx.fillStyle=col||"#efe9ff"; ctx.font="13px 'Do Hyeon', sans-serif"; ctx.fillText(label,x0+34,y+16);
@@ -2554,16 +2566,18 @@ function drawPreview(){
  if(S.mini) line(SPR.mon[S.mini].n[0],`⭐ 중간 보스: 거대 ${ETYPES[S.mini].n}`, ETYPES[S.mini].trait?ETRAIT[ETYPES[S.mini].trait].weak.map(c=>CLS[c].ic).join(""):"", "#ffcf3f");
  if(S.boss) line(null, S.boss==="final"?"😈 최종 보스 + 호위 2":S.boss==="twin"?"👑👑 쌍둥이 보스":"👑 보스 웨이브", "", "#ff8a8a");
 }
-function drawDmgMeter(){
- if(G.phase!=="battle" && G.dmgShow<=0) return;
- const list=G.allies.filter(u=>u.wDmg>0).sort((a,b)=>b.wDmg-a.wDmg).slice(0,6);
- if(!list.length) return;
- const x0=W-228, y0=TOP+6, top=list[0].wDmg, tot=G.allies.reduce((s,u)=>s+u.wDmg,0);
- ctx.fillStyle="rgba(18,12,29,.82)"; ctx.fillRect(x0,y0,220,24+list.length*19); ctx.strokeStyle="#4b3a66"; ctx.lineWidth=2; ctx.strokeRect(x0,y0,220,24+list.length*19);
- ctx.font="13px 'Do Hyeon', sans-serif"; ctx.textAlign="left"; ctx.fillStyle="#ffcf3f"; ctx.fillText("📊 피해량 (이번 웨이브)",x0+8,y0+17);
- list.forEach((u,i)=>{ const y=y0+24+i*19; ctx.fillStyle="#2e2342"; ctx.fillRect(x0+8,y,204,15); ctx.fillStyle=CLS[u.cls].col; ctx.fillRect(x0+8,y,204*u.wDmg/top,15);
-  ctx.fillStyle="#fff"; ctx.font="12px 'Do Hyeon', sans-serif"; ctx.fillText(`${CLS[u.cls].ic} ${u.branch?u.br.name:CLS[u.cls].t+"쌤"} Lv${u.lv}`,x0+12,y+12);
-  ctx.textAlign="right"; ctx.fillText(`${Math.round(u.wDmg)} (${Math.round(u.wDmg/tot*100)}%)`,x0+208,y+12); ctx.textAlign="left"; });
+// 피해량 표: 전장을 가리지 않도록 아래 조작판(정산 퀴즈 칸)에 보여 줘요
+let dmgTick=0;
+function updateDmgView(dt){
+ dmgTick-=dt; if(dmgTick>0) return; dmgTick=.25;
+ const on = G && G.phase==="battle" && !G.over;
+ const list = on ? G.allies.filter(u=>u.wDmg>0).sort((a,b)=>b.wDmg-a.wDmg).slice(0,5) : [];
+ $("roundView").classList.toggle("hidden", on);
+ $("dmgView").classList.toggle("hidden", !on);
+ if(!on) return;
+ if(!list.length){ $("dmgView").innerHTML='<div class="dt">📊 피해량 (이번 웨이브)</div><div class="mini">전투가 시작되면 여기에 표시돼요</div>'; return; }
+ const top=list[0].wDmg, tot=G.allies.reduce((s,u)=>s+u.wDmg,0)||1;
+ $("dmgView").innerHTML='<div class="dt">📊 피해량 (이번 웨이브)</div>'+list.map(u=>`<div class="dr"><i style="width:${(u.wDmg/top*100).toFixed(1)}%;background:${CLS[u.cls].col}"></i><span>${CLS[u.cls].ic} ${esc(u.branch?u.br.name:CLS[u.cls].t+"쌤")} Lv${u.lv}</span><b>${Math.round(u.wDmg/tot*100)}%</b></div>`).join("");
 }
 function drawFx(t){
  for(const f of G.fx){ const k=f.t/f.t0, w=f.w||3;
@@ -2623,7 +2637,7 @@ function render(t){
  const bl=G.enemies.filter(e=>e.boss||e.mini).slice(0,3);
  bl.forEach((b,i)=>{ const bw=340, bx=W/2-bw/2+80, by=H-20-i*32; ctx.fillStyle="#120c1d"; ctx.fillRect(bx-2,by-2,bw+4,14); ctx.fillStyle=b.final?"#ff2a6a":b.mini?"#ffb347":"#ff4b5c"; ctx.fillRect(bx,by,bw*clamp(b.hp/b.maxHp,0,1),10);
   ctx.font="13px 'Do Hyeon', sans-serif"; ctx.fillStyle="#fff"; ctx.textAlign="center"; const nm=b.mini?`⭐ 중간 보스 · 거대 ${ETYPES[b.t].n}`:b.title.startsWith("호위")?`🛡 ${b.title}`:`${b.final?"😈":"👑"} ‘${b.name}’ ${b.title}`; ctx.fillStyle="#120c1d"; ctx.fillText(nm,bx+bw/2+1,by-3); ctx.fillStyle="#fff"; ctx.fillText(nm,bx+bw/2,by-4); });
- drawDmgMeter(); drawPreview();
+ drawPreview();
  if(G.kc>=5 && G.phase==="battle"){ const sc=1+G.kcPop*1.6; ctx.save(); ctx.translate(W/2,TOP+40); ctx.scale(sc,sc); ctx.font="26px 'Do Hyeon', sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#120c1d"; ctx.fillText(`🔥 ${G.kc} COMBO`,2,2); ctx.fillStyle=G.kc>=50?"#ff6ad8":G.kc>=25?"#ffb347":"#ffe58a"; ctx.fillText(`🔥 ${G.kc} COMBO`,0,0); ctx.restore(); }
  if(G.say){ ctx.font="15px 'Do Hyeon', sans-serif"; const tw=ctx.measureText(G.say.txt).width+16; ctx.fillStyle="#fff"; ctx.fillRect(64,TOP+6,tw,24); ctx.strokeStyle="#120c1d"; ctx.lineWidth=2; ctx.strokeRect(64,TOP+6,tw,24); ctx.fillStyle="#120c1d"; ctx.textAlign="left"; ctx.fillText(G.say.txt,72,TOP+23); }
  if(drag.on && drag.moved && drag.u){ const u=drag.u; const img=unitSet(u.cls,u.branch,u.tier).idle[0]; ctx.globalAlpha=.85; ctx.drawImage(img,drag.wx-img.width/2,drag.wy-img.height+14,img.width,img.height); ctx.globalAlpha=1;
@@ -2644,7 +2658,9 @@ function toWorld(ev){ const r=cv.getBoundingClientRect(); return {x:(ev.clientX-
 function cellAt(x,y){ const c=Math.floor((x-GX0)/CW), r=Math.floor((y-GY0)/RH); return (c>=0&&c<4&&r>=0&&r<4)?{c,r}:null; }
 function unitAt(x,y){ let best=null; for(const u of G.allies){ if(Math.abs(x-u.x)<=32 && y<=u.y+8 && y>=u.y-78){ if(!best||Math.abs(x-u.x)<Math.abs(x-best.x)) best=u; } } return best; }
 cv.addEventListener("pointerdown",ev=>{
- if(!G) return; audioInit(); const p=toWorld(ev); const u=unitAt(p.x,p.y);
+ if(!G) return; audioInit(); const p=toWorld(ev);
+ if(PV_RECT && p.x>=PV_RECT.x && p.x<=PV_RECT.x+PV_RECT.w && p.y>=PV_RECT.y && p.y<=PV_RECT.y+PV_RECT.h){ PV_FOLD=PV_FOLD?0:1; store.set("slot-pv-fold",PV_FOLD); SFX.tick&&SFX.tick(); return; }
+ const u=unitAt(p.x,p.y);
  if(!u){ closeTip(); return; }
  Object.assign(drag,{on:true,u,sx:p.x,sy:p.y,wx:p.x,wy:p.y,moved:false});
  try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
@@ -3213,6 +3229,7 @@ function loop(now){
   if(!pausingOverlay()) G.time+=dt;
   const blocked=anyOverlay();
   if(!pausingOverlay() && !(G.phase==="battle"&&blocked)){ const n=G.speed||1; for(let i=0;i<n;i++) update(dt); }
+  if(G) updateDmgView(dt);
   if(G && G.phase==="prep"){
    if(G.dmgShow>0) G.dmgShow-=dt;
    if(!spinning && !blocked){ if(G.coreDue>0 && feat("core")) openCorePick(); else if(promoQueue.length) nextPromo(); else if(fusionQueue.length) nextFusion(); }
