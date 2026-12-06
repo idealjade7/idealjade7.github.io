@@ -3207,7 +3207,7 @@ function statsHtml(extra){
 }
 function wrongHtml(){ if(!G.wrongs.length) return `<div class="cnt">이번 판에 틀린 문제가 없어요. 완벽해요! 🎉</div>`;
  return `<div class="sec">이번 판 오답 다시 보기</div>`+G.wrongs.slice(-12).map(w=>`<div class="wrong-item"><div class="u">${esc(shortUnit(G.grade,w.unit))}</div>${esc(w.q)}<br><span class="a">정답: ${esc(w.ans)}</span> · <span style="color:#ff9a9a">내 답: ${esc(w.mine)}</span><div class="e">💡 ${esc(w.exp)}</div></div>`).join(""); }
-function rankForm(){ return `<div class="rankform"><select id="rkCls"><option value="0">반 선택</option>${Array.from({length:CLASS_COUNT},(_,i)=>`<option value="${i+1}">${i+1}반</option>`).join("")}</select><input id="rkName" maxlength="10" placeholder="번호와 이름 (예: 7 김과학)"><button class="btn" style="margin:0;font-size:18px;padding:6px 16px" id="rkSave">순위 등록</button></div><div class="cnt" id="rkMsg"></div>`; }
+function rankForm(){ return `<div class="rankform"><select id="rkCls"><option value="0">반 선택</option>${Array.from({length:CLASS_COUNT},(_,i)=>`<option value="${i+1}">${i+1}반</option>`).join("")}<option value="${QA_CLS}">👩‍🏫 QA팀(선생님)</option></select><input id="rkName" maxlength="10" placeholder="번호와 이름 (예: 7 김과학)"><button class="btn" style="margin:0;font-size:18px;padding:6px 16px" id="rkSave">순위 등록</button></div><div class="cnt" id="rkMsg"></div>`; }
 function bindRankForm(mode){
  const cls=store.get("slot-class",0), nm=store.get("slot-name","");
  if(cls) $("rkCls").value=cls; $("rkName").value=nm;
@@ -3287,20 +3287,22 @@ const RANK = {
  async list(){ if(RANK_DB_URL){ try{ const d=await this.req(this.url()); return {rows:Object.values(d||{}).filter(r=>r&&r.mode), where:"online"}; }catch(e){} } return {rows:this.local(), where:"local"}; },
 };
 let rankMode="clear", rankGrade=0, rankCls=0;
+const QA_CLS=99;   // 선생님(QA팀) 기록 칸
+const clsName = c => +c===QA_CLS ? "QA팀" : `${c}반`;
 async function openRanks(){
  if(!rankGrade) rankGrade=sel.grade;
  show("rankOv");
  const tabs=$("rankTabs"); tabs.innerHTML="";
  [["clear","⚔️ 20웨이브 전투 시간"],["endless","♾️ 무한 모드 최고 웨이브"]].forEach(([m,n])=>{ const b=document.createElement("button"); b.className="chip"+(rankMode===m?" on":""); b.textContent=n; b.onclick=()=>{ rankMode=m; openRanks(); }; tabs.appendChild(b); });
  const gt=$("rankGrades"); gt.innerHTML=""; [1,2,3].forEach(g=>{ const b=document.createElement("button"); b.className="chip"+(rankGrade===g?" on":""); b.textContent=`${g}학년`; b.onclick=()=>{ rankGrade=g; openRanks(); }; gt.appendChild(b); });
- const ct=$("rankCls"); ct.innerHTML=""; [0,...Array.from({length:CLASS_COUNT},(_,i)=>i+1)].forEach(c=>{ const b=document.createElement("button"); b.className="chip"+(rankCls===c?" on":""); b.textContent=c?`${c}반`:"전체 반"; b.style.fontSize="14px"; b.style.padding="4px 8px"; b.onclick=()=>{ rankCls=c; openRanks(); }; ct.appendChild(b); });
+ const ct=$("rankCls"); ct.innerHTML=""; [0,...Array.from({length:CLASS_COUNT},(_,i)=>i+1),QA_CLS].forEach(c=>{ const b=document.createElement("button"); b.className="chip"+(rankCls===c?" on":""); b.textContent=c?(c===QA_CLS?"👩‍🏫 QA팀":`${c}반`):"전체 반"; b.style.fontSize="14px"; b.style.padding="4px 8px"; b.onclick=()=>{ rankCls=c; openRanks(); }; ct.appendChild(b); });
  $("rankFull").innerHTML=`<div class="cnt" style="margin:14px 0">불러오는 중…</div>`;
  const L=await RANK.list();
  // 도전 모드 기록은 전투 시간 기준(bt)으로 바뀐 뒤의 기록만 보여요
  let rows=L.rows.filter(r=>r.mode===rankMode && +r.grade===rankGrade && (!rankCls||+r.cls===rankCls) && (rankMode!=="clear"||r.bt));
  rows.sort(rankMode==="clear"?(a,b)=>a.time-b.time||b.acc-a.acc:(a,b)=>b.wave-a.wave||a.time-b.time);
  rows=rows.slice(0,30);
- $("rankFull").innerHTML = rows.length ? `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>${rankMode==="clear"?"전투 시간":"최고 웨이브"}</th><th>정답률</th><th>문제 수</th><th>범위</th><th>날짜</th></tr>`+rows.map((r,i)=>{ const d=new Date(r.at); return `<tr><td class="no">${i+1}</td><td>${esc(r.cls)}반</td><td>${esc(r.name)}${tierChip(slotTier(rankMode,+r.time||0,+r.wave||0,+r.acc||0,+r.quiz||0))}</td><td class="tm">${rankMode==="clear"?fmtT(r.time):esc(r.wave)+"웨이브"}${r.resumes?`<br><small style="color:var(--dim)">이어하기 ${esc(r.resumes)}회</small>`:""}</td><td>${esc(r.acc)}%</td><td>${esc(r.quiz)}</td><td>${r.all?"전 범위":"일부 단원"}</td><td>${isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`}</td></tr>`; }).join("")+`</table>` : `<div class="cnt" style="margin:14px 0">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
+ $("rankFull").innerHTML = rows.length ? `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>${rankMode==="clear"?"전투 시간":"최고 웨이브"}</th><th>정답률</th><th>문제 수</th><th>범위</th><th>날짜</th></tr>`+rows.map((r,i)=>{ const d=new Date(r.at); return `<tr><td class="no">${i+1}</td><td>${esc(clsName(r.cls))}</td><td>${esc(r.name)}${tierChip(slotTier(rankMode,+r.time||0,+r.wave||0,+r.acc||0,+r.quiz||0))}</td><td class="tm">${rankMode==="clear"?fmtT(r.time):esc(r.wave)+"웨이브"}${r.resumes?`<br><small style="color:var(--dim)">이어하기 ${esc(r.resumes)}회</small>`:""}</td><td>${esc(r.acc)}%</td><td>${esc(r.quiz)}</td><td>${r.all?"전 범위":"일부 단원"}</td><td>${isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`}</td></tr>`; }).join("")+`</table>` : `<div class="cnt" style="margin:14px 0">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
  $("rankSrc").textContent = L.where==="online" ? "모든 기기에서 함께 보는 온라인 순위표" : "이 기기(브라우저)에 저장된 기록이에요 · 홈페이지(idealjade7.github.io)에서 하면 반 전체 순위표가 보여요";
 }
 $("rankClose").onclick=()=>hide("rankOv");
