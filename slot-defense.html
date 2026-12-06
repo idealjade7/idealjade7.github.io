@@ -2737,6 +2737,7 @@ function drawUnit(u, t){
  const x=u.x+lx, y=u.y;
  const col=u.br.col?u.br.col[0]:CLS[u.cls].col;
  if(u.br.triple && !u.dead){ ctx.strokeStyle=`hsl(${(t*160)%360},100%,70%)`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(x,y-4,40,13,0,0,Math.PI*2); ctx.stroke(); }
+ else if(u.br.hybrid && !u.dead){ ctx.strokeStyle=`rgba(125,255,176,${.45+.25*Math.sin(t*3+u.id)})`; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(x,y-4,36,12,0,0,Math.PI*2); ctx.stroke(); }
  if(u.lv>=5 || u.branch){
   const pul=.5+.5*Math.sin(t*3+u.id);
   ctx.globalAlpha=.3+.25*pul;
@@ -2755,16 +2756,28 @@ function drawUnit(u, t){
  if(u.shield>0 && !u.dead){ ctx.strokeStyle="rgba(127,243,255,.7)"; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(x,y-ih*.3,iw*.32,ih*.36,0,0,Math.PI*2); ctx.stroke(); }
  const by=y-ih*.72-6;
  if(!u.dead){
-  ctx.fillStyle="#120c1d"; ctx.fillRect(x-22,by,44,6);
-  ctx.fillStyle=u.hp/u.maxHp>.4?"#5ee08a":"#ff6b6b"; ctx.fillRect(x-21,by+1,42*clamp(u.hp/u.maxHp,0,1),4);
-  if(u.shield>0){ ctx.fillStyle="#7ff3ff"; ctx.fillRect(x-21,by+1,42*clamp(u.shield/u.maxHp,0,1),2); }
+  ctx.fillStyle="#120c1d"; ctx.fillRect(x-14,by,38,6);
+  ctx.fillStyle=u.hp/u.maxHp>.4?"#5ee08a":"#ff6b6b"; ctx.fillRect(x-13,by+1,36*clamp(u.hp/u.maxHp,0,1),4);
+  if(u.shield>0){ ctx.fillStyle="#7ff3ff"; ctx.fillRect(x-13,by+1,36*clamp(u.shield/u.maxHp,0,1),2); }
+  // 레벨 배지 (각성하면 금테·무지개 숫자)
+  const lvS=u.lv>=MAX_LV?"MAX":String(u.lv);
+  ctx.fillStyle="#120c1d"; ctx.fillRect(x-31,by-4,18,13); ctx.fillStyle=aw?"#ffcf3f":u.branch?"#8a6a2a":"#3a2d5c"; ctx.fillRect(x-30,by-3,16,11); ctx.fillStyle="#1c1428"; ctx.fillRect(x-29,by-2,14,9);
+  ctx.font=(lvS.length>2?"8px":"10px")+" 'DotGothic16', monospace"; ctx.textAlign="center"; ctx.fillStyle=aw?`hsl(${(t*120)%360},100%,75%)`:(u.branch?"#ffcf3f":"#efe9ff"); ctx.fillText(lvS,x-22,by+6);
  }
- ctx.font="12px 'DotGothic16', monospace"; ctx.textAlign="center";
- const lvTxt=(u.lv>=MAX_LV?"MAX":`Lv${u.lv}`)+(aw?` ${AWAKE[aw]}`:"");
- ctx.fillStyle="#120c1d"; ctx.fillText(lvTxt,x+1,by-2); ctx.fillStyle=aw?`hsl(${(t*120)%360},100%,75%)`:(u.branch?"#ffcf3f":"#efe9ff"); ctx.fillText(lvTxt,x,by-3);
+ ctx.textAlign="center";
+ // ② 전직·융합 직업 이름표 (발밑) + ③ 조합한 직업 아이콘
+ let plateH=0;
+ if(u.branch && !u.dead){
+  const subs=subsOf(u.branch)||[], icons=[u.cls,...subs].map(k=>CLS[k].ic).join(""), nm=u.br.name;
+  const lab=(subs.length?icons+" ":"")+nm; ctx.font="11px 'Do Hyeon', sans-serif"; const tw=ctx.measureText(lab).width+10;
+  const py=y+5; ctx.globalAlpha=G.phase==="battle"?.6:1;
+  ctx.fillStyle="rgba(18,12,29,.85)"; ctx.fillRect(x-tw/2,py,tw,14);
+  ctx.fillStyle=u.br.triple?`hsl(${(t*160)%360},100%,65%)`:u.br.hybrid?"#7dffb0":"#efe9ff"; ctx.fillRect(x-tw/2,py,tw,1.5); ctx.fillRect(x-tw/2,py+12.5,tw,1.5);
+  ctx.fillStyle=u.br.triple?`hsl(${(t*160+60)%360},100%,78%)`:u.br.hybrid?"#bfffd6":"#ffffff"; ctx.fillText(lab,x,py+11);
+  ctx.globalAlpha=1; plateH=15; }
  if(u.eng.length && G.phase!=="battle"){ const counts={}; for(const e of u.eng) counts[e.c]=(counts[e.c]||0)+1; const ks=Object.keys(counts); let ex=x-ks.length*9+1;
   ctx.font="10px 'Do Hyeon', sans-serif";
-  for(const k of ks){ ctx.fillStyle="#120c1d"; ctx.fillRect(ex-1,y+3,17,12); ctx.fillStyle=CLS[k].col; ctx.fillRect(ex,y+4,15,10); ctx.fillStyle="#120c1d"; ctx.fillText(ENG_SHORT[k]+(counts[k]>1?counts[k]:""),ex+7.5,y+13); ex+=18; } }
+  for(const k of ks){ ctx.fillStyle="#120c1d"; ctx.fillRect(ex-1,y+3+plateH,17,12); ctx.fillStyle=CLS[k].col; ctx.fillRect(ex,y+4+plateH,15,10); ctx.fillStyle="#120c1d"; ctx.fillText(ENG_SHORT[k]+(counts[k]>1?counts[k]:""),ex+7.5,y+13+plateH); ex+=18; } }
  if(u.dead){ ctx.font="13px 'Do Hyeon'"; ctx.fillStyle="#ff9a9a"; ctx.fillText("부상",x,y-20); }
 }
 function drawEnemy(e,t){
@@ -2972,6 +2985,8 @@ function showTip(u,cx,cy,toggle){
  <div>🎲 특성: <b>${tr.n}</b> (${tr.d})</div>
  <div class="eg">🧬 각인: ${engTxt}</div>
  <div class="eg">✨ 스킬: ${sk}</div>
+ <div class="eg">🧭 조합: ${(()=>{ const subs=subsOf(u.branch)||[]; const path=[u.cls,...subs].map(k=>`${CLS[k].ic}${CLS[k].name.replace("과학 ","")}`).join(" + "); return u.branch?`${path} → <b style="color:${u.br.triple?"#ffcf3f":u.br.hybrid?"#7dffb0":"#efe9ff"}">${u.br.triple?"🌈 전설 ":u.br.hybrid?"🧬 융합 ":"전직 "}${u.br.name}</b>`:`${path} (기본 직업)`; })()}</div>
+ <div class="eg">🔗 시너지: ${(()=>{ const n=G.allies.filter(a=>a.cls===u.cls).length, lv=(SYNLV||{})[u.cls]||0, nx=synNext(u.cls); return `${CLS[u.cls].ic} ${n}명 ${lv?"★".repeat(lv)+" "+SYN[u.cls][lv]:nx?`· ${nx}명 더 모으면 ★`:""}`; })()}</div>
  ${u.branch?`<div class="eg">${u.br.ic} ${u.br.desc}</div>`:`<div style="color:var(--dim)">Lv.10이 되면 전직해요 (다른 직업을 합체하면 융합 직업도 나와요)</div>`}`;
  tip.style.display="block";
  const r=tip.getBoundingClientRect(); let x=cx+14, y=cy-r.height-10; if(x+r.width>innerWidth-4) x=cx-r.width-14; if(y<4) y=cy+14; if(y+r.height>innerHeight-4) y=innerHeight-r.height-4;
