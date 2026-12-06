@@ -292,6 +292,7 @@ h1.logo{font-family:'Do Hyeon',sans-serif;color:var(--gold);font-size:54px;lette
   <div class="ctitle" id="rTitle">게임 오버</div>
   <div class="csub" id="rSub"></div>
   <div class="stats" id="rStats"></div>
+  <div id="rTier"></div>
   <div id="rankBox" class="hidden">
    <div class="sec">🏆 클리어 기록 등록</div>
    <div class="mapTag" id="rankMap"></div>
@@ -320,6 +321,65 @@ const LVN = {1:"기초",2:"보통",3:"도전"};
 // ================= 순위표 설정 =================
 // Firebase Realtime Database 주소를 넣으면 반 전체가 함께 쓰는 순위표가 됩니다.
 // 비워 두면 기록은 이 기기(브라우저)에만 저장됩니다.
+// ================= 원소·천체 티어 =================
+// 기록 점수 = 클리어 타임 + 오답 1개당 15초. 블랙홀·초신성·중성자별은 정답률 90% 이상일 때만 받아요.
+const TIERS = [
+ {id:"bh",  n:"블랙홀",   lol:"챌린저",       sky:true},
+ {id:"sn",  n:"초신성",   lol:"그랜드마스터", sky:true},
+ {id:"ns",  n:"중성자별", lol:"마스터",       sky:true},
+ {id:"dia", n:"다이아몬드", lol:"다이아",  sym:"C",  num:6,  c1:"#e8fbff", c2:"#7fd8f0", ink:"#0b4a5e"},
+ {id:"pt",  n:"백금",     lol:"플래티넘", sym:"Pt", num:78, c1:"#e9fff6", c2:"#5fc9a5", ink:"#0d4a3a"},
+ {id:"au",  n:"금",       lol:"골드",     sym:"Au", num:79, c1:"#fff6c2", c2:"#f0b92a", ink:"#5a3c00"},
+ {id:"ag",  n:"은",       lol:"실버",     sym:"Ag", num:47, c1:"#f6f8fb", c2:"#aab4c3", ink:"#2c3442"},
+ {id:"cu",  n:"구리",     lol:"브론즈",   sym:"Cu", num:29, c1:"#ffd9bf", c2:"#c8693a", ink:"#4a1d06"},
+ {id:"fe",  n:"철",       lol:"아이언",   sym:"Fe", num:26, c1:"#d9dde3", c2:"#6f7782", ink:"#1d2229"},
+];
+const TIER_WRONG_SEC = 15, TIER_TOP_ACC = 90;
+function tierScore(time, acc, quiz){ const wrong=Math.round((quiz||0)*(1-(acc||0)/100)); return {score:time+wrong*TIER_WRONG_SEC, wrong}; }
+// cut: 블랙홀 … 구리까지 8개의 '이 점수 이하' 기준(초). 그보다 느리면 철.
+function rankTier(cut, time, acc, quiz){
+ const {score}=tierScore(time,acc,quiz);
+ for(let i=0;i<cut.length;i++){ if(i<3 && acc<TIER_TOP_ACC) continue; if(score<=cut[i]) return Object.assign({idx:i},TIERS[i]); }
+ return Object.assign({idx:8},TIERS[8]);
+}
+function tierNextHint(cut, time, acc, quiz){
+ const t=rankTier(cut,time,acc,quiz); if(t.idx===0) return "최고 티어 달성! 🕳️";
+ const {score}=tierScore(time,acc,quiz), g=t.idx-1, need=Math.ceil(score-cut[g]), parts=[];
+ if(need>0) parts.push(`${tierFmt(need)} 단축`); if(g<3 && acc<TIER_TOP_ACC) parts.push(`정답률 ${TIER_TOP_ACC}% 이상`);
+ return `다음 티어 ${TIERS[g].n}: ${parts.join(" + ")}`;
+}
+function tierFmt(s){ s=Math.round(s); return s>=60?`${Math.floor(s/60)}분 ${s%60}초`:`${s}초`; }
+// 배지 그림 (SVG)
+function tierSvg(t, size){
+ const S=size||48, id="tg"+t.id+Math.random().toString(36).slice(2,7);
+ if(!t.sky) return `<svg width="${S}" height="${S}" viewBox="0 0 48 48" style="vertical-align:middle"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.c1}"/><stop offset="1" stop-color="${t.c2}"/></linearGradient></defs>
+  <rect x="2" y="2" width="44" height="44" rx="5" fill="url(#${id})" stroke="${t.ink}" stroke-width="2.5"/><rect x="5" y="5" width="38" height="5" rx="2" fill="#fff" opacity=".35"/>
+  <text x="7" y="15" font-size="9" font-family="sans-serif" font-weight="700" fill="${t.ink}">${t.num}</text>
+  <text x="24" y="34" text-anchor="middle" font-size="${t.sym.length>1?19:22}" font-family="sans-serif" font-weight="900" fill="${t.ink}">${t.sym}</text>
+  <text x="24" y="43" text-anchor="middle" font-size="7" font-family="sans-serif" font-weight="700" fill="${t.ink}">${t.n}</text></svg>`;
+ if(t.id==="ns") return `<svg width="${S}" height="${S}" viewBox="0 0 48 48" style="vertical-align:middle"><defs><radialGradient id="${id}"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#bfe9ff"/><stop offset="1" stop-color="#3a7bd5" stop-opacity="0"/></radialGradient></defs>
+  <rect x="2" y="2" width="44" height="44" rx="5" fill="#0c1430" stroke="#7fc8ff" stroke-width="2"/>
+  <path d="M24 3 L27 24 L24 45 L21 24 Z" fill="#9fdcff" opacity=".75"/><circle cx="24" cy="24" r="14" fill="url(#${id})"/><circle cx="24" cy="24" r="4.5" fill="#fff"/>
+  <circle cx="9" cy="10" r=".9" fill="#fff"/><circle cx="40" cy="37" r=".9" fill="#fff"/><circle cx="38" cy="9" r=".7" fill="#fff"/></svg>`;
+ if(t.id==="sn") return `<svg width="${S}" height="${S}" viewBox="0 0 48 48" style="vertical-align:middle"><defs><radialGradient id="${id}"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffd24a"/><stop offset=".65" stop-color="#ff6a2a"/><stop offset="1" stop-color="#b0124a" stop-opacity="0"/></radialGradient></defs>
+  <rect x="2" y="2" width="44" height="44" rx="5" fill="#1a0c22" stroke="#ff8a4a" stroke-width="2"/>
+  <polygon points="24,3 27,19 42,10 30,22 45,26 29,28 37,43 24,31 12,44 19,28 3,25 18,21 7,9 21,18" fill="#ff9a3a" opacity=".85"/><circle cx="24" cy="24" r="12" fill="url(#${id})"/><circle cx="24" cy="24" r="4" fill="#fff"/></svg>`;
+ return `<svg width="${S}" height="${S}" viewBox="0 0 48 48" style="vertical-align:middle"><defs><radialGradient id="${id}"><stop offset=".5" stop-color="#000"/><stop offset=".75" stop-color="#3b1a5e"/><stop offset="1" stop-color="#0a0614"/></radialGradient></defs>
+  <rect x="2" y="2" width="44" height="44" rx="5" fill="#07040f" stroke="#c88aff" stroke-width="2"/>
+  <circle cx="24" cy="24" r="19" fill="url(#${id})"/>
+  <ellipse cx="24" cy="25" rx="20" ry="5.5" fill="none" stroke="#ffb347" stroke-width="3" opacity=".95"/><ellipse cx="24" cy="25" rx="20" ry="5.5" fill="none" stroke="#fff3c0" stroke-width="1"/>
+  <circle cx="24" cy="24" r="8.5" fill="#000"/><path d="M15.5 22 A8.5 8.5 0 0 1 32.5 22" fill="none" stroke="#ffd27a" stroke-width="1.6"/></svg>`;
+}
+function tierChip(t){ return `<span class="tierChip" title="${t.n} (${t.lol}급)">${tierSvg(t,22)}<b>${t.n}</b></span>`; }
+function tierCard(t, hint, sub){ return `<div class="tierCard">${tierSvg(t,84)}<div><div class="tierName">${t.n} 티어</div><div class="tierLol">롤로 치면 ${t.lol}급</div>${sub?`<div class="tierSub">${sub}</div>`:""}<div class="tierHint">${hint}</div></div></div>`; }
+const TIER_CSS = `.tierChip{display:inline-flex;align-items:center;gap:3px;margin-left:4px;vertical-align:middle}.tierChip b{font-size:12px;font-weight:700}
+.tierCard{display:flex;align-items:center;gap:14px;justify-content:center;margin:8px auto;padding:8px 14px;border:2px solid rgba(255,207,63,.6);border-radius:10px;background:rgba(0,0,0,.25);max-width:460px;text-align:left;animation:tierPop .7s cubic-bezier(.2,1.6,.4,1)}
+.tierName{font-size:24px;font-weight:900;color:#ffcf3f}.tierLol{font-size:13px;opacity:.8}.tierSub{font-size:12px;opacity:.75;margin-top:2px}.tierHint{font-size:13px;color:#9fe6ff;margin-top:4px}
+@keyframes tierPop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}`;
+(function(){ try{ const st=document.createElement("style"); st.textContent=TIER_CSS; document.head.appendChild(st); }catch(e){} })();
+
+// 세균 대침공 티어 기준(초, 클리어 타임 + 오답×15초): 블랙홀 … 구리 — 중학판 93개 기록 분포로 정했어요
+const GERM_CUT = [790, 810, 840, 900, 990, 1060, 1150, 1220];
 const RANK_DB_URL = "https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app";
 const RANK_PATH = "germ_ranks_share";
 const RANK_GRADE = 3;        // 기록에 학년이 없으면(예전 기록) 3학년으로 봄
@@ -1926,6 +1986,10 @@ function showResult(win){
  document.getElementById("rSub").textContent = win ? `10라운드 보스를 모두 물리쳤습니다 · 클리어 타임 = 플레이 ${fmtT(G.t)} + 문제 풀이 ${fmtT(G.quizTime)}` : `ROUND ${Math.min(BOSS_ROUNDS,G.bossKilled+1)}에서 쓰러졌어요 · 보스 ${G.bossKilled}마리 처치`;
  const rate = G.quizTotal?Math.round(G.quizRight/G.quizTotal*100):0;
  document.getElementById("rStats").innerHTML = [[win?"클리어 타임":"생존 시간",win?fmtT(totalT()):fmt(G.t)],["처치",G.kills],["퀴즈 정답",`${G.quizRight}/${G.quizTotal}`],["정답률",rate+"%"]].map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join("");
+ { const tb=document.getElementById("rTier");
+  if(win){ const T=totalT(), t=rankTier(GERM_CUT,T,rate,G.quizTotal), sc=tierScore(T,rate,G.quizTotal);
+   tb.innerHTML=tierCard(t, tierNextHint(GERM_CUT,T,rate,G.quizTotal), `기록 점수 ${fmtT(sc.score)} = 클리어 타임 ${fmtT(T)} + 오답 ${sc.wrong}개×${TIER_WRONG_SEC}초`); }
+  else tb.innerHTML=""; }
  const wl=document.getElementById("rWrongs");
  if(G.wrongs.length){
   document.getElementById("wrongHead").textContent=`오답 노트 (${G.wrongs.length}문제)`;
@@ -1982,7 +2046,7 @@ const RANK = {
   if(!rows.length) return `<div class="cnt" style="margin:14px 0">아직 등록된 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
   return `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>클리어 타임</th><th>문제 풀이</th><th>정답률</th><th>맵</th><th>무기</th><th>날짜</th></tr>`+
    rows.map((r,i)=>{ const d=r.at?new Date(r.at):null; const ds=d&&!isNaN(d)?`${d.getMonth()+1}/${d.getDate()}`:""; const isMe=me&&r.at===me.at&&r.name===me.name;
-    return `<tr class="${isMe?"me":""}"><td class="no">${i+1}</td><td>${r.cls?r.cls+"반":"-"}</td><td class="nm">${esc(r.name)}${r.contest?'<span class="cbadge">대회</span>':""}${r.resumes?`<span class="rsbadge" title="방전·종료 뒤 이어서 한 기록">이어하기 ${r.resumes}회</span>`:""}${r.wait?' <small title="아직 못 올린 기록">⏳</small>':""}</td><td class="tm">${fmtT(r.time)}</td><td class="tm" style="color:var(--dim)">${r.qtime?fmtT(r.qtime):"-"}</td><td>${r.acc}%</td><td class="map">${STAGES[(r.stage||1)-1]?STAGES[(r.stage||1)-1].name.replace(/^\d+\.\s*/,""):"-"}</td><td>${WEAPONS[r.weapon]?WEAPONS[r.weapon].ic:""}</td><td>${ds}</td></tr>`; }).join("")+`</table>`;
+    return `<tr class="${isMe?"me":""}"><td class="no">${i+1}</td><td>${r.cls?r.cls+"반":"-"}</td><td class="nm">${esc(r.name)}${tierChip(rankTier(GERM_CUT,+r.time||0,+r.acc||0,+r.quiz||0))}${r.contest?'<span class="cbadge">대회</span>':""}${r.resumes?`<span class="rsbadge" title="방전·종료 뒤 이어서 한 기록">이어하기 ${r.resumes}회</span>`:""}${r.wait?' <small title="아직 못 올린 기록">⏳</small>':""}</td><td class="tm">${fmtT(r.time)}</td><td class="tm" style="color:var(--dim)">${r.qtime?fmtT(r.qtime):"-"}</td><td>${r.acc}%</td><td class="map">${STAGES[(r.stage||1)-1]?STAGES[(r.stage||1)-1].name.replace(/^\d+\.\s*/,""):"-"}</td><td>${WEAPONS[r.weapon]?WEAPONS[r.weapon].ic:""}</td><td>${ds}</td></tr>`; }).join("")+`</table>`;
  },
  srcText(where, err){ if(where!=="online" && !/github\.io$/.test(location.hostname)) return "이 화면(미리보기)에서는 공유 순위표에 연결되지 않아요 · idealjade7.github.io 홈페이지의 '과학 게임' 탭에서 하면 모든 기기에서 같은 순위표가 보여요";
   return where==="online" ? "모든 기기에서 함께 보는 온라인 순위표" : (err ? "온라인 순위표에 연결하지 못해 이 기기에 저장된 기록을 보여 줘요 · 인터넷이 되면 다음에 순위표를 열 때 자동으로 다시 올려요" : "이 기기(브라우저)에만 저장된 기록이에요 · 반 전체 순위표는 선생님이 온라인 설정을 하면 열려요"); },
