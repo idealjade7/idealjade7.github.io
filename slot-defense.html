@@ -1523,7 +1523,7 @@ let ACHS = {}, ACHC = {elite:0};
 function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS); if(G&&G.sim) return; const a=ACH.find(x=>x.id===id); if(a){ toast(`🏅 업적 달성! ${a.ic} ${a.n}`); SFX.dex(); } }
 function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
-let LATE=1.04, LATE_W=10, SPIN_RAMP=1;   // 후반(11웨이브~) 추가 체력 성장
+let LATE=1.03, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=0.75;   // 첫 보스(5웨이브)는 조금 약하게   // 후반(11웨이브~) 추가 체력 성장
 const waveHp = w => (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
 let DMGG=1.19, HP0=34, BOSSM=5, BOSSI=3;
 const waveDmg = w => 9*Math.pow(DMGG,w-1);
@@ -1789,7 +1789,7 @@ async function resolveSpin(first){
  for(const w of wins){
   const cls=w.allWild? pick(CLS_IDS.filter(c=>c!==G.excluded)) : w.cls;
   let n=1; if(hasCore("double") && !G.doubleUsed){ n=2; G.doubleUsed=true; }
-  for(let k=0;k<n;k++) summon(cls, {bonus:w.allWild?3:0});
+  for(let k=0;k<n;k++) summon(cls, {bonus:w.allWild?3:0, wild:w.allWild});
  }
  if(wins.some(w=>w.allWild)) achGet("jackpot");
  if(wins.length>=2 || wins.some(w=>w.allWild)){ SFX.jackpot(); coinShower(wins.length>=3||wins.some(w=>w.allWild)?90:50); } else SFX.win();
@@ -1868,6 +1868,8 @@ function setCell(u,c,r,snap){ u.col=c; u.row=r; u.hx=colX(c); u.hy=rowY(r); if(s
 function luckyP(){ return Math.random()<(hasCore("lucky")?.7:.35) ? 1.5 : 1; }
 function summon(cls, o={}){
  const lv=1+(o.bonus||0)+(hasCore("elite")?1:0);
+ // 별 3개 잭팟인데 자리가 꽉 찼으면, 이미 있는 직업 중에서 골라 합쳐요
+ if(o.wild && G.allies.length>=cap() && !G.allies.some(x=>x.cls===cls && x.lv<MAX_LV)){ const have=[...new Set(G.allies.filter(x=>x.lv<MAX_LV).map(x=>x.cls))]; if(have.length) cls=pick(have); }
  const same=()=>G.allies.filter(x=>x.cls===cls && x.lv<MAX_LV).sort((a,b)=>b.lv-a.lv)[0];
  // 합체 모드: 새로 뽑은 유닛을 같은 직업 유닛에 바로 합쳐요
  if(G.mergeMode && same()){ const t=same(); absorbNew(t,cls,lv); return t; }
@@ -1875,9 +1877,12 @@ function summon(cls, o={}){
   const u=addUnit(cls,{lv}); SFX.summon(); burst(u.x,u.y-30,CLS[cls].col,14,140,3);
   checkLevel(u); return u;
  }
- const t=same() || G.allies.filter(x=>x.lv<MAX_LV).sort((a,b)=>a.lv-b.lv)[0];
+ // 자리가 꽉 찼을 때: 같은 직업에만 자동으로 합쳐요 (다른 직업끼리는 학생이 직접 끌어서 합체)
+ const t=same();
  if(t){ absorbNew(t,cls,lv); return t; }
- G.gold+=5; toast("모든 유닛이 만렙이라 소환 대신 5골드를 돌려받았어요"); return null;
+ const back=6; G.gold+=back;
+ if(!G.sim){ toast(`🪑 자리가 꽉 차서 ${CLS[cls].t}쌤(${CLS[cls].name})은 돌아갔어요 · +${back}골드. 다른 직업끼리는 직접 끌어서 합체해요!`); SFX.coin&&SFX.coin(); }
+ return null;
 }
 function absorbNew(t, cls, lv){
  const p=luckyP();
@@ -2001,7 +2006,7 @@ function spawnEnemy(t, o={}){
  const w=G.wave, row=o.row!=null?o.row:(Math.random()*4)|0;
  if(t==="boss"){
   const k=((Math.floor(w/BOSS_EVERY)-1)%10)+1, bi=Math.floor(w/BOSS_EVERY);
-  let hp=waveHp(w)*(BOSSM+bi*BOSSI), title=BOSS_TITLES[(k-1)%4], kk=k, y=rowY(1)+RH/2, sc=1, fin=false;
+  let hp=waveHp(w)*(BOSSM+bi*BOSSI)*(w<=5?FIRST_BOSS:1), title=BOSS_TITLES[(k-1)%4], kk=k, y=rowY(1)+RH/2, sc=1, fin=false;
   if(o.twin!=null){ hp*=.62; y=o.twin? rowY(2)+RH/2 : rowY(0)+RH/2; kk=((k+o.twin-1)%4)+1; title=BOSS_TITLES[(kk-1)%4]; }
   if(o.final){ hp*=.85; fin=true; title="오개념 대마왕"; }
   if(o.escort!=null){ hp*=.2; y=o.escort? rowY(3)+RH/2-30 : rowY(0)+RH/2; kk=((k+o.escort)%4)+1; title="호위 "+BOSS_TITLES[(kk-1)%4]; sc=.75; }
