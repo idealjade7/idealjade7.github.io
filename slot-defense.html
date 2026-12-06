@@ -100,6 +100,7 @@ canvas#field{display:block;image-rendering:pixelated;touch-action:none}
 .ach{background:var(--panel2);border:2px solid #ffcf3f;padding:6px;display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:center}
 .ach i{font-style:normal;font-size:24px;grid-row:span 2}.ach b{font-family:"Do Hyeon";font-weight:400;color:var(--gold);font-size:15px}.ach span{font-size:11px;color:var(--dim)}
 .ach.off{border-color:var(--line);opacity:.55}.ach.off b{color:var(--dim)}
+#resumeBtn small{display:block;font-size:14px;opacity:.8}
 .cores{display:flex;flex-wrap:wrap;gap:3px;min-height:26px}
 .core{width:26px;height:26px;border:2px solid var(--line);background:#1c1428;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:help}
 @keyframes pulse{50%{filter:brightness(1.35)}}
@@ -231,6 +232,28 @@ table.ranks tr.me td{background:#3a2c18}
  .bigbtn{font-size:17px;padding:5px 8px}
  #ctrl{padding:4px 8px}
 }
+@keyframes rot{0%,20%{transform:rotate(0)}50%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+/* 가로로 눕힌 휴대폰: 왼쪽 전장 · 오른쪽 조작판 */
+@media (max-height:520px) and (orientation:landscape){
+ #app{display:grid;grid-template-columns:minmax(0,1fr) 248px;grid-template-rows:auto minmax(0,1fr)}
+ #hud{grid-column:1/3;font-size:12px;gap:3px;padding:3px 4px;flex-wrap:nowrap;overflow-x:auto}
+ #hud .hb{padding:1px 5px}#hud .hbtn{font-size:12px;padding:2px 6px}.hb.opt{display:none}.hb.badge{max-width:120px}
+ #fieldWrap{grid-column:1;grid-row:2;flex:none;aspect-ratio:auto}
+ #ctrl{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:4px;padding:4px;overflow-y:auto;border-top:none;border-left:3px solid #120c1d}
+ .box{padding:3px 4px;gap:4px}
+ .slotBox{flex-direction:row;order:1}.side{order:2}.mid{order:3}
+ .cell{width:30px;height:30px}.cell canvas{width:26px;height:26px}.nud{width:30px;height:12px;font-size:9px}
+ .reels{padding:2px;gap:2px}.slotSide .mini{display:none}.slotSide .mini#slotMsg{display:block}
+ .slotSide{min-width:0;flex:1}
+ .bigbtn{font-size:15px;padding:4px 6px}.bigbtn small{font-size:11px}
+ .mini{font-size:11px}
+ .roundBox{padding:3px 6px}.roundBox .rt{font-size:15px}.roundBox .rt small,.roundBox .rules{display:none}
+ .ultRow{gap:4px}
+ .side{min-width:0}.side .tbtn{font-size:12px;padding:3px 5px}
+ #banner{font-size:20px}#stamp{font-size:64px}
+ .panel{max-height:94vh;padding:10px 14px}.qtext{font-size:16px;margin:6px 0 8px}.choice{font-size:14px;padding:6px 8px}
+ .card{width:180px;padding:8px}.card canvas{width:64px;height:64px}
+}
 </style>
 </head>
 <body>
@@ -282,6 +305,13 @@ table.ranks tr.me td{background:#3a2c18}
 </div>
 <div id="tip"></div>
 <div id="cutin"></div><div id="flash"></div><div id="stamp">성공!</div>
+<div class="overlay hidden" id="rotateOv" style="z-index:60"><div class="panel" style="max-width:420px;text-align:center">
+ <div style="font-size:64px;line-height:1;animation:rot 1.6s ease-in-out infinite">📱</div>
+ <div class="ctitle" style="margin-top:8px">가로로 돌려 주세요</div>
+ <div class="csub">휴대폰을 가로로 눕히면 전장과 선생님들이 훨씬 크게 보여요.<br>화면 자동 회전이 꺼져 있다면 켜 주세요.</div>
+ <button class="btn" id="rotFull">📱 가로 전체 화면으로</button>
+ <button class="btn sec2" id="rotSkip">세로로 계속하기</button>
+</div></div>
 <div class="credit">made by 한광여중 이상민</div>
 
 <!-- 로비 -->
@@ -289,6 +319,7 @@ table.ranks tr.me td{background:#3a2c18}
  <div class="panel">
   <h1 class="logo">과학실 슬롯 수비대</h1>
   <div class="sub">오개념 군단이 과학실을 습격했어요! 문제를 풀어 골드를 벌고, 슬롯을 돌려 선생님 기사단을 소환해 학생들을 지켜 주세요.</div>
+  <button class="btn hidden" id="resumeBtn" style="background:linear-gradient(#9dffc8,#3ac87a);border-color:#16602e;box-shadow:0 4px 0 #16602e;color:#04240f;margin:4px auto 10px">▶ 이어하기</button>
   <div class="team" id="team"></div>
   <div class="sec">모드 선택</div>
   <div class="row" id="modeRow"></div>
@@ -299,7 +330,7 @@ table.ranks tr.me td{background:#3a2c18}
   <div class="units" id="unitList"></div>
   <div class="cnt" id="selCnt"></div>
   <div class="warn" id="lobbyWarn"></div>
-  <button class="btn" id="startBtn">게임 시작</button>
+  <button class="btn" id="startBtn">새로 시작</button>
   <div class="btnrow"><button class="btn sec2" id="lGuide">❓ 게임 방법</button><button class="btn sec2" id="lRank">🏆 순위표</button><button class="btn sec2" id="lWrong">📒 오답 노트</button><button class="btn sec2" id="lDex">📖 도감</button></div>
  </div>
 </div>
@@ -1302,7 +1333,7 @@ const BOSS_EVERY = 5;
 const BASE_HP = 20;
 const START_GOLD = 20;
 const MAX_LV = 70;              // 유닛 최고 레벨
-const PREP_SEC = 25;            // 준비 시간이 끝나면 전투가 자동으로 시작돼요
+const PREP_SEC = 35;            // 준비 시간이 끝나면 전투가 자동으로 시작돼요 (준비 완료를 누르면 바로 시작 + 남은 시간 보너스)
 const ROUND_N = 3;              // 정산 퀴즈 문제 수
 const GOLD_LV = {1:13, 2:15, 3:17};
 const RANK_DB_URL = "https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -1443,7 +1474,10 @@ const SYN = {
  cleric: ["", "회복량 +25%", "회복량 +60% · 아군 모두 천천히 회복"],
 };
 let SYNLV = {};
-function synLevels(){ const c={}; for(const u of (G?G.allies:[])) c[u.cls]=(c[u.cls]||0)+1; const L={}; for(const k of CLS_IDS) L[k]=(c[k]||0)>=4?2:(c[k]||0)>=2?1:0; return {L,c}; }
+// 처음 1~2판은 웨이브마다 기능이 하나씩 열려요: 2웨이브 합체 → 3웨이브 상성·예고 → 4웨이브 코어·시너지
+const FEAT_WAVE = {merge:2, scout:3, core:4, syn:4};
+function feat(k){ return !G || !G.learn || G.wave>=FEAT_WAVE[k]; }
+function synLevels(){ const c={}; for(const u of (G?G.allies:[])) c[u.cls]=(c[u.cls]||0)+1; const L={}; for(const k of CLS_IDS) L[k]=!feat("syn")?0:(c[k]||0)>=4?2:(c[k]||0)>=2?1:0; return {L,c}; }
 function synUpdate(){ if(!G) return; const {L}=synLevels(); const sig=JSON.stringify(L); if(sig!==G.synSig){ G.synSig=sig; SYNLV=L; for(const u of G.allies) calcStats(u); } }
 // 업적
 const ACH = [
@@ -1611,6 +1645,7 @@ function buildSprites(){
 let sel = {grade:3, mode:"clear", units:{1:[],2:[],3:[]}};
 (function(){ const s=store.get("slot-sel",null); if(s&&s.units) sel=Object.assign(sel,s); for(const g of [1,2,3]) if(!sel.units[g]||!sel.units[g].length) sel.units[g]=QDATA[g].units.map((_,i)=>i+1); if(!sel.mode) sel.mode="clear"; })();
 let uid = 1;
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function newGame(sim){
  const g=sel.grade, units=sel.units[g].slice().sort((a,b)=>a-b);
  const pool=QDATA[g].q.filter(q=>units.includes(q[0]));
@@ -1624,6 +1659,8 @@ function newGame(sim){
   time:0, spawnQ:[], spawnT:0, speed, firstSpin:false, doubleUsed:false, respinUsed:false, freeSpin:false, freeSpins:0, kc:0, kcT:0, kcPop:0, kcBest:0, perfects:0, nextSpec:null, synSig:"", waveHp0:0, atkBuff:false, nextAtkBuff:false,
   last:{won:true}, bossName:"", shake:0, mergeMode:false, say:null, dmgShow:0, lastRound:null, flashT:0};
  addUnit("warrior",{lv:1}); addUnit("archer",{lv:1}); addUnit("shield",{lv:1});
+ if(!sim){ const plays=store.get("slot-plays",0); G.learn = plays<2; store.set("slot-plays",plays+1); } else G.learn=false;
+ G.resumes=0;
  reelsInit(); synUpdate(); G.nextSpec=buildWave(1);
 }
 const cap = () => G.capBase + (hasCore("barracks")?2:0);
@@ -1905,6 +1942,7 @@ function buildWave(w){
 function startBattle(){
  if(!G || G.phase!=="prep" || spinning || G.over) return;
  audioInit(); closeTip(); synUpdate();
+ if(!G.sim){ if(G.prepOn && G.prepT>=5){ const b=Math.floor(G.prepT/5); G.gold+=b; toast(`⚡ 빠른 준비 보너스 +${b}골드`); SFX.coin(); } saveGame(); }
  const w=G.wave, spec=(G.nextSpec&&G.nextSpec.w===w)?G.nextSpec:buildWave(w);
  G.bossName = spec.boss ? bossUnitName() : "";
  G.spawnQ=spec.list.map(x=>Object.assign({},x)); G.spawnT=0; G.curSpec=spec;
@@ -2285,7 +2323,7 @@ function endWave(){
  G.kcBest=0;
  if(boss) G.capBase=Math.min(10, G.capBase+1);
  Music.set("prep");
- if(G.mode==="clear" && w===CLEAR_WAVE){ achGet("clear"); G.cleared=true; G.clearTime=G.time; G.over=true; if(!G.sim){ successFx("성공!"); SFX.victory(); setTimeout(showVictory, 1600); } ui(); return; }
+ if(G.mode==="clear" && w===CLEAR_WAVE){ achGet("clear"); if(!G.sim){ clearSave(); } G.cleared=true; G.clearTime=G.time; G.over=true; if(!G.sim){ successFx("성공!"); SFX.victory(); setTimeout(showVictory, 1600); } ui(); return; }
  G.wave++; G.nextSpec=buildWave(G.wave);
  if(!G.sim){ SFX.clear();
   if(boss){ successFx("보스 격파!"); toast(`보스 격파 보너스! 최대 유닛 수 +1 (지금 ${cap()}명) · +${g}골드`); }
@@ -2296,6 +2334,7 @@ function endWave(){
 function gameOver(){
  G.over=true; G.phase="over";
  if(G.sim) return;
+ clearSave(); sendStats(G.mode==="endless"?"endless":"lose");
  SFX.lose(); SFX.boom(); Music.set("prep");
  setTimeout(()=>showResult(G.mode==="endless"?"endless":"lose"),900);
 }
@@ -2460,7 +2499,7 @@ function drawEnemy(e,t){
  if(e.hp<e.maxHp||e.elite||e.mini){ ctx.fillStyle="#120c1d"; ctx.fillRect(e.x-bw/2,e.y-h-2,bw,5); ctx.fillStyle=e.elite||e.mini?"#ffb347":"#ff6b6b"; ctx.fillRect(e.x-bw/2+1,e.y-h-1,(bw-2)*clamp(e.hp/e.maxHp,0,1),3); }
  ctx.textAlign="center";
  if(e.elite||e.mini){ ctx.font="12px 'Do Hyeon', sans-serif"; ctx.fillStyle="#120c1d"; const lab=e.mini?"⭐ 중간 보스":`★ ${ELITE_AB[e.elite].ic} ${ELITE_AB[e.elite].n}`; ctx.fillText(lab,e.x+1,e.y-h-6); ctx.fillStyle="#ffcf3f"; ctx.fillText(lab,e.x,e.y-h-7); }
- else if(e.trait && !e.small){ ctx.font="11px sans-serif"; ctx.fillText(ETRAIT[e.trait].ic,e.x+w*.45,e.y-h+8); }
+ else if(e.trait && !e.small && feat("scout")){ ctx.font="11px sans-serif"; ctx.fillText(ETRAIT[e.trait].ic,e.x+w*.45,e.y-h+8); }
  if(e.gold){ ctx.font="13px 'Do Hyeon', sans-serif"; ctx.fillStyle="#ffd84a"; ctx.fillText("💰",e.x,e.y-h-4); }
  if(e.stun>0){ ctx.fillStyle="#ffcf3f"; ctx.font="12px sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",e.x+Math.sin(t*10)*6,e.y-h-14); }
  if(e.slow>0){ ctx.fillStyle="rgba(155,200,255,.35)"; ctx.beginPath(); ctx.ellipse(e.x,e.y,w*.45,5,0,0,Math.PI*2); ctx.fill(); }
@@ -2480,7 +2519,7 @@ function drawStudents(t){
  });
 }
 function drawPreview(){
- const S=G.nextSpec; if(!S || G.phase!=="prep" || G.over) return;
+ const S=G.nextSpec; if(!S || G.phase!=="prep" || G.over || !feat("scout")) return;
  const cnt={}; let el=0; for(const x of S.list){ if(x.t==="boss"||x.t==="gold") continue; if(x.elite){ el++; continue; } if(x.mini) continue; cnt[x.t]=(cnt[x.t]||0)+1; }
  const ks=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
  const rows=ks.length+(el?1:0)+(S.mini?1:0)+(S.boss?1:0);
@@ -2537,7 +2576,7 @@ function render(t){
  ctx.imageSmoothingEnabled=false;
  if(!BG) BG=buildBG(); ctx.drawImage(BG,0,0,W,H); drawMotes(t); drawPortal(t);
  if(!G) return;
-  if(drag.on && drag.moved){
+  if(drag.on && drag.moved && feat("merge")){
   // B. 집어 든 유닛과 합칠 수 있는 유닛 발밑 표시: 같은 직업 = 노랑, 다른 직업 = 초록 🧬
   for(const o of G.allies){ if(o===drag.u) continue; const same=o.cls===drag.u.cls, pul=.6+.4*Math.sin(t*6);
    ctx.strokeStyle=same?`rgba(255,207,63,${pul})`:`rgba(125,255,176,${pul})`; ctx.lineWidth=3; if(!same) ctx.setLineDash([5,3]);
@@ -2571,7 +2610,7 @@ function render(t){
  if(drag.on && drag.moved && drag.u){ const u=drag.u; const img=unitSet(u.cls,u.branch,u.tier).idle[0]; ctx.globalAlpha=.85; ctx.drawImage(img,drag.wx-img.width/2,drag.wy-img.height+14,img.width,img.height); ctx.globalAlpha=1;
   // A. 겹칠 칸 위에 합체 결과 말풍선
   const c=cellAt(drag.wx,drag.wy), o=c&&cellUnit(c.c,c.r);
-  if(o && o!==u){ const P=mergePreview(u,o); ctx.font="15px 'Do Hyeon', sans-serif"; const tw=ctx.measureText(P.txt).width+18, bx=clamp(o.x-tw/2,4,W-tw-4), by=o.y-112;
+  if(o && o!==u && feat("merge")){ const P=mergePreview(u,o); ctx.font="15px 'Do Hyeon', sans-serif"; const tw=ctx.measureText(P.txt).width+18, bx=clamp(o.x-tw/2,4,W-tw-4), by=o.y-112;
    ctx.fillStyle="rgba(18,12,29,.95)"; ctx.fillRect(bx,by,tw,26); ctx.strokeStyle=P.col; ctx.lineWidth=2; ctx.strokeRect(bx,by,tw,26);
    ctx.fillStyle="rgba(18,12,29,.95)"; ctx.beginPath(); ctx.moveTo(o.x-6,by+26); ctx.lineTo(o.x,by+33); ctx.lineTo(o.x+6,by+26); ctx.fill();
    ctx.fillStyle=P.col; ctx.textAlign="center"; ctx.fillText(P.txt,bx+tw/2,by+18); }
@@ -2604,7 +2643,8 @@ cv.addEventListener("pointerup",ev=>{
  const c=cellAt(p.x,p.y); if(!c) return;
  const other=cellUnit(c.c,c.r);
  if(other===u) return;
- if(other){ mergeUnits(u,other); return; }   // C. 겹치면 언제든 합체 (빈칸에 놓으면 자리 이동)
+ if(other && feat("merge")){ mergeUnits(u,other); return; }   // C. 겹치면 언제든 합체 (빈칸에 놓으면 자리 이동)
+ if(other){ const oc=u.col, orr=u.row; setCell(u,c.c,c.r,true); setCell(other,oc,orr,true); toast("🔒 합체는 웨이브 2부터 열려요. 지금은 자리만 바꿨어요"); SFX.tick(); return; }
  else setCell(u,c.c,c.r,true);
  SFX.tick();
 });
@@ -2647,7 +2687,8 @@ function ui(){
  $("nudgeN").textContent=G.nudges;
  const prep=G.phase==="prep" && !G.over;
  $("battleBtn").disabled=!prep||spinning; $("mergeBtn").disabled=!prep;
- $("battleBtn").innerHTML=G.phase==="battle"?"⚔️ 전투 중…":`${isBossWave(G.wave)?"👑 보스전":"⚔️ 전투"} 시작<small>${G.prepOn?`${Math.ceil(G.prepT)}초 뒤 자동 시작`:"정산 퀴즈 뒤 시작"}</small>`;
+ $("battleBtn").innerHTML=G.phase==="battle"?"⚔️ 전투 중…":G.prepOn?`✅ 준비 완료!<small>${Math.ceil(G.prepT)}초 뒤 자동 시작 · 지금 누르면 +${Math.floor(G.prepT/5)}골드</small>`:`${isBossWave(G.wave)?"👑 보스전":"⚔️ 전투"} 시작<small>정산 퀴즈 뒤 시작</small>`;
+ $("mergeBtn").style.display=feat("merge")?"":"none"; $("syn").style.display=feat("syn")?"":"none";
  $("mergeBtn").classList.toggle("on",G.mergeMode);
  $("mergeBtn").innerHTML=`🔁 같은 직업 자동 합체 <b>${G.mergeMode?"ON":"OFF"}</b>`;
  $("speedBtn").textContent=G.speed===2?"▶▶ 2배속":"▶ 1배속";
@@ -2762,11 +2803,68 @@ function finishRound(){
   <tr><td style="text-align:left;font-family:'Do Hyeon';font-size:19px;color:var(--gold)">합계</td><td class="tm" style="text-align:right;font-size:20px;color:var(--gold)">+${R.gold}골드${R.nudge?` · 너지 +${R.nudge}`:""}</td></tr></table>`;
  $("cardExtra").innerHTML=`<button class="btn" id="roundGo">🎰 준비 시간 시작! (${PREP_SEC}초)</button>`;
  show("cardOv");
- $("roundGo").onclick=()=>{ hide("cardOv"); ROUND=null; if(!store.get("slot-tip-fuse",0)){ store.set("slot-tip-fuse",1); showFuseTip(); return; } G.prepT=PREP_SEC; G.prepOn=true; ui(); banner(`준비 시간 ${PREP_SEC}초! 슬롯을 돌려 유닛을 모아요`); };
+ $("roundGo").onclick=()=>{ hide("cardOv"); ROUND=null; beginPrep(); };
  setTimeout(()=>{ const b=$("roundGo"); if(b) b.focus(); },50);
  ui();
 }
 $("qNext").onclick=quizNext;
+
+// 준비 시간 시작: 새 기능 안내 → 저장 → 타이머
+function unlockCard(title, sub, extra, next){
+ $("cardTitle").textContent=title; $("cardSub").innerHTML=sub; $("cardList").innerHTML=extra||"";
+ $("cardExtra").innerHTML=`<button class="btn" id="unlockGo">좋아요!</button>`; show("cardOv"); $("unlockGo").onclick=()=>{ hide("cardOv"); next(); };
+}
+function beginPrep(skipTips){
+ if(!G) return;
+ const start=()=>{ G.prepT=PREP_SEC; G.prepOn=true; saveGame(); ui(); banner(`준비 시간 ${PREP_SEC}초! 다 되면 ✅ 준비 완료`); };
+ if(!skipTips){
+  if(G.learn){
+   if(G.wave===2 && !G.tip2){ G.tip2=true; store.set("slot-tip-fuse",1); showFuseTip(); return; }
+   if(G.wave===3 && !G.tip3){ G.tip3=true; return unlockCard("🔓 새 기능: 상성 · 다음 웨이브 예고","몬스터마다 성질이 있어요. <b style='color:var(--gold)'>약점 직업</b>으로 때리면 피해 1.6배 「효과 굉장!」<br>오른쪽 위 <b style='color:#ff9ad0'>🔮 다음 웨이브 예고</b>에서 몬스터와 약점 직업을 미리 볼 수 있어요.","",start); }
+   if(G.wave===4 && !G.tip4){ G.tip4=true; return unlockCard("🔓 새 기능: 코어 · 시너지","<b style='color:var(--gold)'>💎 코어</b>: 스핀 5번마다 유물 3개 중 1개를 골라요.<br><b style='color:var(--gold)'>시너지</b>: 같은 직업이 2명이면 ★, 4명이면 ★★ 보너스! (오른쪽 아래 표시)","",start); }
+  } else if(!store.get("slot-tip-fuse",0)){ store.set("slot-tip-fuse",1); showFuseTip(); return; }
+ }
+ start();
+}
+
+// ================= 이어하기 (같은 기기 · 오늘만) =================
+function saveGame(){
+ if(!G||G.sim||G.over) return;
+ const d={v:1, day:todayStr(), grade:G.grade, mode:G.mode, units:G.units, wave:G.wave, gold:G.gold, baseHp:G.baseHp, baseMax:G.baseMax, capBase:G.capBase,
+  cores:G.cores, excluded:G.excluded, nudges:G.nudges, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
+  review:G.review.map(r=>({id:r.q[6],due:r.due})), wrongRun:G.wrongRun, wrongs:G.wrongs.slice(-30), time:G.time, freeSpins:G.freeSpins, freeSpin:G.freeSpin, perfects:G.perfects,
+  spins:G.spins, coreDue:G.coreDue, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
+  allies:G.allies.map(u=>({cls:u.cls,lv:u.lv,eng:u.eng,branch:u.branch,trait:u.trait,col:u.col,row:u.row,triAsked:!!u.triAsked}))};
+ store.set("slot-save", d);
+}
+function loadSave(){ const d=store.get("slot-save",null); return d && d.v===1 && d.day===todayStr() ? d : null; }
+function clearSave(){ try{ localStorage.removeItem("slot-save"); }catch(e){} }
+function resumeGame(){
+ const d=loadSave(); if(!d) return;
+ sel.grade=d.grade; sel.mode=d.mode; sel.units[d.grade]=d.units.slice();
+ newGame(); store.set("slot-plays", Math.max(0,store.get("slot-plays",1)-1));
+ Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, nudges:d.nudges, streak:d.streak, ult:d.ult,
+  quizTotal:d.quizTotal, quizRight:d.quizRight, qN:d.qN, wrongRun:d.wrongRun, wrongs:d.wrongs, time:d.time, freeSpins:d.freeSpins, freeSpin:d.freeSpin, perfects:d.perfects,
+  spins:d.spins, coreDue:d.coreDue, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, speed:d.speed||1, mergeMode:!!d.mergeMode});
+ [G.tip2,G.tip3,G.tip4]=d.tips||[];
+ const byId={}; for(const q of G.pool) byId[q[6]]=q;
+ G.review=(d.review||[]).filter(r=>byId[r.id]).map(r=>({q:byId[r.id],due:r.due}));
+ G.allies=[];
+ for(const a of d.allies){ const u=addUnit(a.cls,{lv:a.lv}); u.eng=a.eng||[]; u.branch=a.branch; u.trait=a.trait; u.triAsked=a.triAsked; setCell(u,a.col,a.row,true); u.skN=SKILLS[a.cls].filter(s=>a.lv>=s.lv).length; u.aw=awakeOf(a.lv); u.maxed=a.lv>=MAX_LV; calcStats(u); u.hp=u.maxHp; }
+ promoQueue=[]; fusionQueue=[];
+ if(G.excluded) reelsInit();
+ G.synSig=""; synUpdate(); G.nextSpec=buildWave(G.wave);
+ hide("lobby"); ui(); Music.set("prep"); SFX.start();
+ banner(`▶ 이어하기! 웨이브 ${G.wave}부터 (${G.resumes}번째 이어하기)`);
+ beginPrep(true);
+}
+// ================= 플레이 기록 (익명) =================
+function sendStats(result){
+ if(!G||G.sim||G.statSent) return; G.statSent=true;
+ const rec={result, mode:G.mode, grade:G.grade, all:G.allUnits?1:0, wave:G.wave, acc:accPct(), quiz:G.quizTotal, time:Math.round(G.time), resumes:G.resumes||0,
+  units:G.allies.length, maxLv:G.allies.reduce((m,u)=>Math.max(m,u.lv),0), dex:DEX.size, learn:G.learn?1:0, base:G.baseHp, at:new Date().toISOString(), ver:"5"};
+ try{ fetch(`${RANK_DB_URL}/slot_stats.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}).catch(()=>{}); }catch(e){}
+}
 
 // D. 처음 한 번만: 다른 직업끼리도 합칠 수 있다는 안내
 function showFuseTip(){
@@ -2779,7 +2877,7 @@ function showFuseTip(){
  list.appendChild(box);
  $("cardExtra").innerHTML=`<div class="cnt">끄는 동안 초록 🧬 동그라미가 보이는 유닛이 융합할 수 있는 상대예요. 결과는 말풍선으로 미리 보여 줘요.</div><button class="btn" id="tipGo">알겠어요! 준비 시간 시작</button>`;
  show("cardOv");
- $("tipGo").onclick=()=>{ hide("cardOv"); G.prepT=PREP_SEC; G.prepOn=true; ui(); banner(`준비 시간 ${PREP_SEC}초! 슬롯을 돌려 유닛을 모아요`); };
+ $("tipGo").onclick=()=>{ hide("cardOv"); beginPrep(true); };
 }
 
 // ================= 코어 선택 =================
@@ -2889,12 +2987,13 @@ function bindRankForm(mode){
   if(!c){ msg.textContent="반을 골라 주세요."; return; } if(!n){ msg.textContent="번호와 이름을 적어 주세요."; return; }
   store.set("slot-class",c); store.set("slot-name",n);
   $("rkSave").disabled=true; msg.textContent="등록하는 중…";
-  const rec={mode, grade:G.grade, all:G.allUnits?1:0, units:G.units.join(","), cls:c, name:n, time:Math.round((mode==="clear"?G.clearTime:G.time)*10)/10, wave:mode==="clear"?CLEAR_WAVE:G.wave, acc:accPct(), quiz:G.quizTotal, at:new Date().toISOString()};
+  const rec={mode, grade:G.grade, all:G.allUnits?1:0, units:G.units.join(","), resumes:G.resumes||0, cls:c, name:n, time:Math.round((mode==="clear"?G.clearTime:G.time)*10)/10, wave:mode==="clear"?CLEAR_WAVE:G.wave, acc:accPct(), quiz:G.quizTotal, at:new Date().toISOString()};
   const r=await RANK.add(rec);
   msg.textContent=r.where==="online"?"등록 완료! 🏆 순위표에서 확인해 보세요.":(location.hostname.endsWith("github.io")?"인터넷이 불안정해 이 기기에 먼저 저장했어요.":"미리보기 화면이라 이 기기에만 저장했어요. 홈페이지에서 하면 반 전체 순위표에 올라가요.");
  };
 }
 function showVictory(){
+ sendStats("clear");
  const b=$("resultBody");
  b.innerHTML=`<div class="ctitle" style="font-size:40px">🎉 20웨이브 클리어! 성공!</div><div class="csub">${G.grade}학년 ${G.allUnits?"전 범위":"선택 단원"} · 오개념 대마왕을 물리치고 학생들을 끝까지 지켜냈어요!</div>
  ${statsHtml(`<div class="stat"><b>${fmtT(G.clearTime)}</b><span>클리어 타임</span></div>`)}
@@ -2946,7 +3045,7 @@ async function openRanks(){
  let rows=L.rows.filter(r=>r.mode===rankMode && +r.grade===rankGrade && (!rankCls||+r.cls===rankCls));
  rows.sort(rankMode==="clear"?(a,b)=>a.time-b.time||b.acc-a.acc:(a,b)=>b.wave-a.wave||a.time-b.time);
  rows=rows.slice(0,30);
- $("rankFull").innerHTML = rows.length ? `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>${rankMode==="clear"?"클리어 타임":"최고 웨이브"}</th><th>정답률</th><th>문제 수</th><th>범위</th><th>날짜</th></tr>`+rows.map((r,i)=>{ const d=new Date(r.at); return `<tr><td class="no">${i+1}</td><td>${esc(r.cls)}반</td><td>${esc(r.name)}</td><td class="tm">${rankMode==="clear"?fmtT(r.time):esc(r.wave)+"웨이브"}</td><td>${esc(r.acc)}%</td><td>${esc(r.quiz)}</td><td>${r.all?"전 범위":"일부 단원"}</td><td>${isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`}</td></tr>`; }).join("")+`</table>` : `<div class="cnt" style="margin:14px 0">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
+ $("rankFull").innerHTML = rows.length ? `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>${rankMode==="clear"?"클리어 타임":"최고 웨이브"}</th><th>정답률</th><th>문제 수</th><th>범위</th><th>날짜</th></tr>`+rows.map((r,i)=>{ const d=new Date(r.at); return `<tr><td class="no">${i+1}</td><td>${esc(r.cls)}반</td><td>${esc(r.name)}</td><td class="tm">${rankMode==="clear"?fmtT(r.time):esc(r.wave)+"웨이브"}${r.resumes?`<br><small style="color:var(--dim)">이어하기 ${esc(r.resumes)}회</small>`:""}</td><td>${esc(r.acc)}%</td><td>${esc(r.quiz)}</td><td>${r.all?"전 범위":"일부 단원"}</td><td>${isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`}</td></tr>`; }).join("")+`</table>` : `<div class="cnt" style="margin:14px 0">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
  $("rankSrc").textContent = L.where==="online" ? "모든 기기에서 함께 보는 온라인 순위표" : "이 기기(브라우저)에 저장된 기록이에요 · 홈페이지(idealjade7.github.io)에서 하면 반 전체 순위표가 보여요";
 }
 $("rankClose").onclick=()=>hide("rankOv");
@@ -3031,6 +3130,8 @@ function buildLobby(){
  $("selCnt").textContent=chosen.length?`선택한 단원 ${chosen.length}개 · 문제 ${total}개${chosen.length===QDATA[g].units.length?" · 전 범위(순위표에 ‘전 범위’로 표시)":""}`:"단원을 하나 이상 골라 주세요";
  $("startBtn").disabled=!chosen.length;
  $("lDex").textContent=`📖 도감 ${DEX.size}/${dexAll().length}`;
+ const sv=loadSave(), rb=$("resumeBtn");
+ if(sv){ rb.classList.remove("hidden"); rb.innerHTML=`▶ 이어하기 <small>${sv.mode==="endless"?"♾️ 무한":"⚔️ 도전"} · 중${sv.grade} · 웨이브 ${sv.wave}부터 (오늘 저장)</small>`; } else rb.classList.add("hidden");
  store.set("slot-sel",sel);
 }
 $("selAll").onclick=()=>{ sel.units[sel.grade]=QDATA[sel.grade].units.map((_,i)=>i+1); buildLobby(); };
@@ -3050,7 +3151,8 @@ function showStory(next){
  $("cardExtra").innerHTML=`<button class="btn" id="storyGo">학생들을 지키러 출동! ⚔️</button>`;
  show("cardOv"); $("storyGo").onclick=()=>{ hide("cardOv"); next(); };
 }
-$("startBtn").onclick=()=>{ audioInit(); if(!sel.units[sel.grade].length) return; hide("lobby"); newGame(); ui(); SFX.start(); Music.set("prep"); const go=()=>{ if(!store.get("slot-guided2",0)){ store.set("slot-guided2",1); openGuide(); } else startRound("출발 퀴즈"); }; if(!store.get("slot-story",0)){ store.set("slot-story",1); showStory(go); } else go(); };
+$("startBtn").onclick=()=>{ audioInit(); if(!sel.units[sel.grade].length) return; clearSave(); hide("lobby"); newGame(); ui(); SFX.start(); Music.set("prep"); const go=()=>{ if(!store.get("slot-guided2",0)){ store.set("slot-guided2",1); openGuide(); } else startRound("출발 퀴즈"); }; if(!store.get("slot-story",0)){ store.set("slot-story",1); showStory(go); } else go(); };
+$("resumeBtn").onclick=()=>{ audioInit(); resumeGame(); };
 $("lGuide").onclick=openGuide; $("lRank").onclick=()=>{ rankGrade=sel.grade; rankMode=sel.mode; openRanks(); }; $("lWrong").onclick=openWrong; $("lDex").onclick=openDex;
 function toLobby(){ ["resultOv","quizOv","cardOv","rankOv","dexOv"].forEach(hide); QZ=null; ROUND=null; promoQueue=[]; fusionQueue=[]; G=null; buildLobby(); show("lobby"); Music.set("prep"); }
 
@@ -3091,7 +3193,7 @@ function loop(now){
   if(!pausingOverlay() && !(G.phase==="battle"&&blocked)){ const n=G.speed||1; for(let i=0;i<n;i++) update(dt); }
   if(G && G.phase==="prep"){
    if(G.dmgShow>0) G.dmgShow-=dt;
-   if(!spinning && !blocked){ if(G.coreDue>0) openCorePick(); else if(promoQueue.length) nextPromo(); else if(fusionQueue.length) nextFusion(); }
+   if(!spinning && !blocked){ if(G.coreDue>0 && feat("core")) openCorePick(); else if(promoQueue.length) nextPromo(); else if(fusionQueue.length) nextFusion(); }
    if(G.prepOn && !blocked && !spinning){ G.prepT-=dt; if(G.prepT<=0){ G.prepT=0; startBattle(); } }
   }
   uiT+=dt; if(uiT>.25 && G){ uiT=0; $("hTime").textContent=fmtT(G.time); ui(); }
@@ -3099,10 +3201,20 @@ function loop(now){
  render(now/1000);
  requestAnimationFrame(loop);
 }
+// 휴대폰을 세로로 들고 있으면 가로로 돌리도록 안내해요
+function isPhonePortrait(){ const coarse=(window.matchMedia&&matchMedia("(pointer:coarse)").matches)||navigator.maxTouchPoints>0||("ontouchstart" in window); return coarse && innerHeight>innerWidth && innerWidth<760; }
+function checkRotate(){ let skip=false; try{ skip=sessionStorage.getItem("slot-rot-skip")==="1"; }catch(e){}
+ if(isPhonePortrait() && !skip) show("rotateOv"); else hide("rotateOv"); }
+$("rotSkip").onclick=()=>{ try{ sessionStorage.setItem("slot-rot-skip","1"); }catch(e){} hide("rotateOv"); };
+$("rotFull").onclick=async()=>{ try{ const el=document.documentElement; if(el.requestFullscreen) await el.requestFullscreen(); else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen(); }catch(e){}
+ try{ if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock("landscape"); }catch(e){}
+ setTimeout(()=>{ if(isPhonePortrait()) $("rotateOv").querySelector(".csub").innerHTML="이 기기에서는 자동으로 돌릴 수 없어요.<br><b>휴대폰을 직접 가로로 눕혀 주세요</b> (화면 자동 회전 켜기)."; else hide("rotateOv"); resize(); },500); };
+addEventListener("orientationchange",()=>setTimeout(()=>{ checkRotate(); resize(); },300));
 function boot(){
  buildSprites(); buildReelsDom(); resize(); syncSound();
  try{ document.fonts.ready.then(()=>{ BG=null; }); }catch(e){}
- addEventListener("resize",resize);
+ addEventListener("resize",()=>{ resize(); checkRotate(); });
+ checkRotate();
  if(window.ResizeObserver) new ResizeObserver(resize).observe($("fieldWrap"));
  buildLobby();
  G={excluded:null,cores:[]}; reelsInit(); for(let i=0;i<9;i++) drawReelsCell($("cell"+i), gridOf()[i]); G=null;
