@@ -304,6 +304,7 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
   </div>
   <div class="box side">
    <button class="tbtn" id="mergeBtn">🔁 같은 직업 자동 합체 <b>OFF</b></button>
+   <button class="tbtn" id="labBtn">🔬 연구소 <b>40골드</b></button>
    <button class="bigbtn green" id="battleBtn">⚔️ 전투 시작</button>
    <button class="tbtn" id="speedBtn">▶ 1배속</button>
    <div class="syn" id="syn"></div>
@@ -1537,7 +1538,6 @@ const RESEARCH = [
 ];
 // ================= 개념 보너스 카드 (연속 정답 5개마다 1장 고르기) =================
 const BONUS = [
- {id:"fever",  ic:"🔥", n:"피버 타임",   d:"지금부터 8초 동안 스핀 공짜 + 별(와일드) 2배!"},
  {id:"cat",    ic:"🧪", n:"촉매",        d:"다음 스핀 2번이 공짜"},
  {id:"chain",  ic:"⚛️", n:"연쇄 반응",   d:"다음 당첨 때 선생님이 2명씩 나와요"},
  {id:"ticket", ic:"🎫", n:"지정 소환권", d:"원하는 직업의 선생님을 바로 1명 소환"},
@@ -1545,6 +1545,8 @@ const BONUS = [
  {id:"vaccine",ic:"💉", n:"백신",        d:"기지 최대 체력 +2, 체력 6 회복"},
  {id:"magnet", ic:"🧲", n:"자석",        d:"다음 전투에서 몬스터를 잡으면 30% 확률로 +1골드"},
 ];
+// 🔬 연구소: 남는 골드로 연구 코어를 사요 (살수록 비싸져요) — 유닛이 꽉 차고 만렙이 되어도 골드를 쓸 곳
+const labCost = () => 40 + 25*(G.labN||0);
 function coreGap(n){ return 5+Math.floor(n/2); }   // 코어를 받을수록 다음 코어까지 스핀이 조금씩 더 필요해요
 function takeResearch(r){
  G.res[r.id]=(G.res[r.id]||0)+1;
@@ -2870,6 +2872,7 @@ function ui(){
  $("battleBtn").innerHTML=G.phase==="battle"?"⚔️ 전투 중…":G.prepOn?`✅ 준비 완료!<small>${Math.ceil(G.prepT)}초 뒤 자동 시작 · 지금 누르면 +${Math.floor(G.prepT/5)}골드</small>`:`${isBossWave(G.wave)?"👑 보스전":"⚔️ 전투"} 시작<small>정산 퀴즈 뒤 시작</small>`;
  $("mergeBtn").style.display=feat("merge")?"":"none"; $("syn").style.display=feat("syn")?"":"none";
  $("mergeBtn").classList.toggle("on",G.mergeMode);
+ $("labBtn").disabled=!prep||G.gold<labCost(); $("labBtn").innerHTML=`🔬 연구소 <b>${labCost()}골드</b>`; $("labBtn").style.display=feat("core")?"":"none";
  $("mergeBtn").innerHTML=`🔁 같은 직업 자동 합체 <b>${G.mergeMode?"ON":"OFF"}</b>`;
  $("speedBtn").textContent=G.speed===2?"▶▶ 2배속":"▶ 1배속";
  const LR=G.lastRound;
@@ -3013,7 +3016,7 @@ function beginPrep(skipTips){
 function saveGame(){
  if(!G||G.sim||G.over) return;
  const d={v:1, day:todayStr(), grade:G.grade, mode:G.mode, units:G.units, wave:G.wave, gold:G.gold, baseHp:G.baseHp, baseMax:G.baseMax, capBase:G.capBase,
-  cores:G.cores, excluded:G.excluded, nudges:0, bonusDue:G.bonusDue||0, scopeN:G.scopeN||0, chain:!!G.chain, magnet:!!G.magnet, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
+  cores:G.cores, excluded:G.excluded, labN:G.labN||0, nudges:0, bonusDue:G.bonusDue||0, scopeN:G.scopeN||0, chain:!!G.chain, magnet:!!G.magnet, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
   review:G.review.map(r=>({id:r.q[6],due:r.due})), wrongRun:G.wrongRun, wrongs:G.wrongs.slice(-30), time:G.time, freeSpins:G.freeSpins, freeSpin:G.freeSpin, perfects:G.perfects,
   spins:G.spins, coreDue:G.coreDue, coreNext:G.coreNext, coreGot:G.coreGot, res:G.res, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, starter:G.starter||0, starterDone:!!G.starterDone, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
   allies:G.allies.map(u=>({cls:u.cls,lv:u.lv,eng:u.eng,branch:u.branch,trait:u.trait,col:u.col,row:u.row,triAsked:!!u.triAsked}))};
@@ -3025,7 +3028,7 @@ function resumeGame(){
  const d=loadSave(); if(!d) return;
  sel.grade=d.grade; sel.mode=d.mode; sel.units[d.grade]=d.units.slice();
  newGame(); store.set("slot-plays", Math.max(0,store.get("slot-plays",1)-1));
- Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, nudges:0, bonusDue:d.bonusDue||0, scopeN:d.scopeN||0, chain:!!d.chain, magnet:!!d.magnet, streak:d.streak, ult:d.ult,
+ Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, labN:d.labN||0, nudges:0, bonusDue:d.bonusDue||0, scopeN:d.scopeN||0, chain:!!d.chain, magnet:!!d.magnet, streak:d.streak, ult:d.ult,
   quizTotal:d.quizTotal, quizRight:d.quizRight, qN:d.qN, wrongRun:d.wrongRun, wrongs:d.wrongs, time:d.time, freeSpins:d.freeSpins, freeSpin:d.freeSpin, perfects:d.perfects,
   spins:d.spins, coreDue:d.coreDue, coreNext:d.coreNext||G.coreNext, coreGot:d.coreGot||0, res:d.res||{}, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, starter:d.starter||0, starterDone:d.starterDone!==false, speed:d.speed||1, mergeMode:!!d.mergeMode});
  [G.tip2,G.tip3,G.tip4]=d.tips||[];
@@ -3044,7 +3047,7 @@ function resumeGame(){
 function sendStats(result){
  if(!G||G.sim||G.statSent) return; G.statSent=true;
  const rec={result, mode:G.mode, grade:G.grade, all:G.allUnits?1:0, wave:G.wave, acc:accPct(), quiz:G.quizTotal, time:Math.round(G.time), resumes:G.resumes||0,
-  units:G.allies.length, maxLv:G.allies.reduce((m,u)=>Math.max(m,u.lv),0), dex:DEX.size, learn:G.learn?1:0, base:G.baseHp, at:new Date().toISOString(), ver:"5"};
+  gold:G.gold, spins:G.spins, lab:G.labN||0, units:G.allies.length, maxLv:G.allies.reduce((m,u)=>Math.max(m,u.lv),0), dex:DEX.size, learn:G.learn?1:0, base:G.baseHp, at:new Date().toISOString(), ver:"6"};
  try{ fetch(`${RANK_DB_URL}/slot_stats.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}).catch(()=>{}); }catch(e){}
 }
 
@@ -3073,14 +3076,22 @@ function openBonusPick(){
  show("cardOv"); SFX.win();
 }
 function takeBonus(b){
- if(b.id==="fever"){ G.feverT=8; document.body.classList.add("fever"); banner("🔥 피버 타임! 8초 동안 공짜 스핀 + 별 2배!"); flashScreen&&flashScreen(.35); SFX.jackpot(); }
- else if(b.id==="cat"){ G.freeSpins+=2; toast("🧪 촉매! 공짜 스핀 2번"); SFX.coin(); }
+ if(b.id==="cat"){ G.freeSpins+=2; toast("🧪 촉매! 공짜 스핀 2번"); SFX.coin(); }
  else if(b.id==="chain"){ G.chain=true; toast("⚛️ 연쇄 반응 준비! 다음 당첨은 2배"); SFX.win(); }
  else if(b.id==="scope"){ G.scopeN=(G.scopeN||0)+2; toast("🔭 망원경! 다음 스핀 2번은 별이 잘 나와요"); SFX.win(); }
  else if(b.id==="vaccine"){ G.baseMax+=2; G.baseHp=Math.min(G.baseMax,G.baseHp+6); toast("💉 백신! 기지 튼튼"); SFX.heal&&SFX.heal(); }
  else if(b.id==="magnet"){ G.magnet=true; toast("🧲 자석! 다음 전투는 처치하면 가끔 +1골드"); SFX.coin(); }
  else if(b.id==="ticket"){ return openTicketPick(); }
  ui();
+}
+function openLab(){
+ if(!G||G.phase!=="prep"||anyOverlay()) return;
+ const cost=labCost(); if(G.gold<cost){ toast(`🔬 연구소는 ${cost}골드가 필요해요`); return; }
+ $("cardTitle").textContent=`🔬 연구소 (${cost}골드)`; $("cardSub").textContent="남는 골드로 연구 코어를 사요. 살 때마다 25골드씩 비싸져요.";
+ $("cardExtra").innerHTML=`<button class="btn sec2" id="labNo">그만두기</button>`; const list=$("cardList"); list.innerHTML="";
+ for(const r of shuffle(RESEARCH.slice()).slice(0,3)){ const lv=G.res[r.id]||0, c=document.createElement("div"); c.className="card"; c.innerHTML=`<div class="ic">${r.ic}</div><div class="nm">${esc(r.n)}${lv?` ★${lv+1}`:""}</div><div class="ds">${esc(r.d)}</div>`;
+  c.onclick=()=>{ if(G.gold<cost) return; G.gold-=cost; G.labN=(G.labN||0)+1; hide("cardOv"); takeResearch(r); SFX.win(); toast(`${r.ic} ${r.n} ${lv+1}단계!`); ui(); }; list.appendChild(c); }
+ show("cardOv"); $("labNo").onclick=()=>hide("cardOv");
 }
 function openTicketPick(){
  $("cardTitle").textContent="🎫 지정 소환권"; $("cardSub").textContent="소환할 선생님을 고르세요. 융합 전직을 계획해 보세요!";
@@ -3305,7 +3316,8 @@ function openGuide(){
  <li><b>🎰 스핀</b>: 가로·세로·대각선 <b>8줄</b> 중 같은 그림 3개가 한 줄이면 소환!</li>
  <li>⚔️ 검 = 과학 전사(호선쌤) · 🛡️ 방패 = 과학 방패병(성근쌤) · 🏹 활 = 과학 궁수(여림쌤) · 🔮 마법봉 = 과학 마법사(재경쌤) · 🔱 창 = 과학 창병(상민쌤) · 📖 성서 = 과학 성직자(지연쌤)</li>
  <li><b>🌟 빛나는 별</b>: 어떤 그림이든 대신해요. 별 3개가 한 줄이면 Lv.4 잭팟 소환!</li>
- <li><b>🃏 개념 보너스 카드</b>: 3장 중 1장! 🔥피버 타임(8초 공짜 스핀) · 🧪촉매(공짜 스핀 2번) · ⚛️연쇄 반응(당첨 2배) · 🎫지정 소환권 · 🔭망원경(별 3배) · 💉백신 · 🧲자석</li>
+ <li><b>🔬 연구소</b>: 남는 골드로 연구 코어(공격·체력·속도·전술·기지)를 사요. 살수록 비싸져요.</li>
+ <li><b>🃏 개념 보너스 카드</b>: 3장 중 1장! 🧪촉매(공짜 스핀 2번) · ⚛️연쇄 반응(당첨 2배) · 🎫지정 소환권 · 🔭망원경(별 3배) · 💉백신 · 🧲자석</li>
  <li><b>💎 코어</b>: 스핀 5번마다 유물 3개 중 1개를 골라요.</li></ul>
  <h3>3. 합체·전직·도감</h3><ul>
  <li>유닛을 끌어서 <b>빈칸에 놓으면 자리 이동</b>, <b>다른 유닛 위에 겹치면 합체</b>예요. 끄는 동안 합친 결과가 말풍선으로 보여요.</li>
@@ -3386,6 +3398,7 @@ function showStory(next){
  show("cardOv"); $("storyGo").onclick=()=>{ hide("cardOv"); next(); };
 }
 $("startBtn").onclick=()=>{ audioInit(); if(!sel.units[sel.grade].length) return; clearSave(); hide("lobby"); newGame(); ui(); SFX.start(); Music.set("prep"); const go=()=>{ if(!store.get("slot-guided2",0)){ store.set("slot-guided2",1); openGuide(); } else startRound("출발 퀴즈"); }; if(!store.get("slot-story",0)){ store.set("slot-story",1); showStory(go); } else go(); };
+$("labBtn").onclick=()=>{ audioInit(); openLab(); };
 $("resumeBtn").onclick=()=>{ audioInit(); resumeGame(); };
 $("lGuide").onclick=openGuide; $("lRank").onclick=()=>{ rankGrade=sel.grade; rankMode=sel.mode; openRanks(); }; $("lWrong").onclick=openWrong; $("lDex").onclick=openDex;
 function toLobby(){ ["resultOv","quizOv","cardOv","rankOv","dexOv"].forEach(hide); QZ=null; ROUND=null; promoQueue=[]; fusionQueue=[]; G=null; buildLobby(); show("lobby"); Music.set("prep"); }
