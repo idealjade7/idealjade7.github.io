@@ -273,7 +273,7 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
   <div class="hb">🪙 <b id="hGold">0</b></div>
   <div class="hb">👥 <b id="hUnits">0/5</b></div>
   <div class="hb opt" title="코어까지 남은 스핀">💎 <b id="hCore">5</b></div>
-  <div class="hb opt">⏱ <b id="hTime">0:00</b></div>
+  <div class="hb opt" title="기록 = 전투 시간만 (준비·퀴즈·조합 시간은 빠져요)">⚔️⏱ <b id="hTime">0:00</b></div>
   <div class="hb hidden" id="hBoss">👑 보스</div>
   <div class="hspace"></div>
   <button class="hbtn" id="hDex" title="도감">📖</button>
@@ -1340,7 +1340,7 @@ const TIERS = [
  {id:"cu",  n:"구리",     lol:"브론즈",   sym:"Cu", num:29, c1:"#ffd9bf", c2:"#c8693a", ink:"#4a1d06"},
  {id:"fe",  n:"철",       lol:"아이언",   sym:"Fe", num:26, c1:"#d9dde3", c2:"#6f7782", ink:"#1d2229"},
 ];
-const TIER_WRONG_SEC = 15, TIER_TOP_ACC = 90;
+var TIER_WRONG_SEC = 15, TIER_TOP_ACC = 90;
 function tierScore(time, acc, quiz){ const wrong=Math.round((quiz||0)*(1-(acc||0)/100)); return {score:time+wrong*TIER_WRONG_SEC, wrong}; }
 // cut: 블랙홀 … 구리까지 8개의 '이 점수 이하' 기준(초). 그보다 느리면 철.
 function rankTier(cut, time, acc, quiz){
@@ -1789,7 +1789,7 @@ function newGame(sim){
   wave:1, cleared:false, over:false, phase:"prep", prepT:PREP_SEC, prepOn:false,
   gold:START_GOLD, baseHp:BASE_HP, baseMax:BASE_HP, capBase:6,
   allies:[], enemies:[], projs:[], fx:[], parts:[], texts:[], clouds:[], timers:[], hazards:[],
-  spins:0, coreDue:0, coreNext:5, coreGot:0, res:{}, cores:[], excluded:null, nudges:0, bonusDue:0, feverT:0, scopeN:0, chain:false, magnet:false,
+  btime:0, spins:0, coreDue:0, coreNext:5, coreGot:0, res:{}, cores:[], excluded:null, nudges:0, bonusDue:0, feverT:0, scopeN:0, chain:false, magnet:false,
   streak:0, ult:0, quizTotal:0, quizRight:0, qN:0, qUsed:new Set(), uSeen:new Set(), uLast:0, review:[], wrongRun:{}, wrongs:[],
   time:0, spawnQ:[], spawnT:0, speed, firstSpin:false, doubleUsed:false, respinUsed:false, freeSpin:false, freeSpins:0, kc:0, kcT:0, kcPop:0, kcBest:0, perfects:0, nextSpec:null, synSig:"", waveHp0:0, atkBuff:false, nextAtkBuff:false,
   last:{won:true}, bossName:"", shake:0, mergeMode:false, say:null, dmgShow:0, lastRound:null, flashT:0};
@@ -2369,7 +2369,9 @@ function useUlt(){
  G.say={t:2, txt:"📢 개념 폭격!!"};
  ui();
 }
+// 기록은 "전투 시간"만 세요: 준비·퀴즈·조합 시간은 빠지고, 배속을 켜도 게임 속 시간으로 세므로 공평해요
 function update(dt){
+ if(G && G.phase==="battle" && !G.over) G.btime=(G.btime||0)+dt;
  updateFx(dt);
  if(G.phase!=="battle"){ for(const u of G.allies){ // 준비 시간: 제자리로 걸어 돌아가요
    const dx=u.hx-u.x, dy=u.hy-u.y, d=Math.hypot(dx,dy); if(d>2){ const s=Math.min(d,260*dt); u.x+=dx/d*s; u.y+=dy/d*s; u.walk+=dt*10; u.face=dx<-1?-1:1; u.moving=true; } else { u.x=u.hx; u.y=u.hy; u.face=1; u.moving=false; } }
@@ -2498,7 +2500,7 @@ function endWave(){
  G.kcBest=0;
  if(boss) G.capBase=Math.min(10, G.capBase+1);
  Music.set("prep");
- if(G.mode==="clear" && w===CLEAR_WAVE){ achGet("clear"); if(!G.sim){ clearSave(); } G.cleared=true; G.clearTime=G.time; G.over=true; if(!G.sim){ successFx("성공!"); SFX.victory(); setTimeout(showVictory, 1600); } ui(); return; }
+ if(G.mode==="clear" && w===CLEAR_WAVE){ achGet("clear"); if(!G.sim){ clearSave(); } G.cleared=true; G.clearTime=G.btime||0; G.over=true; if(!G.sim){ successFx("성공!"); SFX.victory(); setTimeout(showVictory, 1600); } ui(); return; }
  G.wave++; G.nextSpec=buildWave(G.wave);
  if(!G.sim){ SFX.clear();
   if(boss){ successFx("보스 격파!"); toast(`보스 격파 보너스! 최대 유닛 수 +1 (지금 ${cap()}명) · +${g}골드`); }
@@ -3052,7 +3054,7 @@ function resumeGame(){
 // ================= 플레이 기록 (익명) =================
 function sendStats(result){
  if(!G||G.sim||G.statSent) return; G.statSent=true;
- const rec={result, mode:G.mode, grade:G.grade, all:G.allUnits?1:0, wave:G.wave, acc:accPct(), quiz:G.quizTotal, time:Math.round(G.time), resumes:G.resumes||0,
+ const rec={result, mode:G.mode, grade:G.grade, all:G.allUnits?1:0, wave:G.wave, acc:accPct(), quiz:G.quizTotal, time:Math.round(G.time), btime:Math.round(G.btime||0), resumes:G.resumes||0,
   gold:G.gold, spins:G.spins, lab:G.labN||0, units:G.allies.length, maxLv:G.allies.reduce((m,u)=>Math.max(m,u.lv),0), dex:DEX.size, learn:G.learn?1:0, base:G.baseHp, at:new Date().toISOString(), ver:"6"};
  try{ fetch(`${RANK_DB_URL}/slot_stats.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}).catch(()=>{}); }catch(e){}
 }
@@ -3214,16 +3216,18 @@ function bindRankForm(mode){
   if(!c){ msg.textContent="반을 골라 주세요."; return; } if(!n){ msg.textContent="번호와 이름을 적어 주세요."; return; }
   store.set("slot-class",c); store.set("slot-name",n);
   $("rkSave").disabled=true; msg.textContent="등록하는 중…";
-  const rec={mode, grade:G.grade, all:G.allUnits?1:0, units:G.units.join(","), resumes:G.resumes||0, cls:c, name:n, time:Math.round((mode==="clear"?G.clearTime:G.time)*10)/10, wave:mode==="clear"?CLEAR_WAVE:G.wave, acc:accPct(), quiz:G.quizTotal, at:new Date().toISOString()};
+  const rec={mode, grade:G.grade, all:G.allUnits?1:0, units:G.units.join(","), resumes:G.resumes||0, bt:1, cls:c, name:n, time:Math.round((mode==="clear"?G.clearTime:G.time)*10)/10, wave:mode==="clear"?CLEAR_WAVE:G.wave, acc:accPct(), quiz:G.quizTotal, at:new Date().toISOString()};
   const r=await RANK.add(rec);
   msg.textContent=r.where==="online"?"등록 완료! 🏆 순위표에서 확인해 보세요.":(location.hostname.endsWith("github.io")?"인터넷이 불안정해 이 기기에 먼저 저장했어요.":"미리보기 화면이라 이 기기에만 저장했어요. 홈페이지에서 하면 반 전체 순위표에 올라가요.");
  };
 }
-// 슬롯 수비대 티어 기준(초, 클리어 타임 + 오답×15초): 블랙홀 … 구리. 학생 기록이 쌓이면 다시 맞춰요
-const SLOT_CUT = [900, 960, 1020, 1110, 1200, 1320, 1440, 1620];
+// 슬롯 수비대 티어 기준: 기록 점수 = 전투 시간 + 오답×8초. 학생 기록이 쌓이면 다시 맞춰요
+// 전투 시간 기준(초): 시뮬레이션 클리어 전투 시간 370~560초 분포에 맞췄어요. 오답 1개 = 8초
+const SLOT_CUT = [370, 390, 410, 435, 465, 500, 540, 600];
+TIER_WRONG_SEC = 8;
 // 무한 모드는 도달 웨이브로: 블랙홀 70 · 초신성 60 · 중성자별 50 · 다이아 45 · 백금 40 · 금 35 · 은 30 · 구리 25 · 그 아래 철
 const SLOT_WAVE_CUT = [70, 60, 50, 45, 40, 35, 30, 25];
-TIER_CFG = {cut:SLOT_CUT, waveCut:SLOT_WAVE_CUT, timeLabel:"클리어 타임(조합 고민 시간 제외)"};
+TIER_CFG = {cut:SLOT_CUT, waveCut:SLOT_WAVE_CUT, timeLabel:"전투 시간(준비·퀴즈·조합 시간 제외)"};
 function slotTier(mode, time, wave, acc, quiz){
  if(mode==="clear") return rankTier(SLOT_CUT, time, acc, quiz);
  for(let i=0;i<8;i++){ if(i<3 && acc<TIER_TOP_ACC) continue; if(wave>=SLOT_WAVE_CUT[i]) return Object.assign({idx:i},TIERS[i]); }
@@ -3237,14 +3241,14 @@ function slotTierHint(mode, time, wave, acc, quiz){
 }
 function tierBlock(mode){
  const acc=accPct(), time=mode==="clear"?G.clearTime:G.time, t=slotTier(mode,time,G.wave,acc,G.quizTotal), sc=tierScore(time,acc,G.quizTotal);
- const sub = mode==="clear" ? `기록 점수 ${fmtT(sc.score)} = 클리어 타임 ${fmtT(time)} + 오답 ${sc.wrong}개×${TIER_WRONG_SEC}초` : `도달 웨이브 ${G.wave} · 정답률 ${acc}%`;
+ const sub = mode==="clear" ? `기록 점수 ${fmtT(sc.score)} = 전투 시간 ${fmtT(time)} + 오답 ${sc.wrong}개×${TIER_WRONG_SEC}초` : `도달 웨이브 ${G.wave} · 정답률 ${acc}%`;
  return tierCard(t, slotTierHint(mode,time,G.wave,acc,G.quizTotal), sub);
 }
 function showVictory(){
  sendStats("clear");
  const b=$("resultBody");
  b.innerHTML=`<div class="ctitle" style="font-size:40px">🎉 20웨이브 클리어! 성공!</div><div class="csub">${G.grade}학년 ${G.allUnits?"전 범위":"선택 단원"} · 오개념 대마왕을 물리치고 학생들을 끝까지 지켜냈어요!</div>
- ${statsHtml(`<div class="stat"><b>${fmtT(G.clearTime)}</b><span>클리어 타임</span></div>`)}
+ ${statsHtml(`<div class="stat"><b>${fmtT(G.clearTime)}</b><span>전투 시간 기록</span></div>`)}
  ${tierBlock("clear")}
  ${rankForm()}
  <div class="btnrow"><button class="btn" id="goAgain">다시 하기</button><button class="btn sec2" id="goRank">🏆 순위표</button><button class="btn sec2" id="goDex">📖 도감</button><button class="btn sec2" id="goLobby">🏠 처음으로</button></div>
@@ -3287,15 +3291,16 @@ async function openRanks(){
  if(!rankGrade) rankGrade=sel.grade;
  show("rankOv");
  const tabs=$("rankTabs"); tabs.innerHTML="";
- [["clear","⏱ 20웨이브 클리어 타임"],["endless","♾️ 무한 모드 최고 웨이브"]].forEach(([m,n])=>{ const b=document.createElement("button"); b.className="chip"+(rankMode===m?" on":""); b.textContent=n; b.onclick=()=>{ rankMode=m; openRanks(); }; tabs.appendChild(b); });
+ [["clear","⚔️ 20웨이브 전투 시간"],["endless","♾️ 무한 모드 최고 웨이브"]].forEach(([m,n])=>{ const b=document.createElement("button"); b.className="chip"+(rankMode===m?" on":""); b.textContent=n; b.onclick=()=>{ rankMode=m; openRanks(); }; tabs.appendChild(b); });
  const gt=$("rankGrades"); gt.innerHTML=""; [1,2,3].forEach(g=>{ const b=document.createElement("button"); b.className="chip"+(rankGrade===g?" on":""); b.textContent=`${g}학년`; b.onclick=()=>{ rankGrade=g; openRanks(); }; gt.appendChild(b); });
  const ct=$("rankCls"); ct.innerHTML=""; [0,...Array.from({length:CLASS_COUNT},(_,i)=>i+1)].forEach(c=>{ const b=document.createElement("button"); b.className="chip"+(rankCls===c?" on":""); b.textContent=c?`${c}반`:"전체 반"; b.style.fontSize="14px"; b.style.padding="4px 8px"; b.onclick=()=>{ rankCls=c; openRanks(); }; ct.appendChild(b); });
  $("rankFull").innerHTML=`<div class="cnt" style="margin:14px 0">불러오는 중…</div>`;
  const L=await RANK.list();
- let rows=L.rows.filter(r=>r.mode===rankMode && +r.grade===rankGrade && (!rankCls||+r.cls===rankCls));
+ // 도전 모드 기록은 전투 시간 기준(bt)으로 바뀐 뒤의 기록만 보여요
+ let rows=L.rows.filter(r=>r.mode===rankMode && +r.grade===rankGrade && (!rankCls||+r.cls===rankCls) && (rankMode!=="clear"||r.bt));
  rows.sort(rankMode==="clear"?(a,b)=>a.time-b.time||b.acc-a.acc:(a,b)=>b.wave-a.wave||a.time-b.time);
  rows=rows.slice(0,30);
- $("rankFull").innerHTML = rows.length ? `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>${rankMode==="clear"?"클리어 타임":"최고 웨이브"}</th><th>정답률</th><th>문제 수</th><th>범위</th><th>날짜</th></tr>`+rows.map((r,i)=>{ const d=new Date(r.at); return `<tr><td class="no">${i+1}</td><td>${esc(r.cls)}반</td><td>${esc(r.name)}${tierChip(slotTier(rankMode,+r.time||0,+r.wave||0,+r.acc||0,+r.quiz||0))}</td><td class="tm">${rankMode==="clear"?fmtT(r.time):esc(r.wave)+"웨이브"}${r.resumes?`<br><small style="color:var(--dim)">이어하기 ${esc(r.resumes)}회</small>`:""}</td><td>${esc(r.acc)}%</td><td>${esc(r.quiz)}</td><td>${r.all?"전 범위":"일부 단원"}</td><td>${isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`}</td></tr>`; }).join("")+`</table>` : `<div class="cnt" style="margin:14px 0">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
+ $("rankFull").innerHTML = rows.length ? `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>${rankMode==="clear"?"전투 시간":"최고 웨이브"}</th><th>정답률</th><th>문제 수</th><th>범위</th><th>날짜</th></tr>`+rows.map((r,i)=>{ const d=new Date(r.at); return `<tr><td class="no">${i+1}</td><td>${esc(r.cls)}반</td><td>${esc(r.name)}${tierChip(slotTier(rankMode,+r.time||0,+r.wave||0,+r.acc||0,+r.quiz||0))}</td><td class="tm">${rankMode==="clear"?fmtT(r.time):esc(r.wave)+"웨이브"}${r.resumes?`<br><small style="color:var(--dim)">이어하기 ${esc(r.resumes)}회</small>`:""}</td><td>${esc(r.acc)}%</td><td>${esc(r.quiz)}</td><td>${r.all?"전 범위":"일부 단원"}</td><td>${isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()}`}</td></tr>`; }).join("")+`</table>` : `<div class="cnt" style="margin:14px 0">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
  $("rankSrc").textContent = L.where==="online" ? "모든 기기에서 함께 보는 온라인 순위표" : "이 기기(브라우저)에 저장된 기록이에요 · 홈페이지(idealjade7.github.io)에서 하면 반 전체 순위표가 보여요";
 }
 $("rankClose").onclick=()=>hide("rankOv");
@@ -3453,7 +3458,7 @@ function loop(now){
    if(!spinning && !blocked){ if(G.coreDue>0 && feat("core")) openCorePick(); else if(G.bonusDue>0) openBonusPick(); else if(promoQueue.length) nextPromo(); else if(fusionQueue.length) nextFusion(); }
    if(G.prepOn && !blocked && !spinning){ G.prepT-=dt; if(G.prepT<=0){ G.prepT=0; startBattle(); } }
   }
-  uiT+=dt; if(uiT>.25 && G){ uiT=0; $("hTime").textContent=fmtT(G.time); ui(); }
+  uiT+=dt; if(uiT>.25 && G){ uiT=0; $("hTime").textContent=fmtT(G.btime||0); ui(); }
  } else if(G){ updateFx(dt); }
  render(now/1000);
  requestAnimationFrame(loop);
