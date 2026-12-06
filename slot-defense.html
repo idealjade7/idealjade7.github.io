@@ -309,7 +309,7 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
   </div>
   <div class="box mid">
    <div class="roundBox"><div id="roundView"><div class="rt">🎯 정산 퀴즈 <small>웨이브를 막으면 3문제</small></div><div class="mini" id="roundInfo"></div><div class="mini" id="accInfo"></div>
-    <div class="rules">① 정답 1개당 13~17골드 · ② 연속 정답 5개마다 🃏보너스 카드 · ③ 정답률 75%↑ ×1.15, 90%↑ ×1.3</div></div><div id="dmgView" class="hidden"></div></div>
+    <div class="rules">① 정답 1개당 7~11골드 (웨이브를 막으면 기본 40골드+) · ② 연속 정답 5개마다 🃏보너스 카드 · ③ 정답률 75%↑ ×1.05, 90%↑ ×1.15</div></div><div id="dmgView" class="hidden"></div></div>
    <div class="ultRow"><div><div class="mini">📢 개념 폭격 게이지</div><div id="ultPips"></div></div><button class="bigbtn red" id="ultBtn" disabled>📢 개념 폭격</button></div>
   </div>
   <div class="box side">
@@ -1441,7 +1441,7 @@ const STARTER_SPINS = 3, STARTER_MIN = 2;   // 시작 뽑기 공짜 스핀 수 �
 const MAX_LV = 70;              // 유닛 최고 레벨
 const PREP_SEC = 35;            // 준비 시간이 끝나면 전투가 자동으로 시작돼요 (준비 완료를 누르면 바로 시작 + 남은 시간 보너스)
 const ROUND_N = 3;              // 정산 퀴즈 문제 수
-const GOLD_LV = {1:13, 2:15, 3:17};
+const GOLD_LV = {1:7, 2:9, 3:11};   // 정답 1개당 골드 (기본 보상을 올린 대신 조금 낮췄어요)
 const RANK_DB_URL = "https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app";
 const RANK_PATH = "slot_ranks";
 const CLASS_COUNT = 11;
@@ -1639,11 +1639,12 @@ let ACHS = {}, ACHC = {elite:0};
 function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS); if(G&&G.sim) return; const a=ACH.find(x=>x.id===id); if(a){ toast(`🏅 업적 달성! ${a.ic} ${a.n}`); SFX.dex(); } }
 function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
-let LATE=1.06, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=0.75;   // 5웨이브 첫 보스는 입문 보스(체력 75%, 분노 없음)   // 후반(11웨이브~) 추가 체력 성장
+let WAVE_BASE=40, WAVE_GROW=1.2;   // 웨이브를 막으면 받는 기본 골드(퀴즈와 별개)
+let LATE=1.0, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=0.75;   // 5웨이브 첫 보스는 입문 보스(체력 75%, 분노 없음)   // 후반(11웨이브~) 추가 체력 성장
 const waveHp = w => chm(CH_HP,w) * (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
-let DMGG=1.19, HP0=34, BOSSM=5, BOSSI=3;
+let DMGG=1.19, HP0=34, BOSSM=4, BOSSI=2.5;
 // 20웨이브 도전 모드는 무한 모드보다 몬스터가 많고 세요 (무한 모드는 오래 버티는 맛이 있도록 그대로)
-let CH_N=1.35, CH_DMG=1.7, CH_HP=1.25;
+let CH_N=1.35, CH_DMG=1.4, CH_HP=1.12;
 const isClearMode = () => !!(G && G.mode==="clear");
 // 1웨이브는 그대로, 10웨이브부터 최대로: 초반은 배우기 쉽고 후반은 긴장감 있게
 const chm = (base,w) => isClearMode() ? 1+(base-1)*Math.min(1,Math.max(0,(w-5)/5)) : 1;   // 1~5웨이브는 그대로, 6웨이브부터 올라가 10웨이브에 최대
@@ -2548,7 +2549,7 @@ function flashScreen(v){ if(G) G.flashT=Math.max(G.flashT,v); }
 function endWave(){
  const w=G.wave, boss=isBossWave(w);
  G.phase="prep"; G.projs=[]; G.clouds=[]; G.timers=[]; G.hazards=[]; for(const u of G.allies) u.stunT=0;
- let g=3+Math.floor(w/3)+(boss?15:0)+(w<=4?8:0);   // 1~4웨이브는 성장 지원금 +8 (첫 보스 전에 선생님을 모을 수 있게)
+ let g=3+Math.floor(w/3)+(boss?15:0)+(w<=4?8:0)+WAVE_BASE+Math.floor(w*WAVE_GROW);   // 1~4웨이브는 성장 지원금 +8 (첫 보스 전에 선생님을 모을 수 있게)
  if(hasCore("interest")) g+=Math.min(20, Math.floor(G.gold*.15));
  G.gold+=g;
  for(const u of G.allies){ if(u.dead){ u.dead=false; u.hp=u.maxHp*.3; } else u.hp=Math.min(u.maxHp, u.hp+u.maxHp*.4); u.shield=0; }
@@ -3078,7 +3079,7 @@ function toggleMerge(v){ if(!G||G.phase!=="prep") return; G.mergeMode=v!=null?v:
 let QZ=null, ROUND=null;
 function startRound(title){ if(!G) return; ROUND={res:[], title}; G.prepOn=false; openQuiz(); }
 function roundPips(){ return ROUND.res.map(r=>r.ok?"✅":"❌").join("")+"⬜".repeat(ROUND_N-ROUND.res.length); }
-let ACC_HI=1.3, ACC_MID=1.15, PERF=10;
+let ACC_HI=1.15, ACC_MID=1.05, PERF=10;
 function accTier(acc){ return acc>=.9?{mul:ACC_HI,n:"우등생 보너스 (정답률 90% 이상)"}:acc>=.75?{mul:ACC_MID,n:"성실 보너스 (정답률 75% 이상)"}:{mul:1,n:""}; }
 // 보상: ① 정답 수 ② 연속 정답(판 전체로 이어져요) ③ 이번 판 누적 정답률
 const MIN_ROUND_GOLD = 10;   // 3문제를 다 틀려도 기본 10골드는 받아요
@@ -3147,7 +3148,7 @@ function finishRound(){
   ${row("①","정답 수 (기초 12 · 보통 14 · 도전 16골드)",`+${R.base}골드`,R.base>0)}
   ${row("🎯","퍼펙트 (3문제 모두 정답)",R.perfect?"+10골드":"3/3이면 +10",R.perfect>0)}
   ${row("②","연속 정답 5개마다 (판 전체로 이어져요)",R.hits?`+${R.sGold}골드 · 🃏 보너스 카드 ${R.nudge}장`:`다음까지 ${5-(G.streak%5)}개`,R.hits>0)}
-  ${row("③",R.mulName||"정답률 보너스 (75%↑ ×1.15, 90%↑ ×1.3)",R.mul>1?`×${R.mul} (+${R.mulGold}골드)`:`지금 ${accPct()}%`,R.mul>1)}
+  ${row("③",R.mulName||"정답률 보너스 (75%↑ ×1.05, 90%↑ ×1.15)",R.mul>1?`×${R.mul} (+${R.mulGold}골드)`:`지금 ${accPct()}%`,R.mul>1)}
   ${row("📢","개념 폭격 게이지",`+${R.ult}칸`,R.ult>0)}
   ${hasCore("combo")&&R.right===ROUND_N?row("🔥","과학 콤보 코어","다음 스핀 공짜 · 공속 +25%",true):""}
   <tr><td style="text-align:left;font-family:'Do Hyeon';font-size:19px;color:var(--gold)">합계</td><td class="tm" style="text-align:right;font-size:20px;color:var(--gold)">+${R.gold}골드${R.nudge?` · 너지 +${R.nudge}`:""}</td></tr></table>`;
@@ -3480,7 +3481,8 @@ function openGuide(){
  <li>게임을 시작할 때와 <b>웨이브를 막을 때마다</b> 과학 문제 3개를 풀고 보상을 받아요.</li>
  <li><b>① 정답 수</b>: 맞힌 문제마다 기초 13 · 보통 15 · 도전 17골드 (3문제 모두 맞히면 퍼펙트 +10)</li>
  <li><b>② 연속 정답</b>: 판 전체로 이어져요. 연속 5개마다 골드 +10 · <b>🃏 개념 보너스 카드</b> 1장</li>
- <li><b>③ 정답률</b>(이번 판 전체): 75% 이상이면 골드 ×1.15, 90% 이상이면 ×1.3</li>
+ <li><b>③ 정답률</b>(이번 판 전체): 75% 이상이면 골드 ×1.05, 90% 이상이면 ×1.15</li>
+ <li><b>④ 웨이브 보상</b>: 웨이브를 막을 때마다 퀴즈와 상관없이 기본 골드(40골드부터 조금씩 늘어나요)를 받아요</li>
  <li>정답마다 📢 개념 폭격 게이지가 1칸씩 차요. 틀린 문제는 나중에 다시 나와요.</li></ul>
  <h3>2. 준비 시간 (${PREP_SEC}초) · 슬롯</h3><ul>
  <li>정산이 끝나면 <b>${PREP_SEC}초 뒤 전투가 자동으로 시작</b>돼요. 서두르세요!</li>
