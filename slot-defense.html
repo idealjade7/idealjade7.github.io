@@ -1464,9 +1464,9 @@ const ultNeed = () => hasCore("megaphone")?3:5;
 const ETYPES = {
  slime:   {n:"물음표 슬라임", hp:1,   spd:44, dmg:1,   w:[1,99],  trait:null,     mk:"makeSlime"},
  atom:    {n:"폭주 전자",     hp:.6,  spd:76, dmg:.8,  w:[3,99],  trait:"swift",  mk:"makeAtom"},
- rock:    {n:"운석 골렘",     hp:2.5, spd:28, dmg:1.6, w:[4,99],  trait:"armor", armor:.2, mk:"makeRock"},
+ rock:    {n:"운석 골렘",     hp:2.5, spd:28, dmg:1.6, w:[4,99],  trait:"armor", armor:.2, sa:true, mk:"makeRock"},
  flask:   {n:"산성 플라스크", hp:.8,  spd:38, dmg:.7,  w:[6,99],  trait:"ranged", ranged:230, mk:"makeFlask"},
- robot:   {n:"녹슨 로봇",     hp:1.4, spd:46, dmg:1.1, w:[8,99],  trait:"armor", armor:.3, mk:"makeRobot"},
+ robot:   {n:"녹슨 로봇",     hp:1.4, spd:46, dmg:1.1, w:[8,99],  trait:"armor", armor:.3, sa:true, mk:"makeRobot"},
  ghost:   {n:"양자 유령",     hp:.9,  spd:42, dmg:.9,  w:[9,99],  trait:"phase",  mk:"makeGhost"},
  molecule:{n:"분자 쌍둥이",   hp:1.3, spd:38, dmg:1,   w:[11,99], trait:"split", split:true, mk:"makeMolecule"},
  fairy:   {n:"촉매 요정",     hp:.7,  spd:34, dmg:.5,  w:[12,99], trait:"support", mk:"makeFairy"},
@@ -2046,7 +2046,7 @@ function hitEnemy(u, e, dmg, o={}){
   if(u.steal>0) healAlly(u, dmg*u.steal);
   if(u.slow>0){ e.slow=Math.max(e.slow,u.slow); e.slowT=1.5; }
   if(!o.noStun && u.stun>0 && Math.random()<u.stun) e.stun=Math.max(e.stun, e.boss?.25:.6);
-  if(u.br.push && !o.noPush){ if(!e.boss) e.x=Math.min(W+40, e.x+40); e.stun=Math.max(e.stun,.3); }
+  if(u.br.push && !o.noPush){ knock(e,40); e.stun=Math.max(e.stun,.3); }
  }
  if(o.stun) e.stun=Math.max(e.stun, e.boss?o.stun*.3:o.stun);
  if(dmg>=1 && (o.big || Math.random()<.5)) G.texts.push({x:e.x+rnd(-8,8), y:ecy(e)-(e.boss?60:22), t:o.big?1:.7, txt:Math.round(dmg)+(o.crit?"!":""), col:o.col||"#fff", sz:o.big?22:15});
@@ -2106,6 +2106,14 @@ function updateHazards(dt, AL){
  G.hazards=G.hazards.filter(h=>h.t>0);
 }
 function hasteMul(e){ for(const o of G.enemies) if(o.elite==="haste" && !o.dead && o!==e && Math.hypot(o.x-e.x,o.y-e.y)<150) return 1.4; return e.elite==="haste"?1.2:1; }
+// 밀치기·끌어오기: 포탈(PORTAL_X) 뒤로는 밀리지 않아요. 슈퍼아머 몹(보스·중간 보스·엘리트·운석 골렘·녹슨 로봇)은 밀리지 않아요
+const PORTAL_X = W-34;
+function superArmor(e){ return e.boss || e.mini || e.elite || (ETYPES[e.t]&&ETYPES[e.t].sa); }
+function knock(e, dx){
+ if(superArmor(e)){ if(!G.sim && (e.saT||0)<=0){ e.saT=1.2; G.texts.push({x:e.x, y:ecy(e)-(e.boss?100:40), t:.8, txt:"🛡 슈퍼아머", col:"#ffd27a", sz:13, skill:true}); } return false; }
+ if(dx>0){ if(e.x<PORTAL_X) e.x=Math.min(PORTAL_X, e.x+dx); } else e.x+=dx;
+ return true;
+}
 function enemiesNear(x,y,r){ return G.enemies.filter(e=>!e.dead && e.x<W+20 && Math.hypot(e.x-x, ecy(e)-y)-erad(e)<=r); }
 function findTarget(u){
  let best=null, bd=1e9;
@@ -2192,7 +2200,7 @@ function castSkill(u, s){
  const k=s.k;
  if(k==="nova"||k==="whirl"){
   const L=enemiesNear(u.x,ucy(u),s.r); if(!L.length) return false; say();
-  for(const e of L){ hitEnemy(u,e,A*s.m,{stun:s.stun||0,big:true,col:"#ffe58a"}); if(k==="whirl"&&!e.boss) e.x=Math.max(u.x+20,e.x-30); }
+  for(const e of L){ hitEnemy(u,e,A*s.m,{stun:s.stun||0,big:true,col:"#ffe58a"}); if(k==="whirl" && e.x-30>u.x+20) knock(e,Math.max(u.x+20,e.x-30)-e.x); }
   fxAdd({kind:"blast",x:u.x,y:ucy(u),t:.5,r:s.r,col,w:8}); burst(u.x,ucy(u),col,40,s.r*2.2,4);
   if(s.bolt){ for(const e of L.slice(0,6)) fxAdd({kind:"bolt",pts:[[e.x+rnd(-20,20),TOP],[e.x+rnd(-10,10),ecy(e)-40],[e.x,ecy(e)]],t:.35,col:"#fff36b",w:4}); flashScreen(.25); }
   if(!G.sim) SFX.big(); G.shake=Math.max(G.shake,.3); return true;
@@ -2201,7 +2209,7 @@ function castSkill(u, s){
   fxAdd({kind:"trail",x:ox,y:oy-24,x2:u.x,y2:u.y-24,t:.35,col,w:10});
   for(const e of enemiesNear(u.x,ucy(u),s.r)) hitEnemy(u,e,A*s.m,{big:true,col:"#ffe58a"}); fxAdd({kind:"blast",x:u.x,y:ucy(u),t:.4,r:s.r,col,w:6}); burst(u.x,ucy(u),col,30,240,4); return true; }
  if(k==="taunt"){ const L=enemiesNear(u.x,ucy(u),s.r); if(!L.length) return false; say();
-  for(const e of L){ if(!e.boss) e.x=Math.max(u.x+30,e.x-40); e.stun=Math.max(e.stun,e.boss?.3:.8); }
+  for(const e of L){ if(e.x-40>u.x+30) knock(e,Math.max(u.x+30,e.x-40)-e.x); e.stun=Math.max(e.stun,e.boss?.3:.8); }
   u.shield=Math.min(u.maxHp*.8,u.shield+u.maxHp*.35); fxAdd({kind:"blast",x:u.x,y:ucy(u),t:.5,r:s.r,col:"#ff6b6b",w:5}); return true; }
  if(k==="guard"){ if(!G.enemies.length) return false; say(); for(const a of alive()){ a.shield=Math.min(a.maxHp*.8,a.shield+a.maxHp*s.v); burst(a.x,ucy(a),"#7ff3ff",8,100,3); } fxAdd({kind:"dome",t:.8}); return true; }
  if(k==="volley"){ if(!tgt||dist(u,tgt)>u.rng) return false; say(); const L=enemiesNear(u.x,ucy(u),u.rng); for(let i=0;i<s.c;i++){ const e=L[i%L.length]; G.timers.push({t:i*.08, fn:()=>{ if(!e.dead) shoot(u,e,"arrow",A*s.m,{crit:true}); }}); } return true; }
@@ -2255,7 +2263,7 @@ function update(dt){
   if(u.shieldE>0){ u.sT-=dt; if(u.sT<=0){ u.sT=6; u.shield=Math.min(u.maxHp*.5, u.shield+u.shieldE*u.maxHp); } }
   if(u.regen>0){ u.rT-=dt; if(u.rT<=0){ u.rT=4; for(const a of AL) if(Math.hypot(a.x-u.x,a.y-u.y)<130) healAlly(a,a.maxHp*u.regen); } }
   if(u.br.magnet){ u.bT-=dt; if(u.bT<=0){ u.bT=5; for(const a of AL) if(Math.hypot(a.x-u.x,a.y-u.y)<190) a.shield=Math.min(a.maxHp*.6, a.shield+a.maxHp*.2); fxAdd({kind:"ring",x:u.x,y:ucy(u),t:.5,r:190,col:"#ff6bd5",w:4}); } }
-  if(u.br.gravity){ u.bT-=dt; if(u.bT<=0){ u.bT=4; let any=false; for(const e of G.enemies) if(!e.dead && e.x>u.x && e.x-u.x<230 && Math.abs(e.y-u.y)<130){ any=true; e.stun=Math.max(e.stun,e.boss?.4:1.2); if(!e.boss && e.x>u.x+36) e.x=Math.max(u.x+36, e.x-60); } if(any) fxAdd({kind:"ring",x:u.x+60,y:ucy(u),t:.5,r:200,col:"#9b7bff",w:4}); } }
+  if(u.br.gravity){ u.bT-=dt; if(u.bT<=0){ u.bT=4; let any=false; for(const e of G.enemies) if(!e.dead && e.x>u.x && e.x-u.x<230 && Math.abs(e.y-u.y)<130){ any=true; e.stun=Math.max(e.stun,e.boss?.4:1.2); if(e.x>u.x+36) knock(e,Math.max(u.x+36, e.x-60)-e.x); } if(any) fxAdd({kind:"ring",x:u.x+60,y:ucy(u),t:.5,r:200,col:"#9b7bff",w:4}); } }
   if(u.br.revive && !u.revived){ const d=G.allies.find(a=>a.dead); if(d){ u.revived=true; d.dead=false; d.hp=d.maxHp*.5; d.x=u.x-20; d.y=u.y; fxAdd({kind:"pillar",x:d.x,y:d.y,t:.9,col:"#ffffff"}); burst(d.x,d.y-30,"#fff36b",24,180,3); } }
   // 스킬
   SKILLS[u.cls].forEach((s,i)=>{ if(u.lv<s.lv) return; u.skT[i]-=dt; if(u.skT[i]<=0){ if(castSkill(u,s)) u.skT[i]=s.cd; else u.skT[i]=.6; } });
@@ -2281,7 +2289,7 @@ function update(dt){
   if(e.dead) continue;
   e.anim+=dt; e.flash=Math.max(0,e.flash-dt);
   if(e.slowT>0){ e.slowT-=dt; if(e.slowT<=0) e.slow=0; }
-  e.weakT-=dt;
+  e.weakT-=dt; if(e.saT>0) e.saT-=dt;
   if(e.stun>0){ e.stun-=dt; continue; }
   // 황금 슬라임: 중간까지 오다가 오른쪽으로 도망가요
   if(e.gold){ if(!e.flee && e.x<W*.5) e.flee=true; e.x+= (e.flee?1:-1)*e.spd*(1-e.slow)*dt; e.y+=Math.sin(e.anim*4)*20*dt; if(e.flee && e.x>W+40){ e.dead=true; if(!G.sim) toast("💨 황금 슬라임이 도망갔어요!"); } continue; }
@@ -3147,6 +3155,7 @@ function openGuide(){
  <li>준비 시간에 오른쪽 위 <b>🔮 다음 웨이브 예고</b>를 보고 약점 직업을 준비하세요.</li></ul>
  <h3>5. 전투</h3><ul>
  <li><b>★ 엘리트 몬스터</b>(보호막·가속 오라·분신)를 잡으면 🎁 보물상자(공짜 스핀 또는 골드)!</li>
+ <li><b>🛡 슈퍼아머</b>: 보스·중간 보스·엘리트·운석 골렘·녹슨 로봇은 밀치기와 끌어오기가 통하지 않아요. 몬스터는 포탈 뒤로 밀려나지 않아요.</li>
  <li><b>💰 황금 슬라임</b>은 도망가기 전에 잡으면 골드와 공짜 스핀을 줘요.</li>
  <li>3·8·13·18웨이브는 <b>중간 보스</b>, 15웨이브는 <b>쌍둥이 보스</b>, 20웨이브는 <b>오개념 대마왕 + 호위 보스</b>!</li>
  <li>보스마다 고유 패턴이 있어요: 🧪 플라스크 대왕(산성 웅덩이) · ⚡ 먹구름 대마왕(낙뢰) · 🧲 자석 골렘(끌어당기기) · 🌀 블랙홀 슬라임(중력장) · 😈 대마왕(체력이 줄면 단계가 바뀌며 결계). <b>빨간 ⚠ 원</b>이 보이면 곧 공격이 떨어져요!</li>
