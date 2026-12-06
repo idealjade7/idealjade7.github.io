@@ -2468,7 +2468,7 @@ function update(dt){
   const tgt=b||shooter;
   if(tgt){
    e.atkT-=dt;
-   if(e.atkT<=0){ e.atkT=e.boss?1.4:1.1;
+   if(e.atkT<=0){ e.atkT=e.boss?(e.enraged?.85:1.4):1.1;
     if(!b){ let pt=tgt; const sh=shieldInterceptor(e,tgt,AL); if(sh){ pt=sh; if(!G.sim && Math.random()<.4) G.texts.push({x:sh.x,y:ucy(sh)-40,t:.7,txt:"🛡 막기!",col:"#7ff3ff",sz:13,skill:true}); }
      G.projs.push({kind:"spore", x:e.x-10, y:ecy(e), t:pt, dmg:e.dmg, src:null, o:{}, spd:300, col:"#c890ff"}); }
     else { hurtAlly(b,e.dmg*(1+rage)); fxAdd({kind:"bite",x:b.x+14,y:ucy(b),t:.15}); }
@@ -2476,16 +2476,20 @@ function update(dt){
    if(!b && e.ranged) e.x-=e.spd*.3*(1-e.slow)*dt;
   } else e.x-=e.spd*(1-e.slow)*hasteMul(e)*(1+rage*.3)*dt;
   if(e.boss){
+   // 분노: 체력이 절반 아래로 떨어지면 공격이 빨라지고 졸개를 더 자주 불러요
+   if(!e.enraged && !e.escort && e.hp<e.maxHp*.5){ e.enraged=true; e.dmg*=1.2; e.sumT=Math.min(e.sumT,1); e.aimT=Math.min(e.aimT==null?3:e.aimT,3); e.pT=Math.min(e.pT||0,1);
+    if(!G.sim){ bossSay&&bossSay(e,"😡 분노! 더 이상 봐주지 않겠다!"); G.shake=.4; flashScreen&&flashScreen(.25); SFX.boom&&SFX.boom(); } }
    bossPattern(e,dt,AL);
+   if(e.enraged) e.pT-=dt*.6;   // 고유 패턴도 더 자주
    // 보스 조준 사격: 가장 센 딜러를 노려요. 방패병이 있으면 방패병이 대신 맞아요
    // 1.2초 전에 조준선이 보이고, 한 방에 체력의 35%까지만 깎아요(한 번에 쓸리지 않게)
    e.aimT=(e.aimT==null?6:e.aimT)-dt;
    if(e.aimT<=1.2 && !e.aimU && G.wave>=10){ const dealer=AL.filter(u=>!u.dead).sort((a,b)=>b.wDmg-a.wDmg)[0]; const tank=AL.filter(isTaunter).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0]; e.aimU=tank||dealer; e.aimTank=!!tank; }
    if(e.aimU && !e.aimU.dead && !G.sim && Math.random()<.5) fxAdd({kind:"beam",x:e.x-20,y:ecy(e),x2:e.aimU.x,y2:ucy(e.aimU),t:.05,col:e.aimTank?"rgba(127,243,255,.5)":"rgba(255,74,74,.5)",w:2});
-   if(e.aimT<=0 && G.wave>=10){ e.aimT=9; const tank=e.aimTank; const hitU=e.aimU&&!e.aimU.dead?e.aimU:null; e.aimU=null;
+   if(e.aimT<=0 && G.wave>=10){ e.aimT=e.enraged?6:9; const tank=e.aimTank; const hitU=e.aimU&&!e.aimU.dead?e.aimU:null; e.aimU=null;
     if(hitU){ hurtAlly(hitU,Math.min(e.dmg*(tank?1.6:2.4), hitU.maxHp*(tank?.25:.35))); fxAdd({kind:"beam",x:e.x-20,y:ecy(e),x2:hitU.x,y2:ucy(hitU),t:.3,col:tank?"#7ff3ff":"#ff4a4a",w:6}); if(!G.sim) G.texts.push({x:hitU.x,y:ucy(hitU)-44,t:1,txt:tank?"🛡 도발! 대신 막았다":"🎯 보스 조준 사격!",col:tank?"#7ff3ff":"#ff6b6b",sz:15,skill:true}); } }
    e.slamT-=dt; if(e.slamT<=0){ e.slamT=4; const near=AL.filter(u=>!u.dead && Math.hypot(u.x-e.x,ucy(u)-ecy(e))<170); for(const u of near) hurtAlly(u,e.dmg*1.4); if(near.length){ fxAdd({kind:"blast",x:e.x-30,y:ecy(e)+30,t:.45,r:160,col:"#ff6b6b",w:6}); G.shake=.25; if(!G.sim) SFX.boom(); } }
-   e.sumT-=dt; if(e.sumT<=0){ e.sumT=e.final?8:7.5; for(let i=0;i<3;i++) spawnEnemy(pick(e.final?["robot","ghost","atom","rock"]:["slime","atom"]),{row:(Math.random()*4)|0, x:e.x+20}); if(e.final && Math.random()<.15) spawnEnemy(pick(["robot","rock"]),{row:(Math.random()*4)|0, x:e.x+20, elite:"shield"}); }
+   e.sumT-=dt; if(e.sumT<=0){ e.sumT=(e.final?8:7.5)*(e.enraged?.55:1); for(let i=0;i<3;i++) spawnEnemy(pick(e.final?["robot","ghost","atom","rock"]:["slime","atom"]),{row:(Math.random()*4)|0, x:e.x+20}); if(e.final && Math.random()<.15) spawnEnemy(pick(["robot","rock"]),{row:(Math.random()*4)|0, x:e.x+20, elite:"shield"}); }
   }
   if(e.x<BASE_X){ e.dead=true; G.baseHp-=e.boss?10:e.mini?5:e.elite?2:1; G.scare=1.2; if(!G.sim){ SFX.leak(); fxAdd({kind:"leak",t:.4}); } G.shake=.3; if(G.baseHp<=0) G.baseHp=0; }
  }
@@ -2718,6 +2722,7 @@ function drawEnemy(e,t){
  if(e.stun>0){ ctx.fillStyle="#ffcf3f"; ctx.font="12px sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",e.x+Math.sin(t*10)*6,e.y-h-14); }
  if(e.slow>0){ ctx.fillStyle="rgba(155,200,255,.35)"; ctx.beginPath(); ctx.ellipse(e.x,e.y,w*.45,5,0,0,Math.PI*2); ctx.fill(); }
  if(e.taunted && !e.dead && !G.sim){ ctx.font="11px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#7ff3ff"; ctx.fillText("🛡",e.x-(e.boss?0:14),ecy(e)-(e.boss?70:24)); }
+ if(e.boss && e.enraged && !e.dead){ ctx.save(); ctx.globalAlpha=.25+.15*Math.sin(t*10); ctx.fillStyle="#ff2a2a"; ctx.beginPath(); ctx.ellipse(e.x,ecy(e),70,62,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
 }
 // 준비 시간: 다음 웨이브 예고 (몬스터 구성 + 약점 직업)
 // 과학실 안의 학생들: 선생님들이 지켜 줘요
@@ -3264,7 +3269,7 @@ function bindRankForm(mode){
 }
 // 슬롯 수비대 티어 기준: 기록 점수 = 전투 시간 + 오답×8초. 학생 기록이 쌓이면 다시 맞춰요
 // 전투 시간 기준(초): 보스 처치 = 클리어로 바뀐 뒤 QA팀 실제 기록(운 좋은 판 395초·정답률 97%)을 백금에 두도록 맞췄어요. 오답 1개 = 8초
-const SLOT_CUT = [340, 360, 380, 400, 425, 455, 495, 550];
+const SLOT_CUT = [430, 455, 480, 510, 545, 585, 630, 690];   // 운 좋은 QA팀 판(점수 6분 51초)이 블랙홀에 들도록 후하게
 TIER_WRONG_SEC = 8;
 // 무한 모드는 도달 웨이브로: 블랙홀 70 · 초신성 60 · 중성자별 50 · 다이아 45 · 백금 40 · 금 35 · 은 30 · 구리 25 · 그 아래 철
 const SLOT_WAVE_CUT = [70, 60, 50, 45, 40, 35, 30, 25];
@@ -3393,7 +3398,7 @@ function openGuide(){
  <h3>5. 전투</h3><ul>
  <li><b>★ 엘리트 몬스터</b>(보호막·가속 오라·분신)를 잡으면 🎁 보물상자(공짜 스핀 또는 골드)!</li>
  <li><b>역할</b>: 🛡 방패병은 주변 몬스터를 <b>도발</b>해 자기에게 끌어오고, 같은 줄로 날아오는 탄환을 대신 막아요. 👻 유령은 후열 딜러에게 순간이동하고, 🧪 플라스크는 가장 센 딜러를 저격하며 7웨이브부터 산성 웅덩이를 던져요 — ✚ 성직자의 치유가 필요해요! 보스는 가끔 딜러를 조준 사격하지만 방패병이 있으면 대신 맞아요.</li>
- <li><b>👑 보스전</b>: 보스를 쓰러뜨리면 남은 몬스터는 모두 도망가고 바로 클리어!</li>
+ <li><b>👑 보스전</b>: 보스를 쓰러뜨리면 남은 몬스터는 모두 도망가고 바로 클리어! 단, 체력이 절반 아래로 떨어진 보스는 <b>😡 분노</b>해 공격·소환·고유 패턴이 빨라져요.</li>
  <li><b>🛡 슈퍼아머</b>: 보스·중간 보스·엘리트·운석 골렘·녹슨 로봇은 밀치기와 끌어오기가 통하지 않아요. 몬스터는 포탈 뒤로 밀려나지 않아요.</li>
  <li><b>💰 황금 슬라임</b>은 도망가기 전에 잡으면 골드와 공짜 스핀을 줘요.</li>
  <li>3·8·13·18웨이브는 <b>중간 보스</b>, 15웨이브는 <b>쌍둥이 보스</b>, 20웨이브는 <b>오개념 대마왕 + 호위 보스</b>!</li>
