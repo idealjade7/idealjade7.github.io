@@ -2478,8 +2478,12 @@ function update(dt){
   if(e.boss){
    bossPattern(e,dt,AL);
    // 보스 조준 사격: 가장 센 딜러를 노려요. 방패병이 있으면 방패병이 대신 맞아요
-   e.aimT=(e.aimT==null?5:e.aimT)-dt; if(e.aimT<=0 && G.wave>=10){ e.aimT=6.5; const dealer=AL.filter(u=>!u.dead).sort((a,b)=>b.wDmg-a.wDmg)[0]; const tank=AL.filter(isTaunter).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
-    const hitU=tank||dealer; if(hitU){ hurtAlly(hitU,e.dmg*(tank?1.6:2.4)); fxAdd({kind:"beam",x:e.x-20,y:ecy(e),x2:hitU.x,y2:ucy(hitU),t:.3,col:tank?"#7ff3ff":"#ff4a4a",w:6}); if(!G.sim) G.texts.push({x:hitU.x,y:ucy(hitU)-44,t:1,txt:tank?"🛡 도발! 대신 막았다":"🎯 보스 조준 사격!",col:tank?"#7ff3ff":"#ff6b6b",sz:15,skill:true}); } }
+   // 1.2초 전에 조준선이 보이고, 한 방에 체력의 35%까지만 깎아요(한 번에 쓸리지 않게)
+   e.aimT=(e.aimT==null?6:e.aimT)-dt;
+   if(e.aimT<=1.2 && !e.aimU && G.wave>=10){ const dealer=AL.filter(u=>!u.dead).sort((a,b)=>b.wDmg-a.wDmg)[0]; const tank=AL.filter(isTaunter).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0]; e.aimU=tank||dealer; e.aimTank=!!tank; }
+   if(e.aimU && !e.aimU.dead && !G.sim && Math.random()<.5) fxAdd({kind:"beam",x:e.x-20,y:ecy(e),x2:e.aimU.x,y2:ucy(e.aimU),t:.05,col:e.aimTank?"rgba(127,243,255,.5)":"rgba(255,74,74,.5)",w:2});
+   if(e.aimT<=0 && G.wave>=10){ e.aimT=9; const tank=e.aimTank; const hitU=e.aimU&&!e.aimU.dead?e.aimU:null; e.aimU=null;
+    if(hitU){ hurtAlly(hitU,Math.min(e.dmg*(tank?1.6:2.4), hitU.maxHp*(tank?.25:.35))); fxAdd({kind:"beam",x:e.x-20,y:ecy(e),x2:hitU.x,y2:ucy(hitU),t:.3,col:tank?"#7ff3ff":"#ff4a4a",w:6}); if(!G.sim) G.texts.push({x:hitU.x,y:ucy(hitU)-44,t:1,txt:tank?"🛡 도발! 대신 막았다":"🎯 보스 조준 사격!",col:tank?"#7ff3ff":"#ff6b6b",sz:15,skill:true}); } }
    e.slamT-=dt; if(e.slamT<=0){ e.slamT=4; const near=AL.filter(u=>!u.dead && Math.hypot(u.x-e.x,ucy(u)-ecy(e))<170); for(const u of near) hurtAlly(u,e.dmg*1.4); if(near.length){ fxAdd({kind:"blast",x:e.x-30,y:ecy(e)+30,t:.45,r:160,col:"#ff6b6b",w:6}); G.shake=.25; if(!G.sim) SFX.boom(); } }
    e.sumT-=dt; if(e.sumT<=0){ e.sumT=e.final?8:7.5; for(let i=0;i<3;i++) spawnEnemy(pick(e.final?["robot","ghost","atom","rock"]:["slime","atom"]),{row:(Math.random()*4)|0, x:e.x+20}); if(e.final && Math.random()<.15) spawnEnemy(pick(["robot","rock"]),{row:(Math.random()*4)|0, x:e.x+20, elite:"shield"}); }
   }
