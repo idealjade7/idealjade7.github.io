@@ -3223,7 +3223,7 @@ function bindRankForm(mode){
 const SLOT_CUT = [900, 960, 1020, 1110, 1200, 1320, 1440, 1620];
 // 무한 모드는 도달 웨이브로: 블랙홀 70 · 초신성 60 · 중성자별 50 · 다이아 45 · 백금 40 · 금 35 · 은 30 · 구리 25 · 그 아래 철
 const SLOT_WAVE_CUT = [70, 60, 50, 45, 40, 35, 30, 25];
-TIER_CFG = {cut:SLOT_CUT, waveCut:SLOT_WAVE_CUT, timeLabel:"클리어 타임(퀴즈 시간 제외)"};
+TIER_CFG = {cut:SLOT_CUT, waveCut:SLOT_WAVE_CUT, timeLabel:"클리어 타임(조합 고민 시간 제외)"};
 function slotTier(mode, time, wave, acc, quiz){
  if(mode==="clear") return rankTier(SLOT_CUT, time, acc, quiz);
  for(let i=0;i<8;i++){ if(i<3 && acc<TIER_TOP_ACC) continue; if(wave>=SLOT_WAVE_CUT[i]) return Object.assign({idx:i},TIERS[i]); }
@@ -3441,7 +3441,9 @@ let lastT=performance.now(), uiT=0;
 function loop(now){
  const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
  if(G && !G.over){
-  if(!pausingOverlay()) G.time+=dt;
+  // 조합을 고민하는 시간(전직·융합·코어·보너스·연구소 카드, 유닛을 끌어 합체 미리보기)은 기록 시간에서 빠져요
+  const thinking = !$("cardOv").classList.contains("hidden") || (typeof drag!=="undefined" && drag.on && drag.moved);
+  if(!pausingOverlay() && !thinking) G.time+=dt;
   const blocked=anyOverlay();
   if(!pausingOverlay() && !(G.phase==="battle"&&blocked)){ const n=G.speed||1; for(let i=0;i<n;i++) update(dt); }
   if(G) updateDmgView(dt);
