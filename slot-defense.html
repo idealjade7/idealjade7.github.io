@@ -1352,7 +1352,7 @@ const GX0 = 64, CW = 88, GY0 = 66, RH = 102;
 const colX = c => GX0 + c*CW + CW/2;
 const rowY = r => GY0 + r*RH + RH - 12;
 const BASE_X = 40;
-let HPG=1.30, HPG2=1.33, LVK=0.2;
+let HPG=1.31, HPG2=1.33, LVK=0.2;
 
 // ================= 직업 (6직업) =================
 const CLS = {
@@ -1523,7 +1523,7 @@ let ACHS = {}, ACHC = {elite:0};
 function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS); if(G&&G.sim) return; const a=ACH.find(x=>x.id===id); if(a){ toast(`🏅 업적 달성! ${a.ic} ${a.n}`); SFX.dex(); } }
 function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
-let LATE=1.03, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=0.75;   // 첫 보스(5웨이브)는 조금 약하게   // 후반(11웨이브~) 추가 체력 성장
+let LATE=1.06, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=1;   // 후반(11웨이브~) 추가 체력 성장
 const waveHp = w => (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
 let DMGG=1.19, HP0=34, BOSSM=5, BOSSI=3;
 const waveDmg = w => 9*Math.pow(DMGG,w-1);
