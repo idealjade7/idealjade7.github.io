@@ -415,6 +415,7 @@ const RANK_DB_URL = "https://hkgms-820ff-default-rtdb.asia-southeast1.firebaseda
 const RANK_PATH = "germ_ranks_hs";
 const RANK_GRADE = 1;        // 기록에 학년이 없으면(예전 기록) 3학년으로 봄
 const CLASS_COUNT = 12;      // 반 수 (반을 고르는 목록에 1반~이 숫자까지 나와요)
+const QA_CLS = 12;           // 12반 칸은 선생님(QA팀) 기록으로 써요
 
 // ================= 기본 설정 =================
 const BOSS_INTERVAL = 60;    // 1분마다 보스
@@ -2123,7 +2124,7 @@ function showResult(win){
  if(win){ const mt=document.getElementById("rankMap"); mt.innerHTML="";
   try{ const c=document.createElement("canvas"); c.width=240; c.height=112; const x=c.getContext("2d"); const cx=Math.floor(G.p.x/CHUNK), cy=Math.floor(G.p.y/CHUNK), ch=getChunk(cx,cy), sx=((G.p.x%CHUNK)+CHUNK)%CHUNK, sy=((G.p.y%CHUNK)+CHUNK)%CHUNK; x.drawImage(ch.cv, 16, 144, 480,224, 0,0,240,112); mt.appendChild(c); }catch(e){}
   const sp=document.createElement("span"); sp.innerHTML=`🗺️ 맵: <b style="color:var(--gold)">${esc(G.stage.name.replace(/^\d+\.\s*/,""))}</b>`; mt.appendChild(sp);
-  rb.classList.remove("hidden"); document.getElementById("rankMsg").textContent=`클리어 타임 ${fmtT(totalT())} (문제 풀이 ${fmtT(G.quizTime)} 포함) · 정답률 ${rate}%${G.contest?" · 🏆 대회 기록":" · 연습 기록(대회 조건 아님)"} · 반과 이름을 적고 등록하세요`; document.getElementById("rankMini").innerHTML=""; const inp=document.getElementById("rankName"); const cs=document.getElementById("rankClass"); cs.innerHTML=`<option value="">반 선택</option>`+Array.from({length:CLASS_COUNT},(_,i)=>`<option value="${i+1}">${G.grade}학년 ${i+1}반</option>`).join(""); try{ inp.value=localStorage.getItem("germ-name-hs")||""; cs.value=localStorage.getItem("germ-class-hs")||""; }catch(e){} document.getElementById("rankSave").disabled=false; setTimeout(()=>inp.focus(),300); }
+  rb.classList.remove("hidden"); document.getElementById("rankMsg").textContent=`클리어 타임 ${fmtT(totalT())} (문제 풀이 ${fmtT(G.quizTime)} 포함) · 정답률 ${rate}%${G.contest?" · 🏆 대회 기록":" · 연습 기록(대회 조건 아님)"} · 반과 이름을 적고 등록하세요`; document.getElementById("rankMini").innerHTML=""; const inp=document.getElementById("rankName"); const cs=document.getElementById("rankClass"); cs.innerHTML=`<option value="">반 선택</option>`+Array.from({length:CLASS_COUNT},(_,i)=>`<option value="${i+1}">${i+1===QA_CLS?"👩‍🏫 QA팀(선생님)":`${G.grade}학년 ${i+1}반`}</option>`).join(""); try{ inp.value=localStorage.getItem("germ-name-hs")||""; cs.value=localStorage.getItem("germ-class-hs")||""; }catch(e){} document.getElementById("rankSave").disabled=false; setTimeout(()=>inp.focus(),300); }
  else { rb.classList.add("hidden"); }
  document.getElementById("resultOv").classList.remove("hidden");
 }
@@ -2170,7 +2171,7 @@ const RANK = {
   if(!rows.length) return `<div class="cnt" style="margin:14px 0">아직 등록된 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>`;
   return `<table class="ranks"><tr><th>순위</th><th>반</th><th>이름</th><th>클리어 타임</th><th>문제 풀이</th><th>정답률</th><th>맵</th><th>무기</th><th>날짜</th></tr>`+
    rows.map((r,i)=>{ const d=r.at?new Date(r.at):null; const ds=d&&!isNaN(d)?`${d.getMonth()+1}/${d.getDate()}`:""; const isMe=me&&r.at===me.at&&r.name===me.name;
-    return `<tr class="${isMe?"me":""}"><td class="no">${i+1}</td><td>${r.cls?r.cls+"반":"-"}</td><td class="nm">${esc(r.name)}${tierChip(rankTier(GERM_CUT,+r.time||0,+r.acc||0,+r.quiz||0))}${r.contest?'<span class="cbadge">대회</span>':""}${r.resumes?`<span class="rsbadge" title="방전·종료 뒤 이어서 한 기록">이어하기 ${r.resumes}회</span>`:""}${r.wait?' <small title="아직 못 올린 기록">⏳</small>':""}</td><td class="tm">${fmtT(r.time)}</td><td class="tm" style="color:var(--dim)">${r.qtime?fmtT(r.qtime):"-"}</td><td>${r.acc}%</td><td class="map">${STAGES[(r.stage||1)-1]?STAGES[(r.stage||1)-1].name.replace(/^\d+\.\s*/,""):"-"}</td><td>${WEAPONS[r.weapon]?WEAPONS[r.weapon].ic:""}</td><td>${ds}</td></tr>`; }).join("")+`</table>`;
+    return `<tr class="${isMe?"me":""}"><td class="no">${i+1}</td><td>${r.cls?(r.cls===QA_CLS?"QA팀":r.cls+"반"):"-"}</td><td class="nm">${esc(r.name)}${tierChip(rankTier(GERM_CUT,+r.time||0,+r.acc||0,+r.quiz||0))}${r.contest?'<span class="cbadge">대회</span>':""}${r.resumes?`<span class="rsbadge" title="방전·종료 뒤 이어서 한 기록">이어하기 ${r.resumes}회</span>`:""}${r.wait?' <small title="아직 못 올린 기록">⏳</small>':""}</td><td class="tm">${fmtT(r.time)}</td><td class="tm" style="color:var(--dim)">${r.qtime?fmtT(r.qtime):"-"}</td><td>${r.acc}%</td><td class="map">${STAGES[(r.stage||1)-1]?STAGES[(r.stage||1)-1].name.replace(/^\d+\.\s*/,""):"-"}</td><td>${WEAPONS[r.weapon]?WEAPONS[r.weapon].ic:""}</td><td>${ds}</td></tr>`; }).join("")+`</table>`;
  },
  srcText(where, err){ if(where!=="online" && !/github\.io$/.test(location.hostname)) return "이 화면(미리보기)에서는 공유 순위표에 연결되지 않아요 · 받은 공유 링크(idealjade7.github.io)로 접속하면 모든 기기에서 같은 순위표가 보여요";
   return where==="online" ? "모든 기기에서 함께 보는 온라인 순위표" : (err ? "온라인 순위표에 연결하지 못해 이 기기에 저장된 기록을 보여 줘요 · 인터넷이 되면 다음에 순위표를 열 때 자동으로 다시 올려요" : "이 기기(브라우저)에만 저장된 기록이에요 · 반 전체 순위표는 선생님이 온라인 설정을 하면 열려요"); },
@@ -2208,7 +2209,7 @@ async function openRanks(){
  const gt=document.getElementById("rankGrades"); gt.innerHTML="";
  [1,2].forEach(g=>{ const b=document.createElement("button"); b.className="chip grade"+(rankGrade===g?" on":""); b.textContent=SUBJ[g]; b.onclick=()=>{ rankGrade=g; openRanks(); }; gt.appendChild(b); });
  const ct=document.getElementById("rankCls"); ct.innerHTML="";
- [0,...Array.from({length:CLASS_COUNT},(_,i)=>i+1)].forEach(c=>{ const b=document.createElement("button"); b.className="chip"+(rankCls===c?" on":""); b.textContent=c?`${c}반`:"전체 반"; b.onclick=()=>{ rankCls=c; openRanks(); }; ct.appendChild(b); });
+ [0,...Array.from({length:CLASS_COUNT},(_,i)=>i+1)].forEach(c=>{ const b=document.createElement("button"); b.className="chip"+(rankCls===c?" on":""); b.textContent=c?(c===QA_CLS?"👩‍🏫 QA팀":`${c}반`):"전체 반"; b.onclick=()=>{ rankCls=c; openRanks(); }; ct.appendChild(b); });
  document.getElementById("rankFull").innerHTML=`<div class="cnt" style="margin:14px 0">불러오는 중…</div>`;
  const L=await RANK.list(); if(my!==rankReq) return; const rows=L.rows.filter(r=>(r.grade||RANK_GRADE)===rankGrade&&(!rankTab||r.stage===rankTab)&&(!rankCls||r.cls===rankCls)&&(!rankContest||r.contest)).slice(0,30);
  document.getElementById("rankFull").innerHTML=RANK.table(rows);
