@@ -263,6 +263,10 @@ table.ranks tr.me td{background:#3a2c18}
 body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
 @keyframes feverGlow{from{box-shadow:0 0 6px #ff6a00,inset 0 0 6px #ff6a00}to{box-shadow:0 0 22px #ffb000,inset 0 0 14px #ffb000}}
 .sy.near{outline:2px dashed #ffcf3f;animation:feverGlow .8s ease-in-out infinite alternate}.sy small{font-size:10px;opacity:.7}
+#synTip{position:fixed;z-index:80;max-width:280px;background:#1c1428;border:2px solid #ffcf3f;border-radius:8px;padding:8px 10px;color:#efe9ff;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:none;text-align:left}
+#synTip .st-h{font-family:"Do Hyeon";font-size:17px;color:#ffcf3f;margin-bottom:4px}#synTip .st-h span{font-size:13px;color:#efe9ff;opacity:.85;margin-left:4px}
+#synTip .st-row{opacity:.6;margin:2px 0}#synTip .st-row.on{opacity:1;color:#bfffd6}#synTip .st-m{margin-top:5px;font-size:12px;opacity:.85}#synTip .st-f{margin-top:4px;font-size:11px;opacity:.6}
+.sy{cursor:pointer}
 </style>
 </head>
 <body>
@@ -2962,8 +2966,27 @@ function hide(id){ $(id).classList.add("hidden"); }
 // 시너지 표시 (같은 직업 2명·4명)
 function drawSyn(){
  const {L,c}=synLevels(); const el=$("syn"); if(!el) return;
- el.innerHTML=CLS_IDS.filter(k=>c[k]).map(k=>{ const lv=L[k], tip=isClearMode()?`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]}`:`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]} / 4명: ${SYN[k][2]}`, nx=c[k]<2?2:c[k]<synFull()?synFull():0; return `<span class="sy l${lv}${nx&&nx-c[k]===1?" near":""}" title="${esc(tip)}">${CLS[k].ic}${c[k]}${nx?`<small>/${nx}</small>`:""}${lv?`<b>${"★".repeat(lv)}</b>`:""}</span>`; }).join("") || "";
+ el.innerHTML=CLS_IDS.filter(k=>c[k]).map(k=>{ const lv=L[k], tip=isClearMode()?`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]}`:`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]} / 4명: ${SYN[k][2]}`, nx=c[k]<2?2:c[k]<synFull()?synFull():0; return `<span class="sy l${lv}${nx&&nx-c[k]===1?" near":""}" data-k="${k}">${CLS[k].ic}${c[k]}${nx?`<small>/${nx}</small>`:""}${lv?`<b>${"★".repeat(lv)}</b>`:""}</span>`; }).join("") || "";
 }
+// 시너지 칸에 마우스를 올리거나 누르면 자세한 정보가 떠요
+function synTipHtml(k){
+ const {L,c}=synLevels(), n=c[k]||0, lv=L[k]||0, full=synFull(), C=CLS[k];
+ const rows=[[2,SYN[k][1],1]].concat(isClearMode()?[]:[[4,SYN[k][2],2]]).map(([need,txt,l])=>`<div class="st-row${lv>=l?" on":""}">${lv>=l?"✅":"⬜"} <b>${need}명 ${"★".repeat(l)}</b> ${esc(txt)}</div>`).join("");
+ const mem=G.allies.filter(u=>u.cls===k).map(u=>`${esc(u.branch?u.br.name:C.t+"쌤")} Lv${u.lv}`).join(" · ");
+ const nx=synNext(k);
+ return `<div class="st-h">${C.ic} ${esc(C.name)} <span>${n}명${n<full?` / ${nx?nx+"명 더 모으면 "+(n<2?"★":"★★"):""}`:" · 최대 시너지"}</span></div>${rows}<div class="st-m">${mem||"아직 없어요"}</div><div class="st-f">${isClearMode()?"도전 모드는 2명(★)까지 · 무한 모드는 4명(★★)까지":"2명 ★ · 4명 ★★"}</div>`;
+}
+(function(){ const box=document.getElementById("syn"); if(!box) return; let tip=document.getElementById("synTip");
+ if(!tip){ tip=document.createElement("div"); tip.id="synTip"; tip.className="hidden"; document.body.appendChild(tip); }
+ let cur=null;
+ const showTip=el=>{ const k=el.dataset.k; if(!k||!G) return; cur=el; tip.innerHTML=synTipHtml(k); tip.classList.remove("hidden"); const r=el.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
+  let x=Math.min(innerWidth-tw-6, Math.max(6, r.left+r.width/2-tw/2)), y=r.top-th-8; if(y<6) y=r.bottom+8; tip.style.left=x+"px"; tip.style.top=y+"px"; };
+ const hideTip=()=>{ cur=null; tip.classList.add("hidden"); };
+ box.addEventListener("mouseover",e=>{ const el=e.target.closest(".sy"); if(el) showTip(el); });
+ box.addEventListener("mouseout",e=>{ const el=e.target.closest(".sy"); if(el && !el.contains(e.relatedTarget)) hideTip(); });
+ box.addEventListener("click",e=>{ const el=e.target.closest(".sy"); if(!el) return; e.stopPropagation(); if(cur===el && !tip.classList.contains("hidden")) hideTip(); else showTip(el); });
+ document.addEventListener("click",e=>{ if(!e.target.closest(".sy")) hideTip(); });
+})();
 // 컷인: MVP·전직·각성 때 선생님이 화면을 가로질러 들어와요
 let cutT=0;
 function cutin(u, title, sub){
