@@ -1597,13 +1597,15 @@ let SYNLV = {};
 // 처음 1~2판은 웨이브마다 기능이 하나씩 열려요: 2웨이브 합체 → 3웨이브 상성·예고 → 4웨이브 코어·시너지
 const FEAT_WAVE = {merge:2, scout:3, core:4, syn:4};
 function feat(k){ return !G || !G.learn || G.wave>=FEAT_WAVE[k]; }
-function synLevels(){ const c={}; for(const u of (G?G.allies:[])) c[u.cls]=(c[u.cls]||0)+1; const L={}; for(const k of CLS_IDS) L[k]=!feat("syn")?0:(c[k]||0)>=4?2:(c[k]||0)>=2?1:0; return {L,c}; }
+function synLevels(){ const c={}; for(const u of (G?G.allies:[])) c[u.cls]=(c[u.cls]||0)+1; const L={}; for(const k of CLS_IDS) L[k]=!feat("syn")?0:((c[k]||0)>=4 && !isClearMode())?2:(c[k]||0)>=2?1:0; return {L,c}; }
 function synUpdate(){ if(!G) return; const {L}=synLevels(); const sig=JSON.stringify(L); if(sig!==G.synSig){
   const prev=SYNLV||{}; G.synSig=sig; SYNLV=L; for(const u of G.allies) calcStats(u);
   if(!G.sim && G.synInit){ for(const k of CLS_IDS) if((L[k]||0)>(prev[k]||0)){ banner(`${CLS[k].ic} ${CLS[k].name} 시너지 ${"★".repeat(L[k])} 발동! ${SYN[k][L[k]]}`); SFX.win&&SFX.win(); break; } }
   G.synInit=true; } }
 // 시너지까지 몇 명 남았는지: 1명 → 2명(★), 3명 → 4명(★★)
-function synNext(k){ const n=G?G.allies.filter(u=>u.cls===k).length:0; return n<2?2-n:n<4?4-n:0; }
+// 20웨이브 도전 모드는 2명(★)까지만, 무한 모드는 4명(★★)까지 시너지가 있어요
+const synFull = () => isClearMode()?2:4;
+function synNext(k){ const n=G?G.allies.filter(u=>u.cls===k).length:0; return n<2?2-n:n<synFull()?synFull()-n:0; }
 // 업적
 const ACH = [
  {id:"fusion",  ic:"🧬", n:"첫 융합",       d:"융합 직업으로 전직하기"},
@@ -2002,7 +2004,7 @@ function summon(cls, o={}){
  // 합체 모드: 새로 뽑은 유닛을 같은 직업 유닛에 바로 합쳐요
  // 같은 직업이 4명(★★ 시너지)이 될 때까지는 자리가 있으면 새로 배치하고, 그 뒤부터 합쳐요
  const sameN=G.allies.filter(x=>x.cls===cls).length;
- if(G.mergeMode && same() && (sameN>=4 || G.allies.length>=cap())){ const t=same(); absorbNew(t,cls,lv); return t; }
+ if(G.mergeMode && same() && (sameN>=synFull() || G.allies.length>=cap())){ const t=same(); absorbNew(t,cls,lv); return t; }
  if(G.allies.length<cap()){
   const u=addUnit(cls,{lv}); SFX.summon(); burst(u.x,u.y-30,CLS[cls].col,14,140,3);
   if(!G.sim && synNext(cls)===1) setTimeout(()=>toast(`${CLS[cls].ic} ${CLS[cls].name} 1명만 더 모으면 ${G.allies.filter(x=>x.cls===cls).length>=3?"★★":"★"} 시너지!`),400);
@@ -2935,7 +2937,7 @@ function ui(){
  $("mergeBtn").style.display=feat("merge")?"":"none"; $("syn").style.display=feat("syn")?"":"none";
  $("mergeBtn").classList.toggle("on",G.mergeMode);
  $("labBtn").disabled=!prep||G.gold<labCost(); $("labBtn").innerHTML=`🔬 연구소 <b>${labCost()}골드</b>`; $("labBtn").style.display=feat("core")?"":"none";
- $("mergeBtn").innerHTML=`🔁 자동 합체 <small>(시너지 4명까지 배치)</small> <b>${G.mergeMode?"ON":"OFF"}</b>`;
+ $("mergeBtn").innerHTML=`🔁 자동 합체 <small>(시너지 ${synFull()}명까지 배치)</small> <b>${G.mergeMode?"ON":"OFF"}</b>`;
  $("speedBtn").textContent=G.speed===2?"▶▶ 2배속":"▶ 1배속";
  const LR=G.lastRound;
  $("roundInfo").innerHTML = LR ? `지난 정산 <span style="letter-spacing:1px">${LR.pips}</span> <b>${LR.right}/${ROUND_N}</b> · +${LR.gold}골드${LR.nudge?` · 🃏 보너스 카드 +${LR.nudge}`:""}` : `웨이브를 막을 때마다 ${ROUND_N}문제!`;
@@ -2960,7 +2962,7 @@ function hide(id){ $(id).classList.add("hidden"); }
 // 시너지 표시 (같은 직업 2명·4명)
 function drawSyn(){
  const {L,c}=synLevels(); const el=$("syn"); if(!el) return;
- el.innerHTML=CLS_IDS.filter(k=>c[k]).map(k=>{ const lv=L[k], tip=`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]} / 4명: ${SYN[k][2]}`, nx=c[k]<2?2:c[k]<4?4:0; return `<span class="sy l${lv}${nx&&nx-c[k]===1?" near":""}" title="${esc(tip)}">${CLS[k].ic}${c[k]}${nx?`<small>/${nx}</small>`:""}${lv?`<b>${"★".repeat(lv)}</b>`:""}</span>`; }).join("") || "";
+ el.innerHTML=CLS_IDS.filter(k=>c[k]).map(k=>{ const lv=L[k], tip=isClearMode()?`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]}`:`${CLS[k].name} ${c[k]}명 · 2명: ${SYN[k][1]} / 4명: ${SYN[k][2]}`, nx=c[k]<2?2:c[k]<synFull()?synFull():0; return `<span class="sy l${lv}${nx&&nx-c[k]===1?" near":""}" title="${esc(tip)}">${CLS[k].ic}${c[k]}${nx?`<small>/${nx}</small>`:""}${lv?`<b>${"★".repeat(lv)}</b>`:""}</span>`; }).join("") || "";
 }
 // 컷인: MVP·전직·각성 때 선생님이 화면을 가로질러 들어와요
 let cutT=0;
@@ -3068,7 +3070,7 @@ function beginPrep(skipTips){
   if(G.learn){
    if(G.wave===2 && !G.tip2){ G.tip2=true; store.set("slot-tip-fuse",1); showFuseTip(); return; }
    if(G.wave===3 && !G.tip3){ G.tip3=true; return unlockCard("🔓 새 기능: 상성 · 다음 웨이브 예고","몬스터마다 성질이 있어요. <b style='color:var(--gold)'>약점 직업</b>으로 때리면 피해 1.6배 「효과 굉장!」<br>오른쪽 위 <b style='color:#ff9ad0'>🔮 다음 웨이브 예고</b>에서 몬스터와 약점 직업을 미리 볼 수 있어요.","",start); }
-   if(G.wave===4 && !G.tip4){ G.tip4=true; return unlockCard("🔓 새 기능: 코어 · 시너지","<b style='color:var(--gold)'>💎 코어</b>: 스핀 5번마다 유물 3개 중 1개를 골라요.<br><b style='color:var(--gold)'>시너지</b>: 같은 직업이 2명이면 ★, 4명이면 ★★ 보너스! (오른쪽 아래 표시)","",start); }
+   if(G.wave===4 && !G.tip4){ G.tip4=true; return unlockCard("🔓 새 기능: 코어 · 시너지","<b style='color:var(--gold)'>💎 코어</b>: 스핀 5번마다 유물 3개 중 1개를 골라요.<br><b style='color:var(--gold)'>시너지</b>: 같은 직업이 2명이면 ★ 보너스!"+(isClearMode()?"":" 4명이면 ★★!")+" (오른쪽 아래 표시)","",start); }
   } else if(!store.get("slot-tip-fuse",0)){ store.set("slot-tip-fuse",1); showFuseTip(); return; }
  }
  start();
@@ -3391,7 +3393,7 @@ function openGuide(){
  <li>유닛을 끌어서 <b>빈칸에 놓으면 자리 이동</b>, <b>다른 유닛 위에 겹치면 합체</b>예요. 끄는 동안 합친 결과가 말풍선으로 보여요.</li>
  <li>집어 들면 <b>노란 동그라미</b>는 같은 직업, <b>초록 🧬 동그라미</b>는 융합할 수 있는 다른 직업이에요. 레벨이 더해지고, 높은 레벨 쪽의 직업이 남아요.</li>
  <li>합체하면 상대 직업의 <b>각인</b>을 물려받아요. 35% 확률로 ✨강화 각인(1.5배)!</li>
- <li><b>🔁 자동 합체</b>를 켜면 같은 직업이 <b>4명(★★ 시너지)</b>이 될 때까지는 새 칸에 배치하고, 그 뒤부터 같은 직업에 바로 합쳐요. 칸이 꽉 차도 같은 직업이면 합쳐져요. 시너지 칸에 점선으로 깜빡이는 직업은 <b>1명만 더 모으면 시너지</b>!</li>
+ <li><b>🔁 자동 합체</b>를 켜면 같은 직업이 시너지 인원(<b>도전 모드 2명 ★ · 무한 모드 4명 ★★</b>)이 될 때까지는 새 칸에 배치하고, 그 뒤부터 같은 직업에 바로 합쳐요. 칸이 꽉 차도 같은 직업이면 합쳐져요. 시너지 칸에 점선으로 깜빡이는 직업은 <b>1명만 더 모으면 시너지</b>!</li>
  <li>최고 레벨은 <b>Lv.70</b>. 만렙이 되면 다른 유닛을 키워 남는 칸을 채워 보세요.</li>
  <li>🧬 <b>융합</b>은 섞은 직업의 특성이 더해지고 무기가 바뀌어요: 💪 전사=힘 · 🔨 방패병=무거운 무기(철퇴·석궁) · 🏃 궁수=민첩 · ✨ 마법사=마력 · 🔱 창병=관통 · 😇 성직자=신성(악령류·보스에 피해 +60%, 성기사·성궁수·성창병…)</li>
  <li>🌈 <b>전설 융합</b>: 융합 직업에 세 번째 직업을 합쳐 Lv.20을 넘기면 세 직업이 하나 된 전설 직업(20종)이 돼요!</li>
@@ -3402,7 +3404,7 @@ function openGuide(){
  <li>몬스터마다 성질이 있어요. <b>약점 직업</b>으로 때리면 피해 1.6배 「효과 굉장!」</li>
  <li>💨 날쌘형(전자) → 🏹🔱 · 🔩 장갑형(운석·로봇) → 🔮🔱 · 🎯 원거리형(플라스크) → ⚔️🛡️ · 🧫 분열형(분자) → 🔮📖 · 👻 위상형(유령) → 📖🏹 · 💚 지원형(요정) → 🏹⚔️ · ⚡ 돌진형(수레) → 🛡️⚔️</li>
  <li>🧬 융합 직업은 합친 직업의 약점 공격도 함께 가져요.</li>
- <li><b>시너지</b>: 같은 직업이 2명이면 ★, 4명이면 ★★ 보너스! (오른쪽 아래에 표시)</li>
+ <li><b>시너지</b>: 같은 직업이 2명이면 ★ 보너스! 무한 모드에서는 4명이면 ★★까지! (오른쪽 아래에 표시)</li>
  <li>준비 시간에 오른쪽 위 <b>🔮 다음 웨이브 예고</b>를 보고 약점 직업을 준비하세요.</li></ul>
  <h3>5. 전투</h3><ul>
  <li><b>★ 엘리트 몬스터</b>(보호막·가속 오라·분신)를 잡으면 🎁 보물상자(공짜 스핀 또는 골드)!</li>
