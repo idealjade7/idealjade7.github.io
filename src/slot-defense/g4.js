@@ -184,7 +184,7 @@ function saveGame(){
  if(!G||G.sim||G.over) return;
  const d={v:1, day:todayStr(), grade:G.grade, mode:G.mode, units:G.units, wave:G.wave, gold:G.gold, baseHp:G.baseHp, baseMax:G.baseMax, capBase:G.capBase,
   cores:G.cores, excluded:G.excluded, labN:G.labN||0, nudges:0, bonusDue:G.bonusDue||0, scopeN:G.scopeN||0, chain:!!G.chain, magnet:!!G.magnet, streak:G.streak, ult:G.ult, quizTotal:G.quizTotal, quizRight:G.quizRight, qN:G.qN,
-  review:G.review.map(r=>({id:r.q[6],due:r.due})), qUsed:[...G.qUsed].map(q=>q[6]), wrongRun:G.wrongRun, wrongs:G.wrongs.slice(-30), time:G.time, freeSpins:G.freeSpins, freeSpin:G.freeSpin, perfects:G.perfects,
+  review:G.review.map(r=>({id:r.q[6],due:r.due})), qUsed:[...G.qUsed].map(q=>q[6]), wrongRun:G.wrongRun, wrongs:G.wrongs.slice(-30), time:G.time, btime:G.btime||0, freeSpins:G.freeSpins, freeSpin:G.freeSpin, perfects:G.perfects,
   spins:G.spins, coreDue:G.coreDue, coreNext:G.coreNext, coreGot:G.coreGot, res:G.res, lastRound:G.lastRound, learn:G.learn, resumes:G.resumes, starter:G.starter||0, starterDone:!!G.starterDone, tips:[G.tip2,G.tip3,G.tip4], speed:G.speed, mergeMode:G.mergeMode,
   allies:G.allies.map(u=>({cls:u.cls,lv:u.lv,eng:u.eng,branch:u.branch,trait:u.trait,col:u.col,row:u.row,triAsked:!!u.triAsked}))};
  store.set("slot-save", d);
@@ -196,7 +196,7 @@ function resumeGame(){
  sel.grade=d.grade; sel.mode=d.mode; sel.units[d.grade]=d.units.slice();
  newGame(); store.set("slot-plays", Math.max(0,store.get("slot-plays",1)-1));
  Object.assign(G,{wave:d.wave, gold:d.gold, baseHp:d.baseHp, baseMax:d.baseMax, capBase:d.capBase, cores:d.cores, excluded:d.excluded, labN:d.labN||0, nudges:0, bonusDue:d.bonusDue||0, scopeN:d.scopeN||0, chain:!!d.chain, magnet:!!d.magnet, streak:d.streak, ult:d.ult,
-  quizTotal:d.quizTotal, quizRight:d.quizRight, qN:d.qN, wrongRun:d.wrongRun, wrongs:d.wrongs, time:d.time, freeSpins:d.freeSpins, freeSpin:d.freeSpin, perfects:d.perfects,
+  quizTotal:d.quizTotal, quizRight:d.quizRight, qN:d.qN, wrongRun:d.wrongRun, wrongs:d.wrongs, time:d.time, btime:d.btime||0, freeSpins:d.freeSpins, freeSpin:d.freeSpin, perfects:d.perfects,
   spins:d.spins, coreDue:d.coreDue, coreNext:d.coreNext||G.coreNext, coreGot:d.coreGot||0, res:d.res||{}, lastRound:d.lastRound, learn:d.learn, resumes:(d.resumes||0)+1, starter:d.starter||0, starterDone:d.starterDone!==false, speed:d.speed||1, mergeMode:!!d.mergeMode});
  [G.tip2,G.tip3,G.tip4]=d.tips||[];
  const byId={}; for(const q of G.pool) byId[q[6]]=q;
