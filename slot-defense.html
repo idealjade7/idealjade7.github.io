@@ -1148,7 +1148,8 @@ function unitPix(cls, tier, col, fr, st, sub){
  if(cls==="warrior" && tier>=1) gear=null;       // 큰 검을 따로 그려요
  if(cls==="shield" && tier>=1) gear=null;        // 큰 방패를 따로 그려요
  if(cls==="archer" && tier>=2) gear=null;        // 장궁
- if(cls==="spear" && tier>=1) gear=null;         // 긴 창
+ if(cls==="spear") gear=null;                    // 창은 늘 따로 그려요
+ if(cls==="mage") gear=null;                     // 구슬 지팡이
  const gc = tier>=2 && col ? col : null;
  const H=Object.assign({}, HEROES.find(h=>h.id===heroId), {gear, gearCol:gc});
  const hp=heroPix(H,"side",fr,st);
@@ -1259,6 +1260,18 @@ function unitPix(cls, tier, col, fr, st, sub){
    const kx=ox+26, ky=oy-2+bob; front.rect(kx,ky,7,5,"#8a1f5c"); front.rect(kx+3,ky,1,5,"#ffcf3f"); front.rect(kx+1,ky+1,2,3,"#fbf6ea"); front.rect(kx+4,ky+1,2,3,"#fbf6ea"); }
  }
 
+ // 기본 모습 구분: 마법사는 보라 로브·빛나는 구슬 지팡이, 창병은 빨간 머리띠·붉은 조끼
+ if(cls==="mage"){ const sx=hx+3, top=hy-15, oc=["#b98cff","#c8a0ff","#7ff3ff","#fff36b"][tier];
+  front.rect(sx,top,1,22,"#6a4424"); front.rect(sx+1,top+1,1,21,"#4a2c14");
+  ell(front,sx+1,top-2,2.6,2.6,(x,y,dx,dy)=>dx+dy<-.5?"#ffffff":oc); front.set(sx-2,top-5,oc); front.set(sx+4,top-4,"#ffffff");
+  front.rect(ox+6,oy+14+bob,12,11,"#5a3ab8"); front.rect(ox+6,oy+14+bob,12,1,"#9b7bff");   // 보라 로브
+  front.rect(ox+11,oy+15+bob,2,10,"#7a5ae0"); front.rect(ox+6,oy+19+bob,12,1,"#ffcf3f");   // 앞섶·금색 띠
+ }
+ if(cls==="spear" && tier===0){ const sx=hx+5, top=hy-14;
+  front.rect(sx,top,1,20,"#8a5a2c"); front.rect(sx+1,top+1,1,19,"#5a3a1c");
+  fillPoly(front,[[sx-2,top],[sx+3,top],[sx+1,top-7]],"#e6ebf2"); front.rect(sx-1,top+1,4,1,"#ffcf3f");
+ }
+ if(cls==="spear"){ front.rect(ox+6,oy+15+bob,11,6,"#c0392b"); front.rect(ox+6,oy+15+bob,11,1,"#e0463a"); front.rect(ox+11,oy+16+bob,1,5,"#ffcf3f"); }
  if(cls==="spear" && tier>=1){ const L=[0,24,27,30][tier], pc=C1||"#dfe6f2", sx=hx+5, top=hy-L+6;
   front.rect(sx,top,1,L,"#8a5a2c"); front.rect(sx+1,top+1,1,L-1,"#5a3a1c");
   if(tier>=3){ fillPoly(front,[[sx-3,top-1],[sx+4,top-1],[sx+1,top-7]],pc); front.rect(sx-4,top,4,4,"#ffcf3f"); }
