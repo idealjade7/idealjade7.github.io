@@ -217,7 +217,7 @@ function resumeGame(){
 function sendStats(result){
  if(!G||G.sim||G.statSent) return; G.statSent=true;
  const rec={result, mode:G.mode, grade:G.grade, all:G.allUnits?1:0, wave:G.wave, acc:accPct(), quiz:G.quizTotal, time:Math.round(G.time), btime:Math.round(G.btime||0), resumes:G.resumes||0,
-  gold:G.gold, spins:G.spins, lab:G.labN||0, units:G.allies.length, maxLv:G.allies.reduce((m,u)=>Math.max(m,u.lv),0), dex:DEX.size, learn:G.learn?1:0, base:G.baseHp, at:new Date().toISOString(), ver:"6"};
+  gold:G.gold, spins:G.spins, lab:G.labN||0, units:G.allies.length, maxLv:G.allies.reduce((m,u)=>Math.max(m,u.lv),0), dex:DEX.size, learn:G.learn?1:0, base:G.baseHp, at:new Date().toISOString(), ver:"7"};
  try{ fetch(`${RANK_DB_URL}/slot_stats.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}).catch(()=>{}); }catch(e){}
 }
 
@@ -378,7 +378,7 @@ function bindRankForm(mode){
   if(!c){ msg.textContent="반을 골라 주세요."; return; } if(!n){ msg.textContent="번호와 이름을 적어 주세요."; return; }
   store.set("slot-class",c); store.set("slot-name",n);
   $("rkSave").disabled=true; msg.textContent="등록하는 중…";
-  const rec={mode, grade:G.grade, all:G.allUnits?1:0, units:G.units.join(","), resumes:G.resumes||0, bt:1, cls:c, name:n, time:Math.round((mode==="clear"?G.clearTime:G.time)*10)/10, wave:mode==="clear"?CLEAR_WAVE:G.wave, acc:accPct(), quiz:G.quizTotal, at:new Date().toISOString()};
+  const rec={mode, grade:G.grade, all:G.allUnits?1:0, units:G.units.join(","), resumes:G.resumes||0, bt:1, v:7, cls:c, name:n, time:Math.round((mode==="clear"?G.clearTime:G.time)*10)/10, wave:mode==="clear"?CLEAR_WAVE:G.wave, acc:accPct(), quiz:G.quizTotal, at:new Date().toISOString()};
   const r=await RANK.add(rec);
   msg.textContent=r.where==="online"?"등록 완료! 🏆 순위표에서 확인해 보세요.":(location.hostname.endsWith("github.io")?"인터넷이 불안정해 이 기기에 먼저 저장했어요.":"미리보기 화면이라 이 기기에만 저장했어요. 홈페이지에서 하면 반 전체 순위표에 올라가요.");
  };
@@ -461,7 +461,7 @@ async function openRanks(){
  $("rankFull").innerHTML=`<div class="cnt" style="margin:14px 0">불러오는 중…</div>`;
  const L=await RANK.list();
  // 도전 모드 기록은 전투 시간 기준(bt)으로 바뀐 뒤의 기록만 보여요
- let rows=L.rows.filter(r=>r.mode===rankMode && +r.grade===rankGrade && (!rankCls||+r.cls===rankCls) && (rankMode!=="clear"||r.bt));
+ let rows=L.rows.filter(r=>r.mode===rankMode && +r.grade===rankGrade && (!rankCls||+r.cls===rankCls) && (rankMode!=="clear"||r.bt) && !(rankMode==="clear" && r.resumes>0 && !r.v));   // v 없는 이어하기 기록은 전투 시간이 0초부터 다시 재지던 옛 버전 기록이라 빼요
  const rsc=r=>tierScore(+r.time||0,+r.acc||0,+r.quiz||0).score;   // 기록 점수 = 전투 시간 + 오답 1개당 TIER_WRONG_SEC초
  rows.sort(rankMode==="clear"?(a,b)=>rsc(a)-rsc(b)||b.acc-a.acc:(a,b)=>b.wave-a.wave||a.time-b.time);
  rows=rows.slice(0,30);
