@@ -3,7 +3,7 @@ window.SIM=function(acc,runs,opt={}){
  for(let run=0;run<runs;run++){
   sel.mode=opt.mode||"clear"; newGame(true); let bt=[], minHp=99;
   const round=()=>{ const res=[]; for(let i=0;i<3;i++){ const ok=Math.random()<acc; res.push({ok,lv:1+((Math.random()*3)|0)}); G.quizTotal++; if(ok){G.quizRight++; G.ult=Math.min(ultNeed(),G.ult+1);} }
-   const R=roundReward(res,G.streak,G.quizRight/G.quizTotal,hasCore("scholar")); G.gold+=R.gold; G.bonusDue=(G.bonusDue||0)+R.nudge; while(G.bonusDue>0){ G.bonusDue--; const b=pick(BONUS.filter(x=>x.id!=='ticket')); if(b.id==='cat') G.freeSpins+=2; else if(b.id==='chain') G.chain=true; else if(b.id==='scope') G.scopeN+=2; else if(b.id==='vaccine'){G.baseMax+=2;G.baseHp=Math.min(G.baseMax,G.baseHp+6);} else if(b.id==='magnet') G.magnet=true; } G.streak=R.streak; };
+   const R=roundReward(res,G.streak,G.quizRight/G.quizTotal,hasCore("scholar")); G.gold+=R.gold+Math.round((G.wavePay||0)*WAVE_PAY_MUL[Math.min(R.right,3)]); G.wavePay=0; G.bonusDue=(G.bonusDue||0)+R.nudge; while(G.bonusDue>0){ G.bonusDue--; const b=pick(BONUS.filter(x=>x.id!=='ticket')); if(b.id==='cat') G.freeSpins+=2; else if(b.id==='chain') G.chain=true; else if(b.id==='scope') G.scopeN+=2; else if(b.id==='vaccine'){G.baseMax+=2;G.baseHp=Math.min(G.baseMax,G.baseHp+6);} else if(b.id==='magnet') G.magnet=true; } G.streak=R.streak; };
   round();
   for(let w=0; w<(opt.maxW||25) && !G.over; w++){
    let guard=0;

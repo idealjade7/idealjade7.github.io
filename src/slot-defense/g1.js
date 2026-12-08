@@ -219,7 +219,8 @@ let ACHS = {}, ACHC = {elite:0};
 function achGet(id){ if(ACHS[id]) return; ACHS[id]=1; store.set("slot-ach",ACHS); if(G&&G.sim) return; const a=ACH.find(x=>x.id===id); if(a){ toast(`🏅 업적 달성! ${a.ic} ${a.n}`); SFX.dex(); } }
 function dexAch(){ if(DEX.size>=10) achGet("dex10"); if(DEX.size>=30) achGet("dex30"); if(DEX.size>=68) achGet("dex68"); }
 
-let WAVE_BASE=40, WAVE_GROW=1.2;   // 웨이브를 막으면 받는 기본 골드(퀴즈와 별개)
+let WAVE_BASE=40, WAVE_GROW=1.2;
+const WAVE_PAY_MUL=[.6,.8,1,1];   // 정산 퀴즈 정답 0·1·2·3개일 때 웨이브 방어 보상 비율   // 웨이브를 막으면 받는 기본 골드(퀴즈와 별개)
 let LATE=1.04, LATE_W=10, SPIN_RAMP=1, FIRST_BOSS=0.75;   // 5웨이브 첫 보스는 입문 보스(체력 75%, 분노 없음)   // 후반(11웨이브~) 추가 체력 성장
 const waveHp = w => chm(CH_HP,w) * (w<=CLEAR_WAVE ? HP0*Math.pow(HPG,w-1) : HP0*Math.pow(HPG,CLEAR_WAVE-1)*Math.pow(HPG2,w-CLEAR_WAVE)) * Math.pow(LATE, Math.max(0,Math.min(w,CLEAR_WAVE)-LATE_W));
 let DMGG=1.19, HP0=34, BOSSM=4, BOSSI=2.5;

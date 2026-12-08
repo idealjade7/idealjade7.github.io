@@ -453,6 +453,7 @@ function endWave(){
  G.phase="prep"; G.projs=[]; G.clouds=[]; G.timers=[]; G.hazards=[]; for(const u of G.allies) u.stunT=0;
  let g=3+Math.floor(w/3)+(boss?15:0)+(w<=4?8:0)+WAVE_BASE+Math.floor(w*WAVE_GROW);   // 1~4웨이브는 성장 지원금 +8 (첫 보스 전에 선생님을 모을 수 있게)
  if(hasCore("interest")) g+=Math.min(20, Math.floor(G.gold*.15));
+ const pay=WAVE_BASE+Math.floor(w*WAVE_GROW); G.wavePay=(G.wavePay||0)+pay; g-=pay;   // 방어 보상은 다음 정산 퀴즈 결과에 따라 지급
  G.gold+=g;
  for(const u of G.allies){ if(u.dead){ u.dead=false; u.hp=u.maxHp*.3; } else u.hp=Math.min(u.maxHp, u.hp+u.maxHp*.4); u.shield=0; }
  G.magnet=false; G.firstSpin=false; G.wSpin=0; G.doubleUsed=false; G.respinUsed=false; G.atkBuff=false;
@@ -471,7 +472,7 @@ function endWave(){
  G.wave++; G.nextSpec=buildWave(G.wave);
  if(!G.sim){ SFX.clear();
   if(boss){ successFx("보스 격파!"); toast(capUp?`보스 격파 보너스! 최대 유닛 수 +${cap()-capPrev} (지금 ${cap()}명) · +${g}골드`:`보스 격파 보너스! +${g}골드 (유닛 수는 최대 ${cap()}명)`); }
-  else banner(`웨이브 ${w} 클리어! +${g}골드`);
+  else banner(`웨이브 ${w} 클리어! +${g}골드 · 방어 보상 ${pay}골드는 정산 퀴즈 뒤에`);
   setTimeout(()=>{ if(G&&!G.over) startRound(`웨이브 ${w} 정산 퀴즈`); }, boss?2300:1100); }
  ui();
 }
