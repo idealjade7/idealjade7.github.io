@@ -17,7 +17,8 @@ const BOSS_EVERY = 5;
 const BASE_HP = 20;
 const START_GOLD = 20;
 const STARTER_SPINS = 3, STARTER_MIN = 2;   // 시작 뽑기 공짜 스핀 수 · 최소 보장 인원
-const MAX_LV = 70;              // 유닛 최고 레벨
+let MAX_LV = 70;                // 유닛 최고 레벨 (무한 모드는 새 게임 때 99로)
+const MAX_LV_CLEAR = 70, MAX_LV_ENDLESS = 99;
 const PREP_SEC = 35;            // 준비 시간이 끝나면 전투가 자동으로 시작돼요 (준비 완료를 누르면 바로 시작 + 남은 시간 보너스)
 const ROUND_N = 3;              // 정산 퀴즈 문제 수
 const GOLD_LV = {1:7, 2:9, 3:11};   // 정답 1개당 골드 (기본 보상을 올린 대신 조금 낮췄어요)
@@ -29,7 +30,7 @@ const GX0 = 64, CW = 88, GY0 = 66, RH = 102;
 const colX = c => GX0 + c*CW + CW/2;
 const rowY = r => GY0 + r*RH + RH - 12;
 const BASE_X = 40;
-let HPG=1.31, HPG2=1.33, LVK=0.2;
+let HPG=1.31, HPG2=1.2, LVK=0.2;   // HPG2: 20웨이브 이후(무한 모드) 웨이브당 체력 성장
 
 // ================= 직업 (6직업) =================
 const CLS = {
@@ -381,6 +382,7 @@ let sel = {grade:3, mode:"clear", units:{1:[],2:[],3:[]}};
 let uid = 1;
 function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function newGame(sim){
+ MAX_LV = sel.mode==="endless" ? MAX_LV_ENDLESS : MAX_LV_CLEAR;
  const g=sel.grade, units=sel.units[g].slice().sort((a,b)=>a-b);
  const pool=QDATA[g].q.filter(q=>units.includes(q[0]));
  const speed=G&&G.speed||1;
@@ -569,7 +571,7 @@ function calcStats(u){
  u.as=C.as*asM; u.rng=C.rng+rng+(br.rng||0);
  u.dr=Math.min(dr,.6); u.extra=Math.min(extra,8); u.slow=Math.min(slow,.7); u.splash=splash; u.stun=Math.min(stun,.6); u.shieldE=Math.min(shieldE,.6); u.pierce=Math.min(pierce,8); u.steal=Math.min(steal,.4); u.regen=Math.min(regen,.12);
  u.br=br; u.tier=tierOf(u.lv);
- if(u.lv>=MAX_LV) achGet("lv70");
+ if(u.lv>=70) achGet("lv70");
  if(old) u.hp=Math.min(u.maxHp, u.hp+Math.max(0,u.maxHp-old)); else u.hp=u.maxHp;
 }
 function addUnit(cls, o={}){
@@ -638,7 +640,7 @@ function mergePreview(A, B){
  return {txt:`Lv.${lv} ${C.name} + ${CLS[give.cls].ic}각인 · Lv.10에 🧬 ${nm}`, col:"#7dffb0", fuse:true};
 }
 function mergeUnits(A, B){
- if(A.lv>=MAX_LV && B.lv>=MAX_LV){ toast("둘 다 만렙(Lv.70)이라 합칠 수 없어요"); return false; }
+ if(A.lv>=MAX_LV && B.lv>=MAX_LV){ toast(`둘 다 만렙(Lv.${MAX_LV})이라 합칠 수 없어요`); return false; }
  const keep = (A.lv>B.lv || (A.lv===B.lv && A.branch && !B.branch)) ? A : B, give = keep===A?B:A;
  const p=luckyP();
  keep.lv=Math.min(MAX_LV, A.lv+B.lv);

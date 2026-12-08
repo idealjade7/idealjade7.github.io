@@ -465,12 +465,12 @@ function endWave(){
  if(roleMsg && !G.sim) setTimeout(()=>toast(roleMsg), 1900);
  if(mvp && mvp.wDmg>0 && !G.sim) setTimeout(()=>cutin(mvp, "🏅 웨이브 MVP!", `${mvp.branch?mvp.br.name:CLS[mvp.cls].name} · 피해 ${Math.round(mvp.wDmg).toLocaleString()}${G.kcBest>=10?` · 최고 ${G.kcBest}콤보`:""}`), 300);
  G.kcBest=0;
- const capPrev=cap(); if(boss) G.capBase=Math.min(isClearMode()?10:15, G.capBase+1); const capUp=cap()>capPrev;   // 무한 모드는 보스마다 계속 늘어 최대 15명(빈칸 1개는 자리 바꾸기용)
+ const capPrev=cap(); if(boss) G.capBase=Math.min(isClearMode()?10:15, G.capBase+(!isClearMode()&&w>20?2:1));   // 무한 모드 20웨이브 이후 보스는 +2명 const capUp=cap()>capPrev;   // 무한 모드는 보스마다 계속 늘어 최대 15명(빈칸 1개는 자리 바꾸기용)
  Music.set("prep");
  if(G.mode==="clear" && w===CLEAR_WAVE){ achGet("clear"); if(!G.sim){ clearSave(); } G.cleared=true; G.clearTime=G.btime||0; G.over=true; if(!G.sim){ successFx("성공!"); SFX.victory(); setTimeout(showVictory, 1600); } ui(); return; }
  G.wave++; G.nextSpec=buildWave(G.wave);
  if(!G.sim){ SFX.clear();
-  if(boss){ successFx("보스 격파!"); toast(capUp?`보스 격파 보너스! 최대 유닛 수 +1 (지금 ${cap()}명) · +${g}골드`:`보스 격파 보너스! +${g}골드 (유닛 수는 최대 ${cap()}명)`); }
+  if(boss){ successFx("보스 격파!"); toast(capUp?`보스 격파 보너스! 최대 유닛 수 +${cap()-capPrev} (지금 ${cap()}명) · +${g}골드`:`보스 격파 보너스! +${g}골드 (유닛 수는 최대 ${cap()}명)`); }
   else banner(`웨이브 ${w} 클리어! +${g}골드`);
   setTimeout(()=>{ if(G&&!G.over) startRound(`웨이브 ${w} 정산 퀴즈`); }, boss?2300:1100); }
  ui();

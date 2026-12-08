@@ -301,7 +301,7 @@ function showTip(u,cx,cy,toggle){
  const tr=TRAITS.find(x=>x.id===u.trait), aw=awakeOf(u.lv);
  const sk=SKILLS[u.cls].map(s=>`<span style="color:${u.lv>=s.lv?"#ffe58a":"#7d6aa3"}">Lv${s.lv} ${s.n}</span>`).join(" · ");
  tip.innerHTML=`<h4>${C.ic} ${u.branch?u.br.name:C.name} · ${C.t}쌤</h4>
- <div style="color:var(--dim)">${u.lv>=MAX_LV?"<b style='color:#ffcf3f'>Lv.70 MAX</b>":"Lv."+u.lv}${aw?` · <b style="color:#ffcf3f">${AWAKE[aw]}</b>`:""} · ${C.role}</div>
+ <div style="color:var(--dim)">${u.lv>=MAX_LV?"<b style='color:#ffcf3f'>Lv.${MAX_LV} MAX</b>":"Lv."+u.lv}${aw?` · <b style="color:#ffcf3f">${AWAKE[aw]}</b>`:""} · ${C.role}</div>
  <div class="st"><span>❤️ 체력 ${Math.ceil(u.hp)}/${Math.ceil(u.maxHp)}</span><span>⚔️ 공격력 ${u.atk.toFixed(1)}</span><span>⏱ 공속 ${u.as.toFixed(2)}/초</span><span>📏 사거리 ${Math.round(u.rng)}</span>
  ${u.dr?`<span>🛡 피해 감소 ${Math.round(u.dr*100)}%</span>`:""}${u.extra?`<span>➕ 추가 타격 ${u.extra}</span>`:""}${u.slow?`<span>🐌 둔화 ${Math.round(u.slow*100)}%</span>`:""}${u.stun?`<span>✦ 기절 ${Math.round(u.stun*100)}%</span>`:""}${u.cls==="spear"||u.pierce?`<span>🔱 관통 ${u.pierce}</span>`:""}${u.steal?`<span>🩸 흡혈 ${Math.round(u.steal*100)}%</span>`:""}</div>
  <div>🎲 특성: <b>${tr.n}</b> (${tr.d})</div>
