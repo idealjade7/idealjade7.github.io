@@ -2473,7 +2473,8 @@ function update(dt){
   const t=findTarget(u);
   let gx, gy, stopAt=0;
   if(t){ gx=t.x; gy=t.y+ (t.boss?40:0); stopAt = C.melee? u.rng*.75 : u.rng*.85; if(u.cls==="cleric") stopAt=Math.min(stopAt,200); }
-  else { gx=Math.min(W-200, u.hx+(C.melee?300:160)); gy=u.hy; stopAt=4; }
+  else { const ax=Math.min(W-200, u.hx+(C.melee?300:160));   // 적이 없으면: 앞으로만 나아가고, 이미 앞에 있으면 그 자리에서 대기
+   if(u.x<ax-4){ gx=ax; gy=u.hy; } else { gx=u.x; gy=u.y; } stopAt=4; }
   const d = t? dist(u,t) : Math.hypot(gx-u.x,gy-u.y);
   if(d>stopAt){ const dx=gx-u.x, dy=gy-u.y, l=Math.hypot(dx,dy)||1, sp=C.spd*(1+u.tier*.08)*(u.mv||1)*dt; u.x+=dx/l*Math.min(sp,d-stopAt+1); u.y+=dy/l*Math.min(sp,d-stopAt+1)*.8; u.walk+=dt*10; u.face=dx<-2?-1:1; u.moving=true; } else { u.face=t&&t.x<u.x?-1:1; u.moving=false; }
   u.x=clamp(u.x,BASE_X+24,W-60); u.y=clamp(u.y,GY0+44,H-6);
