@@ -213,7 +213,9 @@ function unitPix(cls, tier, col, fr, st, sub){
  if(cls==="spear") gear=null;                    // 창은 늘 따로 그려요
  if(cls==="mage") gear=null;                     // 구슬 지팡이
  const gc = tier>=2 && col ? col : null;
- const H=Object.assign({}, HEROES.find(h=>h.id===heroId), {gear, gearCol:gc});
+ const look = cls==="mage" ? {coat:["#6a46c8","#53349f","#3a2275"], robe:{trim:"#ffcf3f", belt:"#2a1a4a"}}
+   : cls==="spear" ? {coat:["#d8483c","#b2322b","#7c1e1b"], vest:{btn:"#ffcf3f", belt:"#5a3418"}} : {};
+ const H=Object.assign({}, HEROES.find(h=>h.id===heroId), look, {gear, gearCol:gc});
  const hp=heroPix(H,"side",fr,st);
  const P=new Pix(48,48);
  const ride = (cls==="warrior" && tier>=2) || (cls==="spear" && tier>=2 && (Array.isArray(sub)?sub:[sub]).includes("warrior"));
@@ -326,14 +328,11 @@ function unitPix(cls, tier, col, fr, st, sub){
  if(cls==="mage"){ const sx=hx+3, top=hy-15, oc=["#b98cff","#c8a0ff","#7ff3ff","#fff36b"][tier];
   front.rect(sx,top,1,22,"#6a4424"); front.rect(sx+1,top+1,1,21,"#4a2c14");
   ell(front,sx+1,top-2,2.6,2.6,(x,y,dx,dy)=>dx+dy<-.5?"#ffffff":oc); front.set(sx-2,top-5,oc); front.set(sx+4,top-4,"#ffffff");
-  front.rect(ox+6,oy+14+bob,12,11,"#5a3ab8"); front.rect(ox+6,oy+14+bob,12,1,"#9b7bff");   // 보라 로브
-  front.rect(ox+11,oy+15+bob,2,10,"#7a5ae0"); front.rect(ox+6,oy+19+bob,12,1,"#ffcf3f");   // 앞섶·금색 띠
  }
  if(cls==="spear" && tier===0){ const sx=hx+5, top=hy-14;
   front.rect(sx,top,1,20,"#8a5a2c"); front.rect(sx+1,top+1,1,19,"#5a3a1c");
   fillPoly(front,[[sx-2,top],[sx+3,top],[sx+1,top-7]],"#e6ebf2"); front.rect(sx-1,top+1,4,1,"#ffcf3f");
  }
- if(cls==="spear"){ front.rect(ox+6,oy+15+bob,11,6,"#c0392b"); front.rect(ox+6,oy+15+bob,11,1,"#e0463a"); front.rect(ox+11,oy+16+bob,1,5,"#ffcf3f"); }
  if(cls==="spear" && tier>=1){ const L=[0,24,27,30][tier], pc=C1||"#dfe6f2", sx=hx+5, top=hy-L+6;
   front.rect(sx,top,1,L,"#8a5a2c"); front.rect(sx+1,top+1,1,L-1,"#5a3a1c");
   if(tier>=3){ fillPoly(front,[[sx-3,top-1],[sx+4,top-1],[sx+1,top-7]],pc); front.rect(sx-4,top,4,4,"#ffcf3f"); }

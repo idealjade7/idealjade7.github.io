@@ -327,6 +327,18 @@ function heroPix(H, dir, fr, st){
  } else {
   R(8,T,8,9,CW); R(7,T+5,10,5,CW); R(7,T+9,10,1,Cw); R(14,T+1,2,8,Cw); R(16,T+5,1,5,Cv);
   if(H.collar){ R(14,T,3,2,"#ffffff"); } else if(!H.coat) R(15,T,1,5,H.female?"#ffffff":H.shirt[0]); if(H.female){ R(8,T+7,8,3,H.legs[0]); }
+  if(H.robe){   // 마법사 로브: 아래로 퍼지는 자락·금테·허리끈·앞섶 무늬
+   const RB=H.robe; R(7,T+10,10,1,CW); R(6,T+11,12,1,Cw); R(6,T+12,12,1,RB.trim); D(16,T+10,Cv); D(17,T+11,Cv);
+   R(7,T+5,10,1,RB.belt); D(14,T+5,RB.trim); D(14,T+6,RB.trim); D(15,T+7,RB.trim);
+   R(14,T+1,1,4,RB.trim); D(9,T+2,Cw); D(9,T+8,Cw); D(11,T+9,Cv);
+   R(14,T,3,2,RB.trim); D(15,T+1,Cv);
+  }
+  if(H.vest){   // 창병 조끼: 흰 깃·금 단추 두 줄·가죽 허리띠
+   const VS=H.vest; R(14,T,3,2,"#ffffff"); D(13,T+1,"#ffffff");
+   for(let y=T+2;y<T+8;y+=2){ D(13,y,VS.btn); D(15,y,VS.btn); }
+   R(7,T+6,10,1,VS.belt); R(12,T+6,2,1,VS.btn); D(9,T+3,Cw); D(9,T+4,Cw);
+   R(8,T+9,8,1,Cv); D(10,T+9,VS.btn);
+  }
  }
  // ---------- 교복(우승자 채원) ----------
  if(H.uniform==="casual"){
