@@ -408,7 +408,7 @@ function starterCheck(){
  else if(!G.sim) toast(`🎰 시작 뽑기 끝! ${n}명으로 출발해요`);
  ui();
 }
-const cap = () => G.capBase + (hasCore("barracks")?2:0);
+const cap = () => Math.min(isClearMode()?12:15, G.capBase + (hasCore("barracks")?2:0));
 
 // ================= 문제 출제 =================
 function levelPref(){ return G.wave<=6?1:(G.wave<=13?2:3); }
