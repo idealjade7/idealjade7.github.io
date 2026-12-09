@@ -299,6 +299,7 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
   <button class="hbtn" id="hMusic">🎵</button>
   <button class="hbtn" id="hSound">🔊</button>
   <button class="hbtn" id="hLobby">🏠 로비</button>
+  <span id="fsSlot"></span>
  </div>
  <div id="fieldWrap">
   <canvas id="field"></canvas>
@@ -2599,7 +2600,9 @@ function endWave(){
  if(roleMsg && !G.sim) setTimeout(()=>toast(roleMsg), 1900);
  if(mvp && mvp.wDmg>0 && !G.sim) setTimeout(()=>cutin(mvp, "🏅 웨이브 MVP!", `${mvp.branch?mvp.br.name:CLS[mvp.cls].name} · 피해 ${Math.round(mvp.wDmg).toLocaleString()}${G.kcBest>=10?` · 최고 ${G.kcBest}콤보`:""}`), 300);
  G.kcBest=0;
- const capPrev=cap(); if(boss) G.capBase=Math.min(isClearMode()?10:15, G.capBase+(!isClearMode()&&w>20?2:1));   // 무한 모드 20웨이브 이후 보스는 +2명 const capUp=cap()>capPrev;   // 무한 모드는 보스마다 계속 늘어 최대 15명(빈칸 1개는 자리 바꾸기용)
+ const capPrev=cap();
+ if(boss) G.capBase=Math.min(isClearMode()?10:15, G.capBase+(!isClearMode()&&w>20?2:1));   // 무한 모드 20웨이브 이후 보스는 +2명
+ const capUp=cap()>capPrev;
  Music.set("prep");
  if(G.mode==="clear" && w===CLEAR_WAVE){ achGet("clear"); if(!G.sim){ clearSave(); } G.cleared=true; G.clearTime=G.btime||0; G.over=true; if(!G.sim){ successFx("성공!"); SFX.victory(); setTimeout(showVictory, 1600); } ui(); return; }
  G.wave++; G.nextSpec=buildWave(G.wave);
@@ -2746,7 +2749,8 @@ let BG=null;
 function resize(){
  const wrap=$("fieldWrap"), ww=wrap.clientWidth, wh=wrap.clientHeight;
  const s=Math.min(ww/W, wh/H); const cw=Math.floor(W*s), ch=Math.floor(H*s);
- const dpr=Math.min(2, window.devicePixelRatio||1);
+ const touch=(window.matchMedia&&matchMedia("(pointer:coarse)").matches)||navigator.maxTouchPoints>0;
+ const dpr=Math.min(touch?1.5:2, window.devicePixelRatio||1);   // 태블릿은 그리는 양을 줄여 프레임을 지켜요
  cv.style.width=cw+"px"; cv.style.height=ch+"px"; cv.width=cw*dpr; cv.height=ch*dpr;
  view={s, dpr};
 }
@@ -3682,13 +3686,15 @@ document.addEventListener("keydown",e=>{
 // ================= 메인 루프 =================
 let lastT=performance.now(), uiT=0;
 function loop(now){
- const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
+ // 프레임이 떨어져도 게임 속도는 일정하게: 실제 지난 시간(최대 0.25초)을 잘게 나눠 여러 번 계산해요
+ const dt=Math.min(.25,Math.max(0,(now-lastT)/1000)); lastT=now;
+ const sub=Math.max(1,Math.ceil(dt/.034)), sdt=dt/sub;
  if(G && !G.over){
   // 조합을 고민하는 시간(전직·융합·코어·보너스·연구소 카드, 유닛을 끌어 합체 미리보기)은 기록 시간에서 빠져요
   const thinking = !$("cardOv").classList.contains("hidden") || (typeof drag!=="undefined" && drag.on && drag.moved);
   if(!pausingOverlay() && !thinking) G.time+=dt;
   const blocked=anyOverlay();
-  if(!pausingOverlay() && !(G.phase==="battle"&&blocked)){ const n=G.speed||1; for(let i=0;i<n;i++) update(dt); }
+  if(!pausingOverlay() && !(G.phase==="battle"&&blocked)){ const n=(G.speed||1)*sub; for(let i=0;i<n && G && !G.over;i++) update(sdt); }
   if(G) updateDmgView(dt);
   if(G && G.phase==="prep"){
    if(G.dmgShow>0) G.dmgShow-=dt;
@@ -3827,6 +3833,33 @@ const LobbyBG = (()=>{
 })();
 
 
+</script>
+<!-- 전체화면 버튼 (태블릿 주소창 숨기기) -->
+<style>
+#fsBtn{position:fixed;right:10px;bottom:10px;z-index:99999;width:42px;height:42px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(12,10,30,.55);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.75;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#fsBtn:hover{opacity:1}#fsBtn svg{width:22px;height:22px}
+</style>
+<button id="fsBtn" type="button" tabindex="-1" title="전체화면" aria-label="전체화면"></button>
+<script>
+(function(){
+ var d=document,b=d.getElementById("fsBtn"),el=d.documentElement;
+ if(!(el.requestFullscreen||el.webkitRequestFullscreen)){ b.remove(); return; }   // 아이폰 사파리처럼 지원하지 않으면 숨겨요
+ var slot=d.getElementById("fsSlot"), lb=d.getElementById("lobby");
+ if(slot && lb){   // 슬롯 수비대: 로비에서는 오른쪽 아래, 게임 중에는 위쪽 버튼 줄에
+  var place=function(){ if(lb.classList.contains("hidden")){ slot.appendChild(b); b.className="hbtn"; b.style.cssText="position:static;width:auto;height:auto;padding:4px 10px;opacity:1;display:inline-flex;align-items:center;border-radius:8px"; }
+   else { d.body.appendChild(b); b.className=""; b.style.cssText=""; } };
+  new MutationObserver(place).observe(lb,{attributes:true,attributeFilter:["class"]}); place(); }
+ var ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+ var OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+ function isFs(){ return d.fullscreenElement||d.webkitFullscreenElement; }
+ function sync(){ var f=isFs(); b.innerHTML=f?OFF:ON; b.title=f?"전체화면 끝내기":"전체화면"; }
+ b.addEventListener("mousedown",function(e){ e.preventDefault(); });
+ b.addEventListener("click",function(e){ e.stopPropagation(); b.blur();
+  try{ if(isFs()) (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+   else { var r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:"hide"}); if(r&&r.catch) r.catch(function(){}); } }catch(_){}
+ });
+ d.addEventListener("fullscreenchange",sync); d.addEventListener("webkitfullscreenchange",sync); sync();
+})();
 </script>
 </body>
 </html>

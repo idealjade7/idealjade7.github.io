@@ -623,13 +623,15 @@ document.addEventListener("keydown",e=>{
 // ================= 메인 루프 =================
 let lastT=performance.now(), uiT=0;
 function loop(now){
- const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
+ // 프레임이 떨어져도 게임 속도는 일정하게: 실제 지난 시간(최대 0.25초)을 잘게 나눠 여러 번 계산해요
+ const dt=Math.min(.25,Math.max(0,(now-lastT)/1000)); lastT=now;
+ const sub=Math.max(1,Math.ceil(dt/.034)), sdt=dt/sub;
  if(G && !G.over){
   // 조합을 고민하는 시간(전직·융합·코어·보너스·연구소 카드, 유닛을 끌어 합체 미리보기)은 기록 시간에서 빠져요
   const thinking = !$("cardOv").classList.contains("hidden") || (typeof drag!=="undefined" && drag.on && drag.moved);
   if(!pausingOverlay() && !thinking) G.time+=dt;
   const blocked=anyOverlay();
-  if(!pausingOverlay() && !(G.phase==="battle"&&blocked)){ const n=G.speed||1; for(let i=0;i<n;i++) update(dt); }
+  if(!pausingOverlay() && !(G.phase==="battle"&&blocked)){ const n=(G.speed||1)*sub; for(let i=0;i<n && G && !G.over;i++) update(sdt); }
   if(G) updateDmgView(dt);
   if(G && G.phase==="prep"){
    if(G.dmgShow>0) G.dmgShow-=dt;

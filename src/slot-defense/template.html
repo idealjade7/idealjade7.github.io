@@ -299,6 +299,7 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
   <button class="hbtn" id="hMusic">🎵</button>
   <button class="hbtn" id="hSound">🔊</button>
   <button class="hbtn" id="hLobby">🏠 로비</button>
+  <span id="fsSlot"></span>
  </div>
  <div id="fieldWrap">
   <canvas id="field"></canvas>
@@ -398,6 +399,33 @@ body.fever .slotBox{animation:feverGlow .5s ease-in-out infinite alternate}
 /*__DATA__*/
 /*__SPRITES__*/
 /*__GAME__*/
+</script>
+<!-- 전체화면 버튼 (태블릿 주소창 숨기기) -->
+<style>
+#fsBtn{position:fixed;right:10px;bottom:10px;z-index:99999;width:42px;height:42px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(12,10,30,.55);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.75;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#fsBtn:hover{opacity:1}#fsBtn svg{width:22px;height:22px}
+</style>
+<button id="fsBtn" type="button" tabindex="-1" title="전체화면" aria-label="전체화면"></button>
+<script>
+(function(){
+ var d=document,b=d.getElementById("fsBtn"),el=d.documentElement;
+ if(!(el.requestFullscreen||el.webkitRequestFullscreen)){ b.remove(); return; }   // 아이폰 사파리처럼 지원하지 않으면 숨겨요
+ var slot=d.getElementById("fsSlot"), lb=d.getElementById("lobby");
+ if(slot && lb){   // 슬롯 수비대: 로비에서는 오른쪽 아래, 게임 중에는 위쪽 버튼 줄에
+  var place=function(){ if(lb.classList.contains("hidden")){ slot.appendChild(b); b.className="hbtn"; b.style.cssText="position:static;width:auto;height:auto;padding:4px 10px;opacity:1;display:inline-flex;align-items:center;border-radius:8px"; }
+   else { d.body.appendChild(b); b.className=""; b.style.cssText=""; } };
+  new MutationObserver(place).observe(lb,{attributes:true,attributeFilter:["class"]}); place(); }
+ var ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+ var OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+ function isFs(){ return d.fullscreenElement||d.webkitFullscreenElement; }
+ function sync(){ var f=isFs(); b.innerHTML=f?OFF:ON; b.title=f?"전체화면 끝내기":"전체화면"; }
+ b.addEventListener("mousedown",function(e){ e.preventDefault(); });
+ b.addEventListener("click",function(e){ e.stopPropagation(); b.blur();
+  try{ if(isFs()) (d.exitFullscreen||d.webkitExitFullscreen).call(d);
+   else { var r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:"hide"}); if(r&&r.catch) r.catch(function(){}); } }catch(_){}
+ });
+ d.addEventListener("fullscreenchange",sync); d.addEventListener("webkitfullscreenchange",sync); sync();
+})();
 </script>
 </body>
 </html>

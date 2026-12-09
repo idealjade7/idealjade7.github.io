@@ -5,7 +5,8 @@ let BG=null;
 function resize(){
  const wrap=$("fieldWrap"), ww=wrap.clientWidth, wh=wrap.clientHeight;
  const s=Math.min(ww/W, wh/H); const cw=Math.floor(W*s), ch=Math.floor(H*s);
- const dpr=Math.min(2, window.devicePixelRatio||1);
+ const touch=(window.matchMedia&&matchMedia("(pointer:coarse)").matches)||navigator.maxTouchPoints>0;
+ const dpr=Math.min(touch?1.5:2, window.devicePixelRatio||1);   // 태블릿은 그리는 양을 줄여 프레임을 지켜요
  cv.style.width=cw+"px"; cv.style.height=ch+"px"; cv.width=cw*dpr; cv.height=ch*dpr;
  view={s, dpr};
 }
