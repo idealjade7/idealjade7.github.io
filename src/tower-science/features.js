@@ -74,8 +74,7 @@ const ACH = {
   crisis: { icon: '🚨', name: '위기 탈출', desc: '몬스터 90마리를 넘긴 라운드를 버텨 냄' },
   nova: { icon: '💥', name: '대폭발', desc: '과학 폭발 한 번으로 20마리 처치' },
   tier5: { icon: '🌟', name: '빛의 첨탑', desc: '수호탑을 5단계까지 진화' },
-  win20: { icon: '🥈', name: '단축 모드 클리어', desc: '20라운드 모드 승리' },
-  win50: { icon: '🥇', name: '정식 모드 클리어', desc: '50라운드 모드 승리' },
+  win50: { icon: '🥇', name: '50라운드 클리어', desc: '최종 보스를 물리치고 승리' },
   perfect: { icon: '💯', name: '완벽한 과학자', desc: '정답률 100%로 승리' },
 };
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -117,7 +116,7 @@ function rankSort(a, b) { return (b.win - a.win) || (b.round - a.round) || (a.wi
 function fmtTime(s) { s = Math.round(s || 0); return `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`; }
 function afterGameRecord(win, n, k) {
   const mode = String(G.maxRound), acc = n ? Math.round(k / n * 100) : 0;
-  if (win) { unlockAch(mode === '50' ? 'win50' : 'win20'); if (n && k === n) unlockAch('perfect'); }
+  if (win) { unlockAch('win50'); if (n && k === n) unlockAch('perfect'); }
   const P = lsGet('tos_player', {}), msg = $('rankMsg');
   if (!P.name) { msg.innerHTML = '이름을 적고 시작하면 순위표에 기록돼요 (출격 준비 화면).'; return; }
   const rec = { cls: P.cls || '1반', name: P.name, mode, win: win ? 1 : 0, round: G.round, acc, correct: k, total: n, time: Math.round(G.battleT || 0), grade: SET.grade, field: SET.field, ts: Date.now() };
@@ -127,7 +126,6 @@ function afterGameRecord(win, n, k) {
 let rankMode = '50', rankCls = '전체';
 async function renderRank() {
   const box = $('rankBody');
-  $('rankMode').innerHTML = [['50', '정식 50라운드'], ['20', '단축 20라운드']].map(([v, t]) => `<button class="chip ${rankMode === v ? 'on' : ''}" data-v="${v}">${t}</button>`).join('');
   $('rankCls').innerHTML = ['전체', ...CLASSES].map(c => `<button class="chip ${rankCls === c ? 'on' : ''}" data-v="${c}">${c}</button>`).join('');
   box.innerHTML = '<div style="color:var(--dim);padding:10px">불러오는 중…</div>';
   const { rows, where } = await Rank.list();

@@ -352,7 +352,6 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="opt"><div class="l">📘 학년</div><div class="chips" id="optGrade"></div></div>
   <div class="opt"><div class="l">🔬 분야</div><div class="chips" id="optField"></div></div>
   <div class="opt"><div class="l">🎯 문제 수준</div><div class="chips" id="optLevel"></div></div>
-  <div class="opt"><div class="l">⏳ 게임 길이</div><div class="chips" id="optLen"></div></div>
   <div id="poolInfo"></div>
   <div style="text-align:center;margin-top:18px"><button class="btn big" id="bStart">▶ 게임 시작</button></div>
  </div></div>
@@ -385,7 +384,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
  </div></div>
  <div class="lview" id="vRank"><div class="lpanel wide">
   <div class="lph"><button class="lback" data-go="vHome">← 로비</button><h2>순위표</h2></div>
-  <div class="opt"><div class="chips" id="rankMode"></div></div>
+  <div id="rankMode" style="display:none"></div>
   <div class="opt"><div class="chips" id="rankCls"></div></div>
   <div id="rankBody"></div>
   <div style="font-size:12px;color:var(--dim);margin-top:8px">순서: 클리어 → 도달 라운드 → 클리어 시간(전투 시간만) → 정답률</div>
@@ -1949,7 +1948,7 @@ const BOSSES = [
 const GRADES = ['중1', '중2', '중3', '중학교 전체'];
 const FIELDS = ['전체', '물리', '화학', '생명과학', '지구과학'];
 const LEVELS = [{ k: 'all', t: '전체 수준' }, { k: 'easy', t: '기초·보통' }, { k: 'hard', t: '보통·도전' }];
-const SET = { grade: '중학교 전체', field: '전체', level: 'all', short: false };
+const SET = { grade: '중학교 전체', field: '전체', level: 'all' };
 function baseFilter(q, s) {
   if (s.grade === '중학교 전체') { if (!q.grade.startsWith('중')) return false; }
   else if (q.grade !== s.grade) return false;
@@ -1980,7 +1979,7 @@ function drawQuestion(deep, field) {
 let G = null, S = {};
 function newGame() {
   G = {
-    maxRound: SET.short ? 20 : 50, round: 0, rtype: 'normal', phase: 'menu',
+    maxRound: 50, round: 0, rtype: 'normal', phase: 'menu',
     gold: 80, timer: 0, spawnQ: [], spawnT: 0, roundTotal: 0, bossRound: false, bossKilledThisRound: false, bossRef: null,
     mons: [], projs: [], fx: [], texts: [], parts: [], zones: [], booms: [], bolts: [], decals: [], flash: null,
     tower: { cd: 0, hits: 0, last: null, stack: 0, aura: 0, pulse: 0, muzzle: 0 },
@@ -2039,7 +2038,7 @@ function makeMon(kind, extra = {}) {
   G.mons.push(m); return m;
 }
 function makeBoss() {
-  const idx = SET.short ? (G.round >= 20 ? 4 : 0) : Math.min(4, G.round / 10 - 1);
+  const idx = Math.min(4, G.round / 10 - 1);
   const B = BOSSES[idx];
   const hp = Math.max(hpFor(G.round) * 8, BOSSK * Math.pow(BOSSG, (G.maxRound === 20 ? 1 + (G.round - 1) * SHORTK : G.round) - 10)) * (idx === 4 ? 1.3 : 1);
   const m = makeMon('norm', { kind: 'boss', boss: B, hp, max: hp, spd: 26, size: 30, gold: 120 + G.round * 4, w: 10, gim: B.gim, phase: 0, gimT: 0 });
@@ -3400,7 +3399,7 @@ function buildDex() {
   $('dexBody').innerHTML = h;
   let r = '<div class="secT">🏺 영구 유물 (상점에서 구매 · 보스 심화 문제 보상)</div><div class="dexGrid">' + Object.values(RELICS).map(x => `<div class="dx"><span class="e">${x.icon}</span><div><b>${x.name}</b><small>${x.price} 골드</small><p>${x.desc}</p></div></div>`).join('') + '</div>';
   r += '<div class="secT">🧴 소비 아이템</div><div class="dexGrid"><div class="dx"><span class="e">💡</span><div><b>힌트 찬스</b><small>40 골드</small><p>과학 문제에서 오답 보기 2개 제거</p></div></div><div class="dx"><span class="e">🃏</span><div><b>추가 카드 오픈</b><small>50 골드~</small><p>카드 3택 1을 한 번 더. 살수록 비싸져요.</p></div></div></div>';
-  r += '<div class="secT">👑 보스 (10라운드마다)</div><div class="dexGrid">' + BOSSES.map((b, i) => `<div class="dx"><span class="e" style="color:${b.col}">◆</span><div><b style="color:${b.col}">${b.name}</b><small>${(i + 1) * 10}라운드${i === 4 ? ' · 최종' : ''} · ${b.field ? b.field + ' 심화 문제' : '전 분야 심화 문제'}</small><p>${b.info}</p></div></div>`).join('') + '</div><div style="font-size:12px;color:var(--dim)">단축 20라운드 모드: 10라운드에 세균 여왕, 20라운드에 혼돈의 핵이 나옵니다.</div>';
+  r += '<div class="secT">👑 보스 (10라운드마다)</div><div class="dexGrid">' + BOSSES.map((b, i) => `<div class="dx"><span class="e" style="color:${b.col}">◆</span><div><b style="color:${b.col}">${b.name}</b><small>${(i + 1) * 10}라운드${i === 4 ? ' · 최종' : ''} · ${b.field ? b.field + ' 심화 문제' : '전 분야 심화 문제'}</small><p>${b.info}</p></div></div>`).join('') + '</div>';
   $('relicBody').innerHTML = r;
 }
 buildDex();
@@ -3480,7 +3479,6 @@ function refreshStart() {
   $('optGrade').innerHTML = GRADES.map(g => `<button class="chip ${SET.grade === g ? 'on' : ''}" data-v="${g}">${g}<small>${countPool({ ...SET, grade: g, field: '전체' }).all}</small></button>`).join('');
   $('optField').innerHTML = FIELDS.map(f => { const c = countPool({ ...SET, field: f }).all; return `<button class="chip ${SET.field === f ? 'on' : ''}" data-v="${f}" ${c ? '' : 'disabled'}>${f}<small>${c}</small></button>`; }).join('');
   $('optLevel').innerHTML = LEVELS.map(l => `<button class="chip ${SET.level === l.k ? 'on' : ''}" data-v="${l.k}">${l.t}</button>`).join('');
-  $('optLen').innerHTML = `<button class="chip ${!SET.short ? 'on' : ''}" data-v="0">정식 50라운드</button><button class="chip ${SET.short ? 'on' : ''}" data-v="1">단축 20라운드 (보스 10·20R)</button>`;
   const c = countPool(SET);
   $('poolInfo').textContent = `✅ 출제 가능 문제 ${c.lv}개 (보스 심화용 도전 문제 ${c.deep}개) — 한 바퀴 돌 때까지 중복 없이 랜덤 출제`;
   $('bStart').disabled = c.all === 0;
@@ -3488,7 +3486,6 @@ function refreshStart() {
 $('optGrade').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; SET.grade = b.dataset.v; if (!countPool(SET).all) SET.field = '전체'; refreshStart(); };
 $('optField').onclick = e => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; SET.field = b.dataset.v; refreshStart(); };
 $('optLevel').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; SET.level = b.dataset.v; refreshStart(); };
-$('optLen').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; SET.short = b.dataset.v === '1'; refreshStart(); };
 function beginGame() {
   newGame(); hideAll(); $('lobby').classList.remove('show'); bgmMode('calm'); renderSide(); updateHud();
   G.pendingDraws = 1; G.postQuiz = false;
@@ -3576,8 +3573,7 @@ const ACH = {
   crisis: { icon: '🚨', name: '위기 탈출', desc: '몬스터 90마리를 넘긴 라운드를 버텨 냄' },
   nova: { icon: '💥', name: '대폭발', desc: '과학 폭발 한 번으로 20마리 처치' },
   tier5: { icon: '🌟', name: '빛의 첨탑', desc: '수호탑을 5단계까지 진화' },
-  win20: { icon: '🥈', name: '단축 모드 클리어', desc: '20라운드 모드 승리' },
-  win50: { icon: '🥇', name: '정식 모드 클리어', desc: '50라운드 모드 승리' },
+  win50: { icon: '🥇', name: '50라운드 클리어', desc: '최종 보스를 물리치고 승리' },
   perfect: { icon: '💯', name: '완벽한 과학자', desc: '정답률 100%로 승리' },
 };
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -3619,7 +3615,7 @@ function rankSort(a, b) { return (b.win - a.win) || (b.round - a.round) || (a.wi
 function fmtTime(s) { s = Math.round(s || 0); return `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`; }
 function afterGameRecord(win, n, k) {
   const mode = String(G.maxRound), acc = n ? Math.round(k / n * 100) : 0;
-  if (win) { unlockAch(mode === '50' ? 'win50' : 'win20'); if (n && k === n) unlockAch('perfect'); }
+  if (win) { unlockAch('win50'); if (n && k === n) unlockAch('perfect'); }
   const P = lsGet('tos_player', {}), msg = $('rankMsg');
   if (!P.name) { msg.innerHTML = '이름을 적고 시작하면 순위표에 기록돼요 (출격 준비 화면).'; return; }
   const rec = { cls: P.cls || '1반', name: P.name, mode, win: win ? 1 : 0, round: G.round, acc, correct: k, total: n, time: Math.round(G.battleT || 0), grade: SET.grade, field: SET.field, ts: Date.now() };
@@ -3629,7 +3625,6 @@ function afterGameRecord(win, n, k) {
 let rankMode = '50', rankCls = '전체';
 async function renderRank() {
   const box = $('rankBody');
-  $('rankMode').innerHTML = [['50', '정식 50라운드'], ['20', '단축 20라운드']].map(([v, t]) => `<button class="chip ${rankMode === v ? 'on' : ''}" data-v="${v}">${t}</button>`).join('');
   $('rankCls').innerHTML = ['전체', ...CLASSES].map(c => `<button class="chip ${rankCls === c ? 'on' : ''}" data-v="${c}">${c}</button>`).join('');
   box.innerHTML = '<div style="color:var(--dim);padding:10px">불러오는 중…</div>';
   const { rows, where } = await Rank.list();

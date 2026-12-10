@@ -76,7 +76,7 @@ const BOSSES = [
 const GRADES = ['중1', '중2', '중3', '중학교 전체'];
 const FIELDS = ['전체', '물리', '화학', '생명과학', '지구과학'];
 const LEVELS = [{ k: 'all', t: '전체 수준' }, { k: 'easy', t: '기초·보통' }, { k: 'hard', t: '보통·도전' }];
-const SET = { grade: '중학교 전체', field: '전체', level: 'all', short: false };
+const SET = { grade: '중학교 전체', field: '전체', level: 'all' };
 function baseFilter(q, s) {
   if (s.grade === '중학교 전체') { if (!q.grade.startsWith('중')) return false; }
   else if (q.grade !== s.grade) return false;
@@ -107,7 +107,7 @@ function drawQuestion(deep, field) {
 let G = null, S = {};
 function newGame() {
   G = {
-    maxRound: SET.short ? 20 : 50, round: 0, rtype: 'normal', phase: 'menu',
+    maxRound: 50, round: 0, rtype: 'normal', phase: 'menu',
     gold: 80, timer: 0, spawnQ: [], spawnT: 0, roundTotal: 0, bossRound: false, bossKilledThisRound: false, bossRef: null,
     mons: [], projs: [], fx: [], texts: [], parts: [], zones: [], booms: [], bolts: [], decals: [], flash: null,
     tower: { cd: 0, hits: 0, last: null, stack: 0, aura: 0, pulse: 0, muzzle: 0 },
@@ -166,7 +166,7 @@ function makeMon(kind, extra = {}) {
   G.mons.push(m); return m;
 }
 function makeBoss() {
-  const idx = SET.short ? (G.round >= 20 ? 4 : 0) : Math.min(4, G.round / 10 - 1);
+  const idx = Math.min(4, G.round / 10 - 1);
   const B = BOSSES[idx];
   const hp = Math.max(hpFor(G.round) * 8, BOSSK * Math.pow(BOSSG, (G.maxRound === 20 ? 1 + (G.round - 1) * SHORTK : G.round) - 10)) * (idx === 4 ? 1.3 : 1);
   const m = makeMon('norm', { kind: 'boss', boss: B, hp, max: hp, spd: 26, size: 30, gold: 120 + G.round * 4, w: 10, gim: B.gim, phase: 0, gimT: 0 });
@@ -927,7 +927,7 @@ function buildDex() {
   $('dexBody').innerHTML = h;
   let r = '<div class="secT">🏺 영구 유물 (상점에서 구매 · 보스 심화 문제 보상)</div><div class="dexGrid">' + Object.values(RELICS).map(x => `<div class="dx"><span class="e">${x.icon}</span><div><b>${x.name}</b><small>${x.price} 골드</small><p>${x.desc}</p></div></div>`).join('') + '</div>';
   r += '<div class="secT">🧴 소비 아이템</div><div class="dexGrid"><div class="dx"><span class="e">💡</span><div><b>힌트 찬스</b><small>40 골드</small><p>과학 문제에서 오답 보기 2개 제거</p></div></div><div class="dx"><span class="e">🃏</span><div><b>추가 카드 오픈</b><small>50 골드~</small><p>카드 3택 1을 한 번 더. 살수록 비싸져요.</p></div></div></div>';
-  r += '<div class="secT">👑 보스 (10라운드마다)</div><div class="dexGrid">' + BOSSES.map((b, i) => `<div class="dx"><span class="e" style="color:${b.col}">◆</span><div><b style="color:${b.col}">${b.name}</b><small>${(i + 1) * 10}라운드${i === 4 ? ' · 최종' : ''} · ${b.field ? b.field + ' 심화 문제' : '전 분야 심화 문제'}</small><p>${b.info}</p></div></div>`).join('') + '</div><div style="font-size:12px;color:var(--dim)">단축 20라운드 모드: 10라운드에 세균 여왕, 20라운드에 혼돈의 핵이 나옵니다.</div>';
+  r += '<div class="secT">👑 보스 (10라운드마다)</div><div class="dexGrid">' + BOSSES.map((b, i) => `<div class="dx"><span class="e" style="color:${b.col}">◆</span><div><b style="color:${b.col}">${b.name}</b><small>${(i + 1) * 10}라운드${i === 4 ? ' · 최종' : ''} · ${b.field ? b.field + ' 심화 문제' : '전 분야 심화 문제'}</small><p>${b.info}</p></div></div>`).join('') + '</div>';
   $('relicBody').innerHTML = r;
 }
 buildDex();
@@ -1007,7 +1007,6 @@ function refreshStart() {
   $('optGrade').innerHTML = GRADES.map(g => `<button class="chip ${SET.grade === g ? 'on' : ''}" data-v="${g}">${g}<small>${countPool({ ...SET, grade: g, field: '전체' }).all}</small></button>`).join('');
   $('optField').innerHTML = FIELDS.map(f => { const c = countPool({ ...SET, field: f }).all; return `<button class="chip ${SET.field === f ? 'on' : ''}" data-v="${f}" ${c ? '' : 'disabled'}>${f}<small>${c}</small></button>`; }).join('');
   $('optLevel').innerHTML = LEVELS.map(l => `<button class="chip ${SET.level === l.k ? 'on' : ''}" data-v="${l.k}">${l.t}</button>`).join('');
-  $('optLen').innerHTML = `<button class="chip ${!SET.short ? 'on' : ''}" data-v="0">정식 50라운드</button><button class="chip ${SET.short ? 'on' : ''}" data-v="1">단축 20라운드 (보스 10·20R)</button>`;
   const c = countPool(SET);
   $('poolInfo').textContent = `✅ 출제 가능 문제 ${c.lv}개 (보스 심화용 도전 문제 ${c.deep}개) — 한 바퀴 돌 때까지 중복 없이 랜덤 출제`;
   $('bStart').disabled = c.all === 0;
@@ -1015,7 +1014,6 @@ function refreshStart() {
 $('optGrade').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; SET.grade = b.dataset.v; if (!countPool(SET).all) SET.field = '전체'; refreshStart(); };
 $('optField').onclick = e => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; SET.field = b.dataset.v; refreshStart(); };
 $('optLevel').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; SET.level = b.dataset.v; refreshStart(); };
-$('optLen').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; SET.short = b.dataset.v === '1'; refreshStart(); };
 function beginGame() {
   newGame(); hideAll(); $('lobby').classList.remove('show'); bgmMode('calm'); renderSide(); updateHud();
   G.pendingDraws = 1; G.postQuiz = false;
