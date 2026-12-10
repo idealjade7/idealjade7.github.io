@@ -813,6 +813,10 @@ function rollCards() {
     return `<div class="card ${op.grade}" data-i="${i}"><div class="in"><span class="gr">${GRADE_NM[op.grade]}</span><div class="ic">${c.icon}</div><div class="nm">${c.name}</div><div class="lv">${cur ? `Lv.${cur} → Lv.${nx}` : `신규 · Lv.${nx}`}</div><div class="ds">${c.desc(nx)}</div><div class="ty">${c.type}${evoHint(op.k)}</div></div></div>`;
   }).join('');
   [...$('dCards').children].forEach(el => el.onclick = () => choose(+el.dataset.i));
+  [...$('dCards').children].forEach(el => { // 마우스를 따라 기울어지는 카드 (홀로그램 반사광 위치도 함께)
+    el.onpointermove = e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; el.style.setProperty('--mx', x * 100 + '%'); el.style.setProperty('--my', y * 100 + '%'); el.style.setProperty('--ry', (x - 0.5) * 16 + 'deg'); el.style.setProperty('--rx', (0.5 - y) * 12 + 'deg'); };
+    el.onpointerleave = () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.style.setProperty('--mx', '50%'); el.style.setProperty('--my', '50%'); };
+  });
   const rb = $('bReroll');
   rb.textContent = `🔄 무료 다시 뽑기 (${G.freeRerolls})`; rb.style.display = G.freeRerolls ? '' : 'none';
   rb.onclick = () => { if (!G.freeRerolls) return; G.freeRerolls--; sfx('card'); rollCards(); updateHud(); };

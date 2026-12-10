@@ -209,22 +209,48 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .odds{font-size:12.5px;color:var(--dim);margin-bottom:12px}
 .odds b.s{color:var(--silver)}.odds b.g{color:var(--gold)}.odds b.p{color:var(--prism)}
 .cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
-.card{width:220px;min-height:290px;border-radius:16px;padding:3px;position:relative;cursor:pointer;transition:transform .15s;animation:cardIn .45s backwards}
+.card{width:220px;min-height:300px;border-radius:16px;padding:3px;position:relative;cursor:pointer;transition:transform .18s;animation:cardIn .45s backwards;transform-style:preserve-3d;--mx:50%;--my:50%;--rx:0deg;--ry:0deg;transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry))}
 .card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}
 @keyframes cardIn{from{transform:translateY(30px) rotateY(90deg);opacity:0}}
-.card:hover{transform:translateY(-6px) scale(1.03)}
-.card .in{background:linear-gradient(#1d1936,#121022);border-radius:13px;height:100%;padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:7px}
-.card.silver{background:linear-gradient(135deg,#8d97a8,#eef3fa,#8d97a8);box-shadow:0 0 12px #c9d3e055}
-.card.gold{background:linear-gradient(135deg,#a66d00,#ffe28a,#c98a00,#fff0b8,#a66d00);background-size:300% 300%;animation:cardIn .45s backwards,shine 3s linear infinite;box-shadow:0 0 18px #ffcf4a88}
-.card.prism{background:linear-gradient(135deg,#ff6ad5,#c774e8,#ad8cff,#8795e8,#94d0ff,#6ff7c8,#ffe66d,#ff6ad5);background-size:400% 400%;animation:cardIn .45s backwards,shine 2.2s linear infinite;box-shadow:0 0 26px #c79bffaa}
-.card.mythic{background:linear-gradient(135deg,#ff2d55,#ff9f0a,#ff2d95,#7d2cff,#ff2d55);background-size:400% 400%;animation:cardIn .45s backwards,shine 1.4s linear infinite;box-shadow:0 0 34px #ff2d75cc}
-@keyframes shine{0%{background-position:0% 50%}100%{background-position:100% 50%}}
-.card .gr{font-size:11px;font-weight:900;letter-spacing:2px;padding:2px 9px;border-radius:9px;background:#0008}
-.card.silver .gr{color:var(--silver)}.card.gold .gr{color:var(--gold)}.card.prism .gr{color:#e3ccff}.card.mythic .gr{color:#ffb3c6}
+.card:hover{transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-8px) scale(1.04)}
+.card .in{position:relative;overflow:hidden;border-radius:13px;height:100%;padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:7px}
+.card .in>*{position:relative;z-index:2}
+.card .gr{font-size:11px;font-weight:900;letter-spacing:2px;padding:3px 10px;border-radius:9px}
 .card .ic{font-size:46px;filter:drop-shadow(0 0 10px #fff6);margin:4px 0}
 .card .nm{font-size:18px;font-weight:900}
-.card .lv{font-size:13px;color:#ffe08a;font-weight:800}
-.card .ds{font-size:12.5px;color:#cfc8f2;line-height:1.45;word-break:keep-all}
+.card .lv{font-size:13px;font-weight:800}
+.card .ds{font-size:12.5px;line-height:1.45;word-break:keep-all}
+/* 실버: 차가운 은색 금속 */
+.card.silver{background:linear-gradient(135deg,#7d8696,#f4f8fc 35%,#9aa4b4 55%,#e6ecf4 80%,#7d8696);box-shadow:0 0 10px #c9d3e033}
+.card.silver .in{background:linear-gradient(165deg,#4a5262 0%,#2a303c 45%,#1c2029 100%)}
+.card.silver .in::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff06 0 2px,transparent 2px 5px);z-index:1}
+.card.silver .gr{background:#c9d3e0;color:#1c2029}
+.card.silver .nm{color:#eef3fa}.card.silver .lv{color:#c9d3e0}.card.silver .ds{color:#c3cad6}
+/* 골드: 따뜻한 황금 */
+.card.gold{background:linear-gradient(135deg,#8a5a00,#ffe28a 25%,#c98a00 50%,#fff3c4 70%,#a66d00);background-size:300% 300%;animation:cardIn .45s backwards,shine 3s linear infinite;box-shadow:0 0 22px #ffcf4a99}
+.card.gold .in{background:radial-gradient(circle at 50% 22%,#8a5c10 0%,#4a300a 45%,#2a1a06 100%)}
+.card.gold .in::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 40deg,#ffd86b22 60deg,transparent 80deg 180deg,#ffd86b22 200deg,transparent 220deg);animation:spin 8s linear infinite;z-index:1}
+.card.gold .gr{background:linear-gradient(90deg,#c98a00,#ffe28a);color:#2a1a00}
+.card.gold .nm{color:#fff0b8}.card.gold .lv{color:#ffd86b}.card.gold .ds{color:#f3dfb0}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 프리즘: 카드 전체가 빛나는 홀로그램 */
+.card.prism{background:linear-gradient(135deg,#ff6ad5,#c774e8,#ad8cff,#8795e8,#94d0ff,#6ff7c8,#ffe66d,#ff9a6a,#ff6ad5);background-size:400% 400%;animation:cardIn .45s backwards,shine 2.2s linear infinite;box-shadow:0 0 30px #c79bffbb,0 0 60px #6ff7c844}
+.card.prism .in{background:linear-gradient(125deg,#c2309a,#6a3fe0,#2a78d0,#16a383,#b8901a,#d0563a,#c2309a);background-size:400% 400%;animation:holo 6s linear infinite}
+.card.prism .in::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(110deg,transparent 20%,#ffffffaa 38%,transparent 46%,transparent 54%,#ffffff66 62%,transparent 75%);background-size:250% 100%;background-position:calc(var(--mx) * 1.6) 0;mix-blend-mode:overlay;animation:sheen 2.6s ease-in-out infinite}
+.card.prism .in::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at var(--mx) var(--my),#ffffff70,transparent 45%),repeating-linear-gradient(45deg,#ffffff14 0 6px,transparent 6px 14px),radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 75% 20%,#fff,transparent),radial-gradient(2px 2px at 60% 70%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 80%,#fff,transparent),radial-gradient(2px 2px at 85% 55%,#fff,transparent);mix-blend-mode:soft-light;animation:twinkle 1.6s ease-in-out infinite alternate}
+.card.prism .gr{background:#ffffffe6;color:#6a2fd0;box-shadow:0 0 10px #fff}
+.card.prism .nm{color:#fff;text-shadow:0 2px 0 #2a0f5a,0 0 12px #ffffffaa}.card.prism .lv{color:#fff7c0;text-shadow:0 1px 2px #1a0a3a}.card.prism .ds{color:#fff;text-shadow:0 1px 3px #12062a,0 0 2px #12062a}.card.prism .ty{color:#fff;text-shadow:0 1px 2px #12062a}
+.card.prism .ic{filter:drop-shadow(0 0 12px #fff) drop-shadow(0 2px 0 #5a2aa0)}
+@keyframes holo{0%{background-position:0% 50%}100%{background-position:400% 50%}}
+@keyframes sheen{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes twinkle{from{opacity:.55}to{opacity:1}}
+/* 신화: 불타는 진홍 */
+.card.mythic{background:linear-gradient(135deg,#ff2d55,#ff9f0a,#ff2d95,#7d2cff,#ff2d55);background-size:400% 400%;animation:cardIn .45s backwards,shine 1.4s linear infinite;box-shadow:0 0 36px #ff2d75cc}
+.card.mythic .in{background:radial-gradient(circle at 50% 100%,#ff5a1a66,transparent 60%),linear-gradient(170deg,#3a0a1e,#16040c)}
+.card.mythic .in::before{content:"";position:absolute;left:0;right:0;bottom:-20%;height:70%;z-index:1;background:radial-gradient(ellipse at 30% 100%,#ff7a1a88,transparent 60%),radial-gradient(ellipse at 70% 100%,#ff2d5588,transparent 60%);animation:flame 1.2s ease-in-out infinite alternate}
+@keyframes flame{from{transform:translateY(6%) scaleY(.9);opacity:.7}to{transform:translateY(-4%) scaleY(1.1);opacity:1}}
+.card.mythic .gr{background:linear-gradient(90deg,#ff2d55,#ff9f0a);color:#fff}
+.card.mythic .nm{color:#ffe0e8}.card.mythic .lv{color:#ffb38a}.card.mythic .ds{color:#ffd0dc}
 .card .ty{font-size:11px;color:var(--dim);margin-top:auto}
 .dfoot{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 /* shop */
@@ -3438,6 +3464,10 @@ function rollCards() {
     return `<div class="card ${op.grade}" data-i="${i}"><div class="in"><span class="gr">${GRADE_NM[op.grade]}</span><div class="ic">${c.icon}</div><div class="nm">${c.name}</div><div class="lv">${cur ? `Lv.${cur} → Lv.${nx}` : `신규 · Lv.${nx}`}</div><div class="ds">${c.desc(nx)}</div><div class="ty">${c.type}${evoHint(op.k)}</div></div></div>`;
   }).join('');
   [...$('dCards').children].forEach(el => el.onclick = () => choose(+el.dataset.i));
+  [...$('dCards').children].forEach(el => { // 마우스를 따라 기울어지는 카드 (홀로그램 반사광 위치도 함께)
+    el.onpointermove = e => { const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; el.style.setProperty('--mx', x * 100 + '%'); el.style.setProperty('--my', y * 100 + '%'); el.style.setProperty('--ry', (x - 0.5) * 16 + 'deg'); el.style.setProperty('--rx', (0.5 - y) * 12 + 'deg'); };
+    el.onpointerleave = () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.style.setProperty('--mx', '50%'); el.style.setProperty('--my', '50%'); };
+  });
   const rb = $('bReroll');
   rb.textContent = `🔄 무료 다시 뽑기 (${G.freeRerolls})`; rb.style.display = G.freeRerolls ? '' : 'none';
   rb.onclick = () => { if (!G.freeRerolls) return; G.freeRerolls--; sfx('card'); rollCards(); updateHud(); };
