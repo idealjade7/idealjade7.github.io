@@ -159,7 +159,7 @@ function makeMon(kind, extra = {}) {
   }[kind];
   const hp = b * T.hp;
   const m = { kind, d: START_D + rnd(-6, 6), off: rnd(-11, 11), hp, max: hp, spd: T.spd * rnd(0.92, 1.08), size: T.size, gold: T.gold, w: T.w,
-    slowT: 0, slowA: 0, mark: 0, x: 0, y: 0, hue: rnd(0, 360), sq: 0, wob: rnd(0, 6), hitFlash: 0, orbCd: {}, shield: 0, inv: 0, gt: 0, ...extra };
+    slowT: 0, slowA: 0, mark: 0, x: 0, y: 0, hue: rnd(0, 360), sq: 0, tier: Math.min(4, Math.floor((G.round - 1) / 10)), wob: rnd(0, 6), hitFlash: 0, orbCd: {}, shield: 0, inv: 0, gt: 0, ...extra };
   const hh = kind === 'fast' ? 190 : kind === 'tank' ? 25 : kind === 'minion' ? 285 : kind === 'elite' ? 350 : 120 + (m.hue % 40);
   m.col = hsl2hex(hh, 70, 55);
   const p = trackPos(m.d, m.off); m.x = p.x; m.y = p.y;
@@ -195,7 +195,8 @@ function startRound(type) {
     const b = makeBoss();
     banner(`⚠ ${r}라운드 보스: ${b.boss.name}`, b.boss.info + (b.boss.field ? ` · 처치하면 ${b.boss.field} 심화 문제` : '') + (final ? ' · 처치하면 승리!' : ''));
     sfx('boss');
-  } else banner(`ROUND ${r}`, '정예 몬스터가 섞여 나옵니다');
+  } else if (r > 1 && r % 10 === 1) banner(`ROUND ${r} · 몬스터 진화!`, ['', '뿔이 돋았어요', '가시 갑옷을 둘렀어요', '등에 수정 가시가 돋고 눈이 붉어졌어요', '날개가 돋은 최종 형태예요'][Math.floor((r - 1) / 10)]);
+  else banner(`ROUND ${r}`, '정예 몬스터가 섞여 나옵니다');
   bgmMode(G.bossRound ? 'boss' : 'battle');
   if (G.shieldCd > 0) { G.shieldCd--; if (G.shieldCd === 0 && has('glasses')) G.shield = 1; }
   hideAll(); updateHud();
