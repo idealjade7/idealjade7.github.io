@@ -81,3 +81,48 @@ function bgmToggle() { BGM.on = !BGM.on; try { localStorage.setItem('tos_bgm', J
 function bgmBtns() { for (const id of ['bMusic', 'lMusic']) { const b = $(id); if (b) b.textContent = BGM.on ? '🎵 음악 켜짐' : '🎵 음악 꺼짐'; } $('bMusic').textContent = BGM.on ? '🎵' : '🔇🎵'; }
 document.addEventListener('pointerdown', () => bgmStart(), { once: false, passive: true });
 document.addEventListener('keydown', () => bgmStart(), { passive: true });
+
+// ================= 전투 효과음: 발사·타격 (미리 합성해 둔 소리를 짧게 재생) =================
+const SFXB = { bufs: null, last: {}, voices: 0, out: null };
+const SFX_GAP = { shot: 0.05, ice: 0.07, fire: 0.09, zap: 0.08, hit: 0.035, crit: 0.07, boom: 0.09, kill: 0.045, orb: 0.08, steam: 0.15 };
+function sfxBuild() {
+  const ac = getAC(); if (!ac || SFXB.bufs) return;
+  const sr = ac.sampleRate;
+  const mk = (dur, fn) => { const n = Math.floor(sr * dur), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let st = { lp: 0, ph: 0, ph2: 0 }; for (let i = 0; i < n; i++) d[i] = fn(i / sr, st) || 0; let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); if (pk > 0) for (let i = 0; i < n; i++) d[i] /= pk; return b; };
+  const sweep = (st, key, f, t) => { st[key] += 2 * Math.PI * f / sr; return Math.sin(st[key]); };
+  const lp = (st, x, a) => (st.lp += (x - st.lp) * a);
+  SFXB.bufs = {
+    // 기본 공격 발사: 부드러운 '퓨웅'
+    shot: mk(0.09, (t, st) => sweep(st, 'ph', 1500 - 9000 * t, t) * Math.exp(-t * 45) * 0.8 + (Math.random() * 2 - 1) * Math.exp(-t * 120) * 0.15),
+    // 빙결 화살: 유리처럼 맑은 '칭'
+    ice: mk(0.16, (t, st) => (sweep(st, 'ph', 2600, t) * 0.6 + sweep(st, 'ph2', 3900, t) * 0.4) * Math.exp(-t * 28) + (Math.random() * 2 - 1) * Math.exp(-t * 60) * 0.2),
+    // 화염구: '후웅' 불꽃
+    fire: mk(0.28, (t, st) => lp(st, Math.random() * 2 - 1, 0.08) * 3 * Math.min(1, t * 40) * Math.exp(-t * 9) + sweep(st, 'ph', 140 + 60 * t, t) * 0.4 * Math.exp(-t * 12)),
+    // 연쇄 번개: 지직
+    zap: mk(0.18, (t, st) => ((Math.random() < 0.35 ? 1 : 0) * (Math.random() * 2 - 1)) * Math.exp(-t * 14) + Math.sign(sweep(st, 'ph', 95, t)) * 0.25 * Math.exp(-t * 18)),
+    // 타격: 묵직한 '퍽'
+    hit: mk(0.1, (t, st) => sweep(st, 'ph', 200 - 1300 * t, t) * Math.exp(-t * 38) + (Math.random() * 2 - 1) * Math.exp(-t * 260) * 0.5),
+    // 치명타: '퍽' + 쇳소리
+    crit: mk(0.2, (t, st) => sweep(st, 'ph', 220 - 1200 * t, t) * Math.exp(-t * 30) + sweep(st, 'ph2', 1850, t) * 0.45 * Math.exp(-t * 20) + (Math.random() * 2 - 1) * Math.exp(-t * 200) * 0.6),
+    // 폭발: 낮은 '쾅'
+    boom: mk(0.5, (t, st) => lp(st, Math.random() * 2 - 1, 0.05) * 3.2 * Math.exp(-t * 7) + sweep(st, 'ph', 85 - 70 * t, t) * 0.9 * Math.exp(-t * 9)),
+    // 처치: 톡 터지는 소리
+    kill: mk(0.08, (t, st) => sweep(st, 'ph', 520 + 9000 * t, t) * Math.exp(-t * 50)),
+    // 수호 구체 접촉: 작은 '딩'
+    orb: mk(0.18, (t, st) => sweep(st, 'ph', 1320, t) * Math.exp(-t * 22) * 0.8 + sweep(st, 'ph2', 1980, t) * Math.exp(-t * 30) * 0.3),
+    // 증기: 치익
+    steam: mk(0.35, (t, st) => (Math.random() * 2 - 1) * Math.min(1, t * 30) * Math.exp(-t * 8) * 0.7),
+  };
+  SFXB.out = ac.createGain(); SFXB.out.gain.value = 0.42;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
+  SFXB.out.connect(comp); comp.connect(ac.destination);
+}
+function playS(name, vol = 1, rate = 1) {
+  if (!soundOn || !AC || AC.state !== 'running') return;
+  if (!SFXB.bufs) sfxBuild(); const b = SFXB.bufs && SFXB.bufs[name]; if (!b) return;
+  const now = AC.currentTime, gap = (SFX_GAP[name] || 0.05) / (G && G.speed > 1 ? 1.5 : 1);
+  if (now - (SFXB.last[name] || 0) < gap || SFXB.voices > 22) return;
+  SFXB.last[name] = now; SFXB.voices++;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
+  g.gain.value = vol; s.connect(g); g.connect(SFXB.out); s.onended = () => { SFXB.voices--; }; s.start(now);
+}

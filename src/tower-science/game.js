@@ -199,7 +199,7 @@ function startRound(type) {
     banner(`⚠ ${r}라운드 보스: ${b.boss.name}`, b.boss.info + (b.boss.field ? ` · 처치하면 ${b.boss.field} 심화 문제` : '') + (final ? ' · 처치하면 승리!' : ''));
     sfx('boss');
   } else if (r > 1 && r % 10 === 1) banner(`ROUND ${r} · 몬스터 진화!`, ['', '뿔이 돋았어요', '가시 갑옷을 둘렀어요', '등에 수정 가시가 돋고 눈이 붉어졌어요', '날개가 돋은 최종 형태예요'][Math.floor((r - 1) / 10)]);
-  else banner(`ROUND ${r}`, '정예 몬스터가 섞여 나옵니다');
+  else banner(`ROUND ${r}`);
   bgmMode(G.bossRound ? 'boss' : 'battle');
   if (G.shieldCd > 0) { G.shieldCd--; if (G.shieldCd === 0 && has('glasses')) G.shield = 1; }
   hideAll(); updateHud();
@@ -220,7 +220,7 @@ function hurt(m, base, src, o = {}) {
   let d = base, crit = false;
   if (o.crit !== false) {
     const ch = S.crit + (m.mark > 0 && G.evo.hunter ? 0.15 : 0);
-    if (Math.random() < ch) { d *= S.critDmg; crit = true; }
+    if (Math.random() < ch) { d *= S.critDmg; crit = true; playS('crit', 0.42); }
   }
   if (m.mark > 0) d *= 1 + S.markAmt;
   if (o.mark && S.markCh && Math.random() < S.markCh) m.mark = 4;
@@ -233,7 +233,7 @@ function hurt(m, base, src, o = {}) {
   return d;
 }
 function kill(m, src) {
-  if (m.dead) return; m.dead = true; G.kills++;
+  if (m.dead) return; m.dead = true; G.kills++; playS('kill', m.kind === 'boss' ? 0 : 0.25, m.kind === 'elite' ? 0.7 : 1);
   let gold = m.gold * S.goldMul;
   if (gold > 0) { gold = Math.max(1, Math.round(gold)); G.gold += gold; if (m.kind === 'elite' || m.kind === 'boss') popText(m.x, m.y, '+' + gold + 'G', '#ffd34a', 15, false, m.size * 2 + 24); }
   const kc = m.kind === 'boss' ? m.boss.col : m.col || '#ffffff';
@@ -273,6 +273,7 @@ function react(m, k) {
   if (!G.reactSeen[k]) { G.reactSeen[k] = true; banner(`⚗️ 원소 반응 발견! ${R.icon} ${R.name}`, `${R.how} — ${R.sci}`); }
   G.reactT = G.reactT || {};
   if ((G.reactT[k] || 0) < G.t) { G.reactT[k] = G.t + 0.35; popText(m.x, m.y, `${R.icon} ${R.name}!`, R.col, 15, true, m.size * 2 + 22); }
+  playS(k === 'steam' ? 'steam' : k === 'shock' ? 'zap' : 'boom', 0.4, k === 'chain' ? 1.3 : 1.2);
   if (k === 'steam' && G.parts.length < 900) for (let i = 0; i < 6; i++) addP({ x: m.x + rnd(-10, 10), y: m.y + rnd(-10, 10), h: m.size, vx: rnd(-20, 20), vy: rnd(-20, 20), vh: rnd(40, 90), life: rnd(0.6, 1), c: '#dfe8f2', s: rnd(8, 14), smoke: true });
   if (k === 'shock') { fxHit(m.x, m.y, '#ffe14a', 26); burst(m.x, m.y, 8, '#fff36a', 180, 0.35, true, m.size); }
   if (k === 'chain') G.fx.push({ k: 'shock', x: m.x, y: m.y, R: 90, c: '#d6ff3a', w: 6, life: 0.4, max: 0.4 });
@@ -394,6 +395,7 @@ function update(dt) {
     if (b.t <= 0 && !b.done) {
       b.done = true;
       fxBoom(b.x, b.y, b.r, b.col, b.kind);
+      if (b.meteor) playS('boom', 0.9, 0.7); else if (b.src !== '화염구') playS('boom', b.d > 0 ? 0.32 : 0.5, b.kind === 'toxic' ? 1.4 : 1);
       if (b.meteor) { fxFlash(0.1, '#ffb347'); G.decals.push({ x: b.x, y: b.y, r: b.r * 0.8, life: 2.5 }); }
       else if (b.kind === 'fire' && b.d > 0 && G.decals.length < 30) G.decals.push({ x: b.x, y: b.y, r: b.r * 0.5, life: 1.2 });
       if (b.d > 0) for (const m of G.mons) if (!m.dead && (m.x - b.x) ** 2 + (m.y - b.y) ** 2 < (b.r + m.size) ** 2) { const wasCold = m.slowA > 0; hurt(m, b.d, b.src, { crit: b.src !== '시체 폭발' && b.src !== '연쇄 반응' }); if (b.src === '화염구' && wasCold && !m.dead) { hurt(m, b.d * 0.8, '증기 폭발', { crit: false }); m.slowA = 0; m.slowT = 0; react(m, 'steam'); } }
@@ -453,7 +455,7 @@ function towerAttack(dt, list) {
   const n = 1 + S.proj, used = new Set([main]);
   fireBolt(main);
   for (let i = 1; i < n; i++) { const t = pick(list); if (t) { used.add(t); fireBolt(t); } }
-  sfx('shot');
+  playS('shot', 0.32);
 }
 function fireBolt(tg) {
   const T = G.tower; T.hits++; T.muzzle = 0.08;
@@ -469,9 +471,9 @@ function fireBolt(tg) {
   G.projs.push({ kind: 'bolt', x: TX, y: TY, h: CRY_H, h0: CRY_H, tg, v: 640, dmg: d, src, life: 3, trail: [], big });
 }
 function projHit(p, m) {
-  if (p.kind === 'bolt') { hurt(m, p.dmg, p.src, { mark: true }); const c = p.big ? '#ffcf4a' : boltCol(); fxHit(p.x, p.y, c, (p.big ? 22 : 11) * S.vis); burst(p.x, p.y, p.big ? 12 : 3, c, 110 * S.vis, 0.3); if (p.big) { shake(4); G.fx.push({ k: 'shock', x: m.x, y: m.y, R: 50, c: '#ffcf4a', w: 6, life: 0.3, max: 0.3 }); } }
+  if (p.kind === 'bolt') { playS(p.big ? 'crit' : 'hit', p.big ? 0.6 : 0.38); hurt(m, p.dmg, p.src, { mark: true }); const c = p.big ? '#ffcf4a' : boltCol(); fxHit(p.x, p.y, c, (p.big ? 22 : 11) * S.vis); burst(p.x, p.y, p.big ? 12 : 3, c, 110 * S.vis, 0.3); if (p.big) { shake(4); G.fx.push({ k: 'shock', x: m.x, y: m.y, R: 50, c: '#ffcf4a', w: 6, life: 0.3, max: 0.3 }); } }
   else if (p.kind === 'fire') {
-    G.booms.push({ x: m.x, y: m.y, t: 0, r: 55 * S.area, d: p.dmg, src: '화염구', col: '#ff7a1a', kind: 'fire', shake: 2.5 });
+    playS('boom', 0.45, 1.25); G.booms.push({ x: m.x, y: m.y, t: 0, r: 55 * S.area, d: p.dmg, src: '화염구', col: '#ff7a1a', kind: 'fire', shake: 2.5 });
   }
 }
 function skills(dt, list) {
@@ -486,6 +488,7 @@ function skills(dt, list) {
       for (let i = 0; i < n; i++) {
         const t = i === 0 ? mainTarget(list) : pick(list); if (!t) continue;
         const a = Math.atan2(t.y - TY, t.x - TX) + (i ? rnd(-0.08, 0.08) : 0);
+        if (i === 0) playS('ice', 0.3);
         G.projs.push({ kind: 'ice', x: TX, y: TY, h: CRY_H - 20, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, dmg: S.atk * (0.7 + 0.22 * il) * S.skill, hit: new Set(), life: 2, trail: [] });
       }
     }
@@ -497,7 +500,7 @@ function skills(dt, list) {
     if (G.sk.fire <= 0) {
       G.sk.fire = 2.4 * cdm;
       const n = 1 + Math.floor(fl / 4) + S.proj;
-      for (let i = 0; i < n; i++) { const t = i === 0 ? mainTarget(list) : pick(list); if (t) G.projs.push({ kind: 'fire', x: TX, y: TY, h: CRY_H, h0: CRY_H, tg: t, v: 380, dmg: S.atk * (1.2 + 0.38 * fl) * S.skill, life: 3, trail: [] }); }
+      playS('fire', 0.4); for (let i = 0; i < n; i++) { const t = i === 0 ? mainTarget(list) : pick(list); if (t) G.projs.push({ kind: 'fire', x: TX, y: TY, h: CRY_H, h0: CRY_H, tg: t, v: 380, dmg: S.atk * (1.2 + 0.38 * fl) * S.skill, life: 3, trail: [] }); }
     }
   }
   // 유성 (진화)
@@ -536,7 +539,7 @@ function skills(dt, list) {
       for (const m of G.mons) {
         if (m.dead) continue;
         if ((m.x - p.x) ** 2 + (m.y - p.y) ** 2 < (rad + m.size) ** 2) {
-          if ((m.orbCd[i] || 0) < G.t) { m.orbCd[i] = G.t + 0.45; hurt(m, dmg, '수호 구체'); fxHit(m.x, m.y, G.evo.starorbit ? '#ffe66d' : '#d9b8ff', 12 * S.vis); }
+          if ((m.orbCd[i] || 0) < G.t) { m.orbCd[i] = G.t + 0.45; playS('orb', 0.2); hurt(m, dmg, '수호 구체'); fxHit(m.x, m.y, G.evo.starorbit ? '#ffe66d' : '#d9b8ff', 12 * S.vis); }
         }
       }
     }
@@ -549,6 +552,7 @@ function chainCast(first, jumps, dmg) {
     hit.add(cur); pts.push({ x: cur.x, y: cur.y, h: cur.size }); const wet = cur.slowA > 0; hurt(cur, d, '연쇄 번개', { mark: true }); if (wet && !cur.dead) { hurt(cur, d, '전류 전도', { crit: false }); react(cur, 'shock'); } fxHit(cur.x, cur.y, G.evo.storm ? '#e2ccff' : '#fff7b0', 14 * S.vis);
     d *= 0.92; cur = nearestTo(cur.x, cur.y, G.mons, 130 * S.area, hit);
   }
+  playS('zap', 0.35, G.evo.storm ? 0.85 : 1);
   G.bolts.push({ pts, life: 0.24, max: 0.24, storm: !!G.evo.storm }); if (G.evo.storm) shake(1.5);
 }
 
