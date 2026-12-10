@@ -344,7 +344,7 @@ function init3D() {
   { // 링 지오메트리 UV를 원형 텍스처에 맞춤
     const g = powerRing.geometry, p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 192 + 0.5, p.getY(i) / 192 + 0.5); }
   // 몬스터 지오메트리
-  const KCOL = { norm: '#4fe07a', fast: '#33d0e8', tank: '#e0842e', elite: '#e8304f', minion: '#b45cf0' };
+  const KCOL = { norm: '#4fe07a', fast: '#33d0e8', tank: '#e0842e', elite: '#e8304f', minion: '#b45cf0', wrong: '#7b4dff' };
   const mgeo = {}; for (const k in KCOL) { mgeo[k] = monsterGeo(T, k, KCOL[k]); for (let ti = 1; ti <= 4; ti++) mgeo[k + ti] = monsterGeo(T, k, KCOL[k], ti); }
   const bgeo = {}; BOSSES.forEach((B, i) => bgeo[B.name] = bossGeo(T, i));
   const shieldGeo = new T.SphereGeometry(1, 24, 16);
@@ -485,6 +485,7 @@ function syncMonsters(t) {
     if (m.hitFlash > 0) { mat.emissive.set('#ffffff'); mat.emissiveIntensity = 1.4; }
     else if (m.kind === 'boss') { mat.emissive.set(m.boss.col); mat.emissiveIntensity = 0.08 + 0.06 * Math.sin(t * 4); }
     else if (m.kind === 'elite') { mat.emissive.set('#ff2040'); mat.emissiveIntensity = 0.25; }
+    else if (m.q) { mat.emissive.set('#8a5cff'); mat.emissiveIntensity = 0.3 + 0.2 * Math.sin(t * 5); }
     else if (m.mark > 0) { mat.emissive.set('#ff3a7a'); mat.emissiveIntensity = 0.35; }
     else { mat.emissive.set('#000000'); mat.emissiveIntensity = 0; }
     mat.color.set(m.slowA ? '#a8e6ff' : '#ffffff');
@@ -634,7 +635,7 @@ function drawOverlay(t) {
   if (!G) return;
   // 체력바
   for (const m of G.mons) {
-    if (m.hp >= m.max && m.kind !== 'boss') continue;
+    if (m.hp >= m.max && m.kind !== 'boss' && !m.q) continue;
     const p = toScreen(m.x, m.y, m.size * MSC * 2.4 + 8); if (!p.ok) continue;
     const boss = m.kind === 'boss', w = boss ? 90 : Math.max(22, m.size * 3), hh = boss ? 7 : 4;
     if (m.hpShow == null) m.hpShow = m.hp; m.hpShow += (m.hp - m.hpShow) * 0.12;
@@ -642,6 +643,7 @@ function drawOverlay(t) {
     ox.fillStyle = 'rgba(255,255,255,.55)'; ox.fillRect(p.x - w / 2, p.y, w * clamp(m.hpShow / m.max, 0, 1), hh);
     ox.fillStyle = boss ? '#ff3d6e' : m.kind === 'elite' ? '#ffb347' : '#5df2a8'; ox.fillRect(p.x - w / 2, p.y, w * Math.max(0, m.hp / m.max), hh);
     if (m.shield > 0) { ox.fillStyle = '#9fe8ff'; ox.fillRect(p.x - w / 2, p.y - 3, w * Math.min(1, m.shield / (m.max * 0.1)), 2); }
+    if (m.q) { ox.font = '800 18px sans-serif'; ox.textAlign = 'center'; ox.fillStyle = '#e2ccff'; ox.fillText('❓', p.x, p.y - 8 + Math.sin(t * 4) * 2); }
     if (m.mark > 0) { ox.fillStyle = '#ff6a9a'; ox.font = 'bold 12px sans-serif'; ox.textAlign = 'center'; ox.fillText(G.evo.hunter ? '👁' : '◆', p.x, p.y - 5); }
   }
   // 집중 공격 표시

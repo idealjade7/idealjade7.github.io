@@ -24,9 +24,9 @@ function trackPos(d, off = 0) {
 // ---------------- 카드 정의 ----------------
 const MAXLV = 8;
 const CARDS = {
-  ice:   { name: '빙결 화살', type: '공격 스킬', icon: '❄️', col: '#7fd8ff', desc: l => `관통 화살 ${1 + Math.floor(l / 3)}발 · 피해 공격력×${(0.7 + 0.22 * l).toFixed(2)} · 40% 둔화` },
+  ice:   { name: '빙결 화살', type: '공격 스킬', icon: '❄️', col: '#7fd8ff', desc: l => `관통 화살 ${1 + Math.floor(l / 3)}발 · 피해 공격력×${(0.7 + 0.22 * l).toFixed(2)} · 40% 둔화 · ⚗️화염·번개와 반응` },
   fire:  { name: '화염구', type: '공격 스킬', icon: '🔥', col: '#ff8a3d', desc: l => `폭발 화염구 ${1 + Math.floor(l / 4)}발 · 범위 피해 공격력×${(1.2 + 0.38 * l).toFixed(2)}` },
-  corpse:{ name: '시체 폭발', type: '공격 스킬', icon: '💀', col: '#b6ff5a', desc: l => `처치 시 ${Math.round(30 + 8 * l)}% 확률로 폭발 · 대상 최대 체력의 ${20 + 4 * l}% 피해` },
+  corpse:{ name: '시체 폭발', type: '공격 스킬', icon: '💀', col: '#b6ff5a', desc: l => `처치 시 ${Math.round(30 + 8 * l)}% 확률로 폭발 · 대상 최대 체력의 ${Math.round(12 + 2.5 * l)}% 피해` },
   orb:   { name: '수호 구체', type: '공격 스킬', icon: '🔮', col: '#c79bff', desc: l => `트랙을 도는 구체 ${1 + Math.floor((l + 1) / 2)}개 · 접촉 피해 공격력×${(0.5 + 0.16 * l).toFixed(2)}` },
   chain: { name: '연쇄 번개', type: '공격 스킬', icon: '⚡', col: '#fff36a', desc: l => `${2 + l}회 튀는 번개 · 피해 공격력×${(0.6 + 0.2 * l).toFixed(2)}` },
   atk:    { name: '공격력', type: '기본 능력치', icon: '⚔️', col: '#ff6a6a', desc: l => `공격력 +${12 * l}%` },
@@ -37,7 +37,7 @@ const CARDS = {
   area:   { name: '범위 증가', type: '기본 능력치', icon: '🌀', col: '#a1a8ff', desc: l => `폭발·구체·번개 범위 +${8 * l}%` },
   cdr:    { name: '쿨타임 감소', type: '기본 능력치', icon: '⏳', col: '#d0ff8a', desc: l => `스킬 쿨타임 -${5 * l}%` },
   luck:   { name: '행운', type: '보조', icon: '🍀', col: '#6dff8f', desc: l => `카드 프리즘 확률 +${2 * l}%p` },
-  weak:   { name: '약점 노출', type: '보조', icon: '🎯', col: '#ff6a9a', desc: l => `${20 + 5 * l}% 확률로 표식 · 표식 대상 받는 피해 +${8 + 3 * l}%` },
+  weak:   { name: '약점 노출', type: '보조', icon: '🎯', col: '#ff6a9a', desc: l => `${20 + 5 * l}% 확률로 표식 · 표식 대상 받는 피해 +${8 + 3 * l}% · ⚗️시체 폭발과 반응` },
   avenger:{ name: '복수자', type: '보조', icon: '🗡️', col: '#ff5a5a', desc: l => `같은 적 연속 타격 시 중첩당 +${3 + l}% 피해 (최대 10중첩)` },
   stim:   { name: '스팀팩', type: '보조', icon: '💉', col: '#ff8af0', desc: l => `10초마다 3초간 공격 속도 +${40 + 8 * l}%` },
   goldhunt:{ name: '황금 사냥', type: '경제', icon: '🪙', col: '#ffd34a', desc: l => `처치 골드 +${12 * l}% · 라운드 골드 +${5 * l}` },
@@ -54,7 +54,7 @@ const EVOS = [
   { id: 'midas', name: '황금손', base: 'goldhunt', mat: 'luck', icon: '🤲', desc: '처치 골드 2배 · 라운드 골드 2배' },
 ];
 const SKILL_SRC = { ice: '빙결 화살', fire: '화염구', corpse: '시체 폭발', orb: '수호 구체', chain: '연쇄 번개', basic: '기본 공격', blizzard: '눈보라', meteor: '유성', smite: '강타' };
-const SRC_COL = { '과학 폭발': '#9fe8ff', '기본 공격': '#e9e6ff', '빙결 화살': '#7fd8ff', '눈보라': '#bfefff', '화염구': '#ff8a3d', '유성': '#ff4a2a', '시체 폭발': '#b6ff5a', '수호 구체': '#c79bff', '연쇄 번개': '#fff36a', '강타': '#ffcf4a' };
+const SRC_COL = { '증기 폭발': '#e8f4ff', '전류 전도': '#ffe14a', '연쇄 반응': '#d6ff3a', '과학 폭발': '#9fe8ff', '기본 공격': '#e9e6ff', '빙결 화살': '#7fd8ff', '눈보라': '#bfefff', '화염구': '#ff8a3d', '유성': '#ff4a2a', '시체 폭발': '#b6ff5a', '수호 구체': '#c79bff', '연쇄 번개': '#fff36a', '강타': '#ffcf4a' };
 
 // ---------------- 유물 ----------------
 const RELICS = {
@@ -147,7 +147,7 @@ function calcStats() {
 
 // ---------------- 몬스터 ----------------
 function hpFor(r) { if (G && G.maxRound === 20) r = Math.round(1 + (r - 1) * SHORTK); return 16 * Math.pow(HPG, r - 1) * (1 + Math.max(0, r - 25) * HPL) * (1 + HPB * clamp((r - 12) / 18, 0, 1)); }
-let SHORTK = 1.62, HPG = 1.175, HPL = 0.03, HPB = 2.0, BOSSK = 1200, BOSSG = 1.16;
+let SHORTK = 1.62, HPG = 1.175, HPL = 0.035, HPB = 2.5, BOSSK = 1200, BOSSG = 1.16;
 function makeMon(kind, extra = {}) {
   const r = G.round, b = hpFor(r);
   const T = {
@@ -156,11 +156,12 @@ function makeMon(kind, extra = {}) {
     tank: { hp: 2.4, spd: 36, size: 14, gold: 2, w: 1 },
     elite: { hp: 5, spd: 48, size: 16, gold: 6, w: 1 },
     minion: { hp: 0.8, spd: 70, size: 9, gold: 0, w: 1 },
+    wrong: { hp: 3, spd: 46, size: 13, gold: 4, w: 1 },
   }[kind];
   const hp = b * T.hp;
   const m = { kind, d: START_D + rnd(-6, 6), off: rnd(-11, 11), hp, max: hp, spd: T.spd * rnd(0.92, 1.08), size: T.size, gold: T.gold, w: T.w,
     slowT: 0, slowA: 0, mark: 0, x: 0, y: 0, hue: rnd(0, 360), sq: 0, tier: Math.min(4, Math.floor((G.round - 1) / 10)), wob: rnd(0, 6), hitFlash: 0, orbCd: {}, shield: 0, inv: 0, gt: 0, ...extra };
-  const hh = kind === 'fast' ? 190 : kind === 'tank' ? 25 : kind === 'minion' ? 285 : kind === 'elite' ? 350 : 120 + (m.hue % 40);
+  const hh = kind === 'wrong' ? 265 : kind === 'fast' ? 190 : kind === 'tank' ? 25 : kind === 'minion' ? 285 : kind === 'elite' ? 350 : 120 + (m.hue % 40);
   m.col = hsl2hex(hh, 70, 55);
   const p = trackPos(m.d, m.off); m.x = p.x; m.y = p.y;
   G.mons.push(m); return m;
@@ -188,6 +189,8 @@ function startRound(type) {
   for (let i = 0; i < n; i++) { const x = Math.random(); q.push(x < 0.18 && r > 2 ? 'fast' : x < 0.32 && r > 4 ? 'tank' : 'norm'); }
   if (type === 'hard') for (let i = 0; i < Math.ceil(n * Math.min(0.3, 0.04 + r * 0.012)); i++) q.push('elite');
   shuffle(q);
+  // 지난 라운드에 틀린 문제가 '오답 몬스터'로 등장
+  G.wrongPend = G.wrongPend || []; for (let i = 0; i < 2 && G.wrongPend.length; i++) q.splice(Math.floor(Math.random() * (q.length + 1)), 0, { wrong: G.wrongPend.shift() });
   G.spawnQ = q; G.roundTotal = q.length; G.spawnT = 0;
   const final = r === G.maxRound;
   G.timer = final ? FINAL_TIME : G.bossRound ? BOSS_TIME : ROUND_TIME;
@@ -246,14 +249,33 @@ function kill(m, src) {
     shake(14); sfx('kill');
   }
   if (G.priority === m) G.priority = null;
+  if (m.q) { (G.revengeReady = G.revengeReady || []).push(m.q); popText(m.x, m.y, '⚔ 오답 복수 기회!', '#c9a8ff', 16, true, m.size * 2 + 30); burst(m.x, m.y, 30, '#b98bff', 260, 0.8); }
   G.nova = Math.min(100, (G.nova || 0) + (m.kind === 'boss' ? 30 : m.kind === 'elite' ? 2 : 0.7));
   if (G.novaWave && src === '과학 폭발') G.novaKills = (G.novaKills || 0) + 1;
   // 시체 폭발
   const cl = lvl('corpse');
   if (cl && (G.evo.chainboom || Math.random() < 0.3 + 0.08 * cl)) {
-    const k = G.evo.chainboom ? 1.5 : 1;
-    G.booms.push({ x: m.x, y: m.y, t: 0.07, r: 50 * S.area * k, d: (m.max * (0.2 + 0.04 * cl) + S.atk * 1.0) * k * S.skill, src: '시체 폭발', col: G.evo.chainboom ? '#a8f03a' : '#7fe04a', kind: 'toxic', shake: G.evo.chainboom ? 2 : 0 });
+    const chain = m.mark > 0, k = (G.evo.chainboom ? 1.5 : 1) * (chain ? 1.3 : 1);
+    if (chain) react(m, 'chain');
+    G.booms.push({ x: m.x, y: m.y, t: 0.07, r: 50 * S.area * k * (chain ? 0.87 : 1), d: (m.max * (0.12 + 0.025 * cl) + S.atk * 1.5) * k * S.skill, src: chain ? '연쇄 반응' : '시체 폭발', col: G.evo.chainboom ? '#a8f03a' : '#7fe04a', kind: 'toxic', shake: G.evo.chainboom ? 2 : 0 });
   }
+}
+
+// ---------------- 원소 반응 ----------------
+const REACT = {
+  steam: { name: '증기 폭발', icon: '💨', col: '#e8f4ff', how: '❄ 빙결 + 🔥 화염', sci: '차갑게 언 몸이 갑자기 뜨거워지면 빠르게 기화하며 부피가 커져요 (상태 변화)' },
+  shock: { name: '전류 전도', icon: '⚡', col: '#ffe14a', how: '❄ 빙결 + ⚡ 번개', sci: '서리로 젖은 몸에는 전류가 더 잘 흘러요 (전기 전도)' },
+  chain: { name: '연쇄 반응', icon: '☢', col: '#d6ff3a', how: '🎯 약점 표식 + 💀 시체 폭발', sci: '한 번의 폭발이 다음 폭발을 부르며 커져요 (연쇄 반응)' },
+};
+function react(m, k) {
+  const R = REACT[k]; G.reactCount = G.reactCount || {}; G.reactCount[k] = (G.reactCount[k] || 0) + 1;
+  if (!G.reactSeen) G.reactSeen = {};
+  if (!G.reactSeen[k]) { G.reactSeen[k] = true; banner(`⚗️ 원소 반응 발견! ${R.icon} ${R.name}`, `${R.how} — ${R.sci}`); }
+  G.reactT = G.reactT || {};
+  if ((G.reactT[k] || 0) < G.t) { G.reactT[k] = G.t + 0.35; popText(m.x, m.y, `${R.icon} ${R.name}!`, R.col, 15, true, m.size * 2 + 22); }
+  if (k === 'steam' && G.parts.length < 900) for (let i = 0; i < 6; i++) addP({ x: m.x + rnd(-10, 10), y: m.y + rnd(-10, 10), h: m.size, vx: rnd(-20, 20), vy: rnd(-20, 20), vh: rnd(40, 90), life: rnd(0.6, 1), c: '#dfe8f2', s: rnd(8, 14), smoke: true });
+  if (k === 'shock') { fxHit(m.x, m.y, '#ffe14a', 26); burst(m.x, m.y, 8, '#fff36a', 180, 0.35, true, m.size); }
+  if (k === 'chain') G.fx.push({ k: 'shock', x: m.x, y: m.y, R: 90, c: '#d6ff3a', w: 6, life: 0.4, max: 0.4 });
 }
 
 // ---------------- 이펙트 ----------------
@@ -314,7 +336,7 @@ function update(dt) {
   // 스폰
   if (G.spawnQ.length) {
     G.spawnT -= dt;
-    if (G.spawnT <= 0) { makeMon(G.spawnQ.pop()); G.spawnT = SPAWN_TIME / Math.max(1, G.roundTotal); }
+    if (G.spawnT <= 0) { const it = G.spawnQ.pop(); if (typeof it === 'object') makeMon('wrong', { q: it.wrong }); else makeMon(it); G.spawnT = SPAWN_TIME / Math.max(1, G.roundTotal); }
   }
   // 몬스터 이동
   for (const m of G.mons) {
@@ -374,7 +396,7 @@ function update(dt) {
       fxBoom(b.x, b.y, b.r, b.col, b.kind);
       if (b.meteor) { fxFlash(0.1, '#ffb347'); G.decals.push({ x: b.x, y: b.y, r: b.r * 0.8, life: 2.5 }); }
       else if (b.kind === 'fire' && b.d > 0 && G.decals.length < 30) G.decals.push({ x: b.x, y: b.y, r: b.r * 0.5, life: 1.2 });
-      if (b.d > 0) for (const m of G.mons) if (!m.dead && (m.x - b.x) ** 2 + (m.y - b.y) ** 2 < (b.r + m.size) ** 2) hurt(m, b.d, b.src, { crit: b.src !== '시체 폭발' });
+      if (b.d > 0) for (const m of G.mons) if (!m.dead && (m.x - b.x) ** 2 + (m.y - b.y) ** 2 < (b.r + m.size) ** 2) { const wasCold = m.slowA > 0; hurt(m, b.d, b.src, { crit: b.src !== '시체 폭발' && b.src !== '연쇄 반응' }); if (b.src === '화염구' && wasCold && !m.dead) { hurt(m, b.d * 0.8, '증기 폭발', { crit: false }); m.slowA = 0; m.slowT = 0; react(m, 'steam'); } }
       if (b.shake) shake(b.shake);
     }
   }
@@ -524,7 +546,7 @@ function chainCast(first, jumps, dmg) {
   if (!first) return;
   const pts = [{ x: TX, y: TY, h: CRY_H }], hit = new Set(); let cur = first, d = dmg;
   for (let j = 0; j <= jumps && cur; j++) {
-    hit.add(cur); pts.push({ x: cur.x, y: cur.y, h: cur.size }); hurt(cur, d, '연쇄 번개', { mark: true }); fxHit(cur.x, cur.y, G.evo.storm ? '#e2ccff' : '#fff7b0', 14 * S.vis);
+    hit.add(cur); pts.push({ x: cur.x, y: cur.y, h: cur.size }); const wet = cur.slowA > 0; hurt(cur, d, '연쇄 번개', { mark: true }); if (wet && !cur.dead) { hurt(cur, d, '전류 전도', { crit: false }); react(cur, 'shock'); } fxHit(cur.x, cur.y, G.evo.storm ? '#e2ccff' : '#fff7b0', 14 * S.vis);
     d *= 0.92; cur = nearestTo(cur.x, cur.y, G.mons, 130 * S.area, hit);
   }
   G.bolts.push({ pts, life: 0.24, max: 0.24, storm: !!G.evo.storm }); if (G.evo.storm) shake(1.5);
@@ -613,7 +635,7 @@ function openQuiz() {
   const tl = QUIZ_TIME + (has('glasses') ? 5 : 0);
   const golden = !deep && G.round > 1 && Math.random() < 0.15;
   Q = { q, deep, golden, crisis: !!G.crisis, start: performance.now(), limit: tl, done: false, removed: [] };
-  $('quiz').classList.toggle('golden', golden);
+  $('quiz').classList.toggle('golden', golden); $('quiz').classList.remove('revenge');
   $('qTags').innerHTML = `<span class="qtag">R${G.round} 과학 문제</span>${golden ? '<span class="qtag gold">✨ 골든 문제 — 맞히면 대박 보상!</span>' : ''}${Q.crisis ? '<span class="qtag deep">🚨 위기 보상 2배</span>' : ''}${deep ? `<span class="qtag deep">🔥 ${G.lastBoss ? G.lastBoss.name + '의 ' : '보스 '}${bf || ''} 심화 문제</span>` : ''}<span class="qtag">${q.grade}</span><span class="qtag">${q.field}</span><span class="qtag">${q.unit}</span><span class="qtag">${['', '기초', '보통', '도전'][q.level]}</span>${G.combo ? `<span class="qtag">🔥 ${G.combo}연속 정답 중</span>` : ''}`;
   $('qText').textContent = q.q;
   $('qCh').innerHTML = q.choices.map((c, i) => `<button class="ch" data-i="${i}"><span class="n">${i + 1}</span><span>${esc(c)}</span></button>`).join('');
@@ -652,6 +674,7 @@ function answer(i) {
   if (Q.done) return; Q.done = true;
   const q = Q.q, ok = i === q.answer, el = (performance.now() - Q.start) / 1000, rem = Math.max(0, Q.limit - el);
   [...$('qCh').children].forEach((b, k) => { b.disabled = true; if (k === q.answer) b.classList.add('ok'); else if (k === i) b.classList.add('no'); });
+  if (Q.revenge) { revengeResult(ok, i, q); return; }
   G.quizLog.push({ id: q.id, ok, field: q.field, unit: q.unit, grade: q.grade, deep: Q.deep, round: G.round });
   const lines = [];
   let blocked = false;
@@ -680,6 +703,7 @@ function answer(i) {
     }
     lines.push('📒 오답 노트에 기록했습니다');
     G.wrong.push({ ...q, chosen: i, round: G.round, deep: Q.deep });
+    (G.wrongPend = G.wrongPend || []).push(q); lines.push('👾 이 문제는 다음 라운드에 <b>오답 몬스터</b>로 나타나요. 잡으면 다시 풀 기회!');
     sfx('no');
   }
   const r = $('qRes');
@@ -696,6 +720,32 @@ function answer(i) {
   };
   updateHud();
 }
+function openRevengeQuiz(q) {
+  G.phase = 'quiz';
+  Q = { q, revenge: true, start: performance.now(), limit: QUIZ_TIME + (has('glasses') ? 5 : 0), done: false };
+  $('quiz').classList.remove('golden'); $('quiz').classList.add('revenge');
+  $('qTags').innerHTML = `<span class="qtag rev">⚔ 오답 복수전 — 예전에 틀린 문제예요</span><span class="qtag">${q.grade}</span><span class="qtag">${q.field}</span><span class="qtag">${q.unit}</span>`;
+  $('qText').textContent = q.q;
+  $('qCh').innerHTML = q.choices.map((c, i) => `<button class="ch" data-i="${i}"><span class="n">${i + 1}</span><span>${esc(c)}</span></button>`).join('');
+  [...$('qCh').children].forEach(b => b.onclick = () => answer(+b.dataset.i));
+  $('qRes').className = 'qres'; $('qRes').innerHTML = ''; $('bQNext').style.display = 'none';
+  $('bHint').style.display = ''; $('bHint').disabled = !G.items.hint; $('bHint').textContent = `💡 힌트 찬스 (${G.items.hint})`; $('qInfo').textContent = '';
+  showOv('quiz');
+}
+function revengeResult(ok, i, q) {
+  const lines = [];
+  (G.revengeLog = G.revengeLog || []).push({ id: q.id, ok });
+  if (ok) {
+    G.bonusDraw = (G.bonusDraw || 0) + 1; const gold = 20 + G.round * 2; G.gold += gold;
+    const w = [...G.wrong].reverse().find(x => x.id === q.id); if (w) w.revenged = true;
+    lines.push(`🃏 복수 성공! 카드 한 장 더 + 골드 +${gold}`, '📒 오답 노트에 "복수 성공"으로 표시했어요'); G.tower.aura = 2; sfx('ok');
+  } else { lines.push('아쉬워요! 해설을 한 번 더 읽어 보세요.'); sfx('no'); }
+  const r = $('qRes'); r.className = 'qres show ' + (ok ? 'ok' : 'no');
+  r.innerHTML = `<div class="big">${ok ? '⚔ 복수 성공!' : i < 0 ? '⏰ 시간 초과!' : '❌ 또 틀렸어요'} ${ok ? '' : `<span style="font-size:14px;font-weight:700">정답: ${q.answer + 1}번 ${esc(q.choices[q.answer])}</span>`}</div><div class="exp">📖 ${esc(q.exp)}</div><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>`;
+  $('bHint').style.display = 'none'; const nb = $('bQNext'); nb.style.display = ''; nb.textContent = '다음 ▶';
+  nb.onclick = () => { $('quiz').classList.remove('revenge'); afterQuiz(); };
+  updateHud();
+}
 function openBossReward() {
   const left = Object.keys(RELICS).filter(k => !has(k));
   const rk = left.length ? pick(left) : null;
@@ -706,6 +756,7 @@ function openBossReward() {
 }
 function gainRelic(k) { if (has(k)) return; G.relics.push(k); if (k === 'glasses') { G.shield = 1; G.shieldCd = 0; } renderRelics(); }
 function afterQuiz() {
+  if (G.revengeReady && G.revengeReady.length) { openRevengeQuiz(G.revengeReady.shift()); return; }
   G.pendingDraws = 1 + (G.bonusDraw || 0); G.bonusDraw = 0; G.postQuiz = true;
   openDraw('📚 퀴즈 보상 카드 뽑기');
 }
@@ -796,6 +847,7 @@ function settleRound() {
 }
 function openShop(keep) {
   G.phase = 'shop';
+  if (G.round > 0) saveRun();
   const st = G.settle;
   $('sTitle').textContent = G.round === 0 ? '🛒 출격 준비' : `🛒 ${G.round}라운드 종료 — 정비 & 상점`;
   $('sSettle').innerHTML = G.round === 0 ? '시작 카드를 받았습니다. 상점에서 정비하고 1라운드를 시작하세요!' :
@@ -830,13 +882,13 @@ $('bNext').onclick = () => startRound('hard');
 
 // ---------------- 종료 ----------------
 function gameOver(win, why) {
-  if (G.over) return; G.over = true; G.phase = 'end'; bgmMode(win ? 'calm' : 'calm');
+  if (G.over) return; G.over = true; clearRun(); G.phase = 'end'; bgmMode(win ? 'calm' : 'calm');
   const n = G.quizLog.length, k = G.quizLog.filter(q => q.ok).length;
   const byF = {}; for (const q of G.quizLog) { const f = byF[q.field] || (byF[q.field] = { n: 0, k: 0 }); f.n++; if (q.ok) f.k++; }
   const byU = {}; for (const q of G.quizLog) { const u = byU[q.unit] || (byU[q.unit] = { n: 0, k: 0, g: q.grade }); u.n++; if (q.ok) u.k++; }
   const weakU = Object.entries(byU).filter(([, v]) => v.k < v.n).sort((a, b) => a[1].k / a[1].n - b[1].k / b[1].n || b[1].n - a[1].n).slice(0, 3);
   const fRows = Object.entries(byF).sort((a, b) => a[1].k / a[1].n - b[1].k / b[1].n).map(([f, v]) => { const p = v.k / v.n * 100; return `<div class="fieldRow"><span class="nm">${f}</span><span class="bar"><i style="width:${p}%;background:${p >= 80 ? '#5df2a8' : p >= 50 ? '#ffcf4a' : '#ff5a6e'}"></i></span><span class="pc">${v.k}/${v.n} (${Math.round(p)}%)</span></div>`; }).join('');
-  const wn = G.wrong.map(w => `<div class="wn"><div class="m">R${w.round}${w.deep ? ' · 보스 심화' : ''} · ${w.grade} · ${w.field} · ${esc(w.unit)}</div><div class="q">Q. ${esc(w.q)}</div><div class="o">${w.choices.map((c, i) => `<span class="${i === w.answer ? 'c' : i === w.chosen ? 'x' : ''}">${i + 1}) ${esc(c)}${i === w.answer ? ' ✔' : ''}</span>`).join('&nbsp;&nbsp; ')}${w.chosen < 0 ? '<br><span style="color:var(--dim)">(시간 초과)</span>' : ''}</div><div class="e">📖 ${esc(w.exp)}</div></div>`).join('');
+  const wn = G.wrong.map(w => `<div class="wn"><div class="m">${w.revenged ? '<b style="color:#5df2a8">⚔ 복수 성공</b> · ' : ''}R${w.round}${w.deep ? ' · 보스 심화' : ''} · ${w.grade} · ${w.field} · ${esc(w.unit)}</div><div class="q">Q. ${esc(w.q)}</div><div class="o">${w.choices.map((c, i) => `<span class="${i === w.answer ? 'c' : i === w.chosen ? 'x' : ''}">${i + 1}) ${esc(c)}${i === w.answer ? ' ✔' : ''}</span>`).join('&nbsp;&nbsp; ')}${w.chosen < 0 ? '<br><span style="color:var(--dim)">(시간 초과)</span>' : ''}</div><div class="e">📖 ${esc(w.exp)}</div></div>`).join('');
   const dmgTop = Object.entries(G.dmg).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s, v]) => `${s} ${Math.round(v / (G.total || 1) * 100)}%`).join(' · ');
   $('endBox').innerHTML = `
    <div class="endHead"><h2>${win ? '🏆 승리!' : '💀 패배'}</h2><div class="sub">${win ? `${G.maxRound}라운드를 모두 막아 냈습니다!` : (why === 'boss' ? `제한 시간 안에 최종 보스를 처치하지 못했습니다` : `필드 몬스터가 120마리를 넘었습니다 (${G.round}라운드)`)}</div></div>
@@ -847,7 +899,7 @@ function gameOver(win, why) {
     <div class="st"><div class="v">${G.maxCombo}</div><div class="k">최고 연속 정답</div></div>
     <div class="st"><div class="v">${G.kills}</div><div class="k">처치 수</div></div>
    </div>
-   <div style="font-size:12.5px;color:var(--dim);margin-bottom:8px">주요 피해: ${dmgTop || '-'} · 각성: ${Object.keys(G.evo).map(e => EVOS.find(x => x.id === e).name).join(', ') || '없음'}</div>
+   <div style="font-size:12.5px;color:var(--dim);margin-bottom:8px">⚗️ 원소 반응: ${Object.entries(G.reactCount || {}).map(([k, v]) => REACT[k].icon + REACT[k].name + ' ' + v + '회').join(' · ') || '없음'}<br>주요 피해: ${dmgTop || '-'} · 각성: ${Object.keys(G.evo).map(e => EVOS.find(x => x.id === e).name).join(', ') || '없음'}</div>
    <div class="secT">🔬 분야별 정답률</div>${fRows || '<div style="color:var(--dim)">풀이 기록 없음</div>'}
    ${weakU.length ? `<div class="weak">⚠ <b>취약 영역</b><br>${weakU.map(([u, v]) => `· ${v.g} ${esc(u)} — ${v.k}/${v.n} 정답`).join('<br>')}</div>` : n ? '<div class="weak" style="background:#0f3226;border-color:#2fb57a">🎉 틀린 문제가 없습니다! 모든 분야 완벽!</div>' : ''}
    <div class="secT">📒 오답 노트 (${G.wrong.length}문제)</div>${wn || '<div style="color:var(--dim)">틀린 문제가 없습니다.</div>'}
@@ -912,7 +964,7 @@ $('cNo').onclick = closeConfirm;
 $('cYes').onclick = () => { $('confirm').classList.remove('show'); hideAll(); G = null; Q = null; showLobby('vHome'); };
 $('bHome').onclick = askHome;
 function showView(id) { document.querySelectorAll('.lview').forEach(v => v.classList.toggle('show', v.id === id)); if (id === 'vSetup') refreshStart(); if (id === 'vRank') renderRank(); if (id === 'vDex') { buildDex(); $('dexBody').innerHTML = dexHtml() + $('dexBody').innerHTML; } }
-function showLobby(view) { hideAll(); $('lobby').classList.add('show'); showView(view || 'vHome'); bgmMode('lobby'); }
+function showLobby(view) { hideAll(); $('lobby').classList.add('show'); showView(view || 'vHome'); bgmMode('lobby'); if (typeof refreshResume === 'function') refreshResume(); }
 $('lobby').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { sfx('card'); showView(b.dataset.go); } });
 function buildDex() {
   const groups = {};
@@ -924,6 +976,7 @@ function buildDex() {
   for (const [g, list] of Object.entries(groups)) {
     h += `<div class="secT">${g}</div><div class="dexGrid">` + list.map(([k, c]) => `<div class="dx"><span class="e">${c.icon}</span><div><b>${c.name}</b><small>최대 Lv.8</small><p>Lv.8: ${c.desc(8)}</p></div></div>`).join('') + '</div>';
   }
+  h += '<div class="secT">⚗️ 원소 반응 (스킬끼리 만나면 추가 피해)</div><div class="dexGrid">' + Object.values(REACT).map(R => `<div class="dx"><span class="e">${R.icon}</span><div><b>${R.name}</b><small>${R.how}</small><p>${R.sci}</p></div></div>`).join('') + '</div>';
   h += '<div class="secT">🧬 신화급 진화 레시피 (두 카드 모두 Lv.8)</div>' + EVOS.map(e => `<div class="evoLine"><span>${CARDS[e.base].icon} ${CARDS[e.base].name}</span><span class="pl">+</span><span>${CARDS[e.mat].icon} ${CARDS[e.mat].name}</span><span class="pl">→</span><span class="res">${e.icon} ${e.name}</span><span class="d">${e.desc}</span></div>`).join('');
   $('dexBody').innerHTML = h;
   let r = '<div class="secT">🏺 영구 유물 (상점에서 구매 · 보스 심화 문제 보상)</div><div class="dexGrid">' + Object.values(RELICS).map(x => `<div class="dx"><span class="e">${x.icon}</span><div><b>${x.name}</b><small>${x.price} 골드</small><p>${x.desc}</p></div></div>`).join('') + '</div>';
@@ -1016,7 +1069,7 @@ $('optGrade').onclick = e => { const b = e.target.closest('.chip'); if (!b) retu
 $('optField').onclick = e => { const b = e.target.closest('.chip'); if (!b || b.disabled) return; SET.field = b.dataset.v; refreshStart(); };
 $('optLevel').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; SET.level = b.dataset.v; refreshStart(); };
 function beginGame() {
-  newGame(); hideAll(); $('lobby').classList.remove('show'); bgmMode('calm'); renderSide(); updateHud();
+  clearRun(); newGame(); hideAll(); $('lobby').classList.remove('show'); bgmMode('calm'); renderSide(); updateHud();
   G.pendingDraws = 1; G.postQuiz = false;
   openDraw('🎁 시작 카드 뽑기');
   $('dSub').textContent = '첫 카드를 고르세요! (공격 스킬 카드를 추천해요)';

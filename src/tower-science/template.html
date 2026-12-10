@@ -137,6 +137,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .gradeRow div{flex:1;min-width:150px;border-radius:11px;padding:2px}
 .gradeRow div span{display:block;background:#15112a;border-radius:9px;padding:8px 10px;font-size:12.5px;line-height:1.5}
 #confirm{z-index:70}
+.lbtn.main.resume{background:linear-gradient(135deg,#1f9e7a,#12705a);border-color:#7ff5cf;box-shadow:0 6px 0 #0a4a3a,0 0 30px #3fd8a866}
+.qtag.rev{background:linear-gradient(90deg,#4a1f9e,#8a5cff);color:#fff;font-weight:800}
+#quiz.revenge .box{border:2px solid #b98bff;box-shadow:0 0 50px #8a5cff77}
 .hbtn.nova{position:relative;overflow:hidden;background:#1f2a44;border-color:#3f6aa8;min-width:150px}
 .hbtn.nova::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:linear-gradient(90deg,#1d6fb8,#4fd0ff);opacity:.55;transition:width .25s}
 .hbtn.nova.ready{background:linear-gradient(135deg,#2fb5ff,#6f5bff);border-color:#bff3ff;animation:novaPulse .8s infinite alternate;opacity:1}
@@ -329,6 +332,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
    <h1 class="ltitle"><span class="t1">타워 오브</span><span>사이언스</span></h1>
    <p class="lsub">문제를 풀수록 강해지는 <b>과학 수호탑</b>을 지켜라!</p>
    <div class="lmenu">
+    <button class="lbtn main resume" id="bResume" style="display:none"></button>
     <button class="lbtn main" data-go="vSetup"><i>▶</i>게임 시작<small>학년·분야 고르고 출격</small></button>
     <button class="lbtn" data-go="vHow"><i>📖</i>게임 방법</button>
     <button class="lbtn" data-go="vDex"><i>🃏</i>카드·진화 도감</button>
@@ -375,6 +379,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
    <div><b>🚨 위기 보상</b>몬스터가 90마리를 넘은 라운드는 문제 보상이 2배예요. 버텨서 역전하세요!</div>
    <div><b>🏰 수호탑 진화</b>카드 레벨·정답·진화가 쌓이면 탑이 5단계까지 모습이 바뀌어요.</div>
    <div><b>🔬 단원 보스</b>보스마다 분야가 있어요. 세균 여왕=생명과학, 강철 거인=물리, 시간 왜곡자=지구과학, 역병 소환사=화학.</div>
+   <div><b>👾 오답 복수전</b>틀린 문제는 다음 라운드에 ❓를 단 보라색 오답 몬스터로 나와요. 잡으면 그 문제를 다시 풀 수 있고, 맞히면 카드 한 장 더!</div>
+   <div><b>⚗️ 원소 반응</b>❄빙결+🔥화염 = 증기 폭발, ❄빙결+⚡번개 = 전류 전도, 🎯표식+💀시체 폭발 = 연쇄 반응. 스킬 조합을 노려 보세요!</div>
+   <div><b>💾 이어하기</b>라운드 사이(상점)마다 자동 저장돼요. 같은 기기에서 오늘 안에 이어 할 수 있어요.</div>
    <div><b>⌨️ 단축키</b>퀴즈 1~4 번호키 · Enter 다음 · Q 과학 폭발 · Space 일시정지 · Esc 로비</div>
   </div>
  </div></div>
@@ -396,7 +403,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 </div>
 
 <!-- 확인 창 -->
-<div class="ov" id="confirm"><div class="box" style="max-width:420px;text-align:center"><h2>로비로 나갈까요?</h2><div class="sub">진행 중인 게임은 저장되지 않습니다.</div><div style="display:flex;gap:10px;justify-content:center"><button class="btn gray" id="cNo">계속하기</button><button class="btn red" id="cYes">로비로</button></div></div></div>
+<div class="ov" id="confirm"><div class="box" style="max-width:420px;text-align:center"><h2>로비로 나갈까요?</h2><div class="sub">마지막 정비(상점) 시점까지 저장돼서, 오늘 안에 로비의 <b>💾 이어하기</b>로 계속할 수 있어요.</div><div style="display:flex;gap:10px;justify-content:center"><button class="btn gray" id="cNo">계속하기</button><button class="btn red" id="cYes">로비로</button></div></div></div>
 
 <!-- 퀴즈 -->
 <div class="ov" id="quiz"><div class="box">

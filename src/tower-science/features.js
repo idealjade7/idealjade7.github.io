@@ -119,7 +119,7 @@ function afterGameRecord(win, n, k) {
   if (win) { unlockAch('win50'); if (n && k === n) unlockAch('perfect'); }
   const P = lsGet('tos_player', {}), msg = $('rankMsg');
   if (!P.name) { msg.innerHTML = '이름을 적고 시작하면 순위표에 기록돼요 (출격 준비 화면).'; return; }
-  const rec = { cls: P.cls || '1반', name: P.name, mode, win: win ? 1 : 0, round: G.round, acc, correct: k, total: n, time: Math.round(G.battleT || 0), grade: SET.grade, field: SET.field, ts: Date.now() };
+  const rec = { cls: P.cls || '1반', name: P.name, mode, cont: G.cont || 0, win: win ? 1 : 0, round: G.round, acc, correct: k, total: n, time: Math.round(G.battleT || 0), grade: SET.grade, field: SET.field, ts: Date.now() };
   msg.innerHTML = '순위표에 기록하는 중…';
   Rank.add(rec).then(w => { msg.innerHTML = w === 'online' ? `🏆 순위표에 기록했어요! (${esc(rec.cls)} ${esc(rec.name)} · ${win ? '클리어 ' + fmtTime(rec.time) : rec.round + '라운드'} · 정답률 ${acc}%)` : '인터넷 순위표에 연결하지 못해 이 기기에만 기록했어요.'; });
 }
@@ -131,7 +131,7 @@ async function renderRank() {
   const { rows, where } = await Rank.list();
   const list = rows.filter(r => String(r.mode) === rankMode && (rankCls === '전체' || r.cls === rankCls)).sort(rankSort).slice(0, 30);
   box.innerHTML = (where === 'local' ? '<div class="rkNote">인터넷 순위표에 연결하지 못해 이 기기 기록만 보여요.</div>' : '') +
-    (list.length ? `<table class="rk"><thead><tr><th>#</th><th>반</th><th>이름</th><th>결과</th><th>정답률</th><th>시간</th></tr></thead><tbody>${list.map((r, i) => `<tr class="${i < 3 ? 'top' + i : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.cls)}</td><td>${esc(r.name)}</td><td>${r.win ? '🏆 클리어' : esc(r.round) + 'R'}</td><td>${esc(r.acc)}%</td><td>${fmtTime(r.time)}</td></tr>`).join('')}</tbody></table>` : '<div style="color:var(--dim);padding:10px">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>');
+    (list.length ? `<table class="rk"><thead><tr><th>#</th><th>반</th><th>이름</th><th>결과</th><th>정답률</th><th>시간</th></tr></thead><tbody>${list.map((r, i) => `<tr class="${i < 3 ? 'top' + i : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.cls)}</td><td>${esc(r.name)}</td><td>${r.win ? '🏆 클리어' : esc(r.round) + 'R'}${r.cont ? ` <small style="color:var(--dim)">(이어하기 ${esc(r.cont)})</small>` : ''}</td><td>${esc(r.acc)}%</td><td>${fmtTime(r.time)}</td></tr>`).join('')}</tbody></table>` : '<div style="color:var(--dim);padding:10px">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</div>');
 }
 $('rankMode').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; rankMode = b.dataset.v; renderRank(); };
 $('rankCls').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; rankCls = b.dataset.v; renderRank(); };
@@ -148,3 +148,45 @@ bgmBtns();
 function toggleFull() { const d = document; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const el = d.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } } catch (e) { } }
 $('bFull').onclick = toggleFull; $('lFull').onclick = e => { e.stopPropagation(); toggleFull(); };
 document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; $('lFull').textContent = on ? '⛶ 전체화면 끝내기' : '⛶ 전체화면'; setTimeout(resize3D, 200); });
+
+// ---------- 이어하기 (같은 기기, 오늘만) ----------
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+const SAVE_KEYS = ['round', 'gold', 'cards', 'evo', 'relics', 'items', 'know', 'combo', 'maxCombo', 'freeRerolls', 'quizLog', 'wrong', 'dmg', 'total', 'kills', 'openCost', 'shield', 'shieldCd', 'towerTier', 'battleT', 'nova', 'wrongPend', 'drawCount', 'fmax', 'reactCount', 'reactSeen', 'revengeLog', 'cont'];
+function saveRun() {
+  if (!G || G.over) return;
+  const d = { date: todayStr(), set: { ...SET } };
+  for (const k of SAVE_KEYS) d[k] = G[k];
+  d.lastBoss = G.lastBoss ? BOSSES.indexOf(G.lastBoss) : -1;
+  d.bags = { n: G.pools.nBag.map(q => q.id), d: G.pools.dBag.map(q => q.id), f: Object.fromEntries(Object.entries(G.pools.fBag || {}).map(([k, v]) => [k, v.map(q => q.id)])) };
+  d.mons = G.mons.filter(m => !m.dead).map(m => ({ kind: m.kind, d: m.d, off: m.off, hp: m.hp, max: m.max, spd: m.spd, size: m.size, gold: m.gold, w: m.w, tier: m.tier, hue: m.hue, boss: m.boss ? BOSSES.indexOf(m.boss) : -1, gim: m.gim, phase: m.phase, gimT: m.gimT, shield: m.shield, q: m.q || null, isRef: m === G.bossRef }));
+  lsSet('tos_save', d);
+}
+function clearRun() { try { localStorage.removeItem('tos_save'); } catch (e) { } }
+function loadRun() { const d = lsGet('tos_save', null); return d && d.date === todayStr() && d.round > 0 ? d : null; }
+function resumeRun() {
+  const d = loadRun(); if (!d) return;
+  Object.assign(SET, d.set);
+  newGame(); hideAll(); $('lobby').classList.remove('show');
+  for (const k of SAVE_KEYS) if (d[k] !== undefined) G[k] = d[k];
+  G.cont = (d.cont || 0) + 1; G.lastBoss = d.lastBoss >= 0 ? BOSSES[d.lastBoss] : null;
+  const byId = new Map(SCIENCE_QUESTIONS.map(q => [q.id, q])), ids = a => (a || []).map(i => byId.get(i)).filter(Boolean);
+  G.pools.nBag = ids(d.bags.n); G.pools.dBag = ids(d.bags.d); G.pools.fBag = Object.fromEntries(Object.entries(d.bags.f || {}).map(([k, v]) => [k, ids(v)]));
+  G.mons = [];
+  for (const s of d.mons || []) {
+    const m = makeMon(s.kind === 'boss' ? 'norm' : s.kind, {});
+    Object.assign(m, { kind: s.kind, d: s.d, off: s.off, hp: s.hp, max: s.max, spd: s.spd, size: s.size, gold: s.gold, w: s.w, tier: s.tier, hue: s.hue, gim: s.gim, phase: s.phase, gimT: s.gimT, shield: s.shield, q: s.q });
+    if (s.boss >= 0) m.boss = BOSSES[s.boss];
+    if (s.isRef) G.bossRef = m;
+    const p = trackPos(m.d, m.off); m.x = p.x; m.y = p.y;
+  }
+  calcStats(); renderSide(); updateHud(); bgmMode('calm');
+  G.settle = null; openShop();
+  $('sSettle').innerHTML = `💾 ${G.round}라운드까지 진행한 게임을 이어서 해요! (이어하기 ${G.cont}회)<br>필드 몬스터 ${fieldCount()}/120 · 퀴즈 정답률 ${accText()}`;
+}
+function refreshResume() {
+  const d = loadRun(), b = $('bResume');
+  if (d) { b.style.display = ''; b.innerHTML = `<i>💾</i>이어하기<small>${d.round}라운드 · 정답률 ${d.quizLog.length ? Math.round(d.quizLog.filter(q => q.ok).length / d.quizLog.length * 100) : 0}% · 오늘만 가능</small>`; }
+  else b.style.display = 'none';
+}
+$('bResume').onclick = e => { e.stopPropagation(); sfx('card'); resumeRun(); };
+refreshResume();
