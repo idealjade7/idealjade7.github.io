@@ -151,7 +151,7 @@ document.addEventListener('fullscreenchange', () => { const on = !!document.full
 
 // ---------- 이어하기 (같은 기기, 오늘만) ----------
 function todayStr() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
-const SAVE_KEYS = ['round', 'gold', 'cards', 'evo', 'relics', 'items', 'know', 'combo', 'maxCombo', 'freeRerolls', 'quizLog', 'wrong', 'dmg', 'total', 'kills', 'openCost', 'shield', 'shieldCd', 'towerTier', 'battleT', 'nova', 'wrongPend', 'drawCount', 'fmax', 'reactCount', 'reactSeen', 'revengeLog', 'cont'];
+const SAVE_KEYS = ['round', 'gold', 'cards', 'evo', 'relics', 'items', 'know', 'combo', 'maxCombo', 'freeRerolls', 'quizLog', 'wrong', 'dmg', 'total', 'kills', 'openCost', 'shield', 'shieldCd', 'towerTier', 'battleT', 'nova', 'wrongPend', 'drawCount', 'fmax', 'threat', 'fr', 'reactCount', 'reactSeen', 'revengeLog', 'cont'];
 function saveRun() {
   if (!G || G.over) return;
   const d = { date: todayStr(), set: { ...SET } };

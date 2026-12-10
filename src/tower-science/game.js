@@ -147,9 +147,10 @@ function calcStats() {
 
 // ---------------- 몬스터 ----------------
 function hpFor(r) { if (G && G.maxRound === 20) r = Math.round(1 + (r - 1) * SHORTK); return 16 * Math.pow(HPG, r - 1) * (1 + Math.max(0, r - 25) * HPL) * (1 + HPB * clamp((r - 12) / 18, 0, 1)); }
-let SHORTK = 1.62, HPG = 1.175, HPL = 0.035, HPB = 2.5, BOSSK = 1200, BOSSG = 1.16;
+let THR_LO = 18, THR_HI = 45, THR_MAX = 6, THR_N = 0.12, THR_H = 0.03;
+let SHORTK = 1.62, HPG = 1.175, HPL = 0.035, HPB = 2.6, BOSSK = 1200, BOSSG = 1.16;
 function makeMon(kind, extra = {}) {
-  const r = G.round, b = hpFor(r);
+  const r = G.round, b = hpFor(r) * (18 + r * 0.55) / (22 + r) * (1 + THR_H * (G.threat || 0));
   const T = {
     norm: { hp: 1, spd: 52, size: 11, gold: 1, w: 1 },
     fast: { hp: 0.6, spd: 88, size: 9, gold: 1, w: 1 },
@@ -183,7 +184,8 @@ function startRound(type) {
   G.round++; G.rtype = type; G.phase = 'battle'; G.crisis = false;
   G.bossRound = G.round % 10 === 0; G.bossKilledThisRound = false;
   const r = G.round;
-  let n = Math.floor(18 + r * 0.55);
+  const th = G.threat || 0;
+  let n = Math.floor((22 + r * 1.0) * (1 + THR_N * th));
   const q = [];
   if (G.bossRound) n = Math.floor(n * 0.5);
   for (let i = 0; i < n; i++) { const x = Math.random(); q.push(x < 0.18 && r > 2 ? 'fast' : x < 0.32 && r > 4 ? 'tank' : 'norm'); }
@@ -201,11 +203,15 @@ function startRound(type) {
   } else if (r > 1 && r % 10 === 1) banner(`ROUND ${r} · 몬스터 진화!`, ['', '뿔이 돋았어요', '가시 갑옷을 둘렀어요', '등에 수정 가시가 돋고 눈이 붉어졌어요', '날개가 돋은 최종 형태예요'][Math.floor((r - 1) / 10)]);
   else banner(`ROUND ${r}`);
   bgmMode(G.bossRound ? 'boss' : 'battle');
+  if (G.threatUp) { G.threatUp = false; setTimeout(() => G && banner(`🔥 위협 Lv.${G.threat}!`, '수호탑이 너무 강해서 몬스터가 더 많이 몰려와요 · 처치 골드 증가'), 1400); }
   if (G.shieldCd > 0) { G.shieldCd--; if (G.shieldCd === 0 && has('glasses')) G.shield = 1; }
   hideAll(); updateHud();
 }
 function endRound() {
   bgmMode('calm');
+  const peak = (G.fr || [])[G.round] || 0, th0 = G.threat || 0;
+  if (peak < THR_LO && G.round >= 3) G.threat = Math.min(THR_MAX, th0 + 1); else if (peak > THR_HI) G.threat = Math.max(0, th0 - (peak > THR_HI + 30 ? 2 : 1));
+  if ((G.threat || 0) > th0) G.threatUp = true;
   (G.rdmg || (G.rdmg = [])).push(Math.round(G.total - (G.lastTotal || 0))); G.lastTotal = G.total;
   G.phase = 'quiz';
   G.priority = null;
@@ -234,7 +240,7 @@ function hurt(m, base, src, o = {}) {
 }
 function kill(m, src) {
   if (m.dead) return; m.dead = true; G.kills++; playS('kill', m.kind === 'boss' ? 0 : 0.25, m.kind === 'elite' ? 0.7 : 1);
-  let gold = m.gold * S.goldMul;
+  let gold = m.gold * S.goldMul * (1 + 0.06 * (G.threat || 0));
   if (gold > 0) { gold = Math.max(1, Math.round(gold)); G.gold += gold; if (m.kind === 'elite' || m.kind === 'boss') popText(m.x, m.y, '+' + gold + 'G', '#ffd34a', 15, false, m.size * 2 + 24); }
   const kc = m.kind === 'boss' ? m.boss.col : m.col || '#ffffff';
   if (G.fx.length < 120 || m.kind === 'boss') G.fx.push({ k: 'shock', x: m.x, y: m.y, R: m.size * (m.kind === 'boss' ? 6 : 2.8), c: kc, w: m.kind === 'boss' ? 14 : 4, life: 0.32, max: 0.32 });
@@ -337,7 +343,11 @@ function update(dt) {
   // 스폰
   if (G.spawnQ.length) {
     G.spawnT -= dt;
-    if (G.spawnT <= 0) { const it = G.spawnQ.pop(); if (typeof it === 'object') makeMon('wrong', { q: it.wrong }); else makeMon(it); G.spawnT = SPAWN_TIME / Math.max(1, G.roundTotal); }
+    if (G.spawnT <= 0) {
+      const pack = Math.min(G.spawnQ.length, 3 + Math.floor(Math.random() * 4)); // 3~6마리 무리
+      for (let k = 0; k < pack; k++) { const it = G.spawnQ.pop(), ex = { d: START_D - k * 16 + rnd(-6, 6) }; const m = typeof it === 'object' ? makeMon('wrong', { q: it.wrong, ...ex }) : makeMon(it, ex); const p = trackPos(m.d, m.off); m.x = p.x; m.y = p.y; }
+      G.spawnT = SPAWN_TIME / Math.max(1, G.roundTotal) * pack;
+    }
   }
   // 몬스터 이동
   for (const m of G.mons) {
@@ -582,6 +592,7 @@ function updateHud() {
   const fc = fieldCount(); $('hMonN').textContent = fc; $('hMon').classList.toggle('warn', fc >= WARN);
   $('hGold').textContent = Math.floor(G.gold);
   $('hCombo').textContent = G.combo;
+  const tc = $('hThreat'); tc.style.display = G.threat ? '' : 'none'; $('hThreatN').textContent = G.threat || 0;
   const k = G.know, parts = [];
   if (k.atk) parts.push(`공격 +${k.atk}%`); if (k.aspd) parts.push(`공속 +${k.aspd}%`); if (k.crit) parts.push(`치명 +${k.crit}%`);
   $('hKnowT').textContent = parts.length ? '지식 버프 ' + parts.join(' · ') : '지식 버프 없음';
