@@ -26,7 +26,7 @@ const MAXLV = 8;
 const CARDS = {
   ice:   { name: '빙결 화살', type: '공격 스킬', icon: '❄️', col: '#7fd8ff', desc: l => `관통 화살 ${1 + Math.floor(l / 3)}발 · 피해 공격력×${(0.7 + 0.22 * l).toFixed(2)} · 40% 둔화 · ⚗️화염·번개와 반응` },
   fire:  { name: '화염구', type: '공격 스킬', icon: '🔥', col: '#ff8a3d', desc: l => `폭발 화염구 ${1 + Math.floor(l / 4)}발 · 범위 피해 공격력×${(1.2 + 0.38 * l).toFixed(2)}` },
-  corpse:{ name: '시체 폭발', type: '공격 스킬', icon: '💀', col: '#b6ff5a', desc: l => `처치 시 ${Math.round(30 + 8 * l)}% 확률로 폭발 · 대상 최대 체력의 ${Math.round(12 + 2.5 * l)}% 피해` },
+  corpse:{ name: '시체 폭발', type: '공격 스킬', icon: '💀', col: '#b6ff5a', desc: l => `처치 시 ${20 + 5 * l}% 확률로 폭발 · 주변에 공격력×${(0.6 + 0.12 * l).toFixed(2)} 피해` },
   orb:   { name: '수호 구체', type: '공격 스킬', icon: '🔮', col: '#c79bff', desc: l => `트랙을 도는 구체 ${1 + Math.floor((l + 1) / 2)}개 · 접촉 피해 공격력×${(0.5 + 0.16 * l).toFixed(2)}` },
   chain: { name: '연쇄 번개', type: '공격 스킬', icon: '⚡', col: '#fff36a', desc: l => `${2 + l}회 튀는 번개 · 피해 공격력×${(0.6 + 0.2 * l).toFixed(2)}` },
   atk:    { name: '공격력', type: '기본 능력치', icon: '⚔️', col: '#ff6a6a', desc: l => `공격력 +${12 * l}%` },
@@ -45,7 +45,7 @@ const CARDS = {
 const EVOS = [
   { id: 'blizzard', name: '눈보라 화살', base: 'ice', mat: 'proj', icon: '🌨️', desc: '화살 +2발, 맞힌 자리에 광역 눈보라(지속 피해·강한 둔화)' },
   { id: 'meteor', name: '유성', base: 'fire', mat: 'critdmg', icon: '☄️', desc: '주기적으로 적이 몰린 곳에 초고화력 대형 유성 낙하' },
-  { id: 'chainboom', name: '연쇄 폭발', base: 'corpse', mat: 'area', icon: '🎆', desc: '처치 시 100% 폭발, 범위·피해 1.5배, 폭발이 연쇄됨' },
+  { id: 'chainboom', name: '연쇄 폭발', base: 'corpse', mat: 'area', icon: '🎆', desc: '처치 시 75% 확률로 폭발 · 범위·피해 1.25배 · 폭발로 죽은 적이 한 번 더 연쇄 폭발' },
   { id: 'starorbit', name: '별의 궤도', base: 'orb', mat: 'area', icon: '🌌', desc: '구체 수 2.5배 · 크기와 피해 증가' },
   { id: 'storm', name: '뇌전 폭풍', base: 'chain', mat: 'cdr', icon: '🌩️', desc: '쉬지 않고 여러 갈래 번개가 몰아침 (튕김 +4)' },
   { id: 'hunter', name: '사냥꾼의 눈', base: 'weak', mat: 'luck', icon: '👁️', desc: '모든 공격이 표식 · 표식 피해 1.4배 · 표식 대상 치명타 +15%' },
@@ -148,7 +148,7 @@ function calcStats() {
 // ---------------- 몬스터 ----------------
 function hpFor(r) { if (G && G.maxRound === 20) r = Math.round(1 + (r - 1) * SHORTK); return 16 * Math.pow(HPG, r - 1) * (1 + Math.max(0, r - 25) * HPL) * (1 + HPB * clamp((r - 12) / 18, 0, 1)); }
 let THR_LO = 18, THR_HI = 45, THR_MAX = 6, THR_N = 0.12, THR_H = 0.03;
-let SHORTK = 1.62, HPG = 1.175, HPL = 0.035, HPB = 2.6, BOSSK = 1200, BOSSG = 1.16;
+let SHORTK = 1.62, HPG = 1.165, HPL = 0.02, HPB = 1.9, BOSSK = 1200, BOSSG = 1.16;
 function makeMon(kind, extra = {}) {
   const r = G.round, b = hpFor(r) * (18 + r * 0.55) / (22 + r) * (1 + THR_H * (G.threat || 0));
   const T = {
@@ -258,13 +258,15 @@ function kill(m, src) {
   if (m.q) { (G.revengeReady = G.revengeReady || []).push(m.q); popText(m.x, m.y, '⚔ 오답 복수 기회!', '#c9a8ff', 16, true, m.size * 2 + 30); burst(m.x, m.y, 30, '#b98bff', 260, 0.8); }
   G.nova = Math.min(100, (G.nova || 0) + (m.kind === 'boss' ? 30 : m.kind === 'elite' ? 2 : 0.7));
   if (G.novaWave && src === '과학 폭발') G.novaKills = (G.novaKills || 0) + 1;
-  // 시체 폭발
-  const cl = lvl('corpse');
-  if (cl && (G.evo.chainboom || Math.random() < 0.3 + 0.08 * cl)) {
-    const chain = m.mark > 0, k = (G.evo.chainboom ? 1.5 : 1) * (chain ? 1.3 : 1);
+  // 시체 폭발 (폭발로 죽은 적이 또 터지는 연쇄는 깊이 제한: 기본 1단, 연쇄 폭발 진화 2단)
+  const cl = lvl('corpse'), depth = (src === '시체 폭발' || src === '연쇄 반응') ? (G.boomDepth || 1) : 0;
+  const maxDepth = G.evo.chainboom ? 2 : 0;
+  if (cl && depth <= maxDepth && Math.random() < (G.evo.chainboom ? 0.75 : 0.2 + 0.05 * cl) * (depth ? 0.6 : 1)) {
+    const chain = m.mark > 0, k = (G.evo.chainboom ? 1.25 : 1) * (chain ? 1.1 : 1) * Math.pow(0.6, depth);
     if (chain) react(m, 'chain');
-    G.booms.push({ x: m.x, y: m.y, t: 0.07, r: 50 * S.area * k * (chain ? 0.87 : 1), d: (m.max * (0.12 + 0.025 * cl) + S.atk * 1.5) * k * S.skill, src: chain ? '연쇄 반응' : '시체 폭발', col: G.evo.chainboom ? '#a8f03a' : '#7fe04a', kind: 'toxic', shake: G.evo.chainboom ? 2 : 0 });
+    G.booms.push({ x: m.x, y: m.y, t: 0.07, r: 46 * S.area * (G.evo.chainboom ? 1.25 : 1), d: (m.max * 0.03 + S.atk * (0.6 + 0.12 * cl)) * k * S.skill, src: chain ? '연쇄 반응' : '시체 폭발', col: G.evo.chainboom ? '#a8f03a' : '#7fe04a', kind: 'toxic', shake: G.evo.chainboom ? 2 : 0, depth: depth + 1 });
   }
+
 }
 
 // ---------------- 원소 반응 ----------------
@@ -408,6 +410,7 @@ function update(dt) {
       if (b.meteor) playS('boom', 0.9, 0.7); else if (b.src !== '화염구') playS('boom', b.d > 0 ? 0.32 : 0.5, b.kind === 'toxic' ? 1.4 : 1);
       if (b.meteor) { fxFlash(0.1, '#ffb347'); G.decals.push({ x: b.x, y: b.y, r: b.r * 0.8, life: 2.5 }); }
       else if (b.kind === 'fire' && b.d > 0 && G.decals.length < 30) G.decals.push({ x: b.x, y: b.y, r: b.r * 0.5, life: 1.2 });
+      G.boomDepth = b.depth || 1;
       if (b.d > 0) for (const m of G.mons) if (!m.dead && (m.x - b.x) ** 2 + (m.y - b.y) ** 2 < (b.r + m.size) ** 2) { const wasCold = m.slowA > 0; hurt(m, b.d, b.src, { crit: b.src !== '시체 폭발' && b.src !== '연쇄 반응' }); if (b.src === '화염구' && wasCold && !m.dead) { hurt(m, b.d * 0.8, '증기 폭발', { crit: false }); m.slowA = 0; m.slowT = 0; react(m, 'steam'); } }
       if (b.shake) shake(b.shake);
     }

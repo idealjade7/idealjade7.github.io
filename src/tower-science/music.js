@@ -91,31 +91,36 @@ function sfxBuild() {
   const mk = (dur, fn) => { const n = Math.floor(sr * dur), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let st = { lp: 0, ph: 0, ph2: 0 }; for (let i = 0; i < n; i++) d[i] = fn(i / sr, st) || 0; let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); if (pk > 0) for (let i = 0; i < n; i++) d[i] /= pk; return b; };
   const sweep = (st, key, f, t) => { st[key] += 2 * Math.PI * f / sr; return Math.sin(st[key]); };
   const lp = (st, x, a) => (st.lp += (x - st.lp) * a);
+  const N = () => Math.random() * 2 - 1;
+  const f1 = (st, k, x, a) => (st[k] = (st[k] || 0) + (x - (st[k] || 0)) * a);           // 1차 저역 통과
+  const bp = (st, k, x, lo, hi) => { const l = f1(st, k + 'h', x, hi); return l - f1(st, k + 'l', l, lo); }; // 대역 통과(대략)
   SFXB.bufs = {
-    // 기본 공격 발사: 부드러운 '퓨웅'
-    shot: mk(0.09, (t, st) => sweep(st, 'ph', 1500 - 9000 * t, t) * Math.exp(-t * 45) * 0.8 + (Math.random() * 2 - 1) * Math.exp(-t * 120) * 0.15),
-    // 빙결 화살: 유리처럼 맑은 '칭'
-    ice: mk(0.16, (t, st) => (sweep(st, 'ph', 2600, t) * 0.6 + sweep(st, 'ph2', 3900, t) * 0.4) * Math.exp(-t * 28) + (Math.random() * 2 - 1) * Math.exp(-t * 60) * 0.2),
+    // 기본 공격 발사: 바람 가르는 '휙' (높은 삑소리 없이 걸러진 잡음)
+    shot: mk(0.11, (t, st) => bp(st, 'a', N(), 0.06, 0.35) * Math.min(1, t * 300) * Math.exp(-t * 34) + sweep(st, 'ph', 220 - 900 * t, t) * 0.25 * Math.exp(-t * 40)),
+    // 빙결 화살: 서걱이는 얼음 '쉭'
+    ice: mk(0.16, (t, st) => bp(st, 'a', N(), 0.25, 0.7) * Math.exp(-t * 22) * (0.7 + 0.3 * Math.sin(t * 900)) + sweep(st, 'ph', 330, t) * 0.12 * Math.exp(-t * 30)),
     // 화염구: '후웅' 불꽃
-    fire: mk(0.28, (t, st) => lp(st, Math.random() * 2 - 1, 0.08) * 3 * Math.min(1, t * 40) * Math.exp(-t * 9) + sweep(st, 'ph', 140 + 60 * t, t) * 0.4 * Math.exp(-t * 12)),
-    // 연쇄 번개: 지직
-    zap: mk(0.18, (t, st) => ((Math.random() < 0.35 ? 1 : 0) * (Math.random() * 2 - 1)) * Math.exp(-t * 14) + Math.sign(sweep(st, 'ph', 95, t)) * 0.25 * Math.exp(-t * 18)),
+    fire: mk(0.3, (t, st) => f1(st, 'a', N(), 0.07) * 3 * Math.min(1, t * 35) * Math.exp(-t * 8) + sweep(st, 'ph', 110 + 40 * t, t) * 0.45 * Math.exp(-t * 10)),
+    // 연쇄 번개: 낮게 갈라지는 '콰직'
+    zap: mk(0.2, (t, st) => bp(st, 'a', (Math.random() < 0.4 ? N() : 0) * 1.6, 0.05, 0.5) * Math.exp(-t * 13) + sweep(st, 'ph', 70, t) * 0.3 * Math.exp(-t * 16)),
     // 타격: 묵직한 '퍽'
-    hit: mk(0.1, (t, st) => sweep(st, 'ph', 200 - 1300 * t, t) * Math.exp(-t * 38) + (Math.random() * 2 - 1) * Math.exp(-t * 260) * 0.5),
-    // 치명타: '퍽' + 쇳소리
-    crit: mk(0.2, (t, st) => sweep(st, 'ph', 220 - 1200 * t, t) * Math.exp(-t * 30) + sweep(st, 'ph2', 1850, t) * 0.45 * Math.exp(-t * 20) + (Math.random() * 2 - 1) * Math.exp(-t * 200) * 0.6),
-    // 폭발: 낮은 '쾅'
-    boom: mk(0.5, (t, st) => lp(st, Math.random() * 2 - 1, 0.05) * 3.2 * Math.exp(-t * 7) + sweep(st, 'ph', 85 - 70 * t, t) * 0.9 * Math.exp(-t * 9)),
-    // 처치: 톡 터지는 소리
-    kill: mk(0.08, (t, st) => sweep(st, 'ph', 520 + 9000 * t, t) * Math.exp(-t * 50)),
-    // 수호 구체 접촉: 작은 '딩'
-    orb: mk(0.18, (t, st) => sweep(st, 'ph', 1320, t) * Math.exp(-t * 22) * 0.8 + sweep(st, 'ph2', 1980, t) * Math.exp(-t * 30) * 0.3),
+    hit: mk(0.12, (t, st) => sweep(st, 'ph', 130 - 600 * t, t) * Math.exp(-t * 30) + f1(st, 'a', N(), 0.12) * 1.6 * Math.exp(-t * 90)),
+    // 치명타: 더 무거운 '콱' + 짧은 금속 마찰
+    crit: mk(0.2, (t, st) => sweep(st, 'ph', 150 - 700 * t, t) * Math.exp(-t * 24) + bp(st, 'a', N(), 0.2, 0.6) * 0.9 * Math.exp(-t * 45) + f1(st, 'b', N(), 0.1) * 1.4 * Math.exp(-t * 70)),
+    // 폭발: 낮게 울리는 '쿠웅'
+    boom: mk(0.6, (t, st) => f1(st, 'a', N(), 0.035) * 3.5 * Math.exp(-t * 6) + sweep(st, 'ph', 70 - 45 * t, t) * 0.9 * Math.exp(-t * 7)),
+    // 처치: 짧게 바람 빠지는 '푸슉'
+    kill: mk(0.12, (t, st) => bp(st, 'a', N(), 0.04, 0.25) * Math.exp(-t * 32) + sweep(st, 'ph', 180 - 500 * t, t) * 0.3 * Math.exp(-t * 40)),
+    // 수호 구체 접촉: 낮고 둥근 '웅'
+    orb: mk(0.2, (t, st) => sweep(st, 'ph', 240 + 80 * Math.exp(-t * 30), t) * Math.min(1, t * 120) * Math.exp(-t * 18) * 0.8 + f1(st, 'a', N(), 0.08) * 0.4 * Math.exp(-t * 40)),
     // 증기: 치익
-    steam: mk(0.35, (t, st) => (Math.random() * 2 - 1) * Math.min(1, t * 30) * Math.exp(-t * 8) * 0.7),
+    steam: mk(0.4, (t, st) => bp(st, 'a', N(), 0.3, 0.8) * Math.min(1, t * 25) * Math.exp(-t * 7) * 0.8),
   };
-  SFXB.out = ac.createGain(); SFXB.out.gain.value = 0.42;
+  SFXB.out = ac.createGain(); SFXB.out.gain.value = 0.34;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12;
   SFXB.out.connect(comp); comp.connect(ac.destination);
+  // 배경음악과 같은 우주 잔향을 살짝 입혀 어울리게
+  bgmInit(); if (BGM.rev) { const sg = ac.createGain(); sg.gain.value = 0.18; SFXB.out.connect(sg); sg.connect(BGM.rev); }
 }
 function playS(name, vol = 1, rate = 1) {
   if (!soundOn || !AC || AC.state !== 'running') return;
