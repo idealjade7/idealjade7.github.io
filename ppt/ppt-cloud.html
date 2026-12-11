@@ -959,7 +959,7 @@ box.querySelectorAll('.vbar [data-c]').forEach(b=>b.addEventListener('click',()=
 box.querySelectorAll('.vbar [data-s]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.s;box.querySelectorAll('.vbar [data-s]').forEach(x=>x.classList.toggle('on',x===b));vids().forEach(v=>v.playbackRate=speed)}));
 $('.vbar select').addEventListener('change',e=>{G=+e.target.value;render()});
 // 다른 장으로 넘어가면 멈춤
-document.addEventListener('slidechange',()=>{if(!box.closest('.sl').classList.contains('on'))vids().forEach(v=>v.pause())});
+document.addEventListener('slidechange',()=>{if(!box.closest('.sl').classList.contains('on'))vids().forEach(v=>v.pause());else if(/github\.io$/.test(location.hostname))gdReady().catch(()=>{})});
 render();
 })();
 </script></body></html>
