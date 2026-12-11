@@ -111,10 +111,10 @@ function celebrate(){const f=$('#flash'),w=$('#win');f.classList.add('on');w.cla
 /* ── 노트북: 받는 쪽 ── */
 let hostRoom=null,hostES=null;const peers={};
 $('#startHost').onclick=()=>{
-  hostRoom='w'+String(Math.floor(100000+Math.random()*900000));
+  hostRoom=String(Math.floor(900000+Math.random()*100000));
   const url=location.origin+location.pathname+'?r='+hostRoom;
   $('#home').classList.add('hide');$('#host').classList.remove('hide');
-  $('#code').textContent=hostRoom.slice(1);$('#url').textContent=url;
+  $('#code').textContent=hostRoom;$('#url').textContent=url;
   try{new QRCode($('#qr'),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('#qr').textContent='QR을 만들 수 없어요 · 아래 주소로 접속'}
   patch(hostRoom,{state:{k:'wifi',ti:'host',t:Date.now()}}).catch(()=>{});
   hostES=listen(hostRoom,tree=>{const W=tree.why||{};Object.keys(W.no||{}).forEach(id=>{if(!peers[id]){const s=gather(tree,'o',id);if(s)acceptPeer(id,s)}})});
@@ -146,7 +146,7 @@ async function acceptPeer(id,offerPacked){
 
 /* ── 태블릿: 보내는 쪽 ── */
 const qs=new URLSearchParams(location.search),room=qs.get('r');
-if(room&&/^w\d{6}$/.test(room)){$('#home').classList.add('hide');$('#guest').classList.remove('hide');guest(room)}
+if(room&&/^\d{6}$/.test(room)){$('#home').classList.add('hide');$('#guest').classList.remove('hide');guest(room)}
 function glog(t,c){const li=document.createElement('li');li.textContent=t;if(c)li.className=c;$('#gLog').appendChild(li)}
 async function guest(room){
   const id='t'+rid(),pc=new RTCPeerConnection(ICE),dc=pc.createDataChannel('f',{ordered:true});dc.binaryType='arraybuffer';dc.bufferedAmountLowThreshold=1<<20;
