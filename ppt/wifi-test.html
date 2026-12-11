@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>와이파이 직접 연결 시험</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#0b1230;--card:#151f48;--line:#2a3870;--y:#ffd24a;--g:#3ddc84;--r:#ff7b7b;--b:#6ec1ff;--t:#e8eeff;--m:#9aa6c8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 30% 0,#1b2b6b,var(--bg) 60%);color:var(--t);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px 60px}
+h1{font-size:30px;margin:6px 0 4px;text-align:center}
+.sub{color:var(--m);margin:0 0 22px;text-align:center;line-height:1.6}
+.card{width:min(760px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:18px}
+.row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;font-weight:800;font-size:20px;padding:14px 26px;border-radius:14px;border:0;cursor:pointer;background:var(--y);color:#2a2000}
+button.b{background:var(--b);color:#04203a}button.ghost{background:transparent;color:var(--t);border:1.5px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.qr{display:flex;flex-direction:column;align-items:center;gap:10px}
+#qr{background:#fff;padding:14px;border-radius:14px}
+.code{font-size:44px;font-weight:900;letter-spacing:8px;color:var(--y)}
+.url{color:var(--m);font-size:15px;word-break:break-all;text-align:center}
+.log{font-size:16px;line-height:1.8;color:#cfd8f0;margin:0;padding-left:20px}
+.log li.ok{color:var(--g)}.log li.bad{color:var(--r)}
+.res{text-align:center;font-size:24px;font-weight:900;line-height:1.5;margin:6px 0}
+.res.ok{color:var(--g)}.res.bad{color:var(--r)}
+.res small{display:block;font-size:17px;font-weight:600;color:var(--t);margin-top:6px}
+.peers{display:flex;flex-direction:column;gap:12px}
+.peer{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.peer b{color:var(--y)}
+.bar{height:12px;background:#0a1230;border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--g);transition:width .2s}
+video{width:100%;max-height:360px;border-radius:12px;margin-top:10px;background:#000}
+.hide{display:none!important}
+.credit{position:fixed;right:14px;bottom:10px;font-size:13px;color:#6f7ca6}
+#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,150,.55),rgba(255,210,74,0) 70%);opacity:0;transition:opacity .25s;z-index:50}
+#flash.on{opacity:1}
+#win{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);font-size:84px;font-weight:900;color:var(--y);text-shadow:0 0 30px rgba(255,210,74,.8);opacity:0;transition:all .35s;pointer-events:none;z-index:51}
+#win.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style>
+</head>
+<body>
+<h1>📶 와이파이 직접 연결 시험</h1>
+<p class="sub">노트북과 태블릿이 학교 와이파이 안에서 서로 바로 연결되는지 확인해요.<br>둘 다 <b>같은 와이파이</b>에 연결해 주세요.</p>
+
+<!-- 처음 화면: 노트북 -->
+<div class="card" id="home">
+  <div class="row"><button id="startHost">💻 이 노트북에서 시험 시작</button></div>
+  <p class="sub" style="margin:16px 0 0">버튼을 누르면 QR이 나와요. 태블릿 카메라로 QR을 찍어 접속하면 바로 시험해요.</p>
+</div>
+
+<!-- 노트북(받는 쪽) -->
+<div id="host" class="hide">
+  <div class="card qr">
+    <div id="qr"></div>
+    <div class="code" id="code">------</div>
+    <div class="url" id="url"></div>
+  </div>
+  <div class="card"><div class="peers" id="peers"><p class="sub" style="margin:0">태블릿이 접속하기를 기다리는 중…</p></div></div>
+  <div class="row"><button class="ghost" id="endHost">시험 끝내기</button></div>
+</div>
+
+<!-- 태블릿(보내는 쪽) -->
+<div id="guest" class="hide">
+  <div class="card">
+    <div class="res" id="gRes">연결하는 중…</div>
+    <div class="bar"><i id="gBar"></i></div>
+    <ul class="log" id="gLog" style="margin-top:14px"></ul>
+  </div>
+  <div class="card hide" id="gVid">
+    <p style="margin:0 0 12px;font-weight:800;font-size:19px">🎬 영상 하나를 노트북으로 보내 볼까요?</p>
+    <div class="row"><button class="b" id="pickVid">영상 고르기</button><input type="file" id="vf" accept="video/*" hidden></div>
+    <div class="bar"><i id="vBar"></i></div><p class="url" id="vMsg"></p>
+  </div>
+</div>
+
+<div id="flash"></div><div id="win">성공!</div>
+<div class="credit">made by 한광여중 이상민</div>
+
+<script>
+(()=>{
+const DB='https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app/ai_lesson';
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const TEST_MB=16, CH=64*1024;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const rid=()=>Math.random().toString(36).slice(2,8);
+
+/* ── Firebase 신호 주고받기 (연결 정보만 오가고, 파일은 기기끼리 직접) ── */
+async function patch(room,obj){const r=await fetch(`${DB}/${room}.json`,{method:'PATCH',body:JSON.stringify(obj)});if(!r.ok)throw new Error('신호 저장 실패 '+r.status)}
+function listen(room,cb){let tree={};const es=new EventSource(`${DB}/${room}.json`);
+  const setAt=(path,data,merge)=>{const ks=path.split('/').filter(Boolean);if(!ks.length){tree=merge?Object.assign(tree||{},data):(data||{});return}
+    let o=tree;for(let i=0;i<ks.length-1;i++){o[ks[i]]=o[ks[i]]&&typeof o[ks[i]]==='object'?o[ks[i]]:{};o=o[ks[i]]}
+    const last=ks[ks.length-1];if(merge&&data&&typeof data==='object'){o[last]=Object.assign(o[last]&&typeof o[last]==='object'?o[last]:{},data)}else if(data==null)delete o[last];else o[last]=data};
+  const on=(e,m)=>{try{const d=JSON.parse(e.data);if(m&&d.data&&typeof d.data==='object'&&d.path!=='/'){Object.entries(d.data).forEach(([k,v])=>setAt(d.path+'/'+k,v,false))}else setAt(d.path,d.data,m);cb(tree)}catch(x){}};
+  es.addEventListener('put',e=>on(e,false));es.addEventListener('patch',e=>on(e,true));return es}
+async function pack(s){try{const cs=new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'));const b=new Uint8Array(await new Response(cs).arrayBuffer());
+    let t='';b.forEach(x=>t+=String.fromCharCode(x));return 'z'+btoa(t)}catch(e){return 'r'+btoa(unescape(encodeURIComponent(s)))}}
+async function unpack(p){const k=p[0],d=atob(p.slice(1));if(k==='r')return decodeURIComponent(escape(d));
+  const b=Uint8Array.from(d,c=>c.charCodeAt(0));return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+function chunks(kind,id,str){const o={},n=Math.ceil(str.length/60);for(let i=0;i<n;i++)o[`why/${kind}_${id}/${String(i).padStart(3,'0')}`]=str.slice(i*60,i*60+60);o[`why/n${kind}/${id}`]=String(n);return o}
+function gather(tree,kind,id){const W=tree.why||{},n=+((W['n'+kind]||{})[id]||0),c=W[kind+'_'+id]||{};if(!n||Object.keys(c).length<n)return null;
+  let s='';for(let i=0;i<n;i++){const v=c[String(i).padStart(3,'0')];if(v==null)return null;s+=v}return s}
+function waitIce(pc,ms){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,ms);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
+async function routeType(pc){try{const st=await pc.getStats();let pair=null;st.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)pair=st.get(r.selectedCandidatePairId)});
+    if(!pair)st.forEach(r=>{if(r.type==='candidate-pair'&&r.state==='succeeded'&&(r.nominated||r.selected))pair=r});if(!pair)return'';
+    const l=st.get(pair.localCandidateId),rm=st.get(pair.remoteCandidateId);return [l&&l.candidateType,rm&&rm.candidateType].join('/')}catch(e){return''}}
+function routeText(t){if(!t)return'';if(t==='host/host')return'같은 와이파이 안에서 바로 연결됐어요';if(t.includes('relay'))return'중계 서버를 거쳐 연결됐어요';return'공유기를 한 번 거쳐 연결됐어요'}
+function celebrate(){const f=$('#flash'),w=$('#win');f.classList.add('on');w.classList.add('on');setTimeout(()=>f.classList.remove('on'),500);setTimeout(()=>w.classList.remove('on'),1600)}
+
+/* ── 노트북: 받는 쪽 ── */
+let hostRoom=null,hostES=null;const peers={};
+$('#startHost').onclick=()=>{
+  hostRoom='w'+String(Math.floor(100000+Math.random()*900000));
+  const url=location.origin+location.pathname+'?r='+hostRoom;
+  $('#home').classList.add('hide');$('#host').classList.remove('hide');
+  $('#code').textContent=hostRoom.slice(1);$('#url').textContent=url;
+  try{new QRCode($('#qr'),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('#qr').textContent='QR을 만들 수 없어요 · 아래 주소로 접속'}
+  patch(hostRoom,{state:{k:'wifi',ti:'host',t:Date.now()}}).catch(()=>{});
+  hostES=listen(hostRoom,tree=>{const W=tree.why||{};Object.keys(W.no||{}).forEach(id=>{if(!peers[id]){const s=gather(tree,'o',id);if(s)acceptPeer(id,s)}})});
+};
+$('#endHost').onclick=()=>{try{hostES&&hostES.close()}catch(e){}Object.values(peers).forEach(p=>{try{p.pc.close()}catch(e){}});
+  if(hostRoom)fetch(`${DB}/${hostRoom}.json`,{method:'DELETE'}).catch(()=>{});location.href=location.pathname};
+window.addEventListener('pagehide',()=>{if(hostRoom)fetch(`${DB}/${hostRoom}.json`,{method:'DELETE',keepalive:true}).catch(()=>{})});
+
+function peerCard(id){const box=$('#peers');if(box.querySelector('p.sub'))box.innerHTML='';const n=Object.keys(peers).length;
+  const el=document.createElement('div');el.className='peer';el.innerHTML=`<div><b>태블릿 ${n}</b> · <span class="st">연결하는 중…</span></div><div class="bar"><i></i></div><div class="det url" style="text-align:left;margin-top:6px"></div>`;box.appendChild(el);return el}
+async function acceptPeer(id,offerPacked){
+  const el=peerCard(id),P=peers[id]={pc:new RTCPeerConnection(ICE),el};const st=el.querySelector('.st'),bar=el.querySelector('.bar i'),det=el.querySelector('.det');
+  const failT=setTimeout(()=>{if(!P.ok){st.innerHTML='<span style="color:var(--r)">연결되지 않았어요</span>';det.textContent='이 와이파이는 기기끼리 직접 통신을 막아 둔 것 같아요. 수업에서는 구글 설문 + 드라이브 방식을 써 주세요.'}},20000);
+  P.pc.ondatachannel=e=>{const dc=e.channel;dc.binaryType='arraybuffer';let mode=null,got=0,total=0,t0=0,meta=null,parts=[];
+    dc.onopen=async()=>{P.ok=true;clearTimeout(failT);st.innerHTML='<span style="color:var(--g)">연결됐어요</span> · 속도 재는 중…';const rt=await routeType(P.pc);det.textContent=routeText(rt)+(rt?` (${rt})`:'')};
+    dc.onmessage=async m=>{
+      if(typeof m.data==='string'){const o=JSON.parse(m.data);
+        if(o.t==='begin'){mode=o.kind;total=o.size;got=0;t0=performance.now();meta=o;parts=[];bar.style.width='0'}
+        if(o.t==='end'){const sec=(performance.now()-t0)/1000,mbs=total/1048576/sec;
+          if(mode==='test'){st.innerHTML=`<span style="color:var(--g)">성공!</span> ${mbs.toFixed(1)}MB/s · ${TEST_MB}MB를 ${sec.toFixed(1)}초에`;
+            const rt=await routeType(P.pc);det.textContent=routeText(rt)+(rt?` (${rt})`:'')+` · 100MB 영상이면 약 ${Math.max(1,Math.round(100/mbs))}초`;celebrate();dc.send(JSON.stringify({t:'speed',mbs,route:rt}))}
+          else{const f=new File(parts,meta.name,{type:meta.type||'video/mp4'});parts=[];const v=document.createElement('video');v.src=URL.createObjectURL(f);v.controls=true;v.muted=true;v.playsInline=true;el.appendChild(v);v.play().catch(()=>{});
+            st.innerHTML=`<span style="color:var(--g)">영상 받기 성공!</span> ${esc(meta.name)} · ${(total/1048576).toFixed(1)}MB, ${sec.toFixed(1)}초`;dc.send(JSON.stringify({t:'gotvid'}));celebrate()}}
+        return}
+      got+=m.data.byteLength;if(mode==='vid')parts.push(m.data);bar.style.width=(total?got/total*100:0)+'%'}};
+  try{await P.pc.setRemoteDescription(JSON.parse(await unpack(offerPacked)));await P.pc.setLocalDescription(await P.pc.createAnswer());await waitIce(P.pc,2500);
+    await patch(hostRoom,chunks('a',id,await pack(JSON.stringify(P.pc.localDescription))))}
+  catch(e){st.textContent='연결 정보를 처리하지 못했어요 ('+e.message+')'}}
+
+/* ── 태블릿: 보내는 쪽 ── */
+const qs=new URLSearchParams(location.search),room=qs.get('r');
+if(room&&/^w\d{6}$/.test(room)){$('#home').classList.add('hide');$('#guest').classList.remove('hide');guest(room)}
+function glog(t,c){const li=document.createElement('li');li.textContent=t;if(c)li.className=c;$('#gLog').appendChild(li)}
+async function guest(room){
+  const id='t'+rid(),pc=new RTCPeerConnection(ICE),dc=pc.createDataChannel('f',{ordered:true});dc.binaryType='arraybuffer';dc.bufferedAmountLowThreshold=1<<20;
+  let done=false;const res=$('#gRes');
+  const failT=setTimeout(()=>{if(!done){res.className='res bad';res.innerHTML='연결되지 않았어요<small>이 와이파이는 기기끼리 직접 통신을 막아 둔 것 같아요.<br>노트북과 태블릿이 같은 와이파이인지 한 번 더 확인해 주세요.</small>';glog('20초 동안 연결되지 않음','bad')}},20000);
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'&&!done){clearTimeout(failT);res.className='res bad';res.innerHTML='연결되지 않았어요<small>기기끼리 직접 통신이 막혀 있어요. 수업에서는 구글 설문 방식을 써요.</small>';glog('연결 실패','bad')}};
+  try{glog('연결 정보 만드는 중');await pc.setLocalDescription(await pc.createOffer());await waitIce(pc,2500);
+    await patch(room,chunks('o',id,await pack(JSON.stringify(pc.localDescription))));glog('노트북에 연결 요청 보냄','ok')}
+  catch(e){res.className='res bad';res.textContent='인터넷 연결을 확인해 주세요';glog(e.message,'bad');return}
+  const es=listen(room,async tree=>{if(pc.remoteDescription)return;const s=gather(tree,'a',id);if(!s)return;
+    try{await pc.setRemoteDescription(JSON.parse(await unpack(s)));glog('노트북이 응답함, 직접 연결 시도 중','ok')}catch(e){glog('응답 처리 실패 '+e.message,'bad')}});
+  async function sendBuf(getChunk,size,bar){let off=0;while(off<size){if(dc.bufferedAmount>8<<20)await new Promise(r=>dc.addEventListener('bufferedamountlow',r,{once:true}));
+      const c=await getChunk(off,Math.min(CH,size-off));dc.send(c);off+=c.byteLength;bar.style.width=(off/size*100)+'%'}
+    while(dc.bufferedAmount>0)await new Promise(r=>setTimeout(r,50))}
+  dc.onopen=async()=>{done=true;clearTimeout(failT);try{es.close()}catch(e){}
+    const rt=await routeType(pc);glog('직접 연결 성공 · '+routeText(rt),'ok');res.className='res';res.textContent=`속도 재는 중… (${TEST_MB}MB 보내기)`;
+    const size=TEST_MB*1048576,blk=new Uint8Array(CH);dc.send(JSON.stringify({t:'begin',kind:'test',size}));
+    await sendBuf((o,n)=>Promise.resolve(n===CH?blk.buffer:blk.slice(0,n).buffer),size,$('#gBar'));dc.send(JSON.stringify({t:'end'}))};
+  dc.onmessage=m=>{const o=JSON.parse(m.data);
+    if(o.t==='speed'){res.className='res ok';res.innerHTML=`연결 성공! 🎉<small>${routeText(o.route)} · 속도 ${o.mbs.toFixed(1)}MB/s<br>100MB 영상이면 약 ${Math.max(1,Math.round(100/o.mbs))}초 걸려요.</small>`;celebrate();$('#gVid').classList.remove('hide')}
+    if(o.t==='gotvid'){$('#vMsg').textContent='노트북에서 영상을 받았어요. 노트북 화면을 확인해 보세요!';celebrate()}};
+  $('#pickVid').onclick=()=>{$('#vf').value='';$('#vf').click()};
+  $('#vf').onchange=async()=>{const f=$('#vf').files[0];if(!f||dc.readyState!=='open')return;$('#pickVid').disabled=true;$('#vMsg').textContent=`보내는 중… ${f.name}`;
+    dc.send(JSON.stringify({t:'begin',kind:'vid',size:f.size,name:f.name,type:f.type}));
+    await sendBuf((o,n)=>f.slice(o,o+n).arrayBuffer(),f.size,$('#vBar'));dc.send(JSON.stringify({t:'end'}));$('#pickVid').disabled=false}}
+})();
+</script>
+</body>
+</html>
