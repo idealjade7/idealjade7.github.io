@@ -881,7 +881,7 @@ function cols(n){return n<=1?1:n<=4?2:n<=6?3:4}
 function render(){const used=Object.keys(slots).map(Number),n=Math.max(G,...used,0);
   grid.style.gridTemplateColumns=`repeat(${cols(n)},minmax(0,1fr))`;grid.style.gridTemplateRows=`repeat(${Math.ceil(n/cols(n))},minmax(0,1fr))`;
   grid.innerHTML='';for(let g=1;g<=n;g++){const s=slots[g],t=document.createElement('div');t.className='vt'+(s?' has':'');t.dataset.g=g;
-    t.innerHTML=`<div class="vh"><b>${g}모둠</b>${s?`<span class="vn">${esc(s.name)}</span><button data-a="big" title="크게 보기">⤢</button><button data-a="rm" title="빼기">✕</button>`:''}</div>`+
+    t.innerHTML=`<div class="vh"><b>${s&&s.label?esc(s.label):g+'모둠'}</b>${s?`<span class="vn">${esc(s.name)}</span><button data-a="big" title="크게 보기">⤢</button><button data-a="rm" title="빼기">✕</button>`:''}</div>`+
       (s?`<video src="${s.url}" muted playsinline preload="auto" controlslist="nodownload noremoteplayback" disablepictureinpicture></video><div class="verr" hidden>이 영상 형식은 이 컴퓨터에서 재생할 수 없어요</div>`
         :`<div class="vph">눌러서 영상 불러오기<br><small>또는 파일을 여기로 끌어다 놓기</small></div>`);
     grid.appendChild(t);
@@ -889,12 +889,19 @@ function render(){const used=Object.keys(slots).map(Number),n=Math.max(G,...used
     t.addEventListener('dragover',e=>{e.preventDefault();t.classList.add('over')});t.addEventListener('dragleave',()=>t.classList.remove('over'));
     t.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();t.classList.remove('over');const fs=[...e.dataTransfer.files].filter(f=>/^video\//.test(f.type)||/\.(mp4|mov|webm|m4v)$/i.test(f.name));if(fs.length)add(fs,g)})}
   $('.vcount').textContent=`${Object.keys(slots).length}개 영상`}
-function groupOf(name){const m=name.match(/(\d{1,2})\s*모둠|모둠\s*(\d{1,2})|조\s*(\d{1,2})|(\d{1,2})\s*조|^(\d{1,2})(?!\d)/);if(!m)return null;const n=+(m[1]||m[2]||m[3]||m[4]||m[5]);return n>=1&&n<=12?n:null}
-function put(g,f){if(slots[g])URL.revokeObjectURL(slots[g].url);slots[g]={url:URL.createObjectURL(f),name:f.name}}
-function add(files,at){files=[...files];
+function groupOf(name){const base=name.replace(/\.[^.]+$/,'');
+  const pats=[/(\d{1,2})\s*모둠/,/모둠\s*(\d{1,2})/,/(\d{1,2})\s*조(?![가-힣])/,/조\s*(\d{1,2})/,/^(\d{1,2})(?![\d반])/];
+  for(const re of pats){const m=base.match(re);if(m){const n=+m[1];if(n>=1&&n<=12)return n}}return null}
+function put(g,f,label){if(slots[g])URL.revokeObjectURL(slots[g].url);slots[g]={url:URL.createObjectURL(f),name:f.name,label:label||''}}
+function roundOf(name){const m=name.match(/(\d)\s*회/);return m?m[1]+'회':''}
+function add(files,at){files=[...files].sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   if(at&&files.length===1){put(at,files[0])}
-  else{const rest=[];files.forEach(f=>{const g=groupOf(f.name);g&&!slots[g]?put(g,f):rest.push(f)});
-    let g=at||1;rest.forEach(f=>{while(slots[g])g++;put(g,f)})}
+  else{const used=new Set(),rest=[];
+    files.forEach(f=>{const g=groupOf(f.name);
+      if(g&&!used.has(g)){put(g,f);used.add(g)}           // 이름의 모둠 칸에 (이전 영상은 바꿔 넣기)
+      else rest.push({f,g})});
+    let k=1;rest.forEach(({f,g})=>{while(slots[k])k++;
+      put(k,f,g?`${g}모둠 ${roundOf(f.name)}`.trim():'');used.add(k)})}
   render();msg.textContent='영상을 불러왔어요. 「모두 재생」을 누르거나 영상을 눌러 하나씩 재생해요.'}
 grid.addEventListener('click',e=>{const t=e.target.closest('.vt');if(!t)return;const g=+t.dataset.g,a=e.target.closest('[data-a]');
   if(a&&a.dataset.a==='rm'){URL.revokeObjectURL(slots[g].url);delete slots[g];grid.classList.remove('one');render();return}
