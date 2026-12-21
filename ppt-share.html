@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>PPT 같이 보기</title>
+<style>
+:root{--ink:#17233b;--mut:#5b6880;--line:#d5dce8;--bg:#eef2f7;--pri:#1657b8;--pri2:#e3edfb;--ok:#137a45;--bad:#b3261e;--sun:#ffd34d}
+*{box-sizing:border-box}html,body{height:100%;margin:0;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;color:var(--ink);background:var(--bg);font-size:20px;line-height:1.55;word-break:keep-all}
+button,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+button:focus-visible,input:focus-visible,label:focus-within{outline:4px solid #7fb0ff;outline-offset:2px}
+.scr{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:32px 20px 60px}
+h1{font-size:40px;margin:10px 0 4px;letter-spacing:-.02em}.sub{color:var(--mut);margin:0 0 28px;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;width:min(980px,100%)}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.pick{background:#fff;border:2px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column;gap:14px}
+.pick h2{margin:0;font-size:28px}.pick p{margin:0;color:var(--mut)}
+.big{border:0;border-radius:14px;background:var(--pri);color:#fff;font-weight:700;font-size:26px;padding:18px 26px;text-align:center;display:block;width:100%}
+.big:hover{background:#0f479c}.big:disabled{background:#9aa8bd;cursor:default}
+.sec{border:2px solid var(--line);background:#fff;border-radius:12px;font-weight:700;padding:12px 20px}.sec:hover{background:var(--pri2)}
+label.big{position:relative}label.big input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.code{width:100%;font-size:44px;font-weight:700;letter-spacing:.28em;text-align:center;padding:10px;border:2px solid var(--line);border-radius:14px;background:#fff;font-variant-numeric:tabular-nums}
+.msg{min-height:1.6em;font-weight:700;margin:16px 0 0;text-align:center;max-width:900px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.note{width:min(980px,100%);margin-top:26px;color:var(--mut);font-size:18px}.note li{margin:4px 0}
+.credit{position:fixed;right:12px;bottom:8px;font-size:13px;color:#8390a6;z-index:1}
+body:has(#live:not([hidden])) .credit{display:none}.code::placeholder{color:#cfd7e3}
+#check{padding-top:20px}.top{display:flex;gap:14px;align-items:center;width:min(1200px,100%);flex-wrap:wrap}.top h2{margin:0;font-size:28px;flex:1;min-width:300px}.top .big{width:auto}
+.grid{width:min(1200px,100%);display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:20px}
+.th{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px;text-align:left}.th.on{border-color:var(--pri);background:var(--pri2)}
+.th .pv{position:relative;overflow:hidden;background:#fff;width:100%}.th span{display:block;font-size:16px;font-weight:700;color:var(--mut);padding:4px 4px 0}
+.bar{height:18px;background:#d9e1ec;border-radius:9px;overflow:hidden;width:min(620px,80vw)}.bar i{display:block;height:100%;width:0;background:var(--pri)}
+.cover{position:fixed;inset:0;z-index:40;background:rgba(238,242,247,.97);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;font-size:28px;font-weight:700;text-align:center;padding:20px}
+/* 수업 화면 */
+#live{position:fixed;inset:0;background:#0d1118;display:flex;flex-direction:column}
+#stage{flex:1;position:relative;overflow:hidden;min-height:0}
+#paper{position:absolute;background:#fff;overflow:hidden}.pgx{position:absolute;inset:0;visibility:hidden}.pgx.on{visibility:visible}
+#ink{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:5}
+#dock{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-top:1px solid var(--line);flex-wrap:nowrap;font-size:17px}
+#dock button{border:2px solid var(--line);background:#fff;border-radius:10px;font-weight:700;padding:8px 13px;white-space:nowrap}#dock button:hover{background:var(--pri2)}#dock button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+#dock .nav{font-size:22px;padding:6px 20px;background:var(--pri);border-color:var(--pri);color:#fff}#dock .nav:hover{background:#0f479c}
+#pgn{font-weight:700;min-width:78px;text-align:center;font-variant-numeric:tabular-nums}.sp{flex:1}
+#room{font-weight:700;white-space:nowrap}#room b{font-size:28px;letter-spacing:.08em;color:var(--pri);font-variant-numeric:tabular-nums;vertical-align:-2px}#room em{font-style:normal;color:var(--mut);margin-left:8px}
+#dock .end{color:var(--bad)}
+.pop{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:12;background:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.pop button{border:2px solid var(--line);background:#fff;border-radius:10px;font-weight:700;padding:8px 14px;font-size:18px}.pop button.on{border-color:var(--pri);background:var(--pri2)}
+.pop .c{width:42px;height:42px;padding:0;border-radius:50%}.pop .c.on{outline:4px solid var(--pri);outline-offset:2px}
+#clock{position:absolute;top:14px;right:14px;z-index:11;background:var(--sun);color:#2b2100;font-weight:700;font-size:34px;border-radius:12px;padding:2px 16px;font-variant-numeric:tabular-nums}#clock.hot{background:#c62828;color:#fff}
+#sheet{position:absolute;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:18px;display:flex;justify-content:center}#sheet .grid{margin:0;align-content:start}
+#tag{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:11;display:flex;gap:12px;align-items:center;background:rgba(13,17,24,.88);color:#e9eef7;border:1px solid #3a4558;border-radius:999px;padding:5px 8px 5px 16px;font-size:15px;font-weight:700;white-space:nowrap}
+#tag button{border:1px solid #55627a;background:transparent;color:#fff;border-radius:999px;padding:3px 12px;font-size:14px}
+.tap{background:rgba(13,17,24,.94);color:#fff;cursor:pointer}.tap b{font-size:42px;color:var(--sun)}
+@media(max-width:1250px){#dock{gap:6px;padding:6px 8px;font-size:15px}#dock button{padding:7px 9px}#dock .nav{padding:5px 14px}#room em{margin-left:4px}}
+</style></head><body>
+<main id="home" class="scr">
+  <h1>PPT 같이 보기</h1><p class="sub">선생님이 넘기면 모둠 노트북 화면도 같이 넘어가요.</p>
+  <div class="two">
+    <section class="pick"><h2>선생님</h2><p>수업할 PPT나 PDF 파일을 골라 주세요. 파일을 이 칸에 끌어다 놓아도 돼요.</p>
+      <label class="big">PPT 파일 고르기<input type="file" id="file" accept=".pptx,.pptm,.ppsx,.ppt,.pdf"></label>
+      <button class="sec" id="resume" hidden></button></section>
+    <section class="pick"><h2>모둠 노트북</h2><p>선생님 화면에 나온 방 번호 6자리를 넣어 주세요.</p>
+      <input class="code" id="code" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="방 번호 6자리" placeholder="000000"><button class="big" id="join">들어가기</button></section>
+  </div><p class="msg" id="msg" role="status"></p>
+  <ul class="note"><li>애니메이션은 나오지 않고 한 장의 내용이 한꺼번에 보여요. PPT에 넣은 영상과 소리는 재생되지 않아요.</li><li>학생 이름이나 성적처럼 개인정보가 든 파일은 올리지 마세요.</li></ul>
+</main>
+<main id="check" class="scr" hidden><div class="top"><h2 id="ckT"></h2><button class="sec" id="ckBack">다른 파일 고르기</button><button class="big" id="start">수업 시작하기</button></div>
+  <p class="sub" style="margin:8px 0 0;width:min(1200px,100%);text-align:left">화면이 원본과 다르게 보이는 장이 있으면, 파워포인트에서 PDF로 저장한 파일을 올려 주세요.</p><p class="msg" id="ckM" role="status"></p><div class="grid" id="ckG"></div></main>
+<main id="live" hidden><div id="stage"><div id="paper"><div id="pages" style="position:absolute;inset:0"></div><canvas id="ink"></canvas></div><div id="clock" hidden></div>
+    <div id="sheet" hidden><div class="grid" id="shG"></div></div>
+    <div class="pop" id="penP" hidden><button class="c on" data-c="#e53935" style="background:#e53935" aria-label="빨강"></button><button class="c" data-c="#1565c0" style="background:#1565c0" aria-label="파랑"></button><button class="c" data-c="#111111" style="background:#111" aria-label="검정"></button><button class="c" data-c="#ffe03b" data-h="1" style="background:#ffe03b" aria-label="형광펜"></button><button data-e="1">지우개</button><button id="inkC">이 장 모두 지우기</button><button id="penX">판서 끝</button></div>
+    <div class="pop" id="tmP" hidden><button data-m="1">1분</button><button data-m="3">3분</button><button data-m="5">5분</button><button data-m="10">10분</button><button data-m="15">15분</button><button data-a="60">+1분</button><button id="tmX">타이머 끄기</button></div>
+    <div id="tag" hidden><span id="tagT">선생님 화면을 따라가요</span><span id="tagR" style="color:var(--sun)"></span><button id="tagF">전체 화면</button></div></div>
+  <div id="dock"><button class="nav" id="pv" aria-label="이전 장">◀</button><button class="nav" id="nx" aria-label="다음 장">▶</button><span id="pgn"></span><button id="bS">전체 장 보기</button><button id="bP">판서</button><button id="bT">타이머</button><button id="bF">전체 화면</button><span class="sp"></span><span id="room"></span><button class="end" id="bE">수업 끝내기</button></div></main>
+<div class="credit">made by 한광여중 이상민</div>
+<script src="lib/ppt-share/jszip.min.js"></script>
+<script type="module">
+const Q=new URLSearchParams(location.search),LOC=/^(localhost|127\.)/.test(location.hostname);
+const DB=LOC&&Q.get('db')||'https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app/ppt_share';
+const LIB=new URL('lib/ppt-share/',location.href).href,MB=1048576,MAX=20*MB,CH=768*1024;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],sleep=t=>new Promise(r=>setTimeout(r,t));
+const show=id=>['home','check','live'].forEach(x=>$('#'+x).hidden=x!==id);
+const say=(t,c='',el='#msg')=>{const m=$(el);m.textContent=t;m.className='msg '+c};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const box={async put(k,b){try{(await caches.open('pps')).put(LIB+'_'+k,new Response(b))}catch(e){}},async get(k){try{const r=await(await caches.open('pps')).match(LIB+'_'+k);return r?new Uint8Array(await r.arrayBuffer()):null}catch(e){return null}},async clear(){try{await caches.delete('pps')}catch(e){}}};
+let cover=null;function busy(t,p){if(t==null){cover&&cover.remove();cover=null;return}
+  if(!cover){cover=document.createElement('div');cover.className='cover';cover.innerHTML='<div role="status"></div><div class="bar"><i></i></div>';document.body.appendChild(cover)}
+  cover.firstChild.textContent=t;cover.lastChild.style.visibility=p==null?'hidden':'visible';if(p!=null)cover.querySelector('i').style.width=Math.round(p*100)+'%'}
+
+/* ── 암호: 방 번호에서 저장 위치와 열쇠를 만들어요. 데이터베이스에는 잠긴 파일만 올라가요 ── */
+const enc=s=>new TextEncoder().encode(s);
+async function derive(code){const k=await crypto.subtle.importKey('raw',enc('pps1-'+code),'PBKDF2',false,['deriveBits']);
+  const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc('hkgms-ppt-share'),iterations:300000},k,352));
+  return{id:[...b.slice(0,10)].map(x=>x.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',b.slice(12,44),'AES-GCM',false,['encrypt','decrypt'])}}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+/* ── 데이터베이스 ── */
+async function api(path,method='GET',body,opt={}){let last;for(let i=0;i<3;i++){try{const r=await fetch(`${DB}/${path}.json`,{method,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...opt});
+    if(r.status===401||r.status===403){const e=new Error('rules');e.stop=1;throw e}if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){last=e;if(e.stop)throw e;await sleep(600*(i+1))}}throw last}
+function setAt(o,path,v){const k=path.split('/').filter(Boolean);if(!k.length)return v&&typeof v==='object'?v:{};if(!o||typeof o!=='object')o={};let q=o;for(let i=0;i<k.length-1;i++)q=q[k[i]]=q[k[i]]&&typeof q[k[i]]==='object'?q[k[i]]:{};v==null?delete q[k.at(-1)]:q[k.at(-1)]=v;return o}
+function listen(path,cb){let tree={},n=0;const es=new EventSource(`${DB}/${path}.json`);const h=e=>{const d=JSON.parse(e.data);if(e.type==='put')tree=setAt(tree,d.path,d.data);else Object.entries(d.data||{}).forEach(([k,v])=>tree=setAt(tree,d.path+'/'+k,v));cb(tree,d.path==='/',n++)};es.addEventListener('put',h);es.addEventListener('patch',h);return es}
+async function pool(n,k,f){let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<n){const x=i++;await f(x)}}))}
+
+/* ── 파일 열기: PPTX, PDF, 그림 묶음을 같은 모양으로 다뤄요 ── */
+let pdfjs=null;async function getPdf(){if(!pdfjs){pdfjs=await import(LIB+'pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=LIB+'pdf.worker.min.mjs'}return pdfjs}
+const kindOf=u=>u[0]===0x25&&u[1]===0x50?'pdf':u[0]===0x50&&u[1]===0x4b?'pptx':u[0]===0xd0&&u[1]===0xcf?'old':'?';
+async function openDoc(kind,u8){
+  if(kind==='pdf'){const lib=await getPdf(),d=await lib.getDocument({data:u8.slice(),cMapUrl:LIB+'cmaps/',cMapPacked:true,standardFontDataUrl:LIB+'standard_fonts/',wasmUrl:LIB+'wasm/',isEvalSupported:false}).promise;
+    const v1=(await d.getPage(1)).getViewport({scale:1});
+    return{pages:d.numPages,ratio:v1.width/v1.height,async paint(i,el,w,h){const p=await d.getPage(i+1),v=p.getViewport({scale:1}),dpr=Math.min(2,devicePixelRatio||1),s=Math.min(w/v.width,h/v.height),vp=p.getViewport({scale:s*dpr});
+      const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.style.cssText=`position:absolute;left:${(w-v.width*s)/2}px;top:${(h-v.height*s)/2}px;width:${v.width*s}px;height:${v.height*s}px`;await p.render({canvasContext:c.getContext('2d'),canvas:c,viewport:vp}).promise;el.replaceChildren(c);return()=>{c.width=0}},
+      async jpeg(i){const p=await d.getPage(i+1),v=p.getViewport({scale:1}),vp=p.getViewport({scale:1600/v.width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await p.render({canvasContext:g,canvas:c,viewport:vp}).promise;return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}}}
+  if(kind==='img'){const z=await JSZip.loadAsync(u8),n=Object.keys(z.files).length,url=[];for(let i=0;i<n;i++)url.push(URL.createObjectURL(new Blob([await z.file(i+'.jpg').async('uint8array')],{type:'image/jpeg'})));
+    const im=new Image();im.src=url[0];await im.decode();return{pages:n,ratio:im.naturalWidth/im.naturalHeight,async paint(i,el){const m=new Image();m.style.cssText='width:100%;height:100%;object-fit:contain';m.src=url[i];await m.decode();el.replaceChildren(m);return()=>{}}}}
+  const R=await import(LIB+'pptx-renderer.js');const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:640px;height:360px;overflow:hidden';document.body.appendChild(host);
+  const V=await R.PptxViewer.open(u8.slice().buffer,host,{renderMode:'slide',lazySlides:true,lazyMedia:true,externalMedia:'block',pdfjs:false,zipLimits:R.RECOMMENDED_ZIP_LIMITS});
+  const W=V.slideWidth,H=V.slideHeight;
+  return{pages:V.slideCount,ratio:W/H,async paint(i,el,w){el.replaceChildren();const h=V.renderSlideToContainer(i,el,w/W);
+    /* 노트북에 없는 글꼴은 맑은 고딕으로 */
+    el.querySelectorAll('[style*="font-family"]').forEach(e=>{if(!/Malgun/.test(e.style.fontFamily))e.style.fontFamily+=',"Malgun Gothic","Noto Sans KR",sans-serif'});
+    if(h&&h.ready)await h.ready;return()=>{try{h.dispose()}catch(e){}}}}}
+
+/* 큰 사진은 줄이고 영상·소리는 빼서 학교 인터넷과 무료 용량을 아껴요 */
+async function slim(kind,u8,doc){
+  if(kind==='pptx'&&u8.length>1.5*MB){const z=await JSZip.loadAsync(u8),L=Object.keys(z.files).filter(n=>/^ppt\/media\//.test(n)&&!z.files[n].dir);let k=0;
+    for(const n of L){busy('파일을 가볍게 만드는 중이에요',k++/L.length);if(/\.(mp4|m4v|mov|avi|wmv|mpe?g|mp3|wav|wma|m4a|aac)$/i.test(n)){z.remove(n);continue}
+      if(!/\.(png|jpe?g|bmp)$/i.test(n))continue;const raw=await z.file(n).async('uint8array');if(raw.length<250*1024)continue;
+      try{const bm=await createImageBitmap(new Blob([raw])),s=Math.min(1,1920/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,c.width,c.height);
+        let a=false;if(/png$/i.test(n)){const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]<250){a=true;break}}
+        const o=new Uint8Array(await(await new Promise(r=>c.toBlob(r,a?'image/png':'image/jpeg',.85))).arrayBuffer());if(o.length<raw.length)z.file(n,o)}catch(e){}}
+    u8=await z.generateAsync({type:'uint8array',compression:'DEFLATE'})}
+  if(kind==='pdf'&&u8.length>12*MB){const z=new JSZip();for(let i=0;i<doc.pages;i++){busy('파일을 가볍게 만드는 중이에요',i/doc.pages);z.file(i+'.jpg',await doc.jpeg(i))}const o=await z.generateAsync({type:'uint8array'});if(o.length<u8.length){u8=o;kind='img'}}
+  return{kind,u8}}
+
+/* ── 화면 그리기 ── */
+let doc=null,cur=0,shown=new Map(),W0=0,H0=0,role=null,S={},room=null,seq=0;
+function fit(){const st=$('#stage'),w=st.clientWidth,h=st.clientHeight,r=doc.ratio;W0=Math.floor(Math.min(w,h*r));H0=Math.floor(W0/r);Object.assign($('#paper').style,{width:W0+'px',height:H0+'px',left:(w-W0)/2+'px',top:(h-H0)/2+'px'});const c=$('#ink'),d=devicePixelRatio||1;c.width=W0*d;c.height=H0*d}
+function wipe(){seq++;shown.forEach(x=>{x.off&&x.off();x.el.remove()});shown.clear()}
+async function ensure(i){if(i<0||i>=doc.pages||shown.has(i))return;const el=document.createElement('div');el.className='pgx';const x={el,off:null},my=seq;shown.set(i,x);$('#pages').appendChild(el);if(i===cur)el.classList.add('on');
+  try{const off=await doc.paint(i,el,W0,H0);if(my!==seq||shown.get(i)!==x)off();else x.off=off}catch(e){console.error(e);el.innerHTML='<div style="display:grid;place-items:center;height:100%;font-size:28px;color:#5b6880">이 장은 표시하지 못했어요</div>'}}
+async function turn(i){i=Math.max(0,Math.min(doc.pages-1,i));cur=i;$('#pgn').textContent=(i+1)+' / '+doc.pages;$('#pv').disabled=i===0;$('#nx').disabled=i===doc.pages-1;
+  shown.forEach((x,k)=>{x.el.classList.toggle('on',k===i);if(Math.abs(k-i)>2){x.off&&x.off();x.el.remove();shown.delete(k)}});drawInk();$$('#shG .th').forEach((b,k)=>b.classList.toggle('on',k===i));
+  await ensure(i);await ensure(i+1);await ensure(i-1)}
+let rz;addEventListener('resize',()=>{if($('#live').hidden||!doc)return;clearTimeout(rz);rz=setTimeout(()=>{fit();wipe();turn(cur)},180)});
+function thumbs(box,cb){box.replaceChildren();const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const p=e.target.querySelector('.pv'),w=p.clientWidth;doc.paint(+e.target.dataset.i,p,w,w/doc.ratio).catch(()=>{p.textContent='표시하지 못했어요'})}),{rootMargin:'300px'});
+  for(let i=0;i<doc.pages;i++){const b=document.createElement('button');b.className='th';b.dataset.i=i;b.innerHTML=`<div class="pv" style="aspect-ratio:${doc.ratio};pointer-events:none"></div><span>${i+1}</span>`;if(cb)b.onclick=()=>cb(i);else{b.disabled=true;b.style.cursor='default';b.style.color='inherit'}box.appendChild(b);io.observe(b)}}
+
+/* ── 판서: 획마다 저장해서 모둠 화면에도 같은 자리에 보여요 ── */
+let live={},pen=null,stroke=null;const inkOf=()=>((live.ink||{})['p'+cur])||{};
+function line(g,str){const[c,h,p]=str.split('|'),a=p.split(',').map(Number),d=devicePixelRatio||1;g.strokeStyle=c;g.globalAlpha=h==='1'?.4:1;g.lineWidth=(h==='1'?.022:.0045)*W0*d;g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<a.length;i+=2)g[i?'lineTo':'moveTo'](a[i]/2000*W0*d,a[i+1]/2000*H0*d);if(a.length===2)g.lineTo(a[0]/2000*W0*d+.1,a[1]/2000*H0*d);g.stroke();g.globalAlpha=1}
+function drawInk(){const c=$('#ink'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);Object.keys(inkOf()).sort().forEach(k=>line(g,inkOf()[k]));if(stroke&&stroke.a.length)line(g,stroke.c+'|'+stroke.h+'|'+stroke.a.join(','))}
+const send=(p,v)=>{live=setAt(live,p,v);if(room&&!room.off)api(`${room.id}/l/${p}`,v==null?'DELETE':'PUT',v==null?undefined:v).catch(()=>warn())};
+const warn=()=>{$('#room').innerHTML='<span style="color:var(--bad)">인터넷 연결을 확인해 주세요</span>';setTimeout(roomText,4000)};
+{const c=$('#ink');let last=null,sx=0;const pos=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*2000),Math.round((e.clientY-r.top)/r.height*2000)]};
+  const rub=e=>{const[x,y]=pos(e);Object.entries(inkOf()).forEach(([k,s])=>{const a=s.split('|')[2].split(',').map(Number);for(let i=0;i<a.length;i+=2)if(Math.hypot((a[i]-x)*doc.ratio,a[i+1]-y)<60){send(`ink/p${cur}/${k}`,null);drawInk();break}})};
+  const commit=()=>{if(stroke&&stroke.a.length)send(`ink/p${cur}/${Date.now().toString(36)+Math.random().toString(36).slice(2,5)}`,stroke.c+'|'+stroke.h+'|'+stroke.a.join(','))};
+  c.addEventListener('pointerdown',e=>{if(role!=='host')return;if(!pen){sx=e.clientX;last={x:e.clientX,y:e.clientY};return}c.setPointerCapture(e.pointerId);if(pen.e){stroke={a:[],e:1};rub(e);return}stroke={c:pen.c,h:pen.h?1:0,a:pos(e)};drawInk()});
+  c.addEventListener('pointermove',e=>{if(!stroke)return;if(stroke.e){rub(e);return}const p=pos(e),a=stroke.a;if(Math.hypot(a.at(-2)-p[0],a.at(-1)-p[1])<5)return;a.push(...p);if(a.length>1000){commit();stroke={...stroke,a:p}}drawInk()});
+  const up=e=>{if(stroke){if(!stroke.e)commit();stroke=null;drawInk();return}if(role==='host'&&!pen&&last){const dx=e.clientX-last.x;last=null;if(Math.abs(dx)>60)go(cur+(dx<0?1:-1));else if(Math.abs(dx)<10)go(cur+(e.clientX<innerWidth*.25?-1:1))}};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',()=>{stroke=null;last=null;drawInk()})}
+
+/* ── 타이머 ── */
+let tEnd=0,rang=true;const beep=()=>{try{const a=new AudioContext();[0,.3,.6].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g).connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.22);o.start(a.currentTime+t);o.stop(a.currentTime+t+.25)})}catch(e){}};
+setInterval(()=>{const c=$('#clock'),l=tEnd-Date.now();if(!tEnd||l<-60000){c.hidden=true;return}c.hidden=false;const s=Math.ceil(l/1000);c.className=s<=30?'hot':'';c.textContent=s>0?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'시간 끝!';if(s<=0&&!rang){rang=true;if(role==='host')beep()}},250);
+function setTimer(ms){tEnd=ms?Date.now()+ms:0;rang=!ms;push()}
+const push=()=>send('s',JSON.stringify({p:cur,t:tEnd,r:tEnd?tEnd-Date.now():0}));
+
+/* ── 선생님 ── */
+let pack=null,fname='';
+async function choose(f){if(!f)return;say('');busy('파일을 여는 중이에요');await sleep(50);
+  try{let u8=new Uint8Array(await f.arrayBuffer()),kind=kindOf(u8);
+    if(kind==='old')throw{m:/\.ppt$/i.test(f.name)?'예전 형식(.ppt) 파일이에요. 파워포인트에서 열어 「다른 이름으로 저장」을 누르고, 파일 형식을 「PowerPoint 프레젠테이션(*.pptx)」으로 바꿔 저장한 뒤 다시 골라 주세요.':'암호가 걸린 파일이에요. 파워포인트에서 암호를 풀고 저장한 뒤 다시 골라 주세요.'};
+    if(kind==='?')throw{m:'PPT나 PDF 파일만 열 수 있어요.'};
+    if(kind==='pptx'&&!(await JSZip.loadAsync(u8)).file('ppt/presentation.xml'))throw{m:'PPT 파일이 아니에요. PPT나 PDF 파일을 골라 주세요.'};
+    let d=kind==='pdf'?await openDoc(kind,u8):null;const s=await slim(kind,u8,d);busy('파일을 여는 중이에요');
+    if(s.u8.length>MAX)throw{m:`파일이 너무 커요(${Math.round(s.u8.length/MB)}MB). 20MB까지 돼요. 파워포인트에서 PDF로 저장해서 올려 보세요.`};
+    if(!d||s.kind!==kind)d=await openDoc(s.kind,s.u8);if(!d.pages)throw{m:'빈 파일이에요.'};doc=d;pack={...s,v:Date.now().toString(36)};fname=f.name;
+    show('check');$('#ckT').textContent=`${f.name} · ${d.pages}장`;say('','','#ckM');$('#start').disabled=false;thumbs($('#ckG'));scrollTo(0,0)}
+  catch(e){console.error(e);say(e.m||'파일을 열지 못했어요. 파워포인트에서 PDF로 저장한 파일로 다시 해 보세요.','bad')}busy(null);$('#file').value=''}
+async function upload(code){const k=await derive(code),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k.key,pack.u8)),n=Math.ceil(ct.length/CH);let done=0;
+  await api(k.id,'PUT',{at:Date.now()});busy('모둠 노트북에 보낼 준비를 하고 있어요',0);
+  await pool(n,2,async i=>{await api(`${k.id}/f/${i}`,'PUT',b64(ct.subarray(i*CH,(i+1)*CH)));busy('모둠 노트북에 보낼 준비를 하고 있어요',++done/n)});
+  await api(`${k.id}/l/m`,'PUT',JSON.stringify({v:pack.v,k:pack.kind,n,iv:b64(iv)}));return{code,id:k.id}}
+async function clean(){try{const o=await(await fetch(DB+'.json?shallow=true')).json()||{};for(const id of Object.keys(o)){const at=await api(id+'/at');if(!at||Date.now()-at>8*3600e3)api(id,'DELETE').catch(()=>{})}}catch(e){}}
+$('#start').onclick=async()=>{$('#start').disabled=true;let r=null;busy('방을 만드는 중이에요');clean();
+  try{r=await upload(String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000))}
+  catch(e){console.error(e);busy(null);$('#start').disabled=false;
+    if(e.message==='rules'){say('아직 방을 만들 수 없어요. Firebase 규칙을 먼저 바꿔야 해요.','bad','#ckM');return}
+    if(/claude/.test(location.hostname)){say('미리보기에서는 모둠 노트북 연결 없이 이 화면에서만 볼 수 있어요.','','#ckM');await sleep(1200);r={code:'------',id:'',off:1}}else{say('인터넷에 연결하지 못했어요. 와이파이를 확인하고 다시 눌러 주세요.','bad','#ckM');return}}
+  busy(null);if(!r.off){await box.put('host',pack.u8);store.set('pps_host',{code:r.code,id:r.id,k:pack.kind,v:pack.v,name:fname,at:Date.now()})}hostLive(r,0)};
+let seats=0;function roomText(){$('#room').innerHTML=room.off?'미리보기':`방 번호 <b>${room.code}</b><em>${seats}대 연결</em>`}
+function hostLive(r,p){role='host';room=r;show('live');fit();wipe();$('#tag').hidden=true;$('#dock').hidden=false;roomText();fit();turn(p);push();thumbs($('#shG'),i=>{$('#sheet').hidden=true;$('#bS').classList.remove('on');go(i)});addEventListener('beforeunload',ask);
+  if(!r.off){let seen={};const cnt=()=>{seats=Object.values(seen).filter(t=>Date.now()-t<80000).length;if(room===r)roomText()};let last={};r.es=listen(r.id+'/w',t=>{Object.entries(t).forEach(([k,v])=>{if(last[k]!==v)seen[k]=Date.now()});Object.keys(seen).forEach(k=>{if(!(k in t))delete seen[k]});last={...t};cnt()});r.iv=setInterval(cnt,10000)}}
+const ask=e=>{e.preventDefault();e.returnValue=''};
+function go(i){i=Math.max(0,Math.min(doc.pages-1,i));if(i===cur)return;turn(i);push()}
+let armed=0;$('#bE').onclick=async()=>{if(Date.now()-armed>4000){armed=Date.now();$('#bE').textContent='한 번 더 누르면 끝나요';setTimeout(()=>$('#bE').textContent='수업 끝내기',4000);return}
+  busy('파일을 지우는 중이에요');try{if(!room.off)await api(room.id,'DELETE')}catch(e){busy(null);$('#room').textContent='파일을 지우지 못했어요. 다시 눌러 주세요.';return}
+  store.set('pps_host',null);await box.clear();removeEventListener('beforeunload',ask);location.href=location.pathname};
+$('#file').onchange=e=>choose(e.target.files[0]);addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(!$('#home').hidden)choose(e.dataTransfer.files[0])});
+$('#ckBack').onclick=()=>show('home');$('#pv').onclick=()=>go(cur-1);$('#nx').onclick=()=>go(cur+1);
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});$('#bF').onclick=full;$('#tagF').onclick=full;
+$('#bS').onclick=()=>{const s=$('#sheet');s.hidden=!s.hidden;$('#bS').classList.toggle('on',!s.hidden);if(!s.hidden)$$('#shG .th')[cur]?.scrollIntoView({block:'center'})};
+const setPen=p=>{pen=p;$('#penP').hidden=!p;$('#bP').classList.toggle('on',!!p);$('#ink').style.cursor=p?'crosshair':''};let lastPen={c:'#e53935'};
+$('#bP').onclick=()=>{$('#tmP').hidden=true;setPen(pen?null:lastPen)};$('#penX').onclick=()=>setPen(null);$('#inkC').onclick=()=>{send('ink/p'+cur,null);drawInk()};
+$$('#penP [data-c],#penP [data-e]').forEach(b=>b.onclick=()=>{$$('#penP button').forEach(x=>x.classList.toggle('on',x===b));lastPen=b.dataset.e?{e:1}:{c:b.dataset.c,h:!!b.dataset.h};pen=lastPen});
+$('#bT').onclick=()=>{setPen(null);$('#tmP').hidden=!$('#tmP').hidden};$$('#tmP [data-m]').forEach(b=>b.onclick=()=>{setTimer(b.dataset.m*60000);$('#tmP').hidden=true});$('#tmP [data-a]').onclick=()=>setTimer(Math.max(0,tEnd-Date.now())+60000);$('#tmX').onclick=()=>{setTimer(0);$('#tmP').hidden=true};
+addEventListener('keydown',e=>{if(role!=='host'||e.ctrlKey||e.altKey||e.metaKey)return;if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(doc.pages-1);else if(e.key==='f'||e.key==='F5'){e.preventDefault();full()}});
+$('#live').addEventListener('click',e=>{const b=e.target.closest('#dock button');b&&b.blur()});
+(async()=>{const h=store.get('pps_host');if(!h||Date.now()-h.at>8*3600e3)return;const b=$('#resume');b.hidden=false;b.textContent=`하던 수업 이어 하기 (${h.name})`;b.onclick=async()=>{busy('이어서 여는 중이에요');try{const u=await box.get('host');live=await api(h.id+'/l');if(!u||!live)throw 0;doc=await openDoc(h.k,u);const s=JSON.parse(live.s||'{}');tEnd=s.t||0;rang=tEnd<Date.now();busy(null);hostLive({code:h.code,id:h.id},s.p||0)}catch(e){busy(null);store.set('pps_host',null);b.hidden=true;say('끝난 수업이에요. 파일을 다시 골라 주세요.','bad')}}})();
+
+/* ── 모둠 노트북 ── */
+async function join(code){if(!/^\d{6}$/.test(code)){say('방 번호는 숫자 6자리예요.','bad');return}busy('방에 들어가는 중이에요');let k,l;
+  try{k=await derive(code);l=await api(k.id+'/l')}catch(e){busy(null);say(e.message==='rules'?'아직 쓸 수 없어요. 선생님께 말씀드려 주세요.':'인터넷에 연결하지 못했어요. 와이파이를 확인해 주세요.','bad');return}
+  if(!l||!l.m){busy(null);try{sessionStorage.removeItem('pps_v')}catch(e){}say('그 번호의 방이 없어요. 번호를 다시 확인해 주세요.','bad');return}
+  try{sessionStorage.setItem('pps_v',code)}catch(e){}role='view';room={code,id:k.id};lock();let ver=null,got=false,ended=false,n=0;
+  const cid=(()=>{let c;try{c=sessionStorage.getItem('pps_c')}catch(e){}c=c||Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('pps_c',c)}catch(e){}return c})();const hi=()=>{if(!ended)api(`${k.id}/w/${cid}`,'PUT',Date.now()).catch(()=>{})};
+  const load=async m=>{ver=m.v;got=false;let u=await box.get('v'+m.v);if(!u){let done=0;const P=[];busy('선생님 PPT를 받는 중이에요',0);await pool(m.n,2,async i=>{P[i]=unb64(await api(`${k.id}/f/${i}`));busy('선생님 PPT를 받는 중이에요',++done/m.n)});
+      const all=new Uint8Array(P.reduce((a,x)=>a+x.length,0));let o=0;P.forEach(x=>{all.set(x,o);o+=x.length});u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},k.key,all));await box.clear();await box.put('v'+m.v,u)}
+    busy('화면을 준비하는 중이에요');doc=await openDoc(m.k,u);if(ver!==m.v)return;show('live');$('#dock').hidden=true;$('#tag').hidden=false;$('#tagR').textContent='방 '+code;fit();wipe();got=true;busy(null);apply(true);hi()};
+  let sLast='';const apply=first=>{if(!got)return;if(live.s!==sLast||first){sLast=live.s;const s=JSON.parse(live.s||'{"p":0}');tEnd=s.t?(first||n<2?s.t:Date.now()+s.r):0;if(s.p!==cur||first)turn(s.p)}drawInk()};
+  const es=listen(k.id+'/l',(t,root)=>{n++;live=t;if(!t.m){if(ended)return;ended=true;es.close();removeEventListener('beforeunload',ask);try{sessionStorage.removeItem('pps_v')}catch(e){}box.clear();unlock();busy('수업이 끝났어요');return}
+    const m=JSON.parse(t.m);if(m.v!==ver)load(m).catch(e=>{console.error(e);busy('PPT를 받지 못했어요. 새로 고침해 주세요.')});else apply(false)});
+  es.onerror=()=>{$('#tagT').textContent='다시 연결하는 중…'};es.onopen=()=>{$('#tagT').textContent='선생님 화면을 따라가요'};
+  setInterval(hi,30000);addEventListener('pagehide',()=>{if(!ended)fetch(`${DB}/${k.id}/w/${cid}.json`,{method:'DELETE',keepalive:true}).catch(()=>{})})}
+let locked=false,held=false;const guard=()=>{if(!locked||held)return;held=true;history.pushState(null,'',location.href)};
+function lock(){locked=true;const t=document.createElement('div');t.className='cover tap';t.style.zIndex=30;t.innerHTML='<b>화면을 한 번 눌러 시작해요</b><span>선생님 화면을 따라가요</span>';document.body.appendChild(t);t.onclick=()=>{t.remove();guard()};
+  const stop=e=>{if(!locked||e.target.closest&&e.target.closest('#tagF,.tap'))return;e.stopPropagation();if(e.cancelable)e.preventDefault()};['keydown','wheel','contextmenu','dblclick','touchmove','mouseup','auxclick'].forEach(k=>addEventListener(k,stop,{capture:true,passive:false}));addEventListener('pointerdown',guard,true);
+  addEventListener('popstate',()=>{held=false;setTimeout(guard,0)});addEventListener('beforeunload',ask)}
+function unlock(){locked=false;$$('.tap').forEach(x=>x.remove())}
+$('#code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'')};$('#code').onkeydown=e=>{if(e.key==='Enter')join($('#code').value)};$('#join').onclick=()=>join($('#code').value);
+{let v=null;try{v=sessionStorage.getItem('pps_v')}catch(e){}const r=/^\d{6}$/.test(Q.get('r')||'')?Q.get('r'):v;if(r){$('#code').value=r;join(r)}}
+window.__pps={state:()=>({cur,role,pages:doc&&doc.pages,seats,shown:[...shown.keys()],tEnd,ink:Object.keys(inkOf()).length})};
+</script></body></html>
