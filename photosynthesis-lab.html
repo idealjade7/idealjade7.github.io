@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>광합성과 호흡 실험실</title>
+<meta name="claude:search" content="중학교 2학년 과학 식물과 에너지 단원의 3D 가상 실험실이에요. 투명 밀폐 용기에 시금칫잎을 넣고 산소·이산화 탄소 센서로 광합성에 필요한 물질과 산물을 확인하고, 검정말의 기포 수로 빛의 세기·이산화 탄소 농도·온도와 광합성량의 관계를 변인 통제하며 탐구해요. 강낭콩 화분으로 낮과 밤에 일어나는 광합성과 호흡, 하루 동안의 기체 농도 그래프를 관찰해요. three.js 입체 장면이에요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{
+  --bg:#141517; --ink:#f2f0ec; --ink2:#c6c3bd; --mute:#959189;
+  --panel:rgba(22,23,25,.9); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+  --accent:#7fd18b; --ok:#86d69c; --warn:#ff9a7a; --hl:#ffd84d;
+  --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --pw:356px;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(16,17,19,.8);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lbl sub,.lbl sup{font-size:.72em;line-height:0}
+.lbl.dim{color:var(--ink2);font-weight:500;font-size:11.5px}
+.lbl.hint{border-color:rgba(127,209,139,.75);color:#dcf5df;background:rgba(18,44,24,.9)}
+.lbl.big{font-size:15px;padding:4px 12px;background:#f2f0ec;color:#1b1c1e;border-color:transparent}
+.lbl.ps{background:rgba(30,60,22,.92);border-color:#9be07f;color:#e6ffd9}
+.lbl.rs{background:rgba(70,40,18,.92);border-color:#ffb36b;color:#ffe9d2}
+.lbl.en{background:rgba(70,60,10,.9);border-color:#ffd84d;color:#fff4bf}
+.lbl.cnt{font-size:16px;font-family:var(--mono);background:rgba(10,30,45,.9);border-color:#8fd3ff}
+
+header{position:fixed;left:0;right:0;top:0;padding:10px max(16px,env(safe-area-inset-left,0px)) 0;display:flex;align-items:center;gap:14px;z-index:5;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--ink2)}
+.hbtns{margin-left:auto;display:flex;gap:8px}
+.btn{white-space:nowrap;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(8px);user-select:none;-webkit-user-select:none}
+.btn:hover{border-color:rgba(127,209,139,.6)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.on{background:var(--accent);color:#10301a;border-color:transparent}
+#tabs{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:62px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 48px)}
+body.embed #tabs{top:10px}
+.tab{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(8px)}
+.tab[aria-selected="true"]{background:var(--ink);color:#1b1c1e;border-color:transparent}
+body.embed header{display:none}
+
+#panel{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:12px;bottom:14px;width:var(--pw);background:var(--panel);border:1px solid var(--line);border-radius:16px;z-index:6;display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:transform .35s ease,opacity .35s}
+body:not(.embed) #panel{top:60px}
+#panel.closed{transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none}
+.phead{display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.phead h2{margin:0;font-size:17px;font-weight:700;text-wrap:balance}
+.phead .btn{margin-left:auto;padding:5px 10px;font-size:12px;white-space:nowrap;flex:none}
+#pbody{overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+#pbody p{margin:0}
+#pbody b{color:var(--ink)}
+#pbody sub,#pbody sup,.mcard sub,.mcard sup,#toast sub{font-size:.72em;line-height:0}
+.mission{background:rgba(127,209,139,.08);border:1px solid rgba(127,209,139,.35);border-radius:12px;padding:10px 12px}
+.mission h3{margin:0 0 6px;font-size:13px;color:var(--accent);letter-spacing:.04em}
+.mission ol{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.mission li{position:relative;padding-left:22px}
+.mission li::before{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;box-sizing:border-box;border-radius:4px;border:1.5px solid var(--mute)}
+.mission li.done{color:var(--ink)}
+.mission li.done::before{background:var(--ok);border-color:var(--ok)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.box.concl{border-color:rgba(134,214,156,.45);background:rgba(134,214,156,.08)}
+.box.concl b{color:var(--ok)}
+.box.concl[hidden]{display:none}
+.note{font-size:11.5px;color:var(--mute);line-height:1.5}
+.read{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;align-items:center}
+.read span:nth-child(even){font-family:var(--mono);font-size:15px;color:var(--ink);text-align:right}
+.read span.txt{font-family:var(--font)!important;font-size:13.5px!important;font-weight:600}
+.sub{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.chip.on{background:var(--ink);color:#1b1c1e;border-color:transparent}
+.eq{font-size:15px;color:var(--ink);font-weight:600;text-align:center;padding:4px 0;line-height:1.5}
+.eq small{display:block;font-size:11.5px;color:var(--hl);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(255,255,255,.35)}
+table.rt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.rt td,table.rt th{padding:5px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+table.rt th{color:var(--ink);font-weight:700}
+table.rt td.v{color:var(--ink);font-weight:600}
+table.rt td.q{color:var(--mute)}
+.ctl{font-size:12.5px;line-height:1.55}
+.ctl .d{color:var(--hl);font-weight:700}
+.ctl .s{color:var(--ink)}
+#pfoot{padding:8px 16px 12px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+#popen{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:60px;z-index:6;display:none}
+body.embed #popen{top:12px}
+#popen.show{display:block}
+
+#bar{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 50px)}
+#credit{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px;color:rgba(242,240,236,.55);z-index:5;pointer-events:none}
+#toast{position:fixed;left:calc((100vw - var(--pw)) / 2);top:110px;transform:translateX(-50%);background:rgba(16,17,19,.93);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:14px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:min(540px,calc(100vw - 32px));text-align:center;line-height:1.5}
+#toast.show{opacity:1}
+body.embed #toast{top:56px}
+#flash{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}
+#flash span{font-size:64px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(160,230,90,.9);transform:scale(.7)}
+#flash.on{animation:fl 1.6s ease}
+#flash.on span{animation:fs 1.6s ease}
+@keyframes fl{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes fs{0%{transform:scale(.6)}20%{transform:scale(1.08)}35%{transform:scale(1)}100%{transform:scale(1)}}
+
+.modal{position:fixed;inset:0;z-index:20;background:rgba(8,9,10,.6);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none!important}
+.mcard{background:#222326;border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;color:var(--ink2);font-size:14px;line-height:1.6;box-sizing:border-box}
+.mcard h2{margin:0 0 10px;color:var(--ink);font-size:18px;display:flex;align-items:center}
+.mcard h2 .btn{margin-left:auto}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q p{margin:0 0 8px;color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+.opt.right{background:rgba(134,214,156,.2);border-color:var(--ok)}
+.opt.wrong{background:rgba(255,154,122,.15);border-color:var(--warn)}
+.exp{margin-top:8px;font-size:13px;color:var(--ink2)}
+#qrbox{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:6px auto}
+#qrurl{word-break:break-all;font-size:12px;text-align:center;color:var(--mute)}
+
+@media (max-width:760px){
+  :root{--pw:0px}
+  .brand h1{font-size:16px;white-space:nowrap}.brand span{display:none}
+  .hbtns{gap:5px}.hbtns .btn{padding:6px 8px;font-size:12px}
+  #tabs{top:52px;max-width:calc(100vw - 32px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tab{font-size:12.5px;padding:6px 11px;flex:none}
+  #panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;height:52vh;border-radius:16px}
+  body:not(.embed) #panel{top:auto}
+  #panel.closed{transform:translateY(calc(100% + 30px))}
+  #popen{top:auto;bottom:calc(30px + env(safe-area-inset-bottom,0px));right:14px}
+  body.embed #popen{top:auto}
+  #bar{max-width:calc(100vw - 130px)}
+  #toast{left:50%;top:auto;bottom:150px}
+  .btn{padding:7px 10px;font-size:12.5px}
+  .lbl{font-size:11px;padding:1px 6px}
+  .lbl.big{font-size:13px;padding:3px 9px}
+  .lbl.cnt{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){#flash.on,#flash.on span{animation-duration:.01s}}
+</style>
+
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<header>
+  <div class="brand"><h1>광합성과 호흡 실험실</h1><span>중2 과학 Ⅴ. 식물과 에너지 · 광합성, 식물의 호흡과 광합성의 관계</span></div>
+  <div class="hbtns"><button class="btn" id="bSnd" type="button">소리 켜짐</button><button class="btn" id="bQuiz" type="button">확인 문제</button><button class="btn" id="bQR" type="button">QR</button></div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<aside id="panel">
+  <div class="phead"><h2 id="ptitle"></h2><button class="btn" id="pclose" type="button">접기</button></div>
+  <div id="pbody"></div>
+  <div id="pfoot">made by 한광여중 이상민</div>
+</aside>
+<button class="btn" id="popen" type="button">설명 보기</button>
+<div id="bar"></div>
+<div id="credit">made by 한광여중 이상민</div>
+<div id="toast"></div>
+<div id="flash"><span>성공!</span></div>
+<div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
+<div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const V3=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const TAU=Math.PI*2;
+const params=new URLSearchParams(location.search);
+const EMBED=params.get('embed')==='1';
+if(EMBED)document.body.classList.add('embed');
+const TABS=[
+  {id:'A',name:'① 광합성에 필요한 물질과 산물'},
+  {id:'B',name:'② 광합성이 잘 일어나는 조건'},
+  {id:'C',name:'③ 식물의 호흡과 광합성'}
+];
+const SX={A:0,B:170,C:340};
+const scParam=(params.get('sc')||'').toUpperCase();
+let tab=SX[scParam]!==undefined?scParam:'A';
+const isMobile=()=>innerWidth<=760;
+
+/* ---------- 렌더러·장면 ---------- */
+const stage=$('#stage');
+// 일부 그래픽 카드(인텔 내장 등)는 멀리서 볼 때 쓰는 축소용 그림을 만들다가 조각이 검게 깨져요. 그래서 축소용 그림을 직접 만들어 올려요.
+[window.WebGL2RenderingContext,window.WebGLRenderingContext].forEach(function(X){
+  if(!X)return;const P=X.prototype,tex=P.texImage2D,gen=P.generateMipmap;
+  P.texImage2D=function(...a){
+    if(a[0]===this.TEXTURE_2D&&a[1]===0){const t=this.getParameter(this.TEXTURE_BINDING_2D),s=a[5];if(t)t.__src=a.length===6&&(s instanceof HTMLCanvasElement||s instanceof HTMLImageElement)?a:null;}
+    return tex.apply(this,a);
+  };
+  P.generateMipmap=function(target){
+    const t=target===this.TEXTURE_2D&&this.getParameter(this.TEXTURE_BINDING_2D),a=t&&t.__src;
+    if(!a)return gen.call(this,target);
+    // 계속 다시 그리는 그림(분석 화면 등)은 축소용을 3장만 만들고 캔버스를 다시 써서 가볍게 해요
+    const again=t.__mips&&this.TEXTURE_MAX_LEVEL,mips=t.__mips||(t.__mips=[]);if(again)this.texParameteri(target,this.TEXTURE_MAX_LEVEL,3);
+    t.__src=null;let s=a[5],w=s.naturalWidth||s.width,h=s.naturalHeight||s.height;
+    for(let l=1;(w>1||h>1)&&!(again&&l>3);l++){
+      const c=again&&mips[l]||document.createElement('canvas'),g=c.getContext('2d');w=Math.max(1,w>>1);h=Math.max(1,h>>1);
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h;}else g.clearRect(0,0,w,h);if(again)mips[l]=c;
+      g.drawImage(s,0,0,w,h);tex.call(this,target,l,a[2],a[3],a[4],c);s=c;
+    }
+  };
+});const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x141517);
+scene.fog=new THREE.Fog(0x141517,560,1000);
+const camera=new THREE.PerspectiveCamera(36,1,0.5,1500);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.enablePan=false;
+controls.minPolarAngle=0.05;controls.maxPolarAngle=1.5;controls.minDistance=10;controls.maxDistance=600;
+controls.minAzimuthAngle=-1.25;controls.maxAzimuthAngle=1.25;controls.rotateSpeed=0.7;
+
+function canvasTex(w,h,draw,srgb=true){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+function makeNoise(seed){
+  const P=new Uint8Array(512);let s=seed||7;
+  for(let i=0;i<256;i++)P[i]=i;
+  for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[P[i],P[j]]=[P[j],P[i]];}
+  for(let i=0;i<256;i++)P[i+256]=P[i];
+  const R=new Float32Array(256);for(let i=0;i<256;i++){s=(s*16807)%2147483647;R[i]=s/2147483647;}
+  const sm=t=>t*t*(3-2*t);
+  return function(x,y,px,py){
+    const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    const x0=((xi%px)+px)%px,x1=(x0+1)%px,y0=((yi%py)+py)%py,y1=(y0+1)%py;
+    const h=(a,b)=>R[P[(P[a&255]+b)&255]];
+    const u=sm(xf),v=sm(yf);
+    const a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  };
+}
+function woodTexture(){
+  const N=makeNoise(23);
+  return canvasTex(1024,1024,(g,w,h)=>{
+    const img=g.createImageData(w,h),d=img.data;
+    for(let y=0;y<h;y++){
+      const plank=Math.floor(y/256),py=y%256;
+      for(let x=0;x<w;x++){
+        const u=x/w,v=y/h;
+        let n=0,a=1,f=1,tot=0;
+        for(let o=0;o<3;o++){n+=a*N(u*3*f+plank*13.1,v*24*f,3*f,24*f);tot+=a;a*=.5;f*=2;}
+        n/=tot;
+        const grain=Math.sin((py/256*9+n*5.5+N(u*6,plank*3.3,6,4)*2)*Math.PI*2);
+        let t=Math.pow(.5+.5*grain,2.2)*.55+N(u*40,v*180,40,180)*.25+n*.2;
+        const seam=py<3||py>253?.55:1;
+        const i=(y*w+x)*4;d[i]=(150-t*62)*seam;d[i+1]=(98-t*44)*seam;d[i+2]=(60-t*28)*seam;d[i+3]=255;
+      }
+    }
+    g.putImageData(img,0,0);
+  });
+}
+function brushedTex(){
+  return canvasTex(256,256,(g,w,h)=>{
+    g.fillStyle='#888';g.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){const y=Math.random()*h;const c=110+Math.random()*90|0;g.strokeStyle=`rgba(${c},${c},${c},.35)`;g.lineWidth=Math.random()*1.2+.3;g.beginPath();g.moveTo(0,y);g.lineTo(w,y+Math.random()*2-1);g.stroke();}
+  },false);
+}
+function makeEnv(){
+  const t=canvasTex(1024,512,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,'#e9ecf2');gr.addColorStop(.42,'#a9acb1');gr.addColorStop(.52,'#5e5850');gr.addColorStop(1,'#1d1a17');
+    g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='#ffffff';for(let i=0;i<4;i++)g.fillRect(70+i*250,120,130,90);
+    g.fillStyle='rgba(250,252,255,.95)';g.fillRect(0,28,w,10);
+  });
+  t.mapping=THREE.EquirectangularReflectionMapping;
+  const pm=new THREE.PMREMGenerator(renderer);const env=pm.fromEquirectangular(t).texture;pm.dispose();return env;
+}
+scene.environment=makeEnv();
+const hemi=new THREE.HemisphereLight(0xf1efe9,0x2f241a,.42);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6ea,.85);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:70,bottom:-60,near:10,far:320});
+sun.shadow.bias=-0.0006;sun.shadow.radius=3;
+scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xcfe2ff,.22);scene.add(fill);
+function placeSun(sx){sun.position.set(sx+30,110,70);sun.target.position.set(sx,0,0);fill.position.set(sx-70,40,70);}
+function roomLight(){sun.intensity=.85;sun.color.set(0xfff6ea);hemi.intensity=.42;fill.intensity=.22;renderer.toneMappingExposure=1;}
+
+const woodMap=woodTexture();woodMap.wrapS=woodMap.wrapT=THREE.RepeatWrapping;woodMap.repeat.set(5,1);
+const table=new THREE.Mesh(new THREE.BoxGeometry(560,4,130),new THREE.MeshStandardMaterial({map:woodMap,roughness:.6,envMapIntensity:.45}));
+table.position.set(170,-2,4);table.receiveShadow=true;scene.add(table);
+const wallTex=canvasTex(1024,512,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2d3034');gr.addColorStop(1,'#1e2023');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;for(let x=0;x<w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
+  for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+});
+wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(9,1.2);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(900,260),new THREE.MeshStandardMaterial({map:wallTex,roughness:.92}));
+wall.position.set(170,60,-60);wall.receiveShadow=true;scene.add(wall);
+
+/* ---------- 재질 ---------- */
+const M={
+  glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.03,transparent:true,opacity:.14,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.7,side:THREE.DoubleSide,depthWrite:false}),
+  plastic:new THREE.MeshPhysicalMaterial({color:0xf4fbff,metalness:0,roughness:.06,transparent:true,opacity:.11,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5,side:THREE.DoubleSide,depthWrite:false}),
+  lid:new THREE.MeshPhysicalMaterial({color:0xd9eefc,metalness:0,roughness:.12,transparent:true,opacity:.32,clearcoat:1,envMapIntensity:1.4,side:THREE.DoubleSide,depthWrite:false}),
+  steel:new THREE.MeshStandardMaterial({color:0xd3d6da,metalness:.95,roughness:.24,roughnessMap:brushedTex()}),
+  black:new THREE.MeshStandardMaterial({color:0x1f2124,roughness:.45,metalness:.3}),
+  dark:new THREE.MeshStandardMaterial({color:0x2a2d32,roughness:.38,metalness:.55}),
+  case:new THREE.MeshStandardMaterial({color:0x3b4a57,roughness:.42,metalness:.35}),
+  white:new THREE.MeshPhysicalMaterial({color:0xf4f4f1,roughness:.28,clearcoat:.5}),
+  sensW:new THREE.MeshPhysicalMaterial({color:0xeef0ee,roughness:.35,clearcoat:.4}),
+  blue:new THREE.MeshStandardMaterial({color:0x2f6fd6,roughness:.4}),
+  orange:new THREE.MeshStandardMaterial({color:0xe07a2a,roughness:.4}),
+  cable:new THREE.MeshStandardMaterial({color:0x202226,roughness:.6}),
+  water:new THREE.MeshPhysicalMaterial({color:0xbfe1f5,roughness:.05,transparent:true,opacity:.3,clearcoat:1,envMapIntensity:1.3,depthWrite:false,side:THREE.DoubleSide}),
+  bubble:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.6,clearcoat:1,envMapIntensity:2,depthWrite:false}),
+  powder:new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.9}),
+  hit:new THREE.MeshBasicMaterial({visible:false})
+};
+function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
+function basic(color,op){return new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:op!=null,opacity:op==null?1:op});}
+function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
+const SPH=new THREE.SphereGeometry(1,24,16);
+const SPHL=new THREE.SphereGeometry(1,12,8);
+const CYL=new THREE.CylinderGeometry(1,1,1,20,1);
+const YUP=new V3(0,1,0);
+function rod(par,a,b,r,mat){const d=b.clone().sub(a);const m=new THREE.Mesh(CYL,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(YUP,d.normalize());par.add(m);return m;}
+function tube(par,pts,r,mat){const c=new THREE.CatmullRomCurve3(pts);const m=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(16,pts.length*10),r,8,false),mat);par.add(m);return m;}
+
+/* ---------- 잎 ---------- */
+function leafTex(base,dark,vein,seed){
+  const N=makeNoise(seed||5);
+  return canvasTex(256,512,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,dark);gr.addColorStop(.5,base);gr.addColorStop(1,dark);g.fillStyle=gr;g.fillRect(0,0,w,h);
+    const img=g.getImageData(0,0,w,h),d=img.data;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=N(x/24,y/24,256/24|0,512/24|0)*.5+N(x/6,y/6,256/6|0,512/6|0)*.5;const k=(n-.5)*26;const i=(y*w+x)*4;d[i]+=k;d[i+1]+=k*1.2;d[i+2]+=k*.6;}
+    g.putImageData(img,0,0);
+    g.strokeStyle=vein;g.lineCap='round';g.lineWidth=7;g.beginPath();g.moveTo(w/2,h);g.lineTo(w/2,0);g.stroke();
+    g.lineWidth=2.6;
+    for(let k=1;k<10;k++){const y=h-k/10*h*.96;for(const s of[-1,1]){g.beginPath();g.moveTo(w/2,y);g.quadraticCurveTo(w/2+s*w*.2,y-h*.02,w/2+s*w*.46,y-h*.1);g.stroke();}}
+    g.globalAlpha=.35;g.lineWidth=1.2;
+    for(let k=0;k<60;k++){const x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*30,y+(Math.random()-.5)*30);g.stroke();}
+    g.globalAlpha=1;
+  });
+}
+function leafGeo(L,W,o){
+  o=o||{};const nu=20,nv=8,pos=[],uv=[],idx=[];
+  const p=o.p||.7,q=o.q||1,droop=o.droop||.12,cup=o.cup||.12;
+  for(let i=0;i<=nu;i++){const u=i/nu;const wid=W*.5*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(u,p))),q);
+    for(let j=0;j<=nv;j++){const v=j/nv*2-1;const x=v*wid;
+      pos.push(x,u*L,droop*L*u*u-cup*W*(1-v*v)*Math.sin(Math.PI*u));uv.push(v*.5+.5,u);}}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;idx.push(a,b,a+1,b,b+1,a+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+const LM={
+  spin:new THREE.MeshStandardMaterial({map:leafTex('#3f7f2c','#28561a','#8fc46a',11),roughness:.5,side:THREE.DoubleSide}),
+  bean:new THREE.MeshStandardMaterial({map:leafTex('#5f9e3c','#3d7324','#a6d47e',17),roughness:.58,side:THREE.DoubleSide}),
+  elo:new THREE.MeshStandardMaterial({color:new THREE.Color('#2f6b22').convertSRGBToLinear(),roughness:.45,side:THREE.DoubleSide}),
+  stem:new THREE.MeshStandardMaterial({color:new THREE.Color('#6da544').convertSRGBToLinear(),roughness:.55}),
+  stemD:new THREE.MeshStandardMaterial({color:new THREE.Color('#3f7a2a').convertSRGBToLinear(),roughness:.5})
+};
+// 잎 한 장(길이 방향 +z, 위로 tilt만큼 들림)
+function placeLeaf(par,pos,az,tilt,L,W,mat,o){
+  const g=new THREE.Group();g.position.copy(pos);g.rotation.y=az;par.add(g);
+  const m=new THREE.Mesh(leafGeo(L,W,o),mat);m.rotation.x=Math.PI/2-tilt;m.castShadow=true;m.receiveShadow=true;g.add(m);
+  g.userData.tip=m;return g;
+}
+const soilTex=canvasTex(256,256,(g,w,h)=>{const N=makeNoise(41);const img=g.createImageData(w,h),d=img.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=N(x/10,y/10,25,25)*.6+Math.random()*.4;const i=(y*w+x)*4;d[i]=70+n*50;d[i+1]=48+n*34;d[i+2]=30+n*20;d[i+3]=255;}g.putImageData(img,0,0);});
+const potTex=canvasTex(256,128,(g,w,h)=>{const N=makeNoise(9);const img=g.createImageData(w,h),d=img.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=N(x/14,y/14,18,9)*.7+Math.random()*.3;const i=(y*w+x)*4;d[i]=176+n*40;d[i+1]=92+n*26;d[i+2]=58+n*18;d[i+3]=255;}g.putImageData(img,0,0);});
+
+/* ---------- 라벨 ---------- */
+const labels=[];const labelBox=$('#labels');
+function addLabel(html,anchor,station,cls){
+  const el=document.createElement('div');el.className='lbl'+(cls?' '+cls:'');el.innerHTML=html;labelBox.appendChild(el);
+  const L={el,anchor:anchor.isObject3D?anchor:anchor.clone(),station,visible:true,html};labels.push(L);return L;
+}
+function setLabel(L,html,pos,vis){if(html!=null&&L.html!==html){L.html=html;L.el.innerHTML=html;}if(pos)L.anchor.copy(pos);if(vis!=null)L.visible=vis;}
+function setCls(L,cls){const c='lbl '+cls;if(L.el.className!==c)L.el.className=c;}
+const _v=new V3();
+function updateLabels(){
+  const w=innerWidth,h=innerHeight;
+  for(const L of labels){
+    if(L.station!==tab||!L.visible){if(L.el.style.display!=='none')L.el.style.display='none';continue;}
+    if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else{_v.copy(L.anchor);_v.x+=SX[L.station];}
+    _v.project(camera);
+    if(_v.z>1){L.el.style.display='none';continue;}
+    L.el.style.display='';L.el.style.left=((_v.x+1)/2*w)+'px';L.el.style.top=((1-_v.y)/2*h)+'px';
+  }
+}
+function toScreen(p){_v.copy(p).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight];}
+function screenRect(obj){
+  const b=new THREE.Box3().setFromObject(obj);const r=[1e9,1e9,-1e9,-1e9];
+  for(let i=0;i<8;i++){const p=new V3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);const s=toScreen(p);r[0]=Math.min(r[0],s[0]);r[1]=Math.min(r[1],s[1]);r[2]=Math.max(r[2],s[0]);r[3]=Math.max(r[3],s[1]);}
+  return r;
+}
+function nearRect(x,y,r,pad){return x>r[0]-pad&&x<r[2]+pad&&y>r[1]-pad&&y<r[3]+pad;}
+
+/* ---------- 트윈·안내 ---------- */
+const tweens=[];
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tween(dur,fn,done,ease){const tw={t:0,dur,fn,done,ease:ease||easeIO};tweens.push(tw);return tw;}
+function updTweens(dt){
+  for(let i=tweens.length-1;i>=0;i--){
+    const tw=tweens[i];tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(tw.ease(k));
+    if(k>=1){tweens.splice(i,1);if(tw.done)tw.done();}
+  }
+}
+let toastT=0;
+function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
+function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');sndWin();}
+
+/* ---------- 집기(끌기) ---------- */
+const picks=[];
+function addPick(obj,station,grab,r,off,geo){
+  const hit=new THREE.Mesh(geo||new THREE.SphereGeometry(r,10,8),M.hit);if(off)hit.position.copy(off);
+  hit.userData.p={station,grab,enabled:true};obj.add(hit);picks.push(hit);return hit.userData.p;
+}
+const ray=new THREE.Raycaster();const ndc=new THREE.Vector2();
+function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
+function rayPlane(e,plane){setNDC(e);ray.setFromCamera(ndc,camera);const p=new V3();return ray.ray.intersectPlane(plane,p)?p:null;}
+let camAnim=null;
+function onDown(e){
+  ensureAudio();
+  if(e.button>0||camAnim)return;
+  setNDC(e);ray.setFromCamera(ndc,camera);
+  const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
+  const hits=ray.intersectObjects(list,false);
+  let h=null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(!h)return;
+  e.stopPropagation();e.preventDefault();
+  // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
+  controls.enabled=false;
+  const sx=e.clientX,sy=e.clientY,t0=performance.now();let moved=false;
+  const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>7)moved=true;if(h.move)h.move(ev,moved);};
+  const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    const tap=!moved&&performance.now()-t0<450;if(h.up)h.up(ev,tap);if(!camAnim)controls.enabled=true;};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+}
+stage.addEventListener('pointerdown',onDown,true);
+// 다이얼: 화면에서 원을 그리듯 돌리기
+function dialGrab(centerFn,onDelta,onEnd){
+  return e=>{
+    const c=centerFn();let a0=Math.atan2(e.clientY-c[1],e.clientX-c[0]);
+    return {move(ev){const a=Math.atan2(ev.clientY-c[1],ev.clientX-c[0]);let d=a-a0;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;a0=a;onDelta(d);},up(ev,tap){if(onEnd)onEnd(tap);}};
+  };
+}
+
+/* ---------- 소리 ---------- */
+let AC=null,master=null,soundOn=true;
+function ensureAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.55:0;master.connect(AC.destination);}catch(err){AC=null;}
+}
+$('#bSnd').onclick=()=>{soundOn=!soundOn;$('#bSnd').textContent=soundOn?'소리 켜짐':'소리 꺼짐';if(master)master.gain.setTargetAtTime(soundOn?.55:0,AC.currentTime,.03);};
+function tone(f,dur,vol,type,f2){if(!AC)return;const t=AC.currentTime;const o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=AC.createGain();g.gain.setValueAtTime(vol||.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);}
+function sndClick(f){tone(f||1200,.07,.22,'triangle');}
+function sndIn(){tone(520,.16,.22,'sine',1040);}
+function sndNo(){tone(180,.18,.22,'square');}
+function sndPlip(){tone(900+Math.random()*500,.06,.08,'sine',1800);}
+function sndWin(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.18,'triangle'),i*90));}
+
+/* ---------- 스마트 기기(그래프 화면) ---------- */
+function makeTablet(par,x,z,ry){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;par.add(g);
+  const body=new THREE.Group();body.position.set(0,9.6,0);body.rotation.x=-.24;g.add(body);
+  addM(body,new THREE.BoxGeometry(25,16,1),M.black);
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=640;const ctx=cv.getContext('2d');
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
+  const scr=addM(body,new THREE.PlaneGeometry(23.6,14.75),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),0,0,.52);
+  // 받침대
+  const st=new THREE.Group();g.add(st);
+  addM(st,new THREE.BoxGeometry(12,.8,7),M.dark,0,.4,1.2);
+  rod(st,new V3(0,.8,2.5),new V3(0,6,-.5),.5,M.dark);
+  shadowAll(g);
+  return {g,body,scr,ctx,tex,cv};
+}
+function drawGraph(T,cfg){
+  const c=T.ctx,W=1024,H=640;
+  c.fillStyle='#0c1114';c.fillRect(0,0,W,H);
+  c.fillStyle='#18222a';c.fillRect(0,0,W,70);
+  c.textBaseline='middle';c.textAlign='left';
+  c.fillStyle='#e8eef2';c.font='600 29px "IBM Plex Sans KR",sans-serif';c.fillText(cfg.title,26,36);
+  let rx=W-24;c.textAlign='right';
+  (cfg.read||[]).slice().reverse().forEach(r=>{c.font='600 27px "Share Tech Mono","IBM Plex Sans KR",monospace';c.fillStyle=r.c;c.fillText(r.t,rx,36);rx-=c.measureText(r.t).width+30;});
+  const hasR=cfg.series.some(s=>s.axis==='R');
+  const L=118,R=W-(hasR?132:44),Tp=104,B=H-84;
+  const X=v=>L+(v-cfg.x0)/(cfg.x1-cfg.x0)*(R-L);
+  (cfg.shade||[]).forEach(s=>{c.fillStyle=s[2];c.fillRect(X(s[0]),Tp,X(s[1])-X(s[0]),B-Tp);});
+  c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=1.5;
+  c.font='22px "IBM Plex Sans KR",sans-serif';c.fillStyle='#9aa6ae';c.textAlign='center';
+  cfg.xt.forEach(([v,lab])=>{const x=X(v);c.beginPath();c.moveTo(x,Tp);c.lineTo(x,B);c.stroke();c.fillText(lab,x,B+26);});
+  c.fillStyle='#c3ccd2';c.font='600 22px "IBM Plex Sans KR",sans-serif';c.fillText(cfg.xl,(L+R)/2,B+60);
+  cfg.series.forEach(s=>{
+    const Y=v=>B-(v-s.y0)/(s.y1-s.y0)*(B-Tp);
+    c.font='21px "Share Tech Mono",monospace';c.fillStyle=s.c;c.textAlign=s.axis==='R'?'left':'right';
+    s.yt.forEach(v=>{const y=Y(v);if(s.axis!=='R'){c.strokeStyle='rgba(255,255,255,.08)';c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();}c.fillText(s.fmt?s.fmt(v):String(v),s.axis==='R'?R+10:L-10,y);});
+    c.save();c.translate(s.axis==='R'?W-14:16,(Tp+B)/2);c.rotate(s.axis==='R'?Math.PI/2:-Math.PI/2);c.textAlign='center';c.font='600 21px "IBM Plex Sans KR",sans-serif';c.fillText(s.name,0,0);c.restore();
+    c.save();c.beginPath();c.rect(L,Tp-6,R-L,B-Tp+12);c.clip();
+    if(s.pts.length){
+      c.strokeStyle=s.c;c.lineWidth=s.dash?3:4.5;c.setLineDash(s.dash?[10,8]:[]);c.globalAlpha=s.dash?.55:1;c.lineJoin='round';
+      c.beginPath();s.pts.forEach((p,i)=>{const x=X(p[0]),y=Y(p[1]);if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.stroke();c.setLineDash([]);c.globalAlpha=1;
+      if(s.dots){c.fillStyle=s.c;s.pts.forEach(p=>{c.beginPath();c.arc(X(p[0]),Y(p[1]),9,0,TAU);c.fill();});}
+    }
+    c.restore();
+  });
+  c.strokeStyle='#5e6a72';c.lineWidth=2.5;c.beginPath();c.moveTo(L,Tp-4);c.lineTo(L,B);c.lineTo(R,B);if(hasR)c.lineTo(R,Tp-4);c.stroke();
+  if(cfg.cursor!=null){const x=X(cfg.cursor);c.strokeStyle='rgba(255,216,77,.85)';c.lineWidth=2.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(x,Tp);c.lineTo(x,B);c.stroke();c.setLineDash([]);}
+  if(cfg.msg){c.fillStyle='rgba(12,17,20,.82)';c.fillRect(L+40,(Tp+B)/2-42,R-L-80,84);c.fillStyle='#e8eef2';c.textAlign='center';c.font='600 27px "IBM Plex Sans KR",sans-serif';c.fillText(cfg.msg,(L+R)/2,(Tp+B)/2);}
+  T.tex.needsUpdate=true;
+}
+const COL={co2:'#64b5ff',o2:'#ff7f6e',pt:'#9be07f'};
+
+/* ---------- 센서 ---------- */
+function o2Sensor(par,x,y,z){
+  const g=new THREE.Group();g.position.set(x,y,z);par.add(g);
+  addM(g,new THREE.CylinderGeometry(1.4,1.4,7.5,28),M.sensW,0,3.75,0);
+  addM(g,new THREE.CylinderGeometry(1.45,1.45,1.2,28),M.blue,0,6.2,0);
+  addM(g,new THREE.CylinderGeometry(1.05,1.2,1.2,28),M.dark,0,.6,0);
+  addM(g,new THREE.BoxGeometry(3.6,.5,3.6),M.dark,0,.25,0);
+  shadowAll(g);return g;
+}
+function co2Sensor(par,x,y,z){
+  const g=new THREE.Group();g.position.set(x,y,z);par.add(g);
+  addM(g,new THREE.BoxGeometry(5.6,3.4,4),M.sensW,0,1.7,0);
+  addM(g,new THREE.BoxGeometry(5.7,.8,4.1),M.orange,0,3.0,0);
+  for(let i=0;i<5;i++)addM(g,new THREE.BoxGeometry(.32,1.6,.1),M.black,-1.6+i*.8,1.5,2.02);
+  shadowAll(g);return g;
+}
+
+/* ================= A. 광합성에 필요한 물질과 산물 ================= */
+const gA=new THREE.Group();gA.position.x=SX.A;scene.add(gA);
+const AS={n:0,lidClosed:false,lamp:false,run:false,t:0,co2:630,o2:202250,pts:[],last:{on:null,off:null},runLamp:false,m:{leaf:false,lid:false,on:false,off:false},done:false,acc:0};
+const boxA={w:34,h:16,d:22,x:0,z:2};
+const contA=new THREE.Group();contA.position.set(boxA.x,boxA.h/2,boxA.z);gA.add(contA);
+{
+  const geo=new THREE.BoxGeometry(boxA.w,boxA.h,boxA.d);
+  addM(contA,geo,[M.plastic,M.plastic,M.hit,M.plastic,M.plastic,M.plastic]);
+  contA.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.5})));
+  addM(contA,new THREE.BoxGeometry(boxA.w-.4,.3,boxA.d-.4),new THREE.MeshStandardMaterial({color:0xe8ecee,roughness:.6,transparent:true,opacity:.35,depthWrite:false}),0,-boxA.h/2+.2,0);
+}
+const lidPivot=new THREE.Group();lidPivot.position.set(0,boxA.h/2,-boxA.d/2);contA.add(lidPivot);
+const lid=new THREE.Group();lid.position.set(0,.4,boxA.d/2);lidPivot.add(lid);
+{
+  const lg=new THREE.BoxGeometry(boxA.w+1,.8,boxA.d+1);addM(lid,lg,M.lid);
+  lid.add(new THREE.LineSegments(new THREE.EdgesGeometry(lg),new THREE.LineBasicMaterial({color:0xcfe6f8,transparent:true,opacity:.7})));
+  addM(lid,new THREE.BoxGeometry(6,.9,1.4),M.blue,0,.3,boxA.d/2+.2);
+}
+lidPivot.rotation.x=-1.95;
+const lidHit=addPick(lid,'A',()=>({up(ev,tap){toggleLid();}}),1,null,new THREE.BoxGeometry(boxA.w+2,3,boxA.d+2));
+const o2A=o2Sensor(gA,-12,.3,-5.5),co2A=co2Sensor(gA,11,.3,-5.5);
+// 접시와 시금칫잎
+const plateA=new THREE.Group();plateA.position.set(-36,0,9);gA.add(plateA);
+addM(plateA,new THREE.CylinderGeometry(10.5,9,.9,48),M.white,0,.45,0).receiveShadow=true;
+addM(plateA,new THREE.TorusGeometry(10.2,.35,10,48),M.white,0,.9,0).rotation.x=Math.PI/2;
+const SLOT=[new V3(-12,.75,4.5),new V3(-4,.75,3.8),new V3(4,.75,4.6),new V3(12,.75,3.9)];
+const leavesA=[];
+function makeSpinach(){
+  const g=new THREE.Group();
+  const lf=new THREE.Mesh(leafGeo(11,8,{p:.62,q:.85,droop:-.02,cup:.06}),LM.spin);lf.position.z=-5.5;lf.rotation.x=Math.PI/2;lf.castShadow=true;lf.receiveShadow=true;g.add(lf);
+  rod(g,new V3(0,0,-5.5),new V3(0,-.1,-9.4),.32,LM.stem);
+  return g;
+}
+for(let i=0;i<4;i++){
+  const g=makeSpinach();g.userData.home=new V3(-36+(i-1.5)*1.6,1.1+i*.28,9+(i%2?1.2:-1.2));g.userData.homeR=.5-i*.35;g.position.copy(g.userData.home);g.rotation.y=g.userData.homeR;gA.add(g);
+  const L={g,i,inBox:false,slot:-1};leavesA.push(L);
+  addPick(g,'A',e=>grabLeaf(L,e),1,new V3(0,0,-1),new THREE.BoxGeometry(8,2.5,13));
+}
+function freeSlot(){for(let s=0;s<SLOT.length;s++)if(!leavesA.some(l=>l.slot===s))return s;return -1;}
+function grabLeaf(L,e){
+  if(AS.run){say('측정하는 동안에는 잎을 옮기지 않아요.');return null;}
+  if(L.inBox&&AS.lidClosed){say('뚜껑을 열어야 잎을 꺼낼 수 있어요.');return null;}
+  const plane=new THREE.Plane(new V3(0,1,0),-20);
+  const p0=L.g.position.clone();
+  return {
+    move(ev,moved){if(!moved)return;const p=rayPlane(ev,plane);if(!p)return;L.g.position.set(p.x-SX.A,lerp(L.g.position.y,20,.35),p.z);L.g.rotation.y=lerp(L.g.rotation.y,0,.2);},
+    up(ev,tap){
+      const r=screenRect(contA);const inside=nearRect(ev.clientX,ev.clientY,r,10)&&!tap;
+      if(inside&&!AS.lidClosed){
+        let s=L.slot>=0?L.slot:freeSlot();
+        if(s<0){backLeaf(L);return;}
+        L.slot=s;L.inBox=true;const to=SLOT[s].clone();to.y+=.05;const from=L.g.position.clone();const r0=L.g.rotation.y;const r1=(s%2?.05:-.06);
+        tween(.4,k=>{L.g.position.lerpVectors(from,to,k);L.g.rotation.y=lerp(r0,r1,k);});sndIn();
+        countLeaves();
+      }else{
+        if(inside&&AS.lidClosed)say('뚜껑이 닫혀 있어요. 뚜껑을 눌러 연 다음 넣어요.');
+        if(tap&&!L.inBox)say('잎을 끌어 <b>투명 밀폐 용기</b> 안에 넣어요.');
+        backLeaf(L);
+      }
+    }
+  };
+}
+function backLeaf(L){
+  const from=L.g.position.clone(),to=L.g.userData.home,r0=L.g.rotation.y;
+  if(L.inBox){L.inBox=false;L.slot=-1;countLeaves();}
+  tween(.4,k=>{L.g.position.lerpVectors(from,to,k);L.g.rotation.y=lerp(r0,L.g.userData.homeR,k);});
+}
+function countLeaves(){AS.n=leavesA.filter(l=>l.inBox).length;if(AS.n>=4)AS.m.leaf=true;refreshA();}
+function toggleLid(){
+  if(AS.run&&AS.lidClosed){stopRunA('뚜껑을 열어서 측정을 멈췄어요. 공기가 새면 정확히 측정할 수 없어요.');}
+  AS.lidClosed=!AS.lidClosed;const a0=lidPivot.rotation.x,a1=AS.lidClosed?0:-1.95;
+  tween(.6,k=>{lidPivot.rotation.x=lerp(a0,a1,k);});sndClick(AS.lidClosed?700:900);
+  if(AS.lidClosed){if(AS.n>=4)AS.m.lid=true;say(AS.n?'뚜껑을 닫아 <b>밀폐</b>했어요. 이제 전등을 켜고 측정해 봐요.':'뚜껑을 닫았어요. 먼저 시금칫잎을 넣어야 해요.');}
+  refreshA();
+}
+// 엘이디(LED) 전등
+const lampA=new THREE.Group();gA.add(lampA);
+const lampAMat=new THREE.MeshStandardMaterial({color:0x777777,emissive:0xfff7e0,emissiveIntensity:0,roughness:.4});
+{
+  addM(lampA,new THREE.CylinderGeometry(4.2,4.6,1.4,40),M.dark,24,.7,-13);
+  rod(lampA,new V3(24,1.2,-13),new V3(24,34,-13),.55,M.steel);
+  rod(lampA,new V3(24,34,-13),new V3(2,35,0),.5,M.steel);
+  addM(lampA,SPH,M.dark,24,34,-13).scale.setScalar(.9);
+  const head=new THREE.Group();head.position.set(0,35.6,1.5);lampA.add(head);
+  addM(head,new THREE.BoxGeometry(15,1.6,9),M.dark);
+  addM(head,new THREE.PlaneGeometry(13.6,7.6),lampAMat,0,-.82,0).rotation.x=Math.PI/2;
+  addM(lampA,new THREE.BoxGeometry(2.4,.6,1.4),M.redP||M.orange,24,1.6,-9.4);
+  shadowAll(lampA);
+}
+const spotA=new THREE.SpotLight(0xfff3df,0,90,.75,.6,1.2);spotA.position.set(0,34.5,1.5);spotA.target.position.set(0,0,2);spotA.castShadow=true;spotA.shadow.mapSize.set(1024,1024);gA.add(spotA,spotA.target);
+const coneA=addM(gA,new THREE.CylinderGeometry(6.5,17,33,40,1,true),new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),0,18.4,2);
+addPick(lampA,'A',()=>({up(ev,tap){if(tap)toggleLampA();}}),1,new V3(0,35.6,1.5),new THREE.BoxGeometry(17,4,11));
+addPick(lampA,'A',()=>({up(ev,tap){if(tap)toggleLampA();}}),1,new V3(24,1.4,-12),new THREE.BoxGeometry(10,4,10));
+function toggleLampA(){
+  if(AS.run){stopRunA('측정 도중에 전등을 바꿔서 측정을 멈췄어요. 조건을 정한 다음 처음부터 측정해요.');}
+  AS.lamp=!AS.lamp;sndClick(AS.lamp?1500:900);
+  const a=lampAMat.emissiveIntensity,b=AS.lamp?2.2:0;
+  tween(.25,k=>{const v=lerp(a,b,k);lampAMat.emissiveIntensity=v;spotA.intensity=v*.42;coneA.material.opacity=v*.035;});
+  refreshA();
+}
+// 스마트 기기와 전선
+const tabA=makeTablet(gA,39,8,-.42);
+addPick(tabA.body,'A',()=>({up(ev,tap){if(tap)startRunA();}}),1,null,new THREE.BoxGeometry(25,16,2));
+tube(gA,[new V3(-12,7.6,-5.5),new V3(-13,13,-8),new V3(-6,16.5,-12.5),new V3(14,10,-15),new V3(32,3,-6),new V3(37,.5,4)],.28,M.cable);
+tube(gA,[new V3(11,3.6,-5.5),new V3(12,8,-9),new V3(16,13,-13.2),new V3(26,6,-10),new V3(34,1,2),new V3(38,.5,5)],.28,M.cable);
+const lblA={
+  box:addLabel('투명 밀폐 용기',new V3(0,-1.2,14.5),'A','dim'),
+  o2:addLabel('산소 센서',new V3(-12,10,-5.5),'A'),
+  co2:addLabel('이산화 탄소 센서',new V3(11,6.2,-5.5),'A'),
+  lamp:addLabel('엘이디(LED) 전등 <span style="color:#9aa">· 눌러서 켜기</span>',new V3(-4,40,1.5),'A','hint'),
+  plate:addLabel('시금칫잎',new V3(-36,6,9),'A','hint'),
+  tab:addLabel('스마트 기기 · 눌러서 측정 시작',new V3(39,20.5,8),'A','hint')
+};
+function startRunA(){
+  if(AS.run){say('측정 중이에요. 10분이 다 될 때까지 기다려요.');return;}
+  if(!AS.lidClosed){say('먼저 <b>뚜껑을 닫아</b> 공기가 새지 않게 해요.');sndNo();return;}
+  if(AS.n===0)say('잎이 없이 측정해요. 기체 농도가 어떻게 되는지 볼까요?');
+  else say(`측정 전에 용기를 환기해서 처음 농도를 맞췄어요. ${AS.lamp?'전등을 켠 채':'전등을 끈 채'} 10분 동안 10초 간격으로 측정해요.`);
+  AS.run=true;AS.t=0;AS.co2=630;AS.o2=202250;AS.pts=[[0,630,202250]];AS.runLamp=AS.lamp;AS.acc=0;sndIn();buildBar();refreshA();
+}
+function stopRunA(msg){AS.run=false;if(msg)say(msg,4200);buildBar();refreshA();}
+function stepA(dt){
+  if(AS.run){
+    const sp=.5;AS.t=Math.min(10,AS.t+dt*sp);
+    while(AS.pts.length&&AS.pts[AS.pts.length-1][0]+1/6<=AS.t+1e-6){
+      const t1=AS.pts[AS.pts.length-1][0]+1/6;const f=AS.n/4;
+      const dC=(AS.runLamp?-5:1.4)*f/6;
+      AS.co2+=dC+(Math.random()-.5)*.35;AS.o2+=-10*dC+(Math.random()-.5)*4;
+      AS.pts.push([t1,AS.co2,AS.o2]);
+    }
+    if(AS.t>=10-1e-6){
+      AS.run=false;const d={co2:AS.co2-630,o2:AS.o2-202250,n:AS.n};
+      if(AS.runLamp)AS.last.on=d;else AS.last.off=d;
+      if(AS.n>=4){if(AS.runLamp)AS.m.on=true;else AS.m.off=true;}
+      say(AS.n===0?'잎이 없으면 농도가 거의 그대로예요.':AS.runLamp?`10분 동안 이산화 탄소는 <b>${Math.round(-d.co2)} ppm 줄고</b>, 산소는 <b>${Math.round(d.o2)} ppm 늘었어요</b>.`:`전등을 끄니 이산화 탄소가 <b>조금 늘고</b> 산소가 조금 줄었어요.`,4600);
+      if(AS.n>0&&AS.n<4)setTimeout(()=>say('시금칫잎을 4장 넣고 측정하면 변화가 더 분명해요.'),4700);
+      buildBar();refreshA();
+    }
+  }
+  drawA();
+}
+let drawAT=0;
+function drawA(force){
+  drawAT-=1;if(!force&&drawAT>0)return;drawAT=6;
+  const other=AS.run?null:null;
+  const last=AS.pts.length?AS.pts[AS.pts.length-1]:null;
+  drawGraph(tabA,{
+    title:AS.run?`측정 중 · ${AS.runLamp?'전등 켬':'전등 끔'}`:AS.pts.length>1?`측정 끝 · ${AS.runLamp?'전등 켬':'전등 끔'}`:'기체 농도 측정',
+    read:last?[{t:`CO₂ ${last[1].toFixed(0)} ppm`,c:COL.co2},{t:`O₂ ${Math.round(last[2]).toLocaleString()} ppm`,c:COL.o2}]:[{t:'CO₂ 630 ppm',c:COL.co2},{t:'O₂ 202,250 ppm',c:COL.o2}],
+    x0:0,x1:10,xt:[0,1,2,3,4,5,6,7,8,9,10].map(v=>[v,String(v)]),xl:'시간(분)',
+    series:[
+      {name:'이산화 탄소 농도(ppm)',c:COL.co2,axis:'L',y0:570,y1:640,yt:[580,590,600,610,620,630],pts:AS.pts.map(p=>[p[0],p[1]])},
+      {name:'산소 농도(ppm)',c:COL.o2,axis:'R',y0:202150,y1:202850,yt:[202250,202450,202650,202850],fmt:v=>v.toLocaleString(),pts:AS.pts.map(p=>[p[0],p[2]])}
+    ],
+    msg:AS.pts.length?null:'뚜껑을 닫고 화면을 누르면 측정을 시작해요'
+  });
+}
+
+/* ================= B. 광합성이 잘 일어나는 조건 ================= */
+const gB=new THREE.Group();gB.position.x=SX.B;scene.add(gB);
+const BX=6; // 표본병 중심 x
+const VARS={light:{name:'빛의 세기',unit:'%'},co2:{name:'이산화 탄소 농도',unit:'%'},temp:{name:'온도',unit:'°C'}};
+const BS={v:'light',d:15,c:1,T:30,count:false,cT:0,cN:0,acc:0,pts:{light:[],co2:[],temp:[]},done:false,lastCount:null};
+const STD={d:15,c:1,T:30};
+function lightI(d){return Math.round(Math.pow(15/d,2)*100);}
+function rateB(){
+  const I=lightI(BS.d);const f=1-Math.exp(-I/25);
+  const g=1-Math.exp(-(BS.c+.08)/.35);
+  const T=BS.T;let h=T<=35?Math.pow(clamp(T/35,0,1),1.6):Math.max(0,1-Math.pow((T-35)/8,1.5));
+  return 44*f*g*h;
+}
+// 수조
+const bath=new THREE.Group();bath.position.set(BX,0,0);gB.add(bath);
+const bathW=28,bathH=14,bathD=24;
+{
+  const geo=new THREE.BoxGeometry(bathW,bathH,bathD);addM(bath,geo,[M.glass,M.glass,M.hit,M.glass,M.glass,M.glass],0,bathH/2,0);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.45}));e.position.y=bathH/2;bath.add(e);
+}
+const bathWaterMat=new THREE.MeshPhysicalMaterial({color:0xbfe1f5,roughness:.05,transparent:true,opacity:.24,clearcoat:1,envMapIntensity:1.2,depthWrite:false});
+addM(bath,new THREE.BoxGeometry(bathW-.5,11,bathD-.5),bathWaterMat,0,5.7,0);
+// 히터 막대
+rod(bath,new V3(-11,1.5,-9),new V3(-11,13,-9),.7,M.steel);
+rod(bath,new V3(11,1.5,-9),new V3(11,13,-9),.7,M.steel);
+rod(bath,new V3(-11,1.5,-9),new V3(11,1.5,-9),.7,M.steel);
+// 표본병
+const jarB=new THREE.Group();jarB.position.set(0,.6,0);bath.add(jarB);
+addM(jarB,new THREE.CylinderGeometry(6,6,22,48,1,true),M.glass,0,11,0);
+addM(jarB,new THREE.CylinderGeometry(6,6,.5,48),M.glass,0,.25,0);
+addM(jarB,new THREE.TorusGeometry(6,.3,10,48),M.glass,0,22,0).rotation.x=Math.PI/2;
+addM(jarB,new THREE.CylinderGeometry(5.75,5.75,18.4,48),M.water,0,9.5,0);
+const jarTopY=.6+18.7;
+// 검정말(거꾸로 넣어 자른 줄기 끝이 위)
+const eloG=new THREE.Group();jarB.add(eloG);
+{
+  const pts=[new V3(0,1.4,0),new V3(.6,5,.3),new V3(-.3,9,-.2),new V3(.4,13,.2),new V3(0,16.2,0)];
+  const curve=new THREE.CatmullRomCurve3(pts);
+  eloG.add(new THREE.Mesh(new THREE.TubeGeometry(curve,60,.32,8,false),LM.stemD));
+  const lg=leafGeo(2.2,.55,{p:.5,q:.7,droop:.05,cup:.05});
+  const N=20*4;const inst=new THREE.InstancedMesh(lg,LM.elo,N);const dm=new THREE.Object3D();let k=0;
+  for(let w=0;w<20;w++){const u=.02+w/20*.86;const p=curve.getPoint(u);for(let j=0;j<4;j++){
+    const az=j/4*TAU+w*.7;dm.position.copy(p);dm.rotation.set(0,0,0);dm.rotateY(az);dm.rotateX(Math.PI/2+.9);dm.updateMatrix();inst.setMatrixAt(k++,dm.matrix);}}
+  inst.castShadow=true;eloG.add(inst);
+  addM(eloG,new THREE.TorusGeometry(.7,.28,8,20),M.steel,0,1.4,0).rotation.x=Math.PI/2;
+}
+const cutY=.6+16.2;
+// 공기 방울
+const bubbles=[];
+for(let i=0;i<50;i++){const m=new THREE.Mesh(SPHL,M.bubble);m.visible=false;bath.add(m);bubbles.push({m,on:false,v:0,ph:0});}
+function emitBubble(){const b=bubbles.find(b=>!b.on);if(!b)return;b.on=true;b.v=5+Math.random()*2;b.ph=Math.random()*TAU;const s=.28+Math.random()*.22;b.m.scale.setScalar(s);b.m.position.set((Math.random()-.5)*.4,cutY+.3,(Math.random()-.5)*.4);b.m.visible=true;}
+// 전등과 자(레일)
+const rulerTex=canvasTex(2048,96,(g,w,h)=>{
+  g.fillStyle='#e9e2cf';g.fillRect(0,0,w,h);g.fillStyle='#1b1c1e';g.font='600 30px "IBM Plex Sans KR",sans-serif';g.textAlign='center';
+  // x(local) -52 ~ -2 → 거리 = BX - x
+  for(let d=8;d<=58;d++){const x=(BX-d+52)/50*w;const big=d%5===0;g.fillRect(x-1.5,0,3,big?40:20);if(d%10===0&&d>=10)g.fillText(d+' cm',x,74);}
+});
+const ruler=addM(gB,new THREE.BoxGeometry(50,.5,4),[M.white,M.white,new THREE.MeshStandardMaterial({map:rulerTex,roughness:.7}),M.white,M.white,M.white],-27,.25,-3);
+ruler.receiveShadow=true;
+const lampB=new THREE.Group();gB.add(lampB);
+const lampBMat=new THREE.MeshStandardMaterial({color:0x888888,emissive:0xfff7e0,emissiveIntensity:2.2,roughness:.4});
+{
+  addM(lampB,new THREE.BoxGeometry(6,1.2,6),M.dark,0,1.1,-3);
+  rod(lampB,new V3(0,1.6,-3),new V3(0,12,-3),.5,M.steel);
+  const head=new THREE.Group();head.position.set(0,12,-3);lampB.add(head);
+  addM(head,new THREE.BoxGeometry(2.2,7,8),M.dark);
+  addM(head,new THREE.PlaneGeometry(6,6),lampBMat,1.12,0,0).rotation.y=Math.PI/2;
+  shadowAll(lampB);
+}
+const spotB=new THREE.SpotLight(0xfff3df,1.4,120,.45,.5,1.4);spotB.castShadow=true;spotB.shadow.mapSize.set(1024,1024);gB.add(spotB,spotB.target);spotB.target.position.set(BX,10,0);
+const beamB=new THREE.Mesh(new THREE.CylinderGeometry(3,7,1,32,1,true),new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:.06,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));gB.add(beamB);
+function placeLampB(){
+  const x=BX-BS.d;lampB.position.set(x,0,0);spotB.position.set(x+1.3,12,-3);
+  const a=new V3(x+1.3,12,-3),b=new V3(BX-5.8,11,-.5);const d=b.clone().sub(a);beamB.scale.set(1,d.length(),1);beamB.position.copy(a).addScaledVector(d,.5);beamB.quaternion.setFromUnitVectors(YUP,d.clone().normalize().negate());
+  const I=lightI(BS.d);spotB.intensity=.35+1.6*I/100;beamB.material.opacity=.02+.06*I/100;
+}
+addPick(lampB,'B',e=>{
+  if(BS.count){say('기포를 세는 동안에는 조건을 바꾸지 않아요.');return null;}
+  if(BS.v!=='light'){blocked('light');return null;}
+  const plane=new THREE.Plane(new V3(0,1,0),-12);
+  return {move(ev){const p=rayPlane(ev,plane);if(!p)return;BS.d=Math.round(clamp(BX-(p.x-SX.B),15,55));placeLampB();refreshB();},up(ev,tap){if(tap)say('전등을 끌어 표본병까지의 <b>거리</b>를 바꿔요. 가까울수록 빛이 세요.');}};
+},1,new V3(0,8,-3),new THREE.BoxGeometry(8,18,10));
+// 탄산수소 나트륨 병과 숟가락
+const jarS=new THREE.Group();jarS.position.set(-26,0,15);gB.add(jarS);
+addM(jarS,new THREE.CylinderGeometry(3.6,3.6,7,32,1,true),M.glass,0,3.5,0);
+addM(jarS,new THREE.CylinderGeometry(3.6,3.6,.3,32),M.glass,0,.15,0);
+addM(jarS,new THREE.CylinderGeometry(3.4,3.4,4.2,32),M.powder,0,2.3,0);
+const labelTex=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#fdfcf7';g.fillRect(0,0,w,h);g.fillStyle='#1b1c1e';g.font='700 40px "IBM Plex Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('탄산수소 나트륨',w/2,h/2);});
+addM(jarS,new THREE.CylinderGeometry(3.65,3.65,2.2,32,1,true,-1.1,2.2),new THREE.MeshStandardMaterial({map:labelTex,roughness:.6}),0,4.4,0);
+const spoon=new THREE.Group();jarS.add(spoon);
+const spoonHome=new V3(1,5.5,0);spoon.position.copy(spoonHome);spoon.rotation.z=-.5;
+rod(spoon,new V3(0,0,0),new V3(0,8,0),.25,M.steel);
+const bowl=addM(spoon,new THREE.SphereGeometry(1,20,12,0,TAU,Math.PI/2,Math.PI/2),M.steel,0,-.2,0);bowl.scale.set(1.1,.5,.8);
+const scoop=addM(spoon,new THREE.SphereGeometry(.85,14,8),M.powder,0,-.1,0);scoop.scale.set(1,.35,.7);
+shadowAll(jarS);
+addPick(spoon,'B',e=>{
+  if(BS.count){say('기포를 세는 동안에는 조건을 바꾸지 않아요.');return null;}
+  if(BS.v!=='co2'){blocked('co2');return null;}
+  const plane=new THREE.Plane(new V3(0,1,0),-26);
+  return {move(ev,moved){if(!moved)return;const p=rayPlane(ev,plane);if(!p)return;spoon.position.set(p.x-SX.B+26,lerp(spoon.position.y,26,.3),p.z-15);spoon.rotation.z=lerp(spoon.rotation.z,0,.2);},
+    up(ev,tap){
+      const r=screenRect(jarB);
+      if(!tap&&nearRect(ev.clientX,ev.clientY,r,24)){
+        if(BS.c>=2){say('이 실험에서는 2%까지만 넣어요.');}
+        else{BS.c=Math.round((BS.c+.5)*10)/10;pourPowder();say(`탄산수소 나트륨을 넣었어요 → <b>${BS.c}%</b> 수용액. 이산화 탄소가 많아져요.`);}
+      }else if(tap)say('숟가락을 끌어 표본병에 넣으면 탄산수소 나트륨이 녹아 <b>이산화 탄소 농도</b>가 높아져요.');
+      const from=spoon.position.clone(),r0=spoon.rotation.z;tween(.45,k=>{spoon.position.lerpVectors(from,spoonHome,k);spoon.rotation.z=lerp(r0,-.5,k);});refreshB();
+    }};
+},1,new V3(0,3,0),new THREE.BoxGeometry(4,10,4));
+const powder=[];for(let i=0;i<24;i++){const m=new THREE.Mesh(SPHL,M.powder);m.visible=false;m.scale.setScalar(.22);bath.add(m);powder.push({m,on:false,v:0,l:0});}
+function pourPowder(){sndIn();powder.forEach((p,i)=>{p.on=true;p.l=1.2+Math.random();p.v=-(3+Math.random()*5);p.m.position.set((Math.random()-.5)*5,jarTopY+2+Math.random()*2,(Math.random()-.5)*5);p.m.visible=true;p.m.scale.setScalar(.22);});}
+// 온도 조절 장치
+const ctrl=new THREE.Group();ctrl.position.set(32,0,-6);gB.add(ctrl);
+addM(ctrl,new THREE.BoxGeometry(10,13,9),M.case,0,6.5,0);
+const dispCv=document.createElement('canvas');dispCv.width=256;dispCv.height=96;const dispCtx=dispCv.getContext('2d');const dispTex=new THREE.CanvasTexture(dispCv);dispTex.encoding=THREE.sRGBEncoding;
+addM(ctrl,new THREE.PlaneGeometry(7.4,2.8),new THREE.MeshBasicMaterial({map:dispTex,toneMapped:false}),0,10.2,4.52);
+const knob=new THREE.Group();knob.position.set(0,5,4.5);ctrl.add(knob);
+{const k=addM(knob,new THREE.CylinderGeometry(2.3,2.5,1.4,40),M.black,0,0,.7);k.rotation.x=Math.PI/2;
+ addM(knob,new THREE.BoxGeometry(.4,1.8,.3),new THREE.MeshBasicMaterial({color:0xffd84d,toneMapped:false}),0,1.2,1.45);
+ const ring=addM(ctrl,new THREE.RingGeometry(2.8,3.3,48,1,-Math.PI*.25,Math.PI*1.5),new THREE.MeshBasicMaterial({color:0x99a6b0,toneMapped:false,side:THREE.DoubleSide}),0,5,4.52);ring.rotation.z=0;}
+shadowAll(ctrl);
+tube(gB,[new V3(32,2,-1.5),new V3(28,1,2),new V3(23,8,-7),new V3(17,14,-9)],.3,M.cable);
+function knobAng(){return ((BS.T-5)/40*270-135)*Math.PI/180;}
+function setTempVis(){
+  knob.rotation.z=-knobAng();
+  const c=dispCtx;c.fillStyle='#08130c';c.fillRect(0,0,256,96);c.fillStyle='#8cff9c';c.font='54px "Share Tech Mono",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(BS.T.toFixed(0)+' °C',128,50);dispTex.needsUpdate=true;
+  const k=clamp((BS.T-5)/40,0,1);bathWaterMat.color.setRGB(lerp(.62,.95,k),lerp(.84,.82,k),lerp(.98,.7,k));
+}
+addPick(knob,'B',dialGrab(()=>{const p=new V3();knob.getWorldPosition(p);return toScreen(p);},d=>{
+  BS.Tf=(BS.Tf==null?BS.T:BS.Tf)+d/TAU*40;BS.Tf=clamp(BS.Tf,5,45);const nt=Math.round(BS.Tf);if(nt!==BS.T){BS.T=nt;setTempVis();refreshB();if(nt%5===0)sndClick(900+nt*10);}
+},tap=>{BS.Tf=null;if(tap)say('다이얼을 <b>원을 그리듯 돌려</b> 수조의 온도를 바꿔요.');}),1,null,new THREE.SphereGeometry(4,12,8));
+// 다이얼 막기 래퍼
+{const p=picks[picks.length-1].userData.p;const g0=p.grab;p.grab=e=>{if(BS.count){say('기포를 세는 동안에는 조건을 바꾸지 않아요.');return null;}if(BS.v!=='temp'){blocked('temp');return null;}return g0(e);};}
+const tabB=makeTablet(gB,50,8,-.45);
+addPick(tabB.body,'B',()=>({up(ev,tap){if(tap)startCount();}}),1,null,new THREE.BoxGeometry(25,16,2));
+const lampBTag=new THREE.Object3D();lampBTag.position.set(-2,19,-3);lampB.add(lampBTag);
+const lblB={
+  lamp:addLabel('',lampBTag,'B','hint'),
+  jar:addLabel('표본병',new V3(BX,25,0),'B','dim'),
+  elo:addLabel('검정말',new V3(BX+7.5,8,2),'B'),
+  cnt:addLabel('',new V3(BX,29.5,0),'B','cnt'),
+  spoon:addLabel('탄산수소 나트륨',new V3(-26,12,15),'B','hint'),
+  ctrl:addLabel('온도 조절 장치',new V3(32,15.5,-6),'B','hint'),
+  tab:addLabel('스마트 기기 · 눌러서 기포 세기',new V3(50,20.5,8),'B','hint')
+};
+function blocked(v){
+  sndNo();
+  say(`지금 <b>다르게 할 조건</b>은 ${VARS[BS.v].name}이에요. ${VARS[v].name}은(는) <b>같게 할 조건</b>이라 바꾸지 않아요. 바꾸려면 설명란에서 다르게 할 조건을 다시 골라요.`,4800);
+}
+function setVar(v){
+  if(BS.count)return;
+  BS.v=v;
+  const d0=BS.d;if(v!=='light'&&BS.d!==STD.d){tween(.6,k=>{BS.d=Math.round(lerp(d0,STD.d,k));placeLampB();});}
+  if(v!=='co2')BS.c=STD.c;
+  if(v!=='temp'){BS.T=STD.T;setTempVis();}
+  const others=Object.keys(VARS).filter(k=>k!==v).map(k=>VARS[k].name).join(', ');
+  say(`다르게 할 조건: <b>${VARS[v].name}</b> · 같게 할 조건: ${others}`,3600);
+  buildPanel();buildBar();drawB(true);
+}
+function xVal(){return BS.v==='light'?lightI(BS.d):BS.v==='co2'?BS.c:BS.T;}
+function startCount(){
+  if(BS.count){say('기포를 세고 있어요.');return;}
+  BS.count=true;BS.cT=0;BS.cN=0;sndIn();say('1분 동안 검정말에서 나오는 기포를 세요. (시간을 6배 빠르게)');buildBar();
+}
+function stepB(dt){
+  const r=rateB();
+  const sp=BS.count?6:1;
+  BS.acc+=r/60*dt*sp*(.6+Math.random()*.8);
+  while(BS.acc>=1){BS.acc-=1;emitBubble();if(BS.count){BS.cN++;if(tab==='B')sndPlip();}}
+  if(BS.count){BS.cT+=dt*sp;if(BS.cT>=60){BS.count=false;recordB();}}
+  for(const b of bubbles){if(!b.on)continue;b.m.position.y+=b.v*dt*(BS.count?1.6:1);b.m.position.x+=Math.sin(b.m.position.y*2+b.ph)*.01;if(b.m.position.y>jarTopY-.2){b.on=false;b.m.visible=false;}}
+  for(const p of powder){if(!p.on)continue;p.m.position.y+=p.v*dt;if(p.m.position.y<jarTopY-.3){p.v*=.9;p.l-=dt;p.m.scale.setScalar(Math.max(.01,.22*p.l));if(p.l<=0){p.on=false;p.m.visible=false;}}}
+  setLabel(lblB.cnt,BS.count?`기포 ${BS.cN}개 · ${Math.floor(BS.cT)}초`:BS.lastCount!=null?`1분 동안 기포 ${BS.lastCount}개`:'',null,BS.count||BS.lastCount!=null);
+  setLabel(lblB.lamp,`엘이디(LED) 전등 · ${BS.d} cm`);
+  drawB();
+}
+function recordB(){
+  const x=xVal(),n=BS.cN;BS.lastCount=n;
+  const arr=BS.pts[BS.v];const i=arr.findIndex(p=>p[0]===x);if(i>=0)arr[i][1]=n;else arr.push([x,n]);arr.sort((a,b)=>a[0]-b[0]);
+  const lab=BS.v==='light'?`빛의 세기 ${x}%`:BS.v==='co2'?`농도 ${x}%`:`${x} °C`;
+  say(`${lab}에서 1분 동안 기포 <b>${n}개</b>를 기록했어요.${arr.length<4?` (${arr.length}/4)`:''}`,3400);
+  sndClick(1300);buildBar();refreshB();drawB(true);
+}
+let drawBT=0;
+function drawB(force){
+  drawBT-=1;if(!force&&drawBT>0)return;drawBT=8;
+  const v=BS.v;const arr=BS.pts[v];
+  const cfg={light:{x0:0,x1:100,xt:[0,20,40,60,80,100].map(x=>[x,String(x)]),xl:'빛의 세기(%, 15 cm일 때 100)'},co2:{x0:0,x1:2,xt:[0,.5,1,1.5,2].map(x=>[x,String(x)]),xl:'탄산수소 나트륨 수용액 농도(%)'},temp:{x0:0,x1:45,xt:[0,5,10,15,20,25,30,35,40,45].map(x=>[x,String(x)]),xl:'온도(°C)'}}[v];
+  drawGraph(tabB,Object.assign(cfg,{
+    title:`${VARS[v].name}와(과) 광합성량`,
+    read:[{t:BS.count?`세는 중 ${BS.cN}개`:`기록 ${arr.length}개`,c:COL.pt}],
+    series:[{name:'1분 동안 기포 수(개)',c:COL.pt,axis:'L',y0:0,y1:50,yt:[0,10,20,30,40,50],pts:arr,dots:true}],
+    cursor:xVal(),
+    msg:arr.length?null:'조건을 정하고 화면을 누르면 1분 동안 기포를 세요'
+  }));
+}
+
+/* ================= C. 식물의 호흡과 광합성 ================= */
+const gC=new THREE.Group();gC.position.x=SX.C;scene.add(gC);
+const CSt={t:6,tMax:6,play:false,day:false,night:false,full:false,done:false,acc1:0,acc2:0,eT:0};
+const boxC={w:34,h:31,d:26};
+const contC=new THREE.Group();contC.position.set(0,boxC.h/2,0);gC.add(contC);
+{const geo=new THREE.BoxGeometry(boxC.w,boxC.h,boxC.d);addM(contC,geo,M.plastic);contC.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.5})));}
+// 화분
+const pot=new THREE.Group();pot.position.set(-2,0,2);gC.add(pot);
+addM(pot,new THREE.CylinderGeometry(6.2,4.6,9,40),new THREE.MeshStandardMaterial({map:potTex,roughness:.85}),0,4.5,0);
+addM(pot,new THREE.TorusGeometry(6.2,.55,10,40),new THREE.MeshStandardMaterial({map:potTex,roughness:.85}),0,9,0).rotation.x=Math.PI/2;
+addM(pot,new THREE.CircleGeometry(5.9,40),new THREE.MeshStandardMaterial({map:soilTex,roughness:1}),0,8.6,0).rotation.x=-Math.PI/2;
+shadowAll(pot);
+// 강낭콩
+const plant=new THREE.Group();plant.position.set(-2,8.6,2);gC.add(plant);
+const leafPts=[];
+{
+  const sp=[new V3(0,0,0),new V3(.4,4,.2),new V3(-.3,8,-.2),new V3(.3,12.5,.3),new V3(0,17,0)];
+  const curve=new THREE.CatmullRomCurve3(sp);
+  plant.add(new THREE.Mesh(new THREE.TubeGeometry(curve,50,.42,10,false),LM.stem));
+  // 떡잎 뒤의 첫 잎(마주나기 하트 모양)
+  const n1=curve.getPoint(.32);
+  [1,-1].forEach(s=>{const a=n1.clone();const tip=a.clone().add(new V3(s*2.2,.8,0));rod(plant,a,tip,.2,LM.stem);
+    leafPts.push(placeLeaf(plant,tip,s*Math.PI/2,.25,6.5,5.2,LM.bean,{p:.45,q:.8,droop:.18,cup:.1}));});
+  // 세겹잎
+  const nodes=[{u:.55,az:.6},{u:.78,az:-2.2},{u:1,az:2.4}];
+  nodes.forEach((nd,i)=>{
+    const a=curve.getPoint(nd.u);const dir=new V3(Math.sin(nd.az),.55,Math.cos(nd.az)).normalize();const b=a.clone().addScaledVector(dir,4.2-i*.4);
+    rod(plant,a,b,.18,LM.stem);
+    const len=6.2-i*.6,wid=4.4-i*.35;
+    leafPts.push(placeLeaf(plant,b,nd.az,.28,len,wid,LM.bean,{p:.55,q:.9,droop:.16,cup:.1}));
+    leafPts.push(placeLeaf(plant,b,nd.az+1.35,.2,len*.85,wid*.88,LM.bean,{p:.55,q:.9,droop:.16,cup:.1}));
+    leafPts.push(placeLeaf(plant,b,nd.az-1.35,.2,len*.85,wid*.88,LM.bean,{p:.55,q:.9,droop:.16,cup:.1}));
+  });
+}
+const o2C=o2Sensor(gC,11,.3,-8),co2C=co2Sensor(gC,-11,.3,-8.5);
+const tabC=makeTablet(gC,39,8,-.42);
+tube(gC,[new V3(11,7.6,-8),new V3(12,14,-11),new V3(20,24,-14),new V3(30,10,-8),new V3(36,1,3),new V3(38,.5,6)],.28,M.cable);
+tube(gC,[new V3(-11,3.6,-8.5),new V3(-12,10,-11),new V3(4,30,-14),new V3(28,18,-10),new V3(35,1,4),new V3(37,.5,7)],.28,M.cable);
+// 창문과 하늘
+const winG=new THREE.Group();winG.position.set(0,37,-59.2);gC.add(winG);
+const skyMat=new THREE.MeshBasicMaterial({color:0x8fc3ee,toneMapped:false});
+addM(winG,new THREE.PlaneGeometry(70,34),skyMat);
+const frameMat=new THREE.MeshStandardMaterial({color:0xe6e2da,roughness:.6});
+[[0,17.6,74,2.2],[0,-17.6,74,2.2]].forEach(f=>addM(winG,new THREE.BoxGeometry(f[2],f[3],1.6),frameMat,f[0],f[1],.4));
+[[-36,0],[36,0],[0,0]].forEach(f=>addM(winG,new THREE.BoxGeometry(f[0]?2.2:1.2,34,1.6),frameMat,f[0],0,.4));
+addM(winG,new THREE.BoxGeometry(70,1,1.4),frameMat,0,0,.4);
+const sunDisc=addM(winG,new THREE.CircleGeometry(3.2,40),basic(0xfff2b0),0,0,.15);
+const sunGlow=addM(winG,new THREE.PlaneGeometry(18,18),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,236,170,.8)');gr.addColorStop(.4,'rgba(255,220,140,.25)');gr.addColorStop(1,'rgba(255,220,140,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}),transparent:true,depthWrite:false,toneMapped:false}),0,0,.1);
+const moonDisc=addM(winG,new THREE.CircleGeometry(2.4,40),basic(0xe9eef8),0,0,.15);
+const starsG=new THREE.Group();winG.add(starsG);for(let i=0;i<40;i++){const s=addM(starsG,new THREE.CircleGeometry(.18+Math.random()*.16,6),basic(0xffffff),(Math.random()-.5)*68,(Math.random()-.5)*32,.12);}
+// 햇빛 줄기
+const shafts=[];
+for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(1.5,5,1,24,1,true),new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));gC.add(m);shafts.push(m);}
+const spotC=new THREE.SpotLight(0xfff0d0,0,160,.32,.6,1);spotC.castShadow=true;spotC.shadow.mapSize.set(1024,1024);gC.add(spotC,spotC.target);spotC.target.position.set(-2,18,2);
+// 시계 다이얼
+const clockG=new THREE.Group();clockG.position.set(-31,0,13);gC.add(clockG);
+addM(clockG,new THREE.CylinderGeometry(7.4,7.8,1.4,56),M.dark,0,.7,0);
+const clockTex=canvasTex(512,512,(g,w,h)=>{
+  const c=w/2;g.fillStyle='#1a1d22';g.beginPath();g.arc(c,c,c,0,TAU);g.fill();
+  // 낮(6~18) 노랑, 밤 남색. 위쪽이 12시(정오), 시계 방향으로 시간이 흐름
+  const ang=t=>(t-12)/24*TAU-Math.PI/2;
+  g.lineWidth=46;g.strokeStyle='#e8b93a';g.beginPath();g.arc(c,c,c-40,ang(6),ang(18));g.stroke();
+  g.strokeStyle='#27407a';g.beginPath();g.arc(c,c,c-40,ang(18),ang(30));g.stroke();
+  g.fillStyle='#f2f0ec';g.font='700 40px "IBM Plex Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  [[12,'정오'],[18,'18시'],[0,'자정'],[6,'6시']].forEach(([t,s])=>{const a=ang(t);g.fillText(s,c+Math.cos(a)*(c-110),c+Math.sin(a)*(c-110));});
+  for(let t=0;t<24;t++){const a=ang(t);g.fillStyle='#ccd';g.fillRect(c+Math.cos(a)*(c-16)-3,c+Math.sin(a)*(c-16)-3,6,6);}
+  g.font='54px serif';g.fillText('☀',c,c-62);g.fillText('☾',c,c+62);
+});
+addM(clockG,new THREE.CircleGeometry(7.2,56),new THREE.MeshStandardMaterial({map:clockTex,roughness:.5}),0,1.42,0).rotation.x=-Math.PI/2;
+const hand=new THREE.Group();hand.position.y=1.6;clockG.add(hand);
+{const hs=new THREE.Shape();hs.moveTo(-.55,0);hs.lineTo(0,-6.2);hs.lineTo(.55,0);hs.lineTo(0,.9);hs.closePath();const hm=addM(hand,new THREE.ExtrudeGeometry(hs,{depth:.3,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xffd84d,roughness:.35,metalness:.3}));hm.rotation.x=-Math.PI/2;
+ addM(hand,new THREE.CylinderGeometry(.9,.9,.6,20),M.steel,0,.2,0);}
+shadowAll(clockG);
+addPick(clockG,'C',dialGrab(()=>{const p=new V3();clockG.getWorldPosition(p);return toScreen(p);},d=>{
+  if(CSt.play){CSt.play=false;buildBar();}
+  setTimeC(CSt.t+d/TAU*24);
+},tap=>{if(tap)say('시계 다이얼을 <b>원을 그리듯 돌려</b> 시간을 바꿔요. 6시에서 다음 날 6시까지 볼 수 있어요.');}),1,new V3(0,1.5,0),new THREE.CylinderGeometry(8,8,3,24));
+// 기체 입자
+const MOL={c:new THREE.MeshStandardMaterial({color:0x2a2b2e,roughness:.35}),o:new THREE.MeshStandardMaterial({color:new THREE.Color('#e0362c').convertSRGBToLinear(),roughness:.35})};
+function makeMol(type){
+  const g=new THREE.Group();
+  if(type==='co2'){addM(g,SPHL,MOL.c).scale.setScalar(.52);[-1,1].forEach(s=>addM(g,SPHL,MOL.o,s*.78,0,0).scale.setScalar(.44));}
+  else [-1,1].forEach(s=>addM(g,SPHL,MOL.o,s*.36,0,0).scale.setScalar(.44));
+  g.visible=false;gC.add(g);return g;
+}
+const mols=[];for(let i=0;i<70;i++){const t=i%2?'co2':'o2';mols.push({g:makeMol(t),type:t,on:false});}
+const inBox=()=>new V3((Math.random()-.5)*(boxC.w-4),3+Math.random()*(boxC.h-6),(Math.random()-.5)*(boxC.d-4));
+const _lp=new V3();
+function leafPoint(){const L=leafPts[Math.random()*leafPts.length|0];const m=L.userData.tip;const geoL=m.geometry.attributes.position;const k=Math.random()*geoL.count|0;_lp.fromBufferAttribute(geoL,k);m.localToWorld(_lp);_lp.x-=SX.C;return _lp.clone();}
+function spawnMol(type,inward){
+  const m=mols.find(x=>!x.on&&x.type===type);if(!m)return;
+  const lp=leafPoint(),bp=inBox();m.on=true;m.a=inward?bp:lp;m.b=inward?lp:bp;m.t=0;m.dur=1.6+Math.random()*.8;m.g.visible=true;m.g.rotation.set(Math.random()*3,Math.random()*3,0);m.spin=(Math.random()-.5)*4;
+}
+// 에너지 방출 반짝이
+const sparkTex=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,220,150,1)');gr.addColorStop(.4,'rgba(255,170,70,.6)');gr.addColorStop(1,'rgba(255,140,40,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const sparks=[];for(let i=0;i<14;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));s.scale.setScalar(2.2);gC.add(s);sparks.push({s,on:false,t:0});}
+const lblC={
+  ps:addLabel('',new V3(-17,29,6),'C','ps'),
+  rs:addLabel('',new V3(15,25,6),'C','rs'),
+  en1:addLabel('빛에너지 흡수',new V3(-8,34.5,-6),'C','en'),
+  en2:addLabel('에너지 방출',new V3(8,19,6),'C','en'),
+  box:addLabel('투명 밀폐 용기 속 강낭콩',new V3(0,33,13),'C','dim'),
+  clock:addLabel('',new V3(-31,10,13),'C','hint'),
+  tab:addLabel('스마트 기기',new V3(39,20.5,8),'C','dim')
+};
+// 하루 동안의 농도(미리 계산)
+function Lday(t){const h=((t%24)+24)%24;return h>6&&h<18?Math.sin(Math.PI*(h-6)/12):0;}
+const CURVE=[];{let C=670;const dt=.05;for(let t=6;t<=30+1e-6;t+=dt){CURVE.push([t,C]);C+=(8-25*Lday(t+dt/2))*dt;}}
+function concAt(t){const i=clamp(Math.round((t-6)/.05),0,CURVE.length-1);return CURVE[i][1];}
+function setTimeC(t){
+  CSt.t=clamp(t,6,30);if(CSt.t>CSt.tMax)CSt.tMax=CSt.t;
+  const h=((CSt.t%24)+24)%24;
+  if(h>=10&&h<=14&&!CSt.day){CSt.day=true;say('낮이에요. 빛이 강해서 <b>광합성</b>이 활발하게 일어나요.');refreshC();}
+  if((h>=21||h<=3)&&CSt.t>18&&!CSt.night){CSt.night=true;say('밤이에요. 빛이 없어서 <b>호흡만</b> 일어나요.');refreshC();}
+  if(CSt.tMax>=30-1e-6&&!CSt.full){CSt.full=true;refreshC();}
+}
+function hourTxt(t){const h=((t%24)+24)%24;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;const ap=hh<12?'오전':'오후';const h12=hh%12===0?12:hh%12;return `${ap} ${h12}시${mm?' '+mm+'분':''}`;}
+function stepC(dt){
+  if(CSt.play){setTimeC(CSt.t+dt*.75);if(CSt.t>=30){CSt.play=false;buildBar();say('하루(24시간) 동안의 그래프가 완성됐어요.');}}
+  const t=CSt.t,L=Lday(t);
+  hand.rotation.y=-((t-12)/24*TAU);
+  // 하늘·해·달
+  const h=((t%24)+24)%24;
+  const dayC=new THREE.Color(0x8fc3ee),dusk=new THREE.Color(0xf0a070),night=new THREE.Color(0x0d1834);
+  const tw=clamp(1-Math.abs(L-.12)/.12,0,1)*(h>4&&h<20?1:0);
+  skyMat.color.copy(night).lerp(dayC,clamp(L*2.2,0,1)).lerp(dusk,tw*.55);
+  const su=(h-6)/12;sunDisc.visible=sunGlow.visible=h>5.6&&h<18.4;
+  if(sunDisc.visible){sunDisc.position.set(-30*Math.cos(Math.PI*su),-14.5+29*Math.sin(Math.PI*clamp(su,0,1)),.15);sunGlow.position.set(sunDisc.position.x,sunDisc.position.y,.1);}
+  const mh=(((h-18)%24)+24)%24/12;moonDisc.visible=mh>0&&mh<1;
+  if(moonDisc.visible)moonDisc.position.set(-30*Math.cos(Math.PI*mh),-14.5+26*Math.sin(Math.PI*mh),.15);
+  starsG.visible=L<.05;starsG.children.forEach(s=>s.material.opacity=1);
+  if(tab==='C'){
+    sun.intensity=.12+.78*L;hemi.intensity=.16+.28*L;fill.intensity=.14+.08*L;sun.color.copy(new THREE.Color(0xfff6ea)).lerp(new THREE.Color(0xffc890),tw);
+    renderer.toneMappingExposure=.85+.15*L;
+  }
+  const sp=new V3();sunDisc.getWorldPosition(sp);sp.x-=SX.C;
+  spotC.position.copy(sp);spotC.intensity=L*1.6;
+  shafts.forEach((m,i)=>{const b=new V3(-2+(i-1)*5,18+(i%2)*4,2);const a=sp.clone().add(new V3((i-1)*3,0,0));const d=b.clone().sub(a);m.scale.set(1,d.length(),1);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(YUP,d.clone().normalize().negate());m.material.opacity=.05*L;});
+  // 입자: 광합성(빛이 있을 때) + 호흡(항상)
+  CSt.acc1+=dt*4.2*L;CSt.acc2+=dt*1.0;
+  while(CSt.acc1>=1){CSt.acc1-=1;spawnMol('co2',true);spawnMol('o2',false);}
+  while(CSt.acc2>=1){CSt.acc2-=1;spawnMol('o2',true);spawnMol('co2',false);}
+  for(const m of mols){if(!m.on)continue;m.t+=dt/m.dur;const k=m.t;if(k>=1){m.on=false;m.g.visible=false;continue;}
+    m.g.position.lerpVectors(m.a,m.b,easeIO(k));m.g.position.y+=Math.sin(k*Math.PI)*1.2;m.g.rotation.y+=m.spin*dt;
+    const s=Math.min(1,k*6,(1-k)*6);m.g.scale.setScalar(s);}
+  // 에너지 방출
+  CSt.eT-=dt;if(CSt.eT<=0){CSt.eT=.5;const s=sparks.find(x=>!x.on);if(s){s.on=true;s.t=0;s.s.position.copy(leafPoint());}}
+  sparks.forEach(s=>{if(!s.on)return;s.t+=dt;s.s.position.y+=dt*2.2;s.s.material.opacity=Math.sin(Math.min(1,s.t/1.2)*Math.PI)*.9;if(s.t>1.2){s.on=false;s.s.material.opacity=0;}});
+  setLabel(lblC.ps,`<b>광합성</b> · 이산화 탄소 흡수 → 산소 방출`,null,L>.04);
+  setLabel(lblC.rs,`<b>호흡</b> · 산소 흡수 → 이산화 탄소 방출 (항상)`);
+  setLabel(lblC.en1,null,null,L>.15);
+  setLabel(lblC.clock,`${hourTxt(t)} · 다이얼 돌리기`);
+  drawC();
+  if(tab==='C')updReadC();
+}
+let drawCT=0;
+function drawC(force){
+  drawCT-=1;if(!force&&drawCT>0)return;drawCT=6;
+  const pts=CURVE.filter(p=>p[0]<=CSt.tMax+1e-6);
+  const C=concAt(CSt.t);
+  drawGraph(tabC,{
+    title:'하루 동안 기체 농도',
+    read:[{t:`CO₂ ${C.toFixed(0)} ppm`,c:COL.co2},{t:`O₂ ${Math.round(203170-C).toLocaleString()} ppm`,c:COL.o2}],
+    x0:6,x1:30,xt:[[6,'6시'],[12,'12시'],[18,'18시'],[24,'0시'],[30,'6시']],xl:'시각',
+    shade:[[6,6.0,'rgba(0,0,0,0)'],[18,30,'rgba(60,90,170,.16)']],
+    series:[
+      {name:'이산화 탄소 농도(ppm)',c:COL.co2,axis:'L',y0:560,y1:690,yt:[560,600,640,680],pts:pts.map(p=>[p[0],p[1]])},
+      {name:'산소 농도(ppm)',c:COL.o2,axis:'R',y0:202480,y1:202610,yt:[202490,202530,202570,202610],fmt:v=>v.toLocaleString(),pts:pts.map(p=>[p[0],203170-p[1]])}
+    ],
+    cursor:CSt.t
+  });
+}
+
+/* ---------- 시점 ---------- */
+const VIEWS={
+  A:{t:[1,11,3],d:[0,.58,1],w:56,h:24},
+  B:{t:[4,11,2],d:[0,.45,1],w:54,h:20},
+  C:{t:[2,19,2],d:[0,.3,1],w:52,h:28}
+};
+function viewFor(id){
+  const v=VIEWS[id];const sx=SX[id];
+  const target=new V3(sx+v.t[0],v.t[1],v.t[2]);
+  const dir=new V3(...v.d);if(innerWidth<innerHeight)dir.y+=.25;dir.normalize();
+  const W=innerWidth,H=innerHeight;const pw=panelUsed();
+  const eff=(W-pw)/H;const tv=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const d=Math.max(v.h/tv,v.w*(W<H?.8:1)/(tv*eff));
+  return {target,pos:target.clone().addScaledVector(dir,d)};
+}
+function goView(id,instant){
+  const v=viewFor(id);
+  if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
+  const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;
+  const lift=p0.distanceTo(v.pos)>60?12:2;
+  camAnim=tween(1.2,k=>{camera.position.lerpVectors(p0,v.pos,k);camera.position.y+=Math.sin(k*Math.PI)*lift;controls.target.lerpVectors(t0,v.target,k);camera.lookAt(controls.target);},()=>{camAnim=null;controls.enabled=true;controls.update();});
+}
+function panelUsed(){return (!isMobile()&&!$('#panel').classList.contains('closed'))?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pw'))+28:0;}
+function resize(){
+  const W=innerWidth,H=innerHeight;renderer.setSize(W,H);camera.aspect=W/H;
+  const off=panelUsed()/2;
+  if(off>0)camera.setViewOffset(W,H,off,24,W,H);else camera.setViewOffset(W,H,0,isMobile()?-10:24,W,H);
+  camera.updateProjectionMatrix();
+}
+
+/* ---------- 탭·조작 막대·설명란 ---------- */
+const pbody=$('#pbody');
+function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
+function txt(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v;}
+function html(id,v){const el=document.getElementById(id);if(el&&el.innerHTML!==v)el.innerHTML=v;}
+function setTab(id,instant){
+  tab=id;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
+  placeSun(SX[id]);if(id!=='C')roomLight();
+  buildPanel();buildBar();goView(id,instant);
+}
+function buildTabs(){
+  const nav=$('#tabs');
+  TABS.forEach(t=>{const b=document.createElement('button');b.className='tab';b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=t.name;b.onclick=()=>{if(tab!==t.id)setTab(t.id);};nav.appendChild(b);});
+}
+function buildBar(){
+  const bar=$('#bar');bar.innerHTML='';
+  const add=(t,fn,on)=>{const b=document.createElement('button');b.className='btn'+(on?' on':'');b.type='button';b.textContent=t;b.onclick=fn;bar.appendChild(b);return b;};
+  add('시점 처음으로',()=>goView(tab));
+  if(tab==='A'){
+    add(AS.run?'측정 중…':'측정 시작(10분)',()=>startRunA(),AS.run);
+    add(AS.lamp?'전등 끄기':'전등 켜기',toggleLampA,AS.lamp);
+    add(AS.lidClosed?'뚜껑 열기':'뚜껑 닫기',toggleLid);
+    add('처음 상태로',resetA);
+  }else if(tab==='B'){
+    add(BS.count?'세는 중…':'1분 동안 기포 세기',startCount,BS.count);
+    if(BS.v==='co2')add('물로 바꾸기(0%)',()=>{if(BS.count)return;BS.c=0;say('탄산수소 나트륨을 넣지 않은 물로 바꿨어요(0%).');refreshB();});
+    add('이 조건 기록 지우기',()=>{if(BS.count)return;BS.pts[BS.v]=[];BS.lastCount=null;refreshB();drawB(true);say(VARS[BS.v].name+' 기록을 지웠어요.');});
+  }else{
+    add(CSt.play?'멈추기':'하루 흐르게 하기',()=>{if(!CSt.play&&CSt.t>=30-1e-6)setTimeC(6);CSt.play=!CSt.play;buildBar();},CSt.play);
+    add('낮 12시로',()=>{CSt.play=false;tweenTime(12);});
+    add('밤 0시로',()=>{CSt.play=false;tweenTime(24);});
+  }
+}
+function tweenTime(to){const a=CSt.t;tween(.9,k=>setTimeC(lerp(a,to,k)));buildBar();}
+function resetA(){
+  if(AS.run)AS.run=false;
+  leavesA.forEach(l=>{if(l.inBox)backLeaf(l);});
+  if(AS.lidClosed)toggleLid();if(AS.lamp)toggleLampA();
+  AS.pts=[];drawA(true);say('처음 상태로 돌렸어요.');buildBar();refreshA();
+}
+function buildPanel(){
+  const h=$('#ptitle');
+  if(tab==='A'){
+    h.textContent='광합성에 필요한 물질과 산물 확인하기';
+    pbody.innerHTML=`
+      <p>접시의 <b>시금칫잎</b>을 끌어 투명 밀폐 용기 안에 겹치지 않게 펴서 넣고, <b>뚜껑</b>을 눌러 닫아요. <b>엘이디(LED) 전등</b>을 켠 다음 <b>스마트 기기</b>를 누르면 10분 동안 산소와 이산화 탄소 농도를 측정해요.</p>
+      <div class="box"><div class="read">
+        <span>시금칫잎</span><span id="vAn">0장</span><span>뚜껑</span><span id="vAl" class="txt">열림</span><span>전등</span><span id="vAp" class="txt">꺼짐</span>
+        <span>경과 시간</span><span id="vAt">0분</span><span>이산화 탄소</span><span id="vAc">630 ppm</span><span>산소</span><span id="vAo">202,250 ppm</span></div></div>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mA1">시금칫잎 4장을 겹치지 않게 넣기</li>
+        <li id="mA2">뚜껑을 닫아 공기가 새지 않게 하기</li>
+        <li id="mA3">전등을 켜고 10분 동안 측정하기</li>
+        <li id="mA4">전등을 끄고 10분 동안 측정해 비교하기</li></ol></div>
+      <div class="box"><table class="rt" id="vAr"></table></div>
+      <div class="box"><b>생각해 볼 점</b><br>이산화 탄소와 산소 중에서 광합성에 <b>필요한 물질</b>과 광합성 결과 <b>생산되는 물질</b>은 각각 무엇일까요?</div>
+      <div class="box concl" id="cA" hidden>빛이 있을 때 투명 밀폐 용기 안에서 광합성이 진행되면 <b>이산화 탄소 농도는 감소</b>하고 <b>산소 농도는 증가</b>해요. 따라서 이산화 탄소는 광합성 과정에 <b>필요한 물질</b>이고, 산소는 광합성 결과 <b>생산되는 물질</b>이에요. 빛이 없으면 광합성이 일어나지 않아요.
+        <div class="eq" style="margin-top:6px">이산화 탄소 + 물 → 포도당 + 산소<small>빛에너지 · 엽록체</small></div></div>
+      <p class="note">실제 실험은 10분이 걸려요. 여기서는 시간을 30배 빠르게 했어요. 측정값은 교과서 예시 결과(이산화 탄소 약 630 ppm → 580 ppm)를 바탕으로 했어요. 1 ppm은 백만분의 1이에요. 전등을 껐을 때 이산화 탄소가 조금 늘어나는 까닭은 ③에서 알아봐요.</p>`;
+    refreshA();
+  }else if(tab==='B'){
+    h.textContent='광합성이 잘 일어나는 조건';
+    const v=BS.v;const others=Object.keys(VARS).filter(k=>k!==v).map(k=>VARS[k].name).join(', ');
+    const how={light:'전등을 끌어 표본병까지의 거리를 바꿔요.',co2:'숟가락을 끌어 표본병에 탄산수소 나트륨을 넣어요(0.5%씩).',temp:'온도 조절 장치의 다이얼을 돌려요.'}[v];
+    pbody.innerHTML=`
+      <p>탄산수소 나트륨 수용액이 든 표본병에 <b>검정말</b>을 넣었어요. 먼저 <b>다르게 할 조건</b>을 하나 고르고, 그 조건만 바꿔 가며 <b>1분 동안 검정말에서 나오는 기포 수</b>를 세요. 기포 수로 상대적인 광합성량을 비교할 수 있어요.</p>
+      <div class="sub">${Object.keys(VARS).map(k=>`<button class="chip${k===v?' on':''}" type="button" data-v="${k}">${VARS[k].name}</button>`).join('')}</div>
+      <div class="box ctl">다르게 할 조건: <span class="d">${VARS[v].name}</span><br>같게 할 조건: <span class="s">${others}</span><br>바꾸는 방법: ${how}</div>
+      <div class="box"><div class="read">
+        <span>전등까지 거리</span><span id="vBd">15 cm</span><span>빛의 세기</span><span id="vBi">100%</span>
+        <span>탄산수소 나트륨 수용액</span><span id="vBc">1%</span><span>온도</span><span id="vBt">30 °C</span></div></div>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mB_light">빛의 세기를 4가지 이상으로 바꿔 기포 수 세기</li>
+        <li id="mB_co2">이산화 탄소 농도를 4가지 이상으로 바꿔 기포 수 세기</li>
+        <li id="mB_temp">온도를 4가지 이상으로 바꿔 기포 수 세기</li></ol></div>
+      <div class="box"><table class="rt" id="vBr"></table></div>
+      <div class="box concl" id="cB" hidden>
+        · <b>빛의 세기</b>가 셀수록 광합성량이 증가해요. 그러나 빛이 일정 세기 이상이 되면 더 이상 증가하지 않아요.<br>
+        · <b>이산화 탄소 농도</b>가 증가할수록 광합성량이 증가해요. 그러나 일정 농도 이상이 되면 더 이상 증가하지 않아요.<br>
+        · <b>온도</b>가 높아질수록 광합성량이 증가해요. 그러나 일정 온도 이상이 되면 광합성량은 급격하게 감소해요.</div>
+      <p class="note">검정말에서 나오는 기포는 광합성으로 만들어진 <b>산소</b>예요. 탄산수소 나트륨은 물에 녹아 이산화 탄소를 공급해요. 빛의 세기는 전등이 15 cm일 때를 100으로 하고, 거리가 멀어질수록 약해지게 계산했어요. 기포 수는 실제 경향을 바탕으로 만든 값이라 셀 때마다 조금씩 달라요. 기포를 셀 때는 시간을 6배 빠르게 했어요.</p>`;
+    pbody.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{if(BS.count){say('기포를 세는 동안에는 조건을 바꾸지 않아요.');return;}if(b.dataset.v!==BS.v)setVar(b.dataset.v);});
+    refreshB();
+  }else{
+    h.textContent='식물의 호흡과 광합성의 관계';
+    pbody.innerHTML=`
+      <p>투명 밀폐 용기 속 <b>강낭콩 화분</b>에 산소 센서와 이산화 탄소 센서를 설치했어요. 왼쪽 앞의 <b>시계 다이얼</b>을 돌리거나 ‘하루 흐르게 하기’를 눌러, 낮과 밤에 잎으로 드나드는 기체와 스마트 기기의 그래프를 관찰해요.</p>
+      <div class="legend"><span><i style="background:linear-gradient(90deg,#e0362c 30%,#2a2b2e 30% 70%,#e0362c 70%)"></i>이산화 탄소</span><span><i style="background:#e0362c"></i>산소</span><span><i style="background:#ffb86b"></i>에너지</span></div>
+      <div class="box"><div class="read">
+        <span>시각</span><span id="vCt" class="txt">오전 6시</span><span>일어나는 일</span><span id="vCk" class="txt">호흡</span>
+        <span>이산화 탄소</span><span id="vCc">670 ppm</span><span>산소</span><span id="vCo">202,500 ppm</span></div></div>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mC1">낮(10시~14시)에 드나드는 기체 관찰하기</li>
+        <li id="mC2">밤(21시~3시)에 드나드는 기체 관찰하기</li>
+        <li id="mC3">하루(24시간) 동안의 그래프 완성하기</li></ol></div>
+      <div class="box"><table class="rt" id="vCr"></table></div>
+      <div class="box"><b>생각해 볼 점</b><br>방 안에 화분을 너무 많이 두면 밤에는 좋지 않다고 해요. 그 까닭은 무엇일까요?</div>
+      <div class="box concl" id="cC" hidden>식물에서 <b>광합성은 빛이 있을 때만</b> 일어나고, <b>호흡은 낮과 밤의 구분 없이 항상</b> 일어나요. 낮에는 광합성으로 만들어진 산소가 호흡에 이용되고, 호흡으로 만들어진 이산화 탄소가 광합성에 이용될 수 있어요. 빛이 강한 낮에는 광합성량이 호흡량보다 많아 이산화 탄소가 줄고 산소가 늘어나요. 밤에는 호흡만 일어나 이산화 탄소가 늘고 산소가 줄어요. 식물은 광합성 과정에서 <b>빛에너지를 흡수</b>하고, 호흡 과정에서 생명활동에 필요한 <b>에너지를 방출</b>해요.
+        <div class="eq" style="margin-top:6px">포도당 + 산소 → 이산화 탄소 + 물 + 에너지<small>호흡 · 모든 세포(마이토콘드리아)</small></div></div>
+      <p class="note">기체 입자는 드나드는 방향을 보여 주려고 크게 나타냈어요. 실제로는 기공으로 드나들어요. 하루(24시간)를 32초 동안 보여 주고, 그래프 값은 하루 동안의 변화 경향을 나타낸 예시예요.</p>`;
+    refreshC();
+  }
+}
+function refreshA(){
+  if(tab==='A'){
+    txt('vAn',AS.n+'장');txt('vAl',AS.lidClosed?'닫힘(밀폐)':'열림');txt('vAp',AS.lamp?'켜짐':'꺼짐');
+    const last=AS.pts.length?AS.pts[AS.pts.length-1]:[0,630,202250];
+    txt('vAt',AS.pts.length?`${Math.floor(AS.t)}분 ${String(Math.floor((AS.t%1)*60)).padStart(2,'0')}초`:'0분');
+    txt('vAc',last[1].toFixed(0)+' ppm');txt('vAo',Math.round(last[2]).toLocaleString()+' ppm');
+    mark('mA1',AS.m.leaf);mark('mA2',AS.m.lid);mark('mA3',AS.m.on);mark('mA4',AS.m.off);
+    const f=(d,k)=>d?`${d[k]>0?'+':''}${Math.round(d[k])} ppm`:'?';
+    const t=$('#vAr');if(t)t.innerHTML=`<tr><th>조건</th><th>이산화 탄소</th><th>산소</th></tr>
+      <tr><td>전등 켬</td><td class="${AS.last.on?'v':'q'}">${f(AS.last.on,'co2')}</td><td class="${AS.last.on?'v':'q'}">${f(AS.last.on,'o2')}</td></tr>
+      <tr><td>전등 끔</td><td class="${AS.last.off?'v':'q'}">${f(AS.last.off,'co2')}</td><td class="${AS.last.off?'v':'q'}">${f(AS.last.off,'o2')}</td></tr>`;
+  }
+  setLabel(lblA.plate,null,null,leavesA.some(l=>!l.inBox));
+  setLabel(lblA.lamp,AS.lamp?'엘이디(LED) 전등 · 켜짐':'엘이디(LED) 전등 · 눌러서 켜기');setCls(lblA.lamp,AS.lamp?'dim':'hint');
+  setLabel(lblA.tab,AS.run?'스마트 기기 · 측정 중':'스마트 기기 · 눌러서 측정 시작');
+  setLabel(lblA.box,AS.lidClosed?'투명 밀폐 용기 · 닫힘':'투명 밀폐 용기 · 뚜껑을 눌러 닫기');
+  const all=AS.m.leaf&&AS.m.lid&&AS.m.on&&AS.m.off;
+  if(tab==='A'){const c=$('#cA');if(c)c.hidden=!all;}
+  if(all&&!AS.done){AS.done=true;celebrate();}
+  drawA(true);
+}
+function refreshB(){
+  if(tab==='B'){
+    txt('vBd',BS.d+' cm');txt('vBi',lightI(BS.d)+'%');txt('vBc',BS.c+'%');txt('vBt',BS.T+' °C');
+    Object.keys(VARS).forEach(k=>mark('mB_'+k,BS.pts[k].length>=4));
+    const arr=BS.pts[BS.v];const u=VARS[BS.v].unit;
+    const t=$('#vBr');if(t)t.innerHTML=`<tr><th>${VARS[BS.v].name}</th><th>1분 동안 기포 수</th></tr>`+(arr.length?arr.map(p=>`<tr><td>${p[0]}${u==='°C'?' °C':u}</td><td class="v">${p[1]}개</td></tr>`).join(''):'<tr><td class="q" colspan="2">아직 기록이 없어요</td></tr>');
+  }
+  const all=Object.keys(VARS).every(k=>BS.pts[k].length>=4);
+  if(tab==='B'){const c=$('#cB');if(c)c.hidden=!all;}
+  if(all&&!BS.done){BS.done=true;celebrate();}
+  drawB(true);
+}
+function updReadC(){
+  const C=concAt(CSt.t),L=Lday(CSt.t);
+  txt('vCt',hourTxt(CSt.t));txt('vCk',L>.04?'광합성 + 호흡':'호흡만');
+  txt('vCc',C.toFixed(0)+' ppm');txt('vCo',Math.round(203170-C).toLocaleString()+' ppm');
+}
+function refreshC(){
+  if(tab==='C'){
+    mark('mC1',CSt.day);mark('mC2',CSt.night);mark('mC3',CSt.full);updReadC();
+    const P=CSt.day,R=CSt.night;const c=(ok,s)=>ok?`<td class="v">${s}</td>`:'<td class="q">?</td>';
+    const t=$('#vCr');if(t)t.innerHTML=`<tr><th>구분</th><th>광합성</th><th>호흡</th></tr>
+      <tr><td>에너지 변화</td>${c(P,'흡수')}${c(R,'방출')}</tr>
+      <tr><td>장소</td>${c(P,'주로 잎(엽록체)')}${c(R,'모든 세포(마이토콘드리아)')}</tr>
+      <tr><td>일어나는 시기</td>${c(P,'주로 낮(빛이 있을 때)')}${c(R,'항상')}</tr>
+      <tr><td>필요한 물질</td>${c(P,'이산화 탄소 + 물')}${c(R,'포도당 + 산소')}</tr>
+      <tr><td>생성되는 물질</td>${c(P,'포도당 + 산소')}${c(R,'이산화 탄소 + 물')}</tr>`;
+  }
+  const all=CSt.day&&CSt.night&&CSt.full;
+  if(tab==='C'){const c=$('#cC');if(c)c.hidden=!all;}
+  if(all&&!CSt.done){CSt.done=true;celebrate();}
+}
+
+/* ---------- 확인 문제·QR ---------- */
+const QUIZ=[
+  {q:'광합성이 일어나는 장소는?',o:['식물 세포의 엽록체','식물 세포의 핵','뿌리의 털'],a:0,e:'광합성은 식물 세포의 엽록체에서 일어나요.'},
+  {q:'광합성 결과 생산되는 물질을 모두 고르면?',o:['물, 이산화 탄소','포도당, 산소','질소, 산소'],a:1,e:'식물은 빛에너지를 이용해 이산화 탄소와 물로부터 포도당과 산소를 만들어요.'},
+  {q:'빛을 비춘 투명 밀폐 용기 속 시금칫잎에서 이산화 탄소 농도가 줄어든 까닭은?',o:['광합성에 이산화 탄소가 쓰여서','잎이 이산화 탄소를 만들어서','용기에서 공기가 새어서'],a:0,e:'이산화 탄소는 광합성에 필요한 물질이에요.'},
+  {q:'식물은 광합성에 필요한 물을 주로 어디로 흡수할까요?',o:['잎','뿌리','꽃'],a:1,e:'물은 뿌리로, 이산화 탄소는 잎의 기공으로 흡수해요.'},
+  {q:'‘이산화 탄소 농도가 증가할수록 광합성이 잘 일어날 것이다.’를 검증하는 실험에서 온도는?',o:['다르게 할 조건','같게 할 조건','상관없는 조건'],a:1,e:'다르게 할 조건은 이산화 탄소 농도 하나뿐이고, 온도와 빛의 세기는 같게 해야 해요.'},
+  {q:'빛의 세기가 일정 세기 이상이 되면 광합성량은?',o:['계속 증가한다','더 이상 증가하지 않는다','급격하게 감소한다'],a:1,e:'빛의 세기가 셀수록 광합성량이 증가하지만, 일정 세기 이상에서는 더 이상 증가하지 않아요.'},
+  {q:'온도가 일정 온도 이상으로 높아지면 광합성량은?',o:['계속 증가한다','변화 없다','급격하게 감소한다'],a:2,e:'광합성량은 온도가 높을수록 증가하다가 일정 온도 이상에서는 급격하게 감소해요.'},
+  {q:'검정말에 빛을 비출 때 나오는 기포는 주로 어떤 기체일까요?',o:['산소','이산화 탄소','질소'],a:0,e:'기포는 광합성 결과 생성된 산소예요.'},
+  {q:'식물의 호흡은 언제 일어날까요?',o:['낮에만','밤에만','낮과 밤 구분 없이 항상'],a:2,e:'광합성은 빛이 있을 때만, 호흡은 항상 일어나요.'},
+  {q:'밤에 식물이 주로 내보내는 기체는?',o:['산소','이산화 탄소','수소'],a:1,e:'밤에는 호흡만 일어나므로 산소를 흡수하고 이산화 탄소를 내보내요.'},
+  {q:'호흡에 대한 설명으로 옳은 것은?',o:['빛에너지를 흡수한다','생명활동에 필요한 에너지를 방출한다','엽록체에서만 일어난다'],a:1,e:'호흡은 모든 세포의 마이토콘드리아에서 포도당과 산소를 이용해 에너지를 얻는 과정이에요.'}
+];
+function buildQuiz(){
+  const box=$('#quiz');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];
+    b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
+    b.classList.add(j===q.a?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=(j===q.a?'<b style="color:var(--ok)">정답!</b> '+q.e:'<b style="color:var(--warn)">다시 생각해 보세요.</b>');};
+}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))m.hidden=true;}));
+$('#bQuiz').onclick=()=>{$('#mQuiz').hidden=false;};
+$('#bQR').onclick=()=>{
+  const u=new URL(location.href);u.searchParams.delete('embed');u.searchParams.set('sc',tab);
+  const s=u.toString();$('#qrurl').textContent=s;$('#qrbox').innerHTML='';
+  try{new QRCode($('#qrbox'),{text:s,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('#qrbox').textContent='QR을 만들 수 없어요.';}
+  $('#mQR').hidden=false;
+};
+$('#pclose').onclick=()=>{$('#panel').classList.add('closed');$('#popen').classList.add('show');resize();};
+$('#popen').onclick=()=>{$('#panel').classList.remove('closed');$('#popen').classList.remove('show');resize();};
+
+/* ---------- 반복 ---------- */
+const clock=new THREE.Clock();
+function frame(){step1(Math.min(.05,clock.getDelta()));requestAnimationFrame(frame);}
+function step1(dt){
+  updTweens(dt);
+  if(tab==='A')stepA(dt);else if(tab==='B')stepB(dt);else stepC(dt);
+  if(!camAnim)controls.update();
+  renderer.render(scene,camera);updateLabels();
+}
+buildTabs();buildQuiz();
+placeLampB();setTempVis();
+setTimeC(6);
+if(isMobile()){const pn=$('#panel');pn.style.transition='none';pn.classList.add('closed');$('#popen').classList.add('show');setTimeout(()=>{pn.style.transition='';},400);}
+resize();
+addEventListener('resize',()=>{resize();if(!camAnim)goView(tab,true);});
+setTab(tab,true);
+// 처음 한 번 다른 탭의 화면도 그려 둠
+stepB(0);stepC(0);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawA(true);drawB(true);drawC(true);});
+frame();
+window.__app={AS,BS,CSt,scene,camera,controls,setTab,toggleLid,toggleLampA,startRunA,startCount,setVar,setTimeC,leavesA,
+  putLeaves(n){leavesA.slice(0,n).forEach((L,i)=>{L.inBox=true;L.slot=i;L.g.position.copy(SLOT[i]);L.g.rotation.y=0;});countLeaves();},
+  setD(d){BS.d=d;placeLampB();refreshB();},setC(c){BS.c=c;refreshB();},setT(T){BS.T=T;setTempVis();refreshB();},rateB,lightI,
+  toScreen(x,y,z){return toScreen(new V3(x,y,z));},
+  tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
+})();
+</script>
+</body>
+</html>

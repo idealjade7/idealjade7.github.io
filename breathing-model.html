@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>호흡운동 모형</title>
+<meta name="claude:search" content="중학교 2학년 과학 동물과 에너지 단원의 3D 웹앱이에요. 투명한 플라스틱 컵, Y자관, 고무풍선으로 만든 호흡운동 모형에서 큰 고무풍선을 잡아당기고 밀어 올리며 작은 고무풍선의 부피 변화를 관찰하고, 모형의 각 부분이 흉강, 숨관과 숨관가지, 폐, 가로막을 나타냄을 확인해요. 우리 몸에서 가로막과 갈비뼈를 움직여 들숨과 날숨 때 흉강의 부피와 압력 변화를 알아보고, 허파꽈리와 모세혈관 사이에서 산소와 이산화 탄소를 옮기며 기체 교환을 관찰해요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{
+  --bg:#141517; --ink:#f2f0ec; --ink2:#c6c3bd; --mute:#959189;
+  --panel:rgba(22,23,25,.9); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+  --accent:#7fd18b; --ok:#86d69c; --warn:#ff9a7a; --hl:#ffd84d;
+  --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --pw:356px;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(16,17,19,.8);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lbl sub,.lbl sup{font-size:.72em;line-height:0}
+.lbl.dim{color:var(--ink2);font-weight:500;font-size:11.5px}
+.lbl.hint{border-color:rgba(127,209,139,.75);color:#dcf5df;background:rgba(18,44,24,.9)}
+.lbl.big{font-size:15px;padding:4px 12px;background:#f2f0ec;color:#1b1c1e;border-color:transparent}
+.lbl.ps{background:rgba(30,60,22,.92);border-color:#9be07f;color:#e6ffd9}
+.lbl.rs{background:rgba(70,40,18,.92);border-color:#ffb36b;color:#ffe9d2}
+.lbl.en{background:rgba(70,60,10,.9);border-color:#ffd84d;color:#fff4bf}
+.lbl.cnt{font-size:16px;font-family:var(--mono);background:rgba(10,30,45,.9);border-color:#8fd3ff}
+
+header{position:fixed;left:0;right:0;top:0;padding:10px max(16px,env(safe-area-inset-left,0px)) 0;display:flex;align-items:center;gap:14px;z-index:5;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--ink2)}
+.hbtns{margin-left:auto;display:flex;gap:8px}
+.btn{white-space:nowrap;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(8px);user-select:none;-webkit-user-select:none}
+.btn:hover{border-color:rgba(127,209,139,.6)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.on{background:var(--accent);color:#10301a;border-color:transparent}
+#tabs{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:62px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 48px)}
+body.embed #tabs{top:10px}
+.tab{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(8px)}
+.tab[aria-selected="true"]{background:var(--ink);color:#1b1c1e;border-color:transparent}
+body.embed header{display:none}
+
+#panel{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:12px;bottom:14px;width:var(--pw);background:var(--panel);border:1px solid var(--line);border-radius:16px;z-index:6;display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:transform .35s ease,opacity .35s}
+body:not(.embed) #panel{top:60px}
+#panel.closed{transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none}
+.phead{display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.phead h2{margin:0;font-size:17px;font-weight:700;text-wrap:balance}
+.phead .btn{margin-left:auto;padding:5px 10px;font-size:12px;white-space:nowrap;flex:none}
+#pbody{overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+#pbody p{margin:0}
+#pbody b{color:var(--ink)}
+#pbody sub,#pbody sup,.mcard sub,.mcard sup,#toast sub{font-size:.72em;line-height:0}
+.mission{background:rgba(127,209,139,.08);border:1px solid rgba(127,209,139,.35);border-radius:12px;padding:10px 12px}
+.mission h3{margin:0 0 6px;font-size:13px;color:var(--accent);letter-spacing:.04em}
+.mission ol{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.mission li{position:relative;padding-left:22px}
+.mission li::before{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;box-sizing:border-box;border-radius:4px;border:1.5px solid var(--mute)}
+.mission li.done{color:var(--ink)}
+.mission li.done::before{background:var(--ok);border-color:var(--ok)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.box.concl{border-color:rgba(134,214,156,.45);background:rgba(134,214,156,.08)}
+.box.concl b{color:var(--ok)}
+.box.concl[hidden]{display:none}
+.note{font-size:11.5px;color:var(--mute);line-height:1.5}
+.read{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;align-items:center}
+.read span:nth-child(even){font-family:var(--mono);font-size:15px;color:var(--ink);text-align:right}
+.read span.txt{font-family:var(--font)!important;font-size:13.5px!important;font-weight:600}
+.sub{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.chip.on{background:var(--ink);color:#1b1c1e;border-color:transparent}
+.eq{font-size:15px;color:var(--ink);font-weight:600;text-align:center;padding:4px 0;line-height:1.5}
+.eq small{display:block;font-size:11.5px;color:var(--hl);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(255,255,255,.35)}
+table.rt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.rt td,table.rt th{padding:5px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+table.rt th{color:var(--ink);font-weight:700}
+table.rt td.v{color:var(--ink);font-weight:600}
+table.rt td.q{color:var(--mute)}
+.ctl{font-size:12.5px;line-height:1.55}
+.ctl .d{color:var(--hl);font-weight:700}
+.ctl .s{color:var(--ink)}
+#pfoot{padding:8px 16px 12px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+#popen{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:60px;z-index:6;display:none}
+body.embed #popen{top:12px}
+#popen.show{display:block}
+
+#bar{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 50px)}
+#credit{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px;color:rgba(242,240,236,.55);z-index:5;pointer-events:none}
+#toast{position:fixed;left:calc((100vw - var(--pw)) / 2);top:110px;transform:translateX(-50%);background:rgba(16,17,19,.93);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:14px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:min(540px,calc(100vw - 32px));text-align:center;line-height:1.5}
+#toast.show{opacity:1}
+body.embed #toast{top:56px}
+#flash{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}
+#flash span{font-size:64px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(160,230,90,.9);transform:scale(.7)}
+#flash.on{animation:fl 1.6s ease}
+#flash.on span{animation:fs 1.6s ease}
+@keyframes fl{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes fs{0%{transform:scale(.6)}20%{transform:scale(1.08)}35%{transform:scale(1)}100%{transform:scale(1)}}
+
+.modal{position:fixed;inset:0;z-index:20;background:rgba(8,9,10,.6);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none!important}
+.mcard{background:#222326;border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;color:var(--ink2);font-size:14px;line-height:1.6;box-sizing:border-box}
+.mcard h2{margin:0 0 10px;color:var(--ink);font-size:18px;display:flex;align-items:center}
+.mcard h2 .btn{margin-left:auto}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q p{margin:0 0 8px;color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+.opt.right{background:rgba(134,214,156,.2);border-color:var(--ok)}
+.opt.wrong{background:rgba(255,154,122,.15);border-color:var(--warn)}
+.exp{margin-top:8px;font-size:13px;color:var(--ink2)}
+#qrbox{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:6px auto}
+#qrurl{word-break:break-all;font-size:12px;text-align:center;color:var(--mute)}
+
+.dimtxt{color:var(--ink2);font-size:.9em}
+table.rs2{font-size:12px}table.rs2 td,table.rs2 th{padding:5px 4px;vertical-align:top}table.rs2 td:first-child{white-space:nowrap}
+@media (max-width:760px){
+  :root{--pw:0px}
+  .brand h1{font-size:16px;white-space:nowrap}.brand span{display:none}
+  .hbtns{gap:5px}.hbtns .btn{padding:6px 8px;font-size:12px}
+  #tabs{top:52px;max-width:calc(100vw - 32px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tab{font-size:12.5px;padding:6px 11px;flex:none}
+  #panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;height:52vh;border-radius:16px}
+  body:not(.embed) #panel{top:auto}
+  #panel.closed{transform:translateY(calc(100% + 30px))}
+  #popen{top:auto;bottom:calc(30px + env(safe-area-inset-bottom,0px));right:14px}
+  body.embed #popen{top:auto}
+  #bar{max-width:calc(100vw - 130px)}
+  #toast{left:50%;top:auto;bottom:150px}
+  .btn{padding:7px 10px;font-size:12.5px}
+  .lbl{font-size:11px;padding:1px 6px}
+  .lbl.big{font-size:13px;padding:3px 9px}
+  .lbl.cnt{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){#flash.on,#flash.on span{animation-duration:.01s}}
+</style>
+
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<header>
+  <div class="brand"><h1>호흡운동 모형</h1><span>중2 과학 Ⅵ. 동물과 에너지 · 호흡계의 구조와 기능, 호흡운동의 원리</span></div>
+  <div class="hbtns"><button class="btn" id="bSnd" type="button">소리 켜짐</button><button class="btn" id="bQuiz" type="button">확인 문제</button><button class="btn" id="bQR" type="button">QR</button></div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<aside id="panel">
+  <div class="phead"><h2 id="ptitle"></h2><button class="btn" id="pclose" type="button">접기</button></div>
+  <div id="pbody"></div>
+  <div id="pfoot">made by 한광여중 이상민</div>
+</aside>
+<button class="btn" id="popen" type="button">설명 보기</button>
+<div id="bar"></div>
+<div id="credit">made by 한광여중 이상민</div>
+<div id="toast"></div>
+<div id="flash"><span>성공!</span></div>
+<div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
+<div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const V3=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const TAU=Math.PI*2;
+const params=new URLSearchParams(location.search);
+const EMBED=params.get('embed')==='1';
+if(EMBED)document.body.classList.add('embed');
+const TABS=[{id:'A',name:'① 호흡운동 모형'},{id:'B',name:'② 우리 몸의 호흡운동'},{id:'C',name:'③ 허파꽈리의 기체 교환'}];
+const SX={A:0,B:170,C:340};
+const scParam=(params.get('sc')||'').toUpperCase();
+let tab=SX[scParam]!==undefined?scParam:'A';
+const isMobile=()=>innerWidth<=760;
+
+/* ---------- 렌더러·장면 ---------- */
+const stage=$('#stage');
+// 일부 그래픽 카드(인텔 내장 등)는 멀리서 볼 때 쓰는 축소용 그림을 만들다가 조각이 검게 깨져요. 그래서 축소용 그림을 직접 만들어 올려요.
+[window.WebGL2RenderingContext,window.WebGLRenderingContext].forEach(function(X){
+  if(!X)return;const P=X.prototype,tex=P.texImage2D,gen=P.generateMipmap;
+  P.texImage2D=function(...a){
+    if(a[0]===this.TEXTURE_2D&&a[1]===0){const t=this.getParameter(this.TEXTURE_BINDING_2D),s=a[5];if(t)t.__src=a.length===6&&(s instanceof HTMLCanvasElement||s instanceof HTMLImageElement)?a:null;}
+    return tex.apply(this,a);
+  };
+  P.generateMipmap=function(target){
+    const t=target===this.TEXTURE_2D&&this.getParameter(this.TEXTURE_BINDING_2D),a=t&&t.__src;
+    if(!a)return gen.call(this,target);
+    // 계속 다시 그리는 그림(분석 화면 등)은 축소용을 3장만 만들고 캔버스를 다시 써서 가볍게 해요
+    const again=t.__mips&&this.TEXTURE_MAX_LEVEL,mips=t.__mips||(t.__mips=[]);if(again)this.texParameteri(target,this.TEXTURE_MAX_LEVEL,3);
+    t.__src=null;let s=a[5],w=s.naturalWidth||s.width,h=s.naturalHeight||s.height;
+    for(let l=1;(w>1||h>1)&&!(again&&l>3);l++){
+      const c=again&&mips[l]||document.createElement('canvas'),g=c.getContext('2d');w=Math.max(1,w>>1);h=Math.max(1,h>>1);
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h;}else g.clearRect(0,0,w,h);if(again)mips[l]=c;
+      g.drawImage(s,0,0,w,h);tex.call(this,target,l,a[2],a[3],a[4],c);s=c;
+    }
+  };
+});const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x141517);
+scene.fog=new THREE.Fog(0x141517,560,1000);
+const camera=new THREE.PerspectiveCamera(36,1,0.5,1500);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.enablePan=false;
+controls.minPolarAngle=0.05;controls.maxPolarAngle=1.5;controls.minDistance=10;controls.maxDistance=600;
+controls.minAzimuthAngle=-1.25;controls.maxAzimuthAngle=1.25;controls.rotateSpeed=0.7;
+
+function canvasTex(w,h,draw,srgb=true){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+function makeNoise(seed){
+  const P=new Uint8Array(512);let s=seed||7;
+  for(let i=0;i<256;i++)P[i]=i;
+  for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[P[i],P[j]]=[P[j],P[i]];}
+  for(let i=0;i<256;i++)P[i+256]=P[i];
+  const R=new Float32Array(256);for(let i=0;i<256;i++){s=(s*16807)%2147483647;R[i]=s/2147483647;}
+  const sm=t=>t*t*(3-2*t);
+  return function(x,y,px,py){
+    const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    const x0=((xi%px)+px)%px,x1=(x0+1)%px,y0=((yi%py)+py)%py,y1=(y0+1)%py;
+    const h=(a,b)=>R[P[(P[a&255]+b)&255]];
+    const u=sm(xf),v=sm(yf);
+    const a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  };
+}
+function woodTexture(){
+  const N=makeNoise(23);
+  return canvasTex(1024,1024,(g,w,h)=>{
+    const img=g.createImageData(w,h),d=img.data;
+    for(let y=0;y<h;y++){
+      const plank=Math.floor(y/256),py=y%256;
+      for(let x=0;x<w;x++){
+        const u=x/w,v=y/h;
+        let n=0,a=1,f=1,tot=0;
+        for(let o=0;o<3;o++){n+=a*N(u*3*f+plank*13.1,v*24*f,3*f,24*f);tot+=a;a*=.5;f*=2;}
+        n/=tot;
+        const grain=Math.sin((py/256*9+n*5.5+N(u*6,plank*3.3,6,4)*2)*Math.PI*2);
+        let t=Math.pow(.5+.5*grain,2.2)*.55+N(u*40,v*180,40,180)*.25+n*.2;
+        const seam=py<3||py>253?.55:1;
+        const i=(y*w+x)*4;d[i]=(150-t*62)*seam;d[i+1]=(98-t*44)*seam;d[i+2]=(60-t*28)*seam;d[i+3]=255;
+      }
+    }
+    g.putImageData(img,0,0);
+  });
+}
+function brushedTex(){
+  return canvasTex(256,256,(g,w,h)=>{
+    g.fillStyle='#888';g.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){const y=Math.random()*h;const c=110+Math.random()*90|0;g.strokeStyle=`rgba(${c},${c},${c},.35)`;g.lineWidth=Math.random()*1.2+.3;g.beginPath();g.moveTo(0,y);g.lineTo(w,y+Math.random()*2-1);g.stroke();}
+  },false);
+}
+function makeEnv(){
+  const t=canvasTex(1024,512,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,'#e9ecf2');gr.addColorStop(.42,'#a9acb1');gr.addColorStop(.52,'#5e5850');gr.addColorStop(1,'#1d1a17');
+    g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='#ffffff';for(let i=0;i<4;i++)g.fillRect(70+i*250,120,130,90);
+    g.fillStyle='rgba(250,252,255,.95)';g.fillRect(0,28,w,10);
+  });
+  t.mapping=THREE.EquirectangularReflectionMapping;
+  const pm=new THREE.PMREMGenerator(renderer);const env=pm.fromEquirectangular(t).texture;pm.dispose();return env;
+}
+scene.environment=makeEnv();
+const hemi=new THREE.HemisphereLight(0xf1efe9,0x2f241a,.42);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6ea,.85);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:70,bottom:-60,near:10,far:320});
+sun.shadow.bias=-0.0006;sun.shadow.radius=3;
+scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xcfe2ff,.22);scene.add(fill);
+function placeSun(sx){sun.position.set(sx+30,110,70);sun.target.position.set(sx,0,0);fill.position.set(sx-70,40,70);}
+function roomLight(){sun.intensity=.85;sun.color.set(0xfff6ea);hemi.intensity=.42;fill.intensity=.22;renderer.toneMappingExposure=1;}
+
+const woodMap=woodTexture();woodMap.wrapS=woodMap.wrapT=THREE.RepeatWrapping;woodMap.repeat.set(5,1);
+const table=new THREE.Mesh(new THREE.BoxGeometry(560,4,130),new THREE.MeshStandardMaterial({map:woodMap,roughness:.6,envMapIntensity:.45}));
+table.position.set(170,-2,4);table.receiveShadow=true;scene.add(table);
+const wallTex=canvasTex(1024,512,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2d3034');gr.addColorStop(1,'#1e2023');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;for(let x=0;x<w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
+  for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+});
+wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(9,1.2);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(900,260),new THREE.MeshStandardMaterial({map:wallTex,roughness:.92}));
+wall.position.set(170,60,-60);wall.receiveShadow=true;scene.add(wall);
+
+/* ---------- 재질 ---------- */
+const M={
+  glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.03,transparent:true,opacity:.14,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.7,side:THREE.DoubleSide,depthWrite:false}),
+  plastic:new THREE.MeshPhysicalMaterial({color:0xf4fbff,metalness:0,roughness:.06,transparent:true,opacity:.11,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5,side:THREE.DoubleSide,depthWrite:false}),
+  lid:new THREE.MeshPhysicalMaterial({color:0xd9eefc,metalness:0,roughness:.12,transparent:true,opacity:.32,clearcoat:1,envMapIntensity:1.4,side:THREE.DoubleSide,depthWrite:false}),
+  steel:new THREE.MeshStandardMaterial({color:0xd3d6da,metalness:.95,roughness:.24,roughnessMap:brushedTex()}),
+  black:new THREE.MeshStandardMaterial({color:0x1f2124,roughness:.45,metalness:.3}),
+  dark:new THREE.MeshStandardMaterial({color:0x2a2d32,roughness:.38,metalness:.55}),
+  case:new THREE.MeshStandardMaterial({color:0x3b4a57,roughness:.42,metalness:.35}),
+  white:new THREE.MeshPhysicalMaterial({color:0xf4f4f1,roughness:.28,clearcoat:.5}),
+  sensW:new THREE.MeshPhysicalMaterial({color:0xeef0ee,roughness:.35,clearcoat:.4}),
+  blue:new THREE.MeshStandardMaterial({color:0x2f6fd6,roughness:.4}),
+  orange:new THREE.MeshStandardMaterial({color:0xe07a2a,roughness:.4}),
+  cable:new THREE.MeshStandardMaterial({color:0x202226,roughness:.6}),
+  water:new THREE.MeshPhysicalMaterial({color:0xbfe1f5,roughness:.05,transparent:true,opacity:.3,clearcoat:1,envMapIntensity:1.3,depthWrite:false,side:THREE.DoubleSide}),
+  bubble:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.6,clearcoat:1,envMapIntensity:2,depthWrite:false}),
+  powder:new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.9}),
+  hit:new THREE.MeshBasicMaterial({visible:false})
+};
+function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
+function basic(color,op){return new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:op!=null,opacity:op==null?1:op});}
+function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
+const SPH=new THREE.SphereGeometry(1,24,16);
+const SPHL=new THREE.SphereGeometry(1,12,8);
+const CYL=new THREE.CylinderGeometry(1,1,1,20,1);
+const YUP=new V3(0,1,0);
+function rod(par,a,b,r,mat){const d=b.clone().sub(a);const m=new THREE.Mesh(CYL,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(YUP,d.normalize());par.add(m);return m;}
+function tube(par,pts,r,mat){const c=new THREE.CatmullRomCurve3(pts);const m=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(16,pts.length*10),r,8,false),mat);par.add(m);return m;}
+
+/* ---------- 라벨 ---------- */
+const labels=[];const labelBox=$('#labels');
+function addLabel(html,anchor,station,cls){
+  const el=document.createElement('div');el.className='lbl'+(cls?' '+cls:'');el.innerHTML=html;labelBox.appendChild(el);
+  const L={el,anchor:anchor.isObject3D?anchor:anchor.clone(),station,visible:true,html};labels.push(L);return L;
+}
+function setLabel(L,html,pos,vis){if(html!=null&&L.html!==html){L.html=html;L.el.innerHTML=html;}if(pos)L.anchor.copy(pos);if(vis!=null)L.visible=vis;}
+function setCls(L,cls){const c='lbl '+cls;if(L.el.className!==c)L.el.className=c;}
+const _v=new V3();
+function updateLabels(){
+  const w=innerWidth,h=innerHeight;
+  for(const L of labels){
+    if(L.station!==tab||!L.visible){if(L.el.style.display!=='none')L.el.style.display='none';continue;}
+    if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else{_v.copy(L.anchor);_v.x+=SX[L.station];}
+    _v.project(camera);
+    if(_v.z>1){L.el.style.display='none';continue;}
+    L.el.style.display='';L.el.style.left=((_v.x+1)/2*w)+'px';L.el.style.top=((1-_v.y)/2*h)+'px';
+  }
+}
+function toScreen(p){_v.copy(p).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight];}
+function screenRect(obj){
+  const b=new THREE.Box3().setFromObject(obj);const r=[1e9,1e9,-1e9,-1e9];
+  for(let i=0;i<8;i++){const p=new V3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);const s=toScreen(p);r[0]=Math.min(r[0],s[0]);r[1]=Math.min(r[1],s[1]);r[2]=Math.max(r[2],s[0]);r[3]=Math.max(r[3],s[1]);}
+  return r;
+}
+function nearRect(x,y,r,pad){return x>r[0]-pad&&x<r[2]+pad&&y>r[1]-pad&&y<r[3]+pad;}
+
+/* ---------- 트윈·안내 ---------- */
+const tweens=[];
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tween(dur,fn,done,ease){const tw={t:0,dur,fn,done,ease:ease||easeIO};tweens.push(tw);return tw;}
+function updTweens(dt){
+  for(let i=tweens.length-1;i>=0;i--){
+    const tw=tweens[i];tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(tw.ease(k));
+    if(k>=1){tweens.splice(i,1);if(tw.done)tw.done();}
+  }
+}
+let toastT=0;
+function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
+function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');sndWin();}
+
+/* ---------- 집기(끌기) ---------- */
+const picks=[];
+function addPick(obj,station,grab,r,off,geo){
+  const hit=new THREE.Mesh(geo||new THREE.SphereGeometry(r,10,8),M.hit);if(off)hit.position.copy(off);
+  hit.userData.p={station,grab,enabled:true};obj.add(hit);picks.push(hit);return hit.userData.p;
+}
+const ray=new THREE.Raycaster();const ndc=new THREE.Vector2();
+function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
+function rayPlane(e,plane){setNDC(e);ray.setFromCamera(ndc,camera);const p=new V3();return ray.ray.intersectPlane(plane,p)?p:null;}
+let camAnim=null;
+function onDown(e){
+  ensureAudio();
+  if(e.button>0||camAnim)return;
+  setNDC(e);ray.setFromCamera(ndc,camera);
+  const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
+  const hits=ray.intersectObjects(list,false);
+  let h=null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(!h)return;
+  e.stopPropagation();e.preventDefault();
+  // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
+  controls.enabled=false;
+  const sx=e.clientX,sy=e.clientY,t0=performance.now();let moved=false;
+  const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>7)moved=true;if(h.move)h.move(ev,moved);};
+  const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    const tap=!moved&&performance.now()-t0<450;if(h.up)h.up(ev,tap);if(!camAnim)controls.enabled=true;};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+}
+stage.addEventListener('pointerdown',onDown,true);
+// 다이얼: 화면에서 원을 그리듯 돌리기
+function dialGrab(centerFn,onDelta,onEnd){
+  return e=>{
+    const c=centerFn();let a0=Math.atan2(e.clientY-c[1],e.clientX-c[0]);
+    return {move(ev){const a=Math.atan2(ev.clientY-c[1],ev.clientX-c[0]);let d=a-a0;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;a0=a;onDelta(d);},up(ev,tap){if(onEnd)onEnd(tap);}};
+  };
+}
+
+/* ---------- 소리 ---------- */
+let AC=null,master=null,soundOn=true;
+function ensureAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.55:0;master.connect(AC.destination);}catch(err){AC=null;}
+}
+$('#bSnd').onclick=()=>{soundOn=!soundOn;$('#bSnd').textContent=soundOn?'소리 켜짐':'소리 꺼짐';if(master)master.gain.setTargetAtTime(soundOn?.55:0,AC.currentTime,.03);};
+function tone(f,dur,vol,type,f2){if(!AC)return;const t=AC.currentTime;const o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=AC.createGain();g.gain.setValueAtTime(vol||.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);}
+function sndClick(f){tone(f||1200,.07,.22,'triangle');}
+function sndIn(){tone(520,.16,.22,'sine',1040);}
+function sndNo(){tone(180,.18,.22,'square');}
+function sndPlip(){tone(900+Math.random()*500,.06,.08,'sine',1800);}
+function sndWin(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.18,'triangle'),i*90));}
+
+/* ---------- 공통 소품 ---------- */
+const P3=(x,y,z)=>new V3(x,y,z||0);
+const glowTex=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const fleshTex=canvasTex(512,512,(g,w,h)=>{
+  g.fillStyle='#f4f0ee';g.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){const x=Math.random()*w,y=Math.random()*h,r=4+Math.random()*22;const a=.04+Math.random()*.08;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${130+Math.random()*60|0},50,60,${a})`);gr.addColorStop(1,'rgba(150,70,80,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+  g.strokeStyle='rgba(120,30,50,.18)';g.lineWidth=1.3;
+  for(let i=0;i<50;i++){let x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);for(let k=0;k<8;k++){x+=(Math.random()-.5)*40;y+=(Math.random()-.5)*40;g.lineTo(x,y);}g.stroke();}
+});
+fleshTex.wrapS=fleshTex.wrapT=THREE.RepeatWrapping;
+function organMat(hex,op,rep){
+  const t=fleshTex.clone();t.needsUpdate=true;t.repeat.set(rep||2,rep||2);
+  const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),map:t,bumpMap:t,bumpScale:.25,roughness:.42,clearcoat:.55,clearcoatRoughness:.28});
+  if(op!=null){m.transparent=true;m.opacity=op;}
+  return m;
+}
+const curve3=(pts)=>new THREE.CatmullRomCurve3(pts.map(p=>p.isVector3?p:P3(p[0],p[1],p[2]||0)),false,'centripetal');
+const RED=new THREE.Color('#d8323a'),BLUE=new THREE.Color('#4458c8');
+const colAt=o=>BLUE.clone().lerp(RED,o);
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function polarGrid(R,nr,ns){
+  const pos=[],uv=[],rr=[],idx=[];
+  for(let i=0;i<=nr;i++){const r=R*i/nr;for(let j=0;j<=ns;j++){const a=j/ns*TAU;pos.push(Math.cos(a)*r,0,Math.sin(a)*r);uv.push(.5+Math.cos(a)*i/nr*.5,.5+Math.sin(a)*i/nr*.5);rr.push(i/nr);}}
+  for(let i=0;i<nr;i++)for(let j=0;j<ns;j++){const a=i*(ns+1)+j,b=a+ns+1;idx.push(a,b,a+1,b,b+1,a+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.userData.rr=rr;g.computeVertexNormals();return g;
+}
+const latex=(hex,op)=>new THREE.MeshPhysicalMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:.36,clearcoat:.55,clearcoatRoughness:.3,transparent:true,opacity:op,side:THREE.DoubleSide});
+const boneM=new THREE.MeshPhysicalMaterial({color:0xeee3cc,roughness:.45,clearcoat:.35});
+// 공기 알갱이
+function airSys(par,paths,n,col,size){
+  const C=paths.map(p=>curve3(p));const ps=[];
+  for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,depthWrite:false,opacity:0}));s.scale.setScalar(size||.8);par.add(s);
+    ps.push({s,c:C[i%C.length],u:Math.random(),k:.75+Math.random()*.5,off:P3((Math.random()-.5)*.35,(Math.random()-.5)*.35,(Math.random()-.5)*.35)});}
+  return {step(speed,dt){const vis=Math.min(1,Math.abs(speed)*2.5);ps.forEach(p=>{p.u+=speed*dt*p.k;if(p.u>1)p.u-=1;if(p.u<0)p.u+=1;p.s.position.copy(p.c.getPointAt(p.u)).add(p.off);p.s.material.opacity=Math.min(vis,Math.min(p.u,1-p.u)*7,1)*.95;});}};
+}
+
+/* ---------- 호흡운동 모형 만들기(컵·Y자관·고무풍선) ---------- */
+function buildModel(par){
+  const G=new THREE.Group();par.add(G);
+  addM(G,new THREE.BoxGeometry(6,.8,6),M.dark,-9.5,.4,-1).receiveShadow=true;
+  rod(G,P3(-9.5,.8,-1),P3(-9.5,22.5,-1),.35,M.steel);
+  addM(G,new THREE.BoxGeometry(1.3,1.5,1.3),M.steel,-9.5,8.6,-1);
+  rod(G,P3(-9.5,8.6,-1),P3(-5.9,8.6,-.3),.26,M.steel);
+  const ring=addM(G,new THREE.TorusGeometry(5.95,.26,10,56),M.steel,0,8.6,0);ring.rotation.x=Math.PI/2;
+  // 뒤집어 놓은 투명한 플라스틱 컵 (입구 y=6, 바닥 y=19)
+  const cupM=M.glass;
+  const cup=addM(G,new THREE.CylinderGeometry(4.8,6,13,56,1,true),cupM,0,12.5,0);
+  const top=addM(G,new THREE.RingGeometry(.62,4.8,56),cupM,0,19,0);top.rotation.x=-Math.PI/2;
+  const lip=addM(G,new THREE.TorusGeometry(6.02,.15,8,72),cupM,0,6.05,0);lip.rotation.x=Math.PI/2;
+  // Y자관
+  addM(G,new THREE.TubeGeometry(curve3([[0,23.6,0],[0,20,0],[0,17.4,0]]),12,.5,16,false),cupM);
+  [-1,1].forEach(s=>addM(G,new THREE.TubeGeometry(curve3([[0,17.4,0],[s*1.2,16.5,0],[s*2.25,15.3,0],[s*2.5,14.6,0]]),18,.42,14,false),cupM));
+  // 고무찰흙
+  const clay=addM(G,new THREE.SphereGeometry(1,28,16),new THREE.MeshStandardMaterial({color:0x3fa66b,roughness:.85}),0,19.42,0);clay.scale.set(1.7,.55,1.7);
+  // 작은 고무풍선 2개
+  const balM=latex('#3d8be0',.84);
+  const bals=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*2.5,14.6,0);G.add(g);
+    addM(g,new THREE.CylinderGeometry(.44,.5,1.1,16,1,true),balM,0,-.5,0);
+    const body=addM(g,SPH,balM,0,-2,0);
+    const rr=addM(g,new THREE.TorusGeometry(.5,.13,8,20),new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.6}),0,-.2,0);rr.rotation.x=Math.PI/2;
+    return {g,body,s};});
+  // 큰 고무풍선(컵 입구에 씌운 막)
+  const memM=latex('#e5453a',.94);
+  const memG=polarGrid(6.06,20,64);const mem=addM(G,memG,memM,0,6,0);
+  const rim=addM(G,new THREE.TorusGeometry(6.12,.34,10,72),memM,0,6,0);rim.rotation.x=Math.PI/2;
+  const knot=new THREE.Group();G.add(knot);
+  addM(knot,new THREE.CylinderGeometry(.35,.55,1.1,16),memM,0,-.5,0);
+  const kb=addM(knot,SPH,memM,0,-1.25,0);kb.scale.set(.55,.45,.55);
+  function setD(d){
+    const pos=memG.attributes.position,rr=memG.userData.rr;
+    for(let i=0;i<pos.count;i++){const r=rr[i];pos.setY(i,d>=0?-d*Math.pow(1-r,1.5):-d*(1-r*r));}
+    pos.needsUpdate=true;memG.computeVertexNormals();
+    knot.position.y=6-d;
+    const rb=1.35*(1+.17*d);
+    bals.forEach(b=>{b.body.scale.set(rb*.95,rb*1.08,rb*.95);b.body.position.set(b.s*.25*rb,-1-rb*1.0,0);});
+  }
+  shadowAll(G);
+  return {G,setD,mem,knot,bals,cup};
+}
+const airPathsModel=[-1,1].map(s=>[[0,26,0],[0,23.6,0],[0,17.4,0],[s*1.2,16.5,0],[s*2.4,15,0],[s*2.65,13.4,0],[s*2.9,11.8,0]]);
+
+/* ================= A. 호흡운동 모형 ================= */
+const gA=new THREE.Group();gA.position.x=SX.A;scene.add(gA);
+const MA=buildModel(gA);
+const airA=airSys(gA,airPathsModel,40,0x9fdcff,.75);
+const AS={d:0,prev:0,phase:null,phT:0,pulled:false,pushed:false,parts:{},done:false};
+const PARTS={cup:{n:'플라스틱 컵',body:'흉강(갈비뼈)',p:[7.6,17.5,0],info:'플라스틱 컵 속 공간은 갈비뼈와 가로막으로 둘러싸인 <b>흉강</b>을 나타내요.'},
+  tube:{n:'Y자관',body:'숨관과 숨관가지',p:[-4.6,21.2,0],info:'Y자관은 공기가 드나드는 <b>숨관</b>과 두 갈래의 <b>숨관가지</b>를 나타내요.'},
+  bal:{n:'작은 고무풍선',body:'폐',p:[-7.4,13.6,0],info:'작은 고무풍선은 <b>폐</b>를 나타내요. 폐처럼 스스로 움직이지 못해요.'},
+  mem:{n:'큰 고무풍선',body:'가로막',p:[8.2,4.4,0],info:'컵 입구에 씌운 큰 고무풍선은 위아래로 움직이는 <b>가로막</b>을 나타내요.'}};
+Object.keys(PARTS).forEach(k=>{const o=new THREE.Object3D();o.position.set(...PARTS[k].p);gA.add(o);const L=addLabel(PARTS[k].n,o,'A','big');PARTS[k].L=L;L.el.style.pointerEvents='auto';L.el.style.cursor='pointer';L.el.addEventListener('click',()=>tapPart(k));});
+addLabel('고무찰흙',P3(3.6,20.6,0),'A','dim');
+const lblPull=addLabel('잡고 아래로 끌기 · 위로 밀기',P3(0,1.6,4),'A','hint');
+const lblStA=addLabel('',P3(13.5,11,0),'A','hint');
+function tapPart(k){
+  AS.parts[k]=true;sndClick(900);const p=PARTS[k];
+  say(`<b>${p.n}</b> → 우리 몸의 <b>${p.body}</b> · ${p.info}`,4800);
+  setCls(p.L,'en');setTimeout(()=>setCls(p.L,'big'),1400);refreshA();
+}
+function setDA(d){AS.d=clamp(d,-2.2,3.6);MA.setD(AS.d);}
+function grabMem(e){
+  const pl=new THREE.Plane(new V3(0,0,1),0);const p0=rayPlane(e,pl);const y0=p0?p0.y:0;const d0=AS.d;
+  return {move(ev,moved){if(!moved)return;const p=rayPlane(ev,pl);if(!p)return;setDA(d0+(y0-p.y));},
+    up(ev,tap){if(tap)tapPart('mem');}};
+}
+addPick(MA.knot,'A',grabMem,2.2,P3(0,-.8,0));
+addPick(MA.mem,'A',grabMem,1,P3(0,-.6,0),new THREE.CylinderGeometry(6.2,6.2,2.6,28));
+function animD(t){const d0=AS.d;tween(1,k=>setDA(lerp(d0,t,k*k*(3-2*k))));}
+setDA(0);
+function stepA(dt){
+  const v=(AS.d-AS.prev)/Math.max(dt,1e-3);AS.prev=AS.d;
+  if(Math.abs(v)>.35){AS.phase=v>0?'in':'out';AS.phT=1.1;}else{AS.phT-=dt;if(AS.phT<=0)AS.phase=null;}
+  airA.step(clamp(v*.22,-1.4,1.4),dt);
+  if(!AS.pulled&&AS.d>2.6){AS.pulled=true;say('큰 고무풍선을 잡아당기니 컵 속 부피가 커지고 압력이 낮아져 공기가 들어와 <b>작은 고무풍선이 부풀어 올랐어요</b>.',5000);refreshA();}
+  if(!AS.pushed&&AS.d<-1.5){AS.pushed=true;say('큰 고무풍선을 밀어 올리니 컵 속 부피가 작아지고 압력이 높아져 공기가 나가 <b>작은 고무풍선이 작아졌어요</b>.',5000);refreshA();}
+  setLabel(lblStA,AS.phase==='in'?'컵 속 부피 커짐 · 압력 낮아짐<br>공기가 들어와요':AS.phase==='out'?'컵 속 부피 작아짐 · 압력 높아짐<br>공기가 나가요':'',null,!!AS.phase);
+  setLabel(lblPull,null,null,!(AS.pulled&&AS.pushed));
+}
+
+/* ================= B. 우리 몸의 호흡운동 ================= */
+const gB=new THREE.Group();gB.position.x=SX.B;scene.add(gB);
+addM(gB,new THREE.CylinderGeometry(8.5,9.5,4,56),M.dark,0,2,0).receiveShadow=true;
+const skinMat=new THREE.MeshPhysicalMaterial({color:0xf1c9b0,roughness:.3,clearcoat:.6,transparent:true,opacity:.17,depthWrite:false,side:THREE.DoubleSide});
+const prof=[[0,4],[7.2,4],[7.7,8],[7.5,12],[8.5,17],[9.7,24],[10.3,29],[9.5,31.5],[6,33.4],[2.8,34.2],[2.6,37.2],[0,37.4]].map(p=>new THREE.Vector2(p[0],p[1]));
+const torso=addM(gB,new THREE.LatheGeometry(prof,72),skinMat);torso.scale.z=.6;torso.renderOrder=5;
+const head=addM(gB,SPH,skinMat,0,41.4,0);head.scale.set(3.4,4.2,3.6);head.renderOrder=5;
+const nose=addM(gB,new THREE.ConeGeometry(.75,1.8,14),skinMat,0,40.9,3.9);nose.rotation.x=Math.PI/2;
+// 척추
+for(let i=0;i<17;i++){const v=addM(gB,new THREE.CylinderGeometry(.85,.85,1.15,14),boneM,0,6.5+i*1.6,-5.1);}
+// 갈비뼈
+const ribs=[];
+for(let i=0;i<10;i++){
+  const y=29.4-i*1.6;const a=lerp(5.4,8.7,Math.min(1,i/4))-(i>7?(i-7)*.5:0);const bz=4.5+Math.min(1,i/4)*.6;const drop=3.8+i*.2;const um=i<7?1:.8-(i-7)*.06;
+  const piv=new THREE.Group();piv.position.set(0,y,-4.9);gB.add(piv);
+  [-1,1].forEach(s=>{const pts=[];for(let k=0;k<=18;k++){const u=k/18*Math.PI*um;pts.push(P3(s*a*Math.sin(u),-drop*(u/Math.PI),bz*(1-Math.cos(u))));}
+    addM(piv,new THREE.TubeGeometry(curve3(pts),40,.24,8,false),boneM);});
+  ribs.push({piv,drop,bz});
+}
+const r2=ribs[1];const stern=addM(r2.piv,new THREE.BoxGeometry(1.5,9,.7),boneM,0,-r2.drop-3.6,2*r2.bz+.05);stern.rotation.x=-.08;
+// 가로막
+const diaG=polarGrid(1,16,56);const diaM=organMat('#b24a4a',.92,1.2);diaM.side=THREE.DoubleSide;
+const dia=addM(gB,diaG,diaM,0,13.4,-.4);dia.scale.set(8.5,1,5.3);
+function setDia(h){const pos=diaG.attributes.position,rr=diaG.userData.rr;for(let i=0;i<pos.count;i++){const r=rr[i],x=pos.getX(i);pos.setY(i,h*(1-r*r)*(1-.22*Math.exp(-x*x*16)));}pos.needsUpdate=true;diaG.computeVertexNormals();}
+// 폐·심장
+const lungMat=organMat('#e58a95',.82,2);lungMat.depthWrite=false;
+const lungs=[-1,1].map(s=>{const m=addM(gB,SPH,lungMat,s*4.3,21,0);m.renderOrder=3;return {m,s};});
+const heart=addM(gB,SPH,organMat('#b8323a',null,1),1,18.6,2.4);heart.scale.set(2.3,2.8,2.1);heart.rotation.z=-.4;
+// 숨관·숨관가지·코에서 이어지는 길
+const ringTex=canvasTex(256,32,(g,w,h)=>{g.fillStyle='#e9ddcb';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){g.fillStyle='rgba(170,140,120,.55)';g.fillRect(x,0,5,h);}});ringTex.wrapS=THREE.RepeatWrapping;ringTex.repeat.set(3,1);
+const trM=new THREE.MeshPhysicalMaterial({color:0xffffff,map:ringTex,roughness:.4,clearcoat:.4});
+const brM=new THREE.MeshPhysicalMaterial({color:0xe6d6c4,roughness:.4,clearcoat:.4});
+const trach=addM(gB,new THREE.TubeGeometry(curve3([[0,36.8,.8],[0,32,.6],[0,27.6,.3]]),24,.72,16,false),trM);
+addM(gB,new THREE.TubeGeometry(curve3([[0,41.4,3.4],[0,41.7,1.2],[0,39.4,.2],[0,36.8,.8]]),24,.5,12,false),new THREE.MeshPhysicalMaterial({color:0xe6a7a0,roughness:.4}));
+const bronchi=[];
+function branch(p,dir,len,r,depth){const e=p.clone().addScaledVector(dir,len);bronchi.push(addM(gB,new THREE.TubeGeometry(curve3([p,p.clone().lerp(e,.5),e]),8,r,8,false),brM));
+  if(depth>0)[-1,1].forEach(k=>{const d2=dir.clone().applyAxisAngle(new V3(0,0,1),k*.55).applyAxisAngle(new V3(1,0,0),k*.35).normalize();branch(e,d2,len*.68,r*.7,depth-1);});}
+[-1,1].forEach(s=>{const p0=P3(0,27.6,.3),p1=P3(s*3.2,24.6,.2);bronchi.push(addM(gB,new THREE.TubeGeometry(curve3([p0,p0.clone().lerp(p1,.5).add(P3(0,.2,0)),p1]),10,.5,10,false),brM));branch(p1,P3(s*.35,-.94,0).normalize(),3,.38,3);});
+shadowAll(gB);
+// 옆에 같은 움직임의 모형
+const MB=buildModel(gB);MB.G.position.set(24,0,0);MB.G.scale.setScalar(.62);
+addLabel('호흡운동 모형',P3(24,17.6,0),'B','dim');
+// 이름표
+const BPARTS={nose:{n:'코',p:[5.2,42,3],info:'공기의 출입 통로로, 먼지나 세균을 걸러 내요.'},
+  trach:{n:'숨관',p:[-4.6,33.6,1],info:'공기가 허파꽈리로 드나드는 통로예요. 안쪽 벽의 <b>섬모</b>가 먼지를 거르고 세균을 제거해요.'},
+  bron:{n:'숨관가지',p:[-3.4,26.6,4.5],info:'숨관에서 두 갈래로 나뉘고 계속 가늘게 나누어져 숨관과 <b>허파꽈리</b>를 연결해요.'},
+  lung:{n:'폐',p:[-10.6,22,0],info:'기체 교환 장소로, 허파꽈리와 모세혈관 등으로 구성되며, <b>근육이 없어 스스로 운동할 수 없어요</b>.'},
+  dia:{n:'가로막',p:[-11.2,13.4,0],info:'가슴과 복부 사이의 <b>근육</b>으로, 위아래로 움직여요.'}};
+Object.keys(BPARTS).forEach(k=>{const o=new THREE.Object3D();o.position.set(...BPARTS[k].p);gB.add(o);const L=addLabel(BPARTS[k].n,o,'B','big');BPARTS[k].L=L;L.el.style.pointerEvents='auto';L.el.style.cursor='pointer';L.el.addEventListener('click',()=>tapB(k));});
+const lblRib=addLabel('갈비뼈',P3(10.6,27.4,2),'B','dim');lblRib.el.style.pointerEvents='auto';lblRib.el.style.cursor='pointer';lblRib.el.addEventListener('click',()=>say('<b>갈비뼈</b> · 가로막과 함께 <b>흉강</b>을 둘러싸고, 호흡운동 때 올라가고 내려가요.',4200));
+const lblDrag=addLabel('가로막을 아래로 끌기 · 가슴뼈를 위로 끌기',P3(0,9.4,6),'B','hint');
+const lblStB=addLabel('',P3(-15,30,0),'B','hint');
+const BS={b:0,prev:0,phase:null,phT:0,ext:'low',inD:false,outD:false,parts:{},auto:false,at:0,cycles:0,done:false};
+function tapB(k){BS.parts[k]=true;sndClick(900);const p=BPARTS[k];say(`<b>${p.n}</b> · ${p.info}`,4600);setCls(p.L,'en');setTimeout(()=>setCls(p.L,'big'),1400);refreshB();}
+function grabB(kind){return e=>{
+  BS.auto=false;buildBar();
+  const pl=new THREE.Plane(new V3(0,0,1),0);const p0=rayPlane(e,pl);const y0=p0?p0.y:0;const b0=BS.b;
+  return {move(ev,moved){if(!moved)return;const p=rayPlane(ev,pl);if(!p)return;BS.b=clamp(kind==='dia'?b0+(y0-p.y)/3.4:b0+(p.y-y0)/2.6,0,1);},
+    up(ev,tap){if(tap){kind==='dia'?tapB('dia'):say('가슴뼈와 갈비뼈를 위로 끌어 올려 봐요.');}}};
+};}
+addPick(dia,'B',grabB('dia'),1,P3(0,2.4,0),new THREE.CylinderGeometry(1,1,5.5,28));
+addPick(stern,'B',grabB('rib'),1,P3(0,1.6,0),new THREE.BoxGeometry(3,6.4,2.4));
+const airB=airSys(gB,[-1,1].map(s=>[[0,43.4,4.6],[0,41.6,3.4],[0,41.7,1.2],[0,39.4,.2],[0,36.8,.8],[0,32,.6],[0,27.6,.3],[s*3.2,24.6,.2],[s*4.4,21,.2],[s*4.9,18,.4]]),46,0x9fdcff,.9);
+function animB(t){BS.auto=false;buildBar();const b0=BS.b;tween(1.3,k=>{BS.b=lerp(b0,t,k*k*(3-2*k));});}
+function applyB(b){
+  ribs.forEach(r=>{r.piv.rotation.x=-(.03+.15*b);r.piv.scale.x=1+.06*b;});
+  const h=lerp(5.2,2.2,b);setDia(h);
+  lungs.forEach(L=>{const top=28.8;const bot=13.4+h*.73;L.m.position.set(L.s*(4.3+.35*b),(top+bot)/2,0);L.m.scale.set(3.45+.45*b,(top-bot)/2,3.9+.4*b);});
+  MB.setD(lerp(-2,3.4,b));
+}
+function stepB(dt,time){
+  if(BS.auto){BS.at+=dt;BS.b=.5-.5*Math.cos(BS.at*TAU/4.4);}
+  const b=BS.b;applyB(b);
+  const v=(b-BS.prev)/Math.max(dt,1e-3);BS.prev=b;
+  if(Math.abs(v)>.12){BS.phase=v>0?'in':'out';BS.phT=.9;}else{BS.phT-=dt;if(BS.phT<=0)BS.phase=null;}
+  airB.step(clamp(v*.9,-1.2,1.2),dt);
+  if(b>.85&&BS.ext==='low'){BS.ext='high';if(!BS.inD){BS.inD=true;say('<b>들숨</b> · 갈비뼈가 올라가고 가로막이 내려가 흉강의 부피가 커지고 압력이 낮아져, 폐로 공기가 들어왔어요.',5400);}refreshB();}
+  if(b<.15&&BS.ext==='high'){BS.ext='low';BS.cycles++;if(!BS.outD){BS.outD=true;say('<b>날숨</b> · 갈비뼈가 내려가고 가로막이 올라가 흉강의 부피가 작아지고 압력이 높아져, 폐에서 공기가 나갔어요.',5400);}refreshB();}
+  setLabel(lblStB,BS.phase==='in'?'<b>들숨</b><br>갈비뼈 ↑ · 가로막 ↓<br>흉강 부피 커짐 · 압력 낮아짐':BS.phase==='out'?'<b>날숨</b><br>갈비뼈 ↓ · 가로막 ↑<br>흉강 부피 작아짐 · 압력 높아짐':'',null,!!BS.phase);
+  setLabel(lblDrag,null,null,!(BS.inD&&BS.outD));
+  heart.scale.set(2.3,2.8*(1-.03*Math.max(0,Math.sin(time*7))),2.1);
+}
+applyB(0);
+
+/* ================= C. 허파꽈리의 기체 교환 ================= */
+const gC=new THREE.Group();gC.position.x=SX.C;scene.add(gC);
+const ALC=P3(0,15,0),ALR=7;
+const netTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#f1b6bd';g.fillRect(0,0,w,h);
+  for(let i=0;i<600;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*18;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,225,228,.35)');gr.addColorStop(1,'rgba(255,225,228,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+  const line=(col,wd)=>{let x=Math.random()*w,y=Math.random()*h,a=Math.random()*TAU;g.strokeStyle=col;g.lineWidth=wd;g.lineCap='round';g.beginPath();g.moveTo(x,y);for(let k=0;k<26;k++){a+=(Math.random()-.5)*.9;x+=Math.cos(a)*9;y+=Math.sin(a)*9;g.lineTo(x,y);}g.stroke();};
+  for(let i=0;i<46;i++)line('rgba(190,45,60,.55)',1.5+Math.random()*2.5);for(let i=0;i<30;i++)line('rgba(85,80,170,.45)',1.5+Math.random()*2);});
+netTex.wrapS=netTex.wrapT=THREE.RepeatWrapping;netTex.repeat.set(2,1);
+const alvMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:netTex,roughness:.45,clearcoat:.4,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false});
+const alv=addM(gC,new THREE.SphereGeometry(ALR,72,48,Math.PI,Math.PI),alvMat,ALC.x,ALC.y,ALC.z);alv.renderOrder=2;
+const rimM=organMat('#e0848f',null,2);
+addM(gC,new THREE.TorusGeometry(ALR,.24,10,96),rimM,ALC.x,ALC.y,ALC.z);
+const brC=addM(gC,new THREE.CylinderGeometry(1.7,1.7,8,32,1,true,Math.PI/2,Math.PI),alvMat,0,ALC.y+ALR+3.4,0);
+// 이웃한 허파꽈리
+const nbM=new THREE.MeshPhysicalMaterial({color:0xffffff,map:netTex,roughness:.45,clearcoat:.4});[[-12.6,21,-10,3.3],[-12,8.4,-9,3.1],[12.6,21,-10,3.3],[12,8.4,-9,3.1],[-6,27.6,-11,2.8],[6.2,27.4,-11,2.8]].forEach(q=>{const m=addM(gC,SPH,nbM,q[0],q[1],q[2]);m.scale.setScalar(q[3]);m.rotation.set(q[0],q[1],0);});
+[].forEach(q=>{
+  for(let j=0;j<3;j++){const a=j*2.1+q[0];const c=curve3([0,1,2,3,4].map(t=>{const u=t/4;const ph=a+u*2.4;return [q[0]+Math.cos(ph)*q[3]*1.04,q[1]+(u-.5)*q[3]*1.6,q[2]+Math.sin(ph)*q[3]*1.04];}));addM(gC,new THREE.TubeGeometry(c,24,.22,6,false),new THREE.MeshPhysicalMaterial({color:0x8a3f86,roughness:.35,clearcoat:.6}));}});
+// 모세혈관
+const capPts=[P3(-11.5,15,2.4)];
+for(let i=0;i<=24;i++){const u=i/24;const ph=THREE.MathUtils.degToRad(lerp(-172,-8,u));const e=.6*Math.sin(u*Math.PI*3);const r=ALR+.95;capPts.push(P3(r*Math.cos(e)*Math.cos(ph),ALC.y+r*Math.sin(e),r*Math.cos(e)*Math.sin(ph)));}
+capPts.push(P3(11.5,15,2.4));
+const capC=new THREE.CatmullRomCurve3(capPts,false,'centripetal');
+const CSEG=220,CRAD=12;
+const capGeo=new THREE.TubeGeometry(capC,CSEG,1,CRAD,false);
+capGeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(capGeo.attributes.position.count*3),3));
+const cap=addM(gC,capGeo,new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.3,clearcoat:.75,transparent:true,opacity:.86}));
+const CS={o2:0,co2:0,p:0,shown:0,done:false};
+const oAt=u=>smooth(.25,.8,u)*CS.shown;
+function updCap(){const col=capGeo.attributes.color;for(let i=0;i<=CSEG;i++){const c=colAt(oAt(i/CSEG)).convertSRGBToLinear();for(let j=0;j<=CRAD;j++){const k=i*(CRAD+1)+j;col.setXYZ(k,c.r,c.g,c.b);}}col.needsUpdate=true;}
+updCap();
+// 다른 모세혈관(장식)
+[[.35,-150,-30],[-.4,-160,-20]].forEach((q,qi)=>{const pts=[];for(let i=0;i<=18;i++){const u=i/18;const ph=THREE.MathUtils.degToRad(lerp(q[1],q[2],u));const e=q[0]+.35*Math.sin(u*Math.PI*2+qi);const r=ALR+.7;pts.push(P3(r*Math.cos(e)*Math.cos(ph),ALC.y+r*Math.sin(e),r*Math.cos(e)*Math.sin(ph)));}
+  addM(gC,new THREE.TubeGeometry(curve3(pts),80,.3,8,false),new THREE.MeshPhysicalMaterial({color:0xa44a68,roughness:.35,clearcoat:.6}));});
+// 적혈구
+const rbcGeo=(()=>{const pts=[];for(let i=0;i<=20;i++){const t=i/20;pts.push(new THREE.Vector2(t,.36*(1-t*t)*(.45+.9*t*t)+.03));}const p2=pts.slice().reverse().map(v=>new THREE.Vector2(v.x,-v.y));return new THREE.LatheGeometry(pts.concat(p2),24);})();
+const rbcs=[];for(let i=0;i<18;i++){const m=addM(gC,rbcGeo,new THREE.MeshPhysicalMaterial({color:0x4458c8,roughness:.35,clearcoat:.8}));m.scale.setScalar(.62);m.renderOrder=4;rbcs.push({m,u:i/18});}
+shadowAll(gC);
+// 산소·이산화 탄소
+const toks=[];
+function mkTok(kind,home){
+  const col=kind==='o2'?'#ff5a3c':'#a9adb3';
+  const g=new THREE.Group();gC.add(g);g.position.copy(home);
+  const m=addM(g,SPH,new THREE.MeshPhysicalMaterial({color:new THREE.Color(col).convertSRGBToLinear(),roughness:.25,clearcoat:1,emissive:new THREE.Color(col).multiplyScalar(.25),depthTest:false,transparent:true,opacity:1}));m.scale.setScalar(.7);m.renderOrder=10;
+  const la=new THREE.Object3D();la.position.y=1.3;g.add(la);
+  const t={kind,g,home:home.clone(),busy:false,gone:false,lbl:addLabel(kind==='o2'?'산소':'이산화 탄소',la,'C','dim'),ph:Math.random()*6};
+  toks.push(t);addPick(g,'C',e=>grabTok(t,e),1.6);return t;
+}
+[P3(-2.6,16.4,-2.2),P3(2.4,13.2,-2.8),P3(.4,19,-1.6)].forEach(p=>mkTok('o2',p));
+[.3,.47,.66].forEach(u=>{const p=capC.getPointAt(u);const n=p.clone().sub(ALC).normalize();mkTok('co2',p.clone().addScaledVector(n,.2).add(P3(0,0,0)));});
+function capScreenDist(ev){let best=1e9,bu=0;const w=new V3();for(let i=0;i<=60;i++){const u=.08+i/60*.84;w.copy(capC.getPointAt(u));w.x+=SX.C;const s=toScreen(w);const d=Math.hypot(s[0]-ev.clientX,s[1]-ev.clientY);if(d<best){best=d;bu=u;}}return [best,bu];}
+function inAlv(ev){const c=toScreen(P3(ALC.x+SX.C,ALC.y,ALC.z)),e=toScreen(P3(ALC.x+SX.C+ALR,ALC.y,ALC.z));const R=Math.hypot(e[0]-c[0],e[1]-c[1]);return Math.hypot(ev.clientX-c[0],ev.clientY-c[1])<R*.88;}
+function goHome(t){const p0=t.g.position.clone();tween(.45,k=>t.g.position.lerpVectors(p0,t.home,k),()=>t.busy=false);}
+function grabTok(t,e){
+  if(t.busy||t.gone)return null;
+  const pl=new THREE.Plane(new V3(0,0,1),3);
+  return {move(ev,moved){if(!moved)return;const p=rayPlane(ev,pl);if(!p)return;t.g.position.set(p.x-SX.C,p.y,-3);},
+    up(ev,tap){
+      if(tap){say(t.kind==='o2'?'<b>산소</b>를 끌어 허파꽈리를 둘러싼 <b>모세혈관</b>에 놓아 봐요.':'<b>이산화 탄소</b>를 끌어 <b>허파꽈리</b> 안에 놓아 봐요.');return;}
+      t.busy=true;
+      if(t.kind==='o2'){const [d,u]=capScreenDist(ev);
+        if(d<46){sndIn();const p0=t.g.position.clone(),p1=capC.getPointAt(u);
+          tween(.45,k=>t.g.position.lerpVectors(p0,p1,k),()=>{const u0=u;tween((1-u0)*5+.4,k=>{t.g.position.copy(capC.getPointAt(Math.min(1,u0+(1-u0)*k)));},()=>{t.g.visible=false;t.lbl.visible=false;});});
+          t.gone=true;CS.o2++;say('<b>산소</b>가 허파꽈리에서 모세혈관으로 이동해 적혈구에 실려 가요.',3600);refreshC();}
+        else{sndNo();say('산소는 허파꽈리에서 <b>모세혈관</b>으로 이동해요. 허파꽈리를 둘러싼 혈관에 놓아 봐요.',4200);goHome(t);}
+      }else{
+        if(inAlv(ev)){sndIn();const p0=t.g.position.clone(),p1=P3((Math.random()-.5)*4,ALC.y+(Math.random()-.5)*3,-2.4);
+          tween(.5,k=>t.g.position.lerpVectors(p0,p1,k),()=>{const q0=t.g.position.clone(),q1=P3(0,ALC.y+ALR+7.5,-.8);tween(2.4,k=>{t.g.position.lerpVectors(q0,q1,k*k);},()=>{t.g.visible=false;t.lbl.visible=false;});});
+          t.gone=true;CS.co2++;say('<b>이산화 탄소</b>가 모세혈관에서 허파꽈리로 이동해, 숨관가지를 거쳐 날숨으로 몸 밖으로 나가요.',4200);refreshC();}
+        else{sndNo();say('이산화 탄소는 모세혈관에서 <b>허파꽈리</b>로 이동해요. 허파꽈리 안에 놓아 봐요.',4200);goHome(t);}
+      }
+    }};
+}
+addLabel('허파꽈리',P3(0,ALC.y-ALR-1.6,1),'C','big');
+addLabel('모세혈관',P3(12.4,19.5,1),'C','big');
+addLabel('숨관가지',P3(4.4,ALC.y+ALR+5,0),'C','dim');
+addLabel('폐동맥 쪽에서',P3(-13.4,12.6,2),'C','dim');
+addLabel('폐정맥 쪽으로',P3(13.4,12.6,2),'C','dim');
+const lblDragC=addLabel('기체를 끌어 옮기기',P3(0,ALC.y+3.2,1),'C','hint');
+function resetC(){CS.o2=0;CS.co2=0;CS.done=false;toks.forEach(t=>{t.gone=false;t.busy=false;t.g.visible=true;t.lbl.visible=true;t.g.position.copy(t.home);});refreshC();}
+function stepC(dt,time){
+  CS.p=(CS.o2+CS.co2)/6;
+  if(Math.abs(CS.shown-CS.p)>.003){CS.shown+=(CS.p-CS.shown)*Math.min(1,dt*2.5);updCap();}
+  rbcs.forEach(r=>{r.u=(r.u+dt*.05)%1;const p=capC.getPointAt(r.u),t=capC.getTangentAt(r.u);r.m.position.copy(p);r.m.quaternion.setFromUnitVectors(YUP,t);r.m.rotateY(time*.6+r.u*9);r.m.material.color.copy(colAt(oAt(r.u))).convertSRGBToLinear();});
+  toks.forEach(t=>{if(!t.busy&&!t.gone){t.g.position.y=t.home.y+Math.sin(time*1.6+t.ph)*.25;}});
+  setLabel(lblDragC,null,null,CS.o2+CS.co2===0);
+}
+
+/* ---------- 시점 ---------- */
+const VIEWS={
+  A:{t:[1,13.2,0],d:[0,.16,1],w:15.5,h:15,m:1.05},
+  B:{t:[7,25.6,0],d:[.42,.12,1],w:23,h:28.5,m:1.05},
+  C:{t:[0,16.5,0],d:[0,.08,1],w:16,h:13.5,m:.74}
+};
+function viewFor(id){
+  const v=VIEWS[id];const sx=SX[id];
+  const target=new V3(sx+v.t[0],v.t[1],v.t[2]);
+  const dir=new V3(...v.d).normalize();
+  const W=innerWidth,H=innerHeight;const pw=panelUsed();
+  const eff=(W-pw)/H;const tv=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const d=Math.max(v.h/tv,v.w*(W<H?(v.m||.8):1)/(tv*eff));
+  return {target,pos:target.clone().addScaledVector(dir,d)};
+}
+function goView(id,instant){
+  const v=viewFor(id);
+  if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
+  const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;
+  const lift=p0.distanceTo(v.pos)>60?12:2;
+  camAnim=tween(1.2,k=>{camera.position.lerpVectors(p0,v.pos,k);camera.position.y+=Math.sin(k*Math.PI)*lift;controls.target.lerpVectors(t0,v.target,k);camera.lookAt(controls.target);},()=>{camAnim=null;controls.enabled=true;controls.update();});
+}
+function panelUsed(){return (!isMobile()&&!$('#panel').classList.contains('closed'))?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pw'))+28:0;}
+function resize(){
+  const W=innerWidth,H=innerHeight;renderer.setSize(W,H);camera.aspect=W/H;
+  const off=panelUsed()/2;
+  if(off>0)camera.setViewOffset(W,H,off,24,W,H);else camera.setViewOffset(W,H,0,isMobile()?-10:24,W,H);
+  camera.updateProjectionMatrix();
+}
+
+/* ---------- 탭·조작 막대·설명란 ---------- */
+const pbody=$('#pbody');
+function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
+function txt(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v;}
+function setTab(id,instant){
+  tab=id;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
+  placeSun(SX[id]);buildPanel();buildBar();goView(id,instant);
+}
+function buildTabs(){
+  const nav=$('#tabs');
+  TABS.forEach(t=>{const b=document.createElement('button');b.className='tab';b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=t.name;b.onclick=()=>{if(tab!==t.id)setTab(t.id);};nav.appendChild(b);});
+}
+function buildBar(){
+  const bar=$('#bar');bar.innerHTML='';
+  const add=(t,fn,on)=>{const b=document.createElement('button');b.className='btn'+(on?' on':'');b.type='button';b.textContent=t;b.onclick=fn;bar.appendChild(b);return b;};
+  add('시점 처음으로',()=>goView(tab));
+  if(tab==='A'){
+    add('잡아당기기',()=>animD(3.6));add('밀어 올리기',()=>animD(-2.2));add('처음 상태로',()=>animD(0));
+  }else if(tab==='B'){
+    add(BS.auto?'멈추기':'자동으로 숨쉬기',()=>{BS.auto=!BS.auto;if(BS.auto)BS.at=Math.acos(clamp(1-2*BS.b,-1,1))*4.4/TAU;buildBar();},BS.auto);
+    add('들이쉬기',()=>animB(1));add('내쉬기',()=>animB(0));
+  }else{
+    add('다시 하기',()=>resetC());
+  }
+}
+function buildPanel(){
+  const h=$('#ptitle');
+  if(tab==='A'){
+    h.textContent='호흡운동의 원리를 나타내는 모형';
+    pbody.innerHTML=`
+      <p>투명한 플라스틱 컵 바닥에 Y자관을 꽂고, Y자관 끝에 <b>작은 고무풍선</b>을, 컵 입구에 <b>큰 고무풍선</b>을 씌운 모형이에요. 큰 고무풍선을 잡아당기거나 밀어 올리며 작은 고무풍선의 부피 변화를 관찰해요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mA1">큰 고무풍선을 잡아당기기</li>
+        <li id="mA2">큰 고무풍선을 밀어 올리기</li>
+        <li id="mA3">모형의 각 부분이 우리 몸의 어디인지 이름표 눌러 확인하기 <span id="vA3" class="dimtxt"></span></li></ol></div>
+      <div class="box" style="padding:8px"><table class="rt rs2"><tr><th>큰 고무풍선</th><th>작은 고무풍선</th></tr>
+        <tr><td>잡아당길 때</td><td id="ra1" class="q">?</td></tr><tr><td>밀어 올릴 때</td><td id="ra2" class="q">?</td></tr></table></div>
+      <div class="box" style="padding:8px"><table class="rt rs2"><tr><th>모형</th><th>우리 몸</th></tr>
+        ${Object.keys(PARTS).map(k=>`<tr><td>${PARTS[k].n}</td><td id="pa_${k}" class="q">?</td></tr>`).join('')}</table></div>
+      <div class="box concl" id="cA" hidden>큰 고무풍선을 잡아당기면 컵 속 부피가 커지고 압력이 낮아져 공기가 들어오면서 작은 고무풍선이 부풀어요. 이것은 <b>들숨</b>과 같아요. 큰 고무풍선을 밀어 올리면 컵 속 부피가 작아지고 압력이 높아져 공기가 나가면서 작은 고무풍선이 작아져요. 이것은 <b>날숨</b>과 같아요.<br><b>모형의 한계</b> · 예를 들어 이 모형으로는 갈비뼈의 움직임을 나타낼 수 없어요.</div>
+      <p class="note">공기 알갱이는 공기가 드나드는 방향을 보기 쉽게 나타낸 것이에요.</p>`;
+    refreshA();
+  }else if(tab==='B'){
+    h.textContent='호흡계의 구조와 호흡운동';
+    pbody.innerHTML=`
+      <p>폐는 <b>근육이 없어 스스로 움직일 수 없지만</b>, 가로막과 갈비뼈의 운동으로 흉강 내부의 압력이 변하면서 공기가 들어오고 나가요. 가로막을 아래로 끌거나 가슴뼈를 위로 끌어 숨을 쉬어 봐요. 옆의 호흡운동 모형도 함께 움직여요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mB1">들숨 만들기</li>
+        <li id="mB2">날숨 만들기</li>
+        <li id="mB3">호흡계의 구조 5가지 이름표 눌러 보기 <span id="vB3" class="dimtxt"></span></li></ol></div>
+      <div class="box" style="padding:8px"><table class="rt rs2"><tr><th></th><th>들숨</th><th>날숨</th></tr>
+        <tr><td>갈비뼈</td><td id="i1" class="q">?</td><td id="o1" class="q">?</td></tr>
+        <tr><td>가로막</td><td id="i2" class="q">?</td><td id="o2" class="q">?</td></tr>
+        <tr><td>흉강의 부피</td><td id="i3" class="q">?</td><td id="o3" class="q">?</td></tr>
+        <tr><td>흉강의 압력</td><td id="i4" class="q">?</td><td id="o4" class="q">?</td></tr>
+        <tr><td>공기의 이동</td><td id="i5" class="q">?</td><td id="o5" class="q">?</td></tr></table></div>
+      <div class="box concl" id="cB" hidden><b>들숨</b>이 일어날 때는 갈비뼈가 올라가고 가로막이 내려가 흉강의 부피가 커지고 압력이 낮아지면서 폐로 공기가 들어와요. <b>날숨</b>이 일어날 때는 갈비뼈가 내려가고 가로막이 올라가 흉강의 부피가 작아지고 압력이 높아지면서 폐에서 공기가 나가요.</div>
+      <p class="note"><b>흉강</b>은 폐와 심장 등의 장기가 있는 공간이에요. 갈비뼈와 기관의 모양은 간단히 나타냈어요.</p>`;
+    refreshB();
+  }else{
+    h.textContent='허파꽈리에서의 기체 교환';
+    pbody.innerHTML=`
+      <p>숨관가지 끝에 연결된 작은 공기주머니인 <b>허파꽈리</b>를 반으로 잘라 크게 나타냈어요. 허파꽈리와 이를 둘러싼 <b>모세혈관</b> 사이에서 산소와 이산화 탄소를 끌어 옮겨 봐요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mC1">산소를 모세혈관으로 보내기 <span id="vC1" class="dimtxt"></span></li>
+        <li id="mC2">이산화 탄소를 허파꽈리로 보내기 <span id="vC2" class="dimtxt"></span></li></ol></div>
+      <div class="box">허파꽈리는 많은 모세혈관으로 둘러싸여 있고, 폐는 수많은 허파꽈리로 이루어져 <b>표면적이 넓어</b> 기체 교환에 유리해요.</div>
+      <div class="box concl" id="cC" hidden>허파꽈리에서 모세혈관으로 <b>산소</b>가, 모세혈관에서 허파꽈리로 <b>이산화 탄소</b>가 이동해요. 산소를 받은 혈액은 <b>산소가 풍부</b>해져 심장으로 이동한 후 온몸의 세포로 전달되고, 이산화 탄소는 날숨을 통해 몸 밖으로 나가요.</div>
+      <p class="note">모세혈관의 파란색은 산소가 부족한 혈액, 빨간색은 산소가 풍부한 혈액이에요. 크기와 개수는 간단히 나타냈어요.</p>`;
+    refreshC();
+  }
+}
+function setV(id,on,t){const el=document.getElementById(id);if(el&&on&&el.textContent!==t){el.className='v';el.textContent=t;}}
+function refreshA(){
+  const np=Object.keys(AS.parts).length;const all=AS.pulled&&AS.pushed&&np===4;
+  if(tab==='A'){mark('mA1',AS.pulled);mark('mA2',AS.pushed);mark('mA3',np===4);txt('vA3',`(${np}/4)`);
+    setV('ra1',AS.pulled,'부풀어 오른다');setV('ra2',AS.pushed,'작아진다');
+    Object.keys(PARTS).forEach(k=>setV('pa_'+k,AS.parts[k],PARTS[k].body));
+    const c=$('#cA');if(c)c.hidden=!all;}
+  if(all&&!AS.done){AS.done=true;celebrate();}
+}
+function refreshB(){
+  const np=Object.keys(BS.parts).length;const all=BS.inD&&BS.outD&&np===5;
+  if(tab==='B'){mark('mB1',BS.inD);mark('mB2',BS.outD);mark('mB3',np===5);txt('vB3',`(${np}/5)`);
+    ['올라간다','내려간다','커진다','낮아진다','몸 밖 → 폐'].forEach((t,i)=>setV('i'+(i+1),BS.inD,t));
+    ['내려간다','올라간다','작아진다','높아진다','폐 → 몸 밖'].forEach((t,i)=>setV('o'+(i+1),BS.outD,t));
+    const c=$('#cB');if(c)c.hidden=!(BS.inD&&BS.outD);}
+  if(all&&!BS.done){BS.done=true;celebrate();}
+}
+function refreshC(){
+  const all=CS.o2===3&&CS.co2===3;
+  if(tab==='C'){mark('mC1',CS.o2===3);mark('mC2',CS.co2===3);txt('vC1',`(${CS.o2}/3)`);txt('vC2',`(${CS.co2}/3)`);
+    const c=$('#cC');if(c)c.hidden=!all;}
+  if(all&&!CS.done){CS.done=true;setTimeout(celebrate,900);}
+}
+
+/* ---------- 확인 문제·QR ---------- */
+const QUIZ=[
+  {q:'호흡계를 이루는 기관이 아닌 것은?',o:['코','숨관가지','콩팥'],a:2,e:'호흡계는 코, 숨관, 숨관가지, 폐, 가로막 등으로 이루어져 있어요.'},
+  {q:'숨관가지와 연결된 작은 공기주머니로, 기체 교환이 일어나는 곳은?',o:['허파꽈리','흉강','가로막'],a:0,e:'허파꽈리와 이를 둘러싼 모세혈관 사이에서 산소와 이산화 탄소가 교환돼요.'},
+  {q:'폐가 스스로 움직이지 못하는 까닭은?',o:['근육이 없어서','뼈가 없어서','혈관이 없어서'],a:0,e:'폐는 근육이 없어 가로막과 갈비뼈의 운동으로 공기가 드나들어요.'},
+  {q:'숨관 안쪽 벽의 섬모가 하는 일은?',o:['먼지를 거르고 세균을 제거한다','산소를 운반한다','음식물을 소화한다'],a:0,e:'섬모가 먼지를 거르고 세균을 제거해요.'},
+  {q:'들숨이 일어날 때 가로막의 움직임은?',o:['내려간다','올라간다','움직이지 않는다'],a:0,e:'들숨 때 갈비뼈는 올라가고 가로막은 내려가요.'},
+  {q:'들숨이 일어날 때 흉강의 변화로 옳은 것은?',o:['부피가 커지고 압력이 낮아진다','부피가 작아지고 압력이 높아진다','부피가 커지고 압력이 높아진다'],a:0,e:'흉강의 압력이 낮아지면 폐로 공기가 들어와요.'},
+  {q:'날숨이 일어날 때 갈비뼈의 움직임은?',o:['내려간다','올라간다','앞으로만 나간다'],a:0,e:'날숨 때 갈비뼈는 내려가고 가로막은 올라가요.'},
+  {q:'호흡운동 모형에서 큰 고무풍선이 나타내는 것은?',o:['폐','가로막','숨관'],a:1,e:'큰 고무풍선은 위아래로 움직이는 가로막을 나타내요.'},
+  {q:'호흡운동 모형에서 작은 고무풍선이 나타내는 것은?',o:['폐','갈비뼈','가로막'],a:0,e:'작은 고무풍선은 폐를 나타내요.'},
+  {q:'모형의 큰 고무풍선을 잡아당기면 작은 고무풍선은?',o:['부풀어 오른다','작아진다','변화 없다'],a:0,e:'컵 속 부피가 커지고 압력이 낮아져 공기가 들어오기 때문이에요.'},
+  {q:'허파꽈리에서 모세혈관으로 이동하는 기체는?',o:['산소','이산화 탄소','수증기'],a:0,e:'산소는 허파꽈리에서 모세혈관으로, 이산화 탄소는 모세혈관에서 허파꽈리로 이동해요.'}
+];
+function buildQuiz(){
+  const box=$('#quiz');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];
+    b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
+    b.classList.add(j===q.a?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=(j===q.a?'<b style="color:var(--ok)">정답!</b> '+q.e:'<b style="color:var(--warn)">다시 생각해 보세요.</b>');};
+}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))m.hidden=true;}));
+$('#bQuiz').onclick=()=>{$('#mQuiz').hidden=false;};
+$('#bQR').onclick=()=>{
+  const u=new URL(location.href);u.searchParams.delete('embed');u.searchParams.set('sc',tab);
+  const s=u.toString();$('#qrurl').textContent=s;$('#qrbox').innerHTML='';
+  try{new QRCode($('#qrbox'),{text:s,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('#qrbox').textContent='QR을 만들 수 없어요.';}
+  $('#mQR').hidden=false;
+};
+$('#pclose').onclick=()=>{$('#panel').classList.add('closed');$('#popen').classList.add('show');resize();};
+$('#popen').onclick=()=>{$('#panel').classList.remove('closed');$('#popen').classList.remove('show');resize();};
+
+/* ---------- 반복 ---------- */
+const clock=new THREE.Clock();let T=0;
+function frame(){step1(Math.min(.05,clock.getDelta()));requestAnimationFrame(frame);}
+function step1(dt){
+  T+=dt;updTweens(dt);
+  if(tab==='A')stepA(dt);else if(tab==='B')stepB(dt,T);else stepC(dt,T);
+  if(!camAnim)controls.update();
+  renderer.render(scene,camera);updateLabels();
+}
+buildTabs();buildQuiz();
+if(isMobile()){const pn=$('#panel');pn.style.transition='none';pn.classList.add('closed');$('#popen').classList.add('show');setTimeout(()=>{pn.style.transition='';},400);}
+resize();
+addEventListener('resize',()=>{resize();if(!camAnim)goView(tab,true);});
+setTab(tab,true);
+frame();
+window.__app={AS,BS,CS,MA,MB,toks,capC,scene,camera,controls,setTab,setDA,tapPart,tapB,
+  toScreen(x,y,z){return toScreen(new V3(x,y,z));},
+  tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
+})();
+</script>
+</body>
+</html>
