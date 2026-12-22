@@ -255,6 +255,26 @@ const fm=s=>String(s).replace(/(\d+)/g,'<sub>$1</sub>');
 
 /* ---------- 렌더러·장면 ---------- */
 const stage=$('#stage');
+// 일부 그래픽 카드(인텔 내장 등)는 멀리서 볼 때 쓰는 축소용 그림을 만들다가 조각이 검게 깨져요. 그래서 축소용 그림을 직접 만들어 올려요.
+[window.WebGL2RenderingContext,window.WebGLRenderingContext].forEach(function(X){
+  if(!X)return;const P=X.prototype,tex=P.texImage2D,gen=P.generateMipmap;
+  P.texImage2D=function(...a){
+    if(a[0]===this.TEXTURE_2D&&a[1]===0){const t=this.getParameter(this.TEXTURE_BINDING_2D),s=a[5];if(t)t.__src=a.length===6&&(s instanceof HTMLCanvasElement||s instanceof HTMLImageElement)?a:null;}
+    return tex.apply(this,a);
+  };
+  P.generateMipmap=function(target){
+    const t=target===this.TEXTURE_2D&&this.getParameter(this.TEXTURE_BINDING_2D),a=t&&t.__src;
+    if(!a)return gen.call(this,target);
+    // 계속 다시 그리는 그림(분석 화면 등)은 축소용을 3장만 만들고 캔버스를 다시 써서 가볍게 해요
+    const again=t.__mips&&this.TEXTURE_MAX_LEVEL,mips=t.__mips||(t.__mips=[]);if(again)this.texParameteri(target,this.TEXTURE_MAX_LEVEL,3);
+    t.__src=null;let s=a[5],w=s.naturalWidth||s.width,h=s.naturalHeight||s.height;
+    for(let l=1;(w>1||h>1)&&!(again&&l>3);l++){
+      const c=again&&mips[l]||document.createElement('canvas'),g=c.getContext('2d');w=Math.max(1,w>>1);h=Math.max(1,h>>1);
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h;}else g.clearRect(0,0,w,h);if(again)mips[l]=c;
+      g.drawImage(s,0,0,w,h);tex.call(this,target,l,a[2],a[3],a[4],c);s=c;
+    }
+  };
+});
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -377,8 +397,11 @@ const M={
   water:new THREE.MeshPhysicalMaterial({color:0x9fd0ee,roughness:.05,transparent:true,opacity:.34,clearcoat:1,envMapIntensity:1.3,depthWrite:false,side:THREE.DoubleSide}),
   hit:new THREE.MeshBasicMaterial({visible:false})
 };
-const woodMat=new THREE.MeshStandardMaterial({map:woodMap,color:0xe0bb90,roughness:.55});
-const darkWood=new THREE.MeshStandardMaterial({map:woodMap,color:0x9a6a44,roughness:.5});
+// 작은 나무 부품용: 널빤지 한 장 안쪽만 써서, 멀리서 볼 때 이음선이 검은 점으로 뭉치지 않게 해요
+const blockMap=new THREE.CanvasTexture(woodMap.image);blockMap.encoding=THREE.sRGBEncoding;blockMap.anisotropy=woodMap.anisotropy;
+blockMap.wrapS=blockMap.wrapT=THREE.RepeatWrapping;blockMap.repeat.set(.3,.2);blockMap.offset.set(.1,.025);
+const woodMat=new THREE.MeshStandardMaterial({map:blockMap,color:0xe0bb90,roughness:.55});
+const darkWood=new THREE.MeshStandardMaterial({map:blockMap,color:0x9a6a44,roughness:.5});
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 function basic(color){return new THREE.MeshBasicMaterial({color,toneMapped:false});}
 function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
@@ -1043,8 +1066,8 @@ function buildSampleMesh(k){
   });
   TRAYS.forEach((t,i)=>{
     const g=new THREE.Group();g.position.set(t.x,0,18);gB.add(g);
-    addM(g,new THREE.BoxGeometry(34,.8,15),woodMat,0,.4,0);
-    [[0,1.3,7.2,34,2,.6],[0,1.3,-7.2,34,2,.6],[16.7,1.3,0,.6,2,15],[-16.7,1.3,0,.6,2,15]].forEach(([x,y,z,w,h,d])=>addM(g,new THREE.BoxGeometry(w,h,d),darkWood,x,y,z));
+    addM(g,new THREE.BoxGeometry(33.8,.8,14.8),woodMat,0,.4,0);
+    [[0,1.3,7.2,34,2,.6],[0,1.3,-7.2,34,2,.6],[16.7,1.3,0,.6,2,13.8],[-16.7,1.3,0,.6,2,13.8]].forEach(([x,y,z,w,h,d])=>addM(g,new THREE.BoxGeometry(w,h,d),darkWood,x,y,z));
     shadowAll(g);
     B.trays.push({g,x:t.x,items:[],lbl:addLabel(t.name,new V3(SX.B+t.x,0,28.5),'B','tray')});
   });
@@ -1135,8 +1158,8 @@ const C_MISS=['H2','O2','N2','H2O','CO2','NH3','CH4','H2O2'];const C_CHAL=['EtOH
   C.bins=[];
   BIN_EL.forEach((el,i)=>{
     const g=new THREE.Group();g.position.set(-32+i*16,0,27);gC.add(g);
-    addM(g,new THREE.BoxGeometry(13,1,10),woodMat,0,.5,0);
-    [[0,1.6,4.7,13,2.2,.6],[0,1.6,-4.7,13,2.2,.6],[6.2,1.6,0,.6,2.2,10],[-6.2,1.6,0,.6,2.2,10]].forEach(([x,y,z,w,h,d])=>addM(g,new THREE.BoxGeometry(w,h,d),darkWood,x,y,z));
+    addM(g,new THREE.BoxGeometry(12.8,1,9.8),woodMat,0,.5,0);
+    [[0,1.6,4.7,13,2.2,.6],[0,1.6,-4.7,13,2.2,.6],[6.2,1.6,0,.6,2.2,8.8],[-6.2,1.6,0,.6,2.2,8.8]].forEach(([x,y,z,w,h,d])=>addM(g,new THREE.BoxGeometry(w,h,d),darkWood,x,y,z));
     const r=ballR(el,'ball',S);
     [[-2.6,-1.8],[1.8,-2],[-.4,1.6],[3,1.9],[-3.4,2.2]].forEach(([x,z],j)=>{const m=addM(g,SPH,atomMat(el),x,1+r*.6,z);m.scale.setScalar(r*.6);m.castShadow=true;});
     shadowAll(g);

@@ -434,6 +434,26 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 const sm=(t,a,b)=>ease(clamp((t-a)/(b-a),0,1));
 const stage=$('#stage'), canvas=$('#gl');
+// 일부 그래픽 카드(인텔 내장 등)는 멀리서 볼 때 쓰는 축소용 그림을 만들다가 조각이 검게 깨져요. 그래서 축소용 그림을 직접 만들어 올려요.
+[window.WebGL2RenderingContext,window.WebGLRenderingContext].forEach(function(X){
+  if(!X)return;const P=X.prototype,tex=P.texImage2D,gen=P.generateMipmap;
+  P.texImage2D=function(...a){
+    if(a[0]===this.TEXTURE_2D&&a[1]===0){const t=this.getParameter(this.TEXTURE_BINDING_2D),s=a[5];if(t)t.__src=a.length===6&&(s instanceof HTMLCanvasElement||s instanceof HTMLImageElement)?a:null;}
+    return tex.apply(this,a);
+  };
+  P.generateMipmap=function(target){
+    const t=target===this.TEXTURE_2D&&this.getParameter(this.TEXTURE_BINDING_2D),a=t&&t.__src;
+    if(!a)return gen.call(this,target);
+    // 계속 다시 그리는 그림(분석 화면 등)은 축소용을 3장만 만들고 캔버스를 다시 써서 가볍게 해요
+    const again=t.__mips&&this.TEXTURE_MAX_LEVEL,mips=t.__mips||(t.__mips=[]);if(again)this.texParameteri(target,this.TEXTURE_MAX_LEVEL,3);
+    t.__src=null;let s=a[5],w=s.naturalWidth||s.width,h=s.naturalHeight||s.height;
+    for(let l=1;(w>1||h>1)&&!(again&&l>3);l++){
+      const c=again&&mips[l]||document.createElement('canvas'),g=c.getContext('2d');w=Math.max(1,w>>1);h=Math.max(1,h>>1);
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h;}else g.clearRect(0,0,w,h);if(again)mips[l]=c;
+      g.drawImage(s,0,0,w,h);tex.call(this,target,l,a[2],a[3],a[4],c);s=c;
+    }
+  };
+});
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const scene=new THREE.Scene();
