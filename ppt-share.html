@@ -43,6 +43,10 @@ body:has(#live:not([hidden])) .credit{display:none}.code::placeholder{color:#cfd
 .pop .c{width:42px;height:42px;padding:0;border-radius:50%}.pop .c.on{outline:4px solid var(--pri);outline-offset:2px}
 #clock{position:absolute;top:14px;right:14px;z-index:11;background:var(--sun);color:#2b2100;font-weight:700;font-size:34px;border-radius:12px;padding:2px 16px;font-variant-numeric:tabular-nums}#clock.hot{background:#c62828;color:#fff}
 #sheet{position:absolute;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:18px;display:flex;justify-content:center}#sheet .grid{margin:0;align-content:start}
+#qr{position:absolute;inset:0;z-index:25;background:#fff;display:flex;align-items:center;justify-content:center;gap:5vw;padding:20px;flex-wrap:wrap;overflow:auto}
+#qrI{line-height:0}#qrI img,#qrI canvas{width:min(62vh,40vw);height:auto;image-rendering:pixelated}
+#qr p{margin:0;color:var(--mut);font-size:clamp(18px,1.7vw,26px)}#qr .n{color:var(--pri);font-size:clamp(56px,8vw,120px);font-weight:700;letter-spacing:.06em;line-height:1.15;font-variant-numeric:tabular-nums}
+#qr .cn{color:var(--ink);font-weight:700;margin:10px 0 22px}#qr .big{width:auto;display:inline-block}
 #tag{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:11;display:flex;gap:12px;align-items:center;background:rgba(13,17,24,.88);color:#e9eef7;border:1px solid #3a4558;border-radius:999px;padding:5px 8px 5px 16px;font-size:15px;font-weight:700;white-space:nowrap}
 #tag button{border:1px solid #55627a;background:transparent;color:#fff;border-radius:999px;padding:3px 12px;font-size:14px}
 .tap{background:rgba(13,17,24,.94);color:#fff;cursor:pointer}.tap b{font-size:42px;color:var(--sun)}
@@ -63,12 +67,13 @@ body:has(#live:not([hidden])) .credit{display:none}.code::placeholder{color:#cfd
   <p class="sub" style="margin:8px 0 0;width:min(1200px,100%);text-align:left">화면이 원본과 다르게 보이는 장이 있으면, 파워포인트에서 PDF로 저장한 파일을 올려 주세요.</p><p class="msg" id="ckM" role="status"></p><div class="grid" id="ckG"></div></main>
 <main id="live" hidden><div id="stage"><div id="paper"><div id="pages" style="position:absolute;inset:0"></div><canvas id="ink"></canvas></div><div id="clock" hidden></div>
     <div id="sheet" hidden><div class="grid" id="shG"></div></div>
+    <div id="qr" hidden><div id="qrI" role="img" aria-label="접속 QR 코드"></div><div><p>방 번호</p><div class="n" id="qrN"></div><p id="qrU"></p><p class="cn" id="qrC"></p><button class="big" id="qrX">수업 화면으로</button></div></div>
     <div class="pop" id="penP" hidden><button class="c on" data-c="#e53935" style="background:#e53935" aria-label="빨강"></button><button class="c" data-c="#1565c0" style="background:#1565c0" aria-label="파랑"></button><button class="c" data-c="#111111" style="background:#111" aria-label="검정"></button><button class="c" data-c="#ffe03b" data-h="1" style="background:#ffe03b" aria-label="형광펜"></button><button data-e="1">지우개</button><button id="inkC">이 장 모두 지우기</button><button id="penX">판서 끝</button></div>
     <div class="pop" id="tmP" hidden><button data-m="1">1분</button><button data-m="3">3분</button><button data-m="5">5분</button><button data-m="10">10분</button><button data-m="15">15분</button><button data-a="60">+1분</button><button id="tmX">타이머 끄기</button></div>
     <div id="tag" hidden><span id="tagT">선생님 화면을 따라가요</span><span id="tagR" style="color:var(--sun)"></span><button id="tagF">전체 화면</button></div></div>
-  <div id="dock"><button class="nav" id="pv" aria-label="이전 장">◀</button><button class="nav" id="nx" aria-label="다음 장">▶</button><span id="pgn"></span><button id="bS">전체 장 보기</button><button id="bP">판서</button><button id="bT">타이머</button><button id="bF">전체 화면</button><span class="sp"></span><span id="room"></span><button class="end" id="bE">수업 끝내기</button></div></main>
+  <div id="dock"><button class="nav" id="pv" aria-label="이전 장">◀</button><button class="nav" id="nx" aria-label="다음 장">▶</button><span id="pgn"></span><button id="bS">전체 장 보기</button><button id="bP">판서</button><button id="bT">타이머</button><button id="bQ">접속 QR</button><button id="bF">전체 화면</button><span class="sp"></span><span id="room"></span><button class="end" id="bE">수업 끝내기</button></div></main>
 <div class="credit">made by 한광여중 이상민</div>
-<script src="lib/ppt-share/jszip.min.js"></script>
+<script src="lib/ppt-share/jszip.min.js"></script><script src="lib/ppt-share/qrcode.min.js"></script>
 <script type="module">
 const Q=new URLSearchParams(location.search),LOC=/^(localhost|127\.)/.test(location.hostname);
 const DB=LOC&&Q.get('db')||'https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app/ppt_share';
@@ -183,9 +188,12 @@ $('#start').onclick=async()=>{$('#start').disabled=true;let r=null;busy('방을 
   catch(e){console.error(e);busy(null);$('#start').disabled=false;
     if(e.message==='rules'){say('아직 방을 만들 수 없어요. Firebase 규칙을 먼저 바꿔야 해요.','bad','#ckM');return}
     if(/claude/.test(location.hostname)){say('미리보기에서는 모둠 노트북 연결 없이 이 화면에서만 볼 수 있어요.','','#ckM');await sleep(1200);r={code:'------',id:'',off:1}}else{say('인터넷에 연결하지 못했어요. 와이파이를 확인하고 다시 눌러 주세요.','bad','#ckM');return}}
-  busy(null);if(!r.off){await box.put('host',pack.u8);store.set('pps_host',{code:r.code,id:r.id,k:pack.kind,v:pack.v,name:fname,at:Date.now()})}hostLive(r,0)};
-let seats=0;function roomText(){$('#room').innerHTML=room.off?'미리보기':`방 번호 <b>${room.code}</b><em>${seats}대 연결</em>`}
-function hostLive(r,p){role='host';room=r;show('live');fit();wipe();$('#tag').hidden=true;$('#dock').hidden=false;roomText();fit();turn(p);push();thumbs($('#shG'),i=>{$('#sheet').hidden=true;$('#bS').classList.remove('on');go(i)});addEventListener('beforeunload',ask);
+  busy(null);if(!r.off){setTimeout(()=>qrOn(true),0);await box.put('host',pack.u8);store.set('pps_host',{code:r.code,id:r.id,k:pack.kind,v:pack.v,name:fname,at:Date.now()})}hostLive(r,0)};
+const qrOn=v=>{$('#qr').hidden=!v;$('#bQ').classList.toggle('on',v);if(v){setPen(null);$('#tmP').hidden=true}};
+function makeQr(){const u=location.origin+location.pathname+'?r='+room.code;$('#qrI').replaceChildren();new QRCode($('#qrI'),{text:u,width:720,height:720,correctLevel:QRCode.CorrectLevel.M});$('#qrI').removeAttribute('title');$('#qrN').textContent=room.code;$('#qrU').textContent=(location.host+location.pathname).replace(/^www\./,'')}
+$('#bQ').onclick=()=>qrOn($('#qr').hidden);$('#qrX').onclick=()=>qrOn(false);
+let seats=0;function roomText(){$('#qrC').textContent=seats+'대 연결됐어요';$('#room').innerHTML=room.off?'미리보기':`방 번호 <b>${room.code}</b><em>${seats}대 연결</em>`}
+function hostLive(r,p){role='host';room=r;$('#bQ').hidden=!!r.off;if(!r.off)makeQr();show('live');fit();wipe();$('#tag').hidden=true;$('#dock').hidden=false;roomText();fit();turn(p);push();thumbs($('#shG'),i=>{$('#sheet').hidden=true;$('#bS').classList.remove('on');go(i)});addEventListener('beforeunload',ask);
   if(!r.off){let seen={};const cnt=()=>{seats=Object.values(seen).filter(t=>Date.now()-t<80000).length;if(room===r)roomText()};let last={};r.es=listen(r.id+'/w',t=>{Object.entries(t).forEach(([k,v])=>{if(last[k]!==v)seen[k]=Date.now()});Object.keys(seen).forEach(k=>{if(!(k in t))delete seen[k]});last={...t};cnt()});r.iv=setInterval(cnt,10000)}}
 const ask=e=>{e.preventDefault();e.returnValue=''};
 function go(i){i=Math.max(0,Math.min(doc.pages-1,i));if(i===cur)return;turn(i);push()}
@@ -200,7 +208,7 @@ const setPen=p=>{pen=p;$('#penP').hidden=!p;$('#bP').classList.toggle('on',!!p);
 $('#bP').onclick=()=>{$('#tmP').hidden=true;setPen(pen?null:lastPen)};$('#penX').onclick=()=>setPen(null);$('#inkC').onclick=()=>{send('ink/p'+cur,null);drawInk()};
 $$('#penP [data-c],#penP [data-e]').forEach(b=>b.onclick=()=>{$$('#penP button').forEach(x=>x.classList.toggle('on',x===b));lastPen=b.dataset.e?{e:1}:{c:b.dataset.c,h:!!b.dataset.h};pen=lastPen});
 $('#bT').onclick=()=>{setPen(null);$('#tmP').hidden=!$('#tmP').hidden};$$('#tmP [data-m]').forEach(b=>b.onclick=()=>{setTimer(b.dataset.m*60000);$('#tmP').hidden=true});$('#tmP [data-a]').onclick=()=>setTimer(Math.max(0,tEnd-Date.now())+60000);$('#tmX').onclick=()=>{setTimer(0);$('#tmP').hidden=true};
-addEventListener('keydown',e=>{if(role!=='host'||e.ctrlKey||e.altKey||e.metaKey)return;if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(doc.pages-1);else if(e.key==='f'||e.key==='F5'){e.preventDefault();full()}});
+addEventListener('keydown',e=>{if(role!=='host'||e.ctrlKey||e.altKey||e.metaKey)return;if(!$('#qr').hidden){if(['Escape','Enter',' ','ArrowRight','PageDown'].includes(e.key)){e.preventDefault();qrOn(false)}return}if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(doc.pages-1);else if(e.key==='f'||e.key==='F5'){e.preventDefault();full()}});
 $('#live').addEventListener('click',e=>{const b=e.target.closest('#dock button');b&&b.blur()});
 (async()=>{const h=store.get('pps_host');if(!h||Date.now()-h.at>8*3600e3)return;const b=$('#resume');b.hidden=false;b.textContent=`하던 수업 이어 하기 (${h.name})`;b.onclick=async()=>{busy('이어서 여는 중이에요');try{const u=await box.get('host');live=await api(h.id+'/l');if(!u||!live)throw 0;doc=await openDoc(h.k,u);const s=JSON.parse(live.s||'{}');tEnd=s.t||0;rang=tEnd<Date.now();busy(null);hostLive({code:h.code,id:h.id},s.p||0)}catch(e){busy(null);store.set('pps_host',null);b.hidden=true;say('끝난 수업이에요. 파일을 다시 골라 주세요.','bad')}}})();
 
