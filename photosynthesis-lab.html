@@ -14,7 +14,7 @@
   --panel:rgba(22,23,25,.9); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
   --accent:#7fd18b; --ok:#86d69c; --warn:#ff9a7a; --hl:#ffd84d;
   --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --mono:"Share Tech Mono","IBM Plex Sans KR","Malgun Gothic",ui-monospace,Consolas,monospace;
   --pw:356px;
   color-scheme:dark;
 }
@@ -23,6 +23,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(16,17,19,.8);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lead{position:absolute;inset:0;width:100%;height:100%}
+.lead line{stroke:rgba(255,255,255,.6);stroke-width:1.3}.lead circle{fill:#fff;stroke:rgba(0,0,0,.45);stroke-width:1}
 .lbl sub,.lbl sup{font-size:.72em;line-height:0}
 .lbl.dim{color:var(--ink2);font-weight:500;font-size:11.5px}
 .lbl.hint{border-color:rgba(127,209,139,.75);color:#dcf5df;background:rgba(18,44,24,.9)}
@@ -163,11 +165,56 @@ body.embed #toast{top:56px}
 <div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
 <div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- 준비 화면과 오류 안내: 3D 도구를 못 불러왔을 때도 빈 화면 대신 까닭과 해결 방법을 보여 줘요 -->
+<style>
+#bootScr{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#12161f;color:#f2f4f8;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;transition:opacity .35s}
+#bootScr.off{opacity:0;pointer-events:none}
+#bootScr .ring{width:46px;height:46px;margin:0 auto 18px;box-sizing:border-box;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#8fd3ff;will-change:transform;animation:bootSpin 1s linear infinite}
+#bootScr b{display:block;font-size:19px;font-weight:700;line-height:1.45}
+#bootScr p{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:#b9c2d2}
+#bootScr button{display:none;margin:18px auto 0;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#8fd3ff;color:#10202c;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#bootScr.fail .ring{display:none}
+#bootScr.fail button{display:block}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bootScr .ring{animation:none}}
+@media print{#bootScr{display:none}}
+</style>
+<div id="bootScr" role="status"><div><div class="ring"></div><b>실험실을 준비하고 있어요</b><p>처음 열 때는 몇 초 걸릴 수 있어요.</p><button type="button" onclick="location.reload()">다시 불러오기</button></div></div>
 <script>
-(function(){
+function bootApp(run){
+  var scr=document.getElementById('bootScr'),started=false,hidden=false;
+  function fail(title,text){scr.className='fail';scr.setAttribute('role','alert');scr.querySelector('b').textContent=title;scr.querySelector('p').textContent=text;}
+  function hide(){if(hidden)return;hidden=true;scr.className='off';setTimeout(function(){scr.remove();},450);}
+  function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){return false;}}
+  var NET=['3D 도구를 불러오지 못했어요','인터넷 연결을 확인한 뒤 다시 불러와 주세요.'];
+  function go(){
+    if(started)return;started=true;
+    if(!window.THREE||!THREE.OrbitControls){
+      // 3D 없이도 확인 문제를 풀 수 있는 앱은 3D 자리에만 안내를 띄워요
+      var g=document.getElementById('glFail');
+      if(!g){fail(NET[0],NET[1]);return;}
+      g.innerHTML='<div>'+NET[0]+'.<br>'+NET[1]+'<br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer">다시 불러오기</button></div>';
+    }
+    try{run();}catch(e){
+      console.error(e);
+      if(!webgl())fail('이 기기에서는 3D 화면을 표시할 수 없어요','다른 브라우저(크롬, 사파리)로 다시 열어 주세요.');
+      else fail('실험실을 여는 중에 문제가 생겼어요','다시 불러오기를 눌러 주세요. 계속 안 되면 선생님께 알려 주세요.');
+      return;
+    }
+    requestAnimationFrame(function(){requestAnimationFrame(hide);});setTimeout(hide,1500);
+  }
+  // 준비 화면이 먼저 그려진 다음에 무거운 작업을 시작해요
+  requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,300);
+}
+</script>
+<script src="lib/three/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/three/OrbitControls.js"></script>
+<script>window.THREE&&THREE.OrbitControls||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="lib/three/qrcode.min.js"></script>
+<script>window.QRCode||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
+<script>
+bootApp(function(){
 'use strict';
 const $=s=>document.querySelector(s);
 const V3=THREE.Vector3;
@@ -324,6 +371,8 @@ const M={
   powder:new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.9}),
   hit:new THREE.MeshBasicMaterial({visible:false})
 };
+// 어두운 재질이 뿌옇게 뜨지 않도록 색 공간을 맞춰요
+[['black',0x2a2c30],['dark',0x4b5058],['case',0x4d6071],['cable',0x33363c]].forEach(([k,c])=>M[k].color.set(c).convertSRGBToLinear());
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 function basic(color,op){return new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:op!=null,opacity:op==null?1:op});}
 function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
@@ -384,14 +433,47 @@ function addLabel(html,anchor,station,cls){
 function setLabel(L,html,pos,vis){if(html!=null&&L.html!==html){L.html=html;L.el.innerHTML=html;}if(pos)L.anchor.copy(pos);if(vis!=null)L.visible=vis;}
 function setCls(L,cls){const c='lbl '+cls;if(L.el.className!==c)L.el.className=c;}
 const _v=new V3();
+// 이름표가 가리키는 곳까지 잇는 선
+const SVG='http://www.w3.org/2000/svg',leadBox=document.createElementNS(SVG,'svg');leadBox.setAttribute('class','lead');labelBox.appendChild(leadBox);
+function lead(L,par,x,y,z){
+  const o=new THREE.Object3D();o.position.set(x,y,z);par.add(o);
+  const g=document.createElementNS(SVG,'g'),ln=document.createElementNS(SVG,'line'),dot=document.createElementNS(SVG,'circle');dot.setAttribute('r','3');g.append(ln,dot);leadBox.appendChild(g);
+  L.lead={o,g,ln,dot};return L;
+}
+// 이름표가 놓일 수 있는 곳(탭 아래, 버튼 위, 설명란 왼쪽)
+let LA=null,labT=0;
+function labelArea(){
+  const bar=$('#bar').getBoundingClientRect(),tb=$('#tabs').getBoundingClientRect();
+  LA={l:6,r:innerWidth-panelUsed()-6,t:tb.bottom+4,b:(bar.height?bar.top:innerHeight-40)-4};
+}
+const hideL=L=>{if(L.el.style.display!=='none')L.el.style.display='none';if(L.lead)L.lead.g.style.display='none';L.off=null;};
+// 겹치는 이름표는 위아래로 조금씩 비켜 놓아요
 function updateLabels(){
-  const w=innerWidth,h=innerHeight;
+  const w=innerWidth,h=innerHeight,list=[],put=[],mob=isMobile();
+  if(!(labT++%20))labelArea();
   for(const L of labels){
-    if(L.station!==tab||!L.visible){if(L.el.style.display!=='none')L.el.style.display='none';continue;}
+    if(L.station!==tab||!L.visible||!L.html){hideL(L);continue;}
     if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else{_v.copy(L.anchor);_v.x+=SX[L.station];}
     _v.project(camera);
-    if(_v.z>1){L.el.style.display='none';continue;}
-    L.el.style.display='';L.el.style.left=((_v.x+1)/2*w)+'px';L.el.style.top=((1-_v.y)/2*h)+'px';
+    const x=(_v.x+1)/2*w,y=(1-_v.y)/2*h;
+    if(_v.z>1||x<LA.l-50||x>LA.r+50||y<LA.t-70||y>LA.b+70){hideL(L);continue;}
+    L.el.style.display='';
+    const key=L.el.className+'|'+L.html+'|'+mob;if(L.key!==key){L.key=key;L.w=0;}
+    list.push({L,x,y,p:L.el.classList.contains('dim')?1:0});
+  }
+  for(const b of list)if(!b.L.w||labT%60===0){b.L.w=b.L.el.offsetWidth;b.L.h=b.L.el.offsetHeight;}
+  list.sort((a,b)=>a.p-b.p);
+  for(const b of list){
+    const L=b.L,cx=clamp(b.x,LA.l+L.w/2,Math.max(LA.l+L.w/2,LA.r-L.w/2));
+    const at=k=>clamp(b.y+(k%2?1:-1)*Math.ceil(k/2)*8,LA.t+L.h/2,Math.max(LA.t+L.h/2,LA.b-L.h/2));
+    const free=y=>!put.some(q=>Math.abs(q.x-cx)<(q.w+L.w)/2+3&&Math.abs(q.y-y)<(q.h+L.h)/2+3);
+    let k=0;if(!free(at(0))){k=L.k||1;if(!free(at(k)))for(k=1;k<26&&!free(at(k));k++);}
+    L.k=k;const cy=at(k);put.push({x:cx,y:cy,w:L.w,h:L.h});
+    const dx=cx-b.x,dy=cy-b.y;if(!L.off)L.off=[dx,dy];L.off[0]+=(dx-L.off[0])*.3;L.off[1]+=(dy-L.off[1])*.3;
+    const px=b.x+L.off[0],py=b.y+L.off[1];L.el.style.left=px+'px';L.el.style.top=py+'px';
+    if(L.lead){const g=L.lead;g.o.getWorldPosition(_v);_v.project(camera);const tx=(_v.x+1)/2*w,ty=(1-_v.y)/2*h;
+      const show=Math.abs(tx-px)>L.w/2+5||Math.abs(ty-py)>L.h/2+5;g.g.style.display=show?'':'none';
+      if(show){g.ln.setAttribute('x1',px);g.ln.setAttribute('y1',py);g.ln.setAttribute('x2',tx);g.ln.setAttribute('y2',ty);g.dot.setAttribute('cx',tx);g.dot.setAttribute('cy',ty);}}
   }
 }
 function toScreen(p){_v.copy(p).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight];}
@@ -413,7 +495,10 @@ function updTweens(dt){
   }
 }
 let toastT=0;
-function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
+// 받침에 맞춰 조사를 골라요: 은(는) → 은 또는 는
+const JOSA={'은(는)':['은','는'],'이(가)':['이','가'],'을(를)':['을','를'],'와(과)':['과','와']};
+const josa=s=>s.replace(/([가-힣])((?:<\/[a-z]+>)?)(은\(는\)|이\(가\)|을\(를\)|와\(과\))/g,(m,c,t,j)=>c+t+JOSA[j][(c.charCodeAt(0)-0xAC00)%28?0:1]);
+function say(msg,ms){const t=$('#toast');t.innerHTML=josa(msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
 function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');sndWin();}
 
 /* ---------- 집기(끌기) ---------- */
@@ -605,7 +690,7 @@ function backLeaf(L){
 function countLeaves(){AS.n=leavesA.filter(l=>l.inBox).length;if(AS.n>=4)AS.m.leaf=true;refreshA();}
 function toggleLid(){
   if(AS.run&&AS.lidClosed){stopRunA('뚜껑을 열어서 측정을 멈췄어요. 공기가 새면 정확히 측정할 수 없어요.');}
-  AS.lidClosed=!AS.lidClosed;const a0=lidPivot.rotation.x,a1=AS.lidClosed?0:-1.95;
+  AS.lidClosed=!AS.lidClosed;buildBar();const a0=lidPivot.rotation.x,a1=AS.lidClosed?0:-1.95;
   tween(.6,k=>{lidPivot.rotation.x=lerp(a0,a1,k);});sndClick(AS.lidClosed?700:900);
   if(AS.lidClosed){if(AS.n>=4)AS.m.lid=true;say(AS.n?'뚜껑을 닫아 <b>밀폐</b>했어요. 이제 전등을 켜고 측정해 봐요.':'뚜껑을 닫았어요. 먼저 시금칫잎을 넣어야 해요.');}
   refreshA();
@@ -630,7 +715,7 @@ addPick(lampA,'A',()=>({up(ev,tap){if(tap)toggleLampA();}}),1,new V3(0,35.6,1.5)
 addPick(lampA,'A',()=>({up(ev,tap){if(tap)toggleLampA();}}),1,new V3(24,1.4,-12),new THREE.BoxGeometry(10,4,10));
 function toggleLampA(){
   if(AS.run){stopRunA('측정 도중에 전등을 바꿔서 측정을 멈췄어요. 조건을 정한 다음 처음부터 측정해요.');}
-  AS.lamp=!AS.lamp;sndClick(AS.lamp?1500:900);
+  AS.lamp=!AS.lamp;buildBar();sndClick(AS.lamp?1500:900);
   const a=lampAMat.emissiveIntensity,b=AS.lamp?2.2:0;
   tween(.25,k=>{const v=lerp(a,b,k);lampAMat.emissiveIntensity=v;spotA.intensity=v*.42;coneA.material.opacity=v*.035;});
   refreshA();
@@ -674,7 +759,7 @@ function stepA(dt){
       buildBar();refreshA();
     }
   }
-  drawA();
+  if(AS.run)drawA();
 }
 let drawAT=0;
 function drawA(force){
@@ -867,7 +952,7 @@ function stepB(dt){
   for(const p of powder){if(!p.on)continue;p.m.position.y+=p.v*dt;if(p.m.position.y<jarTopY-.3){p.v*=.9;p.l-=dt;p.m.scale.setScalar(Math.max(.01,.22*p.l));if(p.l<=0){p.on=false;p.m.visible=false;}}}
   setLabel(lblB.cnt,BS.count?`기포 ${BS.cN}개 · ${Math.floor(BS.cT)}초`:BS.lastCount!=null?`1분 동안 기포 ${BS.lastCount}개`:'',null,BS.count||BS.lastCount!=null);
   setLabel(lblB.lamp,`엘이디(LED) 전등 · ${BS.d} cm`);
-  drawB();
+  if(BS.count)drawB();
 }
 function recordB(){
   const x=xVal(),n=BS.cN;BS.lastCount=n;
@@ -882,7 +967,7 @@ function drawB(force){
   const v=BS.v;const arr=BS.pts[v];
   const cfg={light:{x0:0,x1:100,xt:[0,20,40,60,80,100].map(x=>[x,String(x)]),xl:'빛의 세기(%, 15 cm일 때 100)'},co2:{x0:0,x1:2,xt:[0,.5,1,1.5,2].map(x=>[x,String(x)]),xl:'탄산수소 나트륨 수용액 농도(%)'},temp:{x0:0,x1:45,xt:[0,5,10,15,20,25,30,35,40,45].map(x=>[x,String(x)]),xl:'온도(°C)'}}[v];
   drawGraph(tabB,Object.assign(cfg,{
-    title:`${VARS[v].name}와(과) 광합성량`,
+    title:josa(`${VARS[v].name}와(과) 광합성량`),
     read:[{t:BS.count?`세는 중 ${BS.cN}개`:`기록 ${arr.length}개`,c:COL.pt}],
     series:[{name:'1분 동안 기포 수(개)',c:COL.pt,axis:'L',y0:0,y1:50,yt:[0,10,20,30,40,50],pts:arr,dots:true}],
     cursor:xVal(),
@@ -1013,14 +1098,14 @@ function stepC(dt){
   hand.rotation.y=-((t-12)/24*TAU);
   // 하늘·해·달
   const h=((t%24)+24)%24;
-  const dayC=new THREE.Color(0x8fc3ee),dusk=new THREE.Color(0xf0a070),night=new THREE.Color(0x0d1834);
-  const tw=clamp(1-Math.abs(L-.12)/.12,0,1)*(h>4&&h<20?1:0);
-  skyMat.color.copy(night).lerp(dayC,clamp(L*2.2,0,1)).lerp(dusk,tw*.55);
+  const lin=c=>new THREE.Color(c).convertSRGBToLinear(),dayC=lin(0x86bdf0),dusk=lin(0xee8a52),night=lin(0x111d40);
+  const tw=clamp(1-Math.min(Math.abs(h-6),Math.abs(h-18))/1.4,0,1); // 해가 뜨고 질 무렵
+  skyMat.color.copy(night).lerp(dayC,clamp(L*2.2,0,1)).lerp(dusk,tw*.8);
   const su=(h-6)/12;sunDisc.visible=sunGlow.visible=h>5.6&&h<18.4;
   if(sunDisc.visible){sunDisc.position.set(-30*Math.cos(Math.PI*su),-14.5+29*Math.sin(Math.PI*clamp(su,0,1)),.15);sunGlow.position.set(sunDisc.position.x,sunDisc.position.y,.1);}
   const mh=(((h-18)%24)+24)%24/12;moonDisc.visible=mh>0&&mh<1;
   if(moonDisc.visible)moonDisc.position.set(-30*Math.cos(Math.PI*mh),-14.5+26*Math.sin(Math.PI*mh),.15);
-  starsG.visible=L<.05;starsG.children.forEach(s=>s.material.opacity=1);
+  starsG.visible=h<4.8||h>19.2;starsG.children.forEach(s=>s.material.opacity=1);
   if(tab==='C'){
     sun.intensity=.12+.78*L;hemi.intensity=.16+.28*L;fill.intensity=.14+.08*L;sun.color.copy(new THREE.Color(0xfff6ea)).lerp(new THREE.Color(0xffc890),tw);
     renderer.toneMappingExposure=.85+.15*L;
@@ -1042,7 +1127,7 @@ function stepC(dt){
   setLabel(lblC.rs,`<b>호흡</b> · 산소 흡수 → 이산화 탄소 방출 (항상)`);
   setLabel(lblC.en1,null,null,L>.15);
   setLabel(lblC.clock,`${hourTxt(t)} · 다이얼 돌리기`);
-  drawC();
+  if(CSt.drawn!==t){drawC();if(!CSt.play)drawC(true);CSt.drawn=t;}
   if(tab==='C')updReadC();
 }
 let drawCT=0;
@@ -1063,11 +1148,14 @@ function drawC(force){
   });
 }
 
+// 탭을 숨겨도 조명 개수가 그대로여서 화면이 멈칫하지 않게, 조명은 따로 둬요
+[['A',spotA],['B',spotB],['C',spotC]].forEach(([k,s])=>{const g=new THREE.Group();g.position.x=SX[k];scene.add(g);g.add(s,s.target);});
+
 /* ---------- 시점 ---------- */
 const VIEWS={
-  A:{t:[1,11,3],d:[0,.58,1],w:56,h:24},
-  B:{t:[4,11,2],d:[0,.45,1],w:54,h:20},
-  C:{t:[2,19,2],d:[0,.3,1],w:52,h:28}
+  A:{t:[1,14,3],d:[0,.58,1],w:55,h:24},
+  B:{t:[6.5,13,2],d:[0,.45,1],w:60,h:20},
+  C:{t:[2,24,2],d:[0,.3,1],w:52,h:30}
 };
 function viewFor(id){
   const v=VIEWS[id];const sx=SX[id];
@@ -1098,9 +1186,12 @@ const pbody=$('#pbody');
 function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
 function txt(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v;}
 function html(id,v){const el=document.getElementById(id);if(el&&el.innerHTML!==v)el.innerHTML=v;}
+// 지금 보는 탭의 장면만 그려요(옆 장면이 화면 끝에 비치지 않고, 더 가벼워요)
+let prevTab=null;
+function showTabs(){Object.keys(TG).forEach(k=>{TG[k].visible=k===tab||(!!camAnim&&k===prevTab);});}
 function setTab(id,instant){
-  tab=id;
-  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
+  prevTab=tab;tab=id;
+  document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.id===id;b.setAttribute('aria-selected',on?'true':'false');if(on){const n=b.parentNode;n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;}});
   placeSun(SX[id]);if(id!=='C')roomLight();
   buildPanel();buildBar();goView(id,instant);
 }
@@ -1267,7 +1358,7 @@ const QUIZ=[
 ];
 function buildQuiz(){
   const box=$('#quiz');
-  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>[Math.random(),`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
   box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];
     b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
     b.classList.add(j===q.a?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=(j===q.a?'<b style="color:var(--ok)">정답!</b> '+q.e:'<b style="color:var(--warn)">다시 생각해 보세요.</b>');};
@@ -1290,8 +1381,9 @@ function step1(dt){
   updTweens(dt);
   if(tab==='A')stepA(dt);else if(tab==='B')stepB(dt);else stepC(dt);
   if(!camAnim)controls.update();
-  renderer.render(scene,camera);updateLabels();
+  showTabs();renderer.render(scene,camera);updateLabels();
 }
+const TG={A:gA,B:gB,C:gC};
 buildTabs();buildQuiz();
 placeLampB();setTempVis();
 setTimeC(6);
@@ -1308,7 +1400,7 @@ window.__app={AS,BS,CSt,scene,camera,controls,setTab,toggleLid,toggleLampA,start
   setD(d){BS.d=d;placeLampB();refreshB();},setC(c){BS.c=c;refreshB();},setT(T){BS.T=T;setTempVis();refreshB();},rateB,lightI,
   toScreen(x,y,z){return toScreen(new V3(x,y,z));},
   tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
-})();
+});
 </script>
 </body>
 </html>

@@ -14,7 +14,7 @@
   --panel:rgba(22,23,25,.9); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
   --accent:#7fd18b; --ok:#86d69c; --warn:#ff9a7a; --hl:#ffd84d;
   --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --mono:"Share Tech Mono","IBM Plex Sans KR","Malgun Gothic",ui-monospace,Consolas,monospace;
   --pw:356px;
   color-scheme:dark;
 }
@@ -23,6 +23,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(16,17,19,.8);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lead{position:absolute;inset:0;width:100%;height:100%}
+.lead line{stroke:rgba(255,255,255,.6);stroke-width:1.3}.lead circle{fill:#fff;stroke:rgba(0,0,0,.45);stroke-width:1}
 .lbl sub,.lbl sup{font-size:.72em;line-height:0}
 .lbl.dim{color:var(--ink2);font-weight:500;font-size:11.5px}
 .lbl.hint{border-color:rgba(127,209,139,.75);color:#dcf5df;background:rgba(18,44,24,.9)}
@@ -166,11 +168,56 @@ table.rs2{font-size:12px}table.rs2 td,table.rs2 th{padding:5px 4px;vertical-alig
 <div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
 <div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- 준비 화면과 오류 안내: 3D 도구를 못 불러왔을 때도 빈 화면 대신 까닭과 해결 방법을 보여 줘요 -->
+<style>
+#bootScr{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#12161f;color:#f2f4f8;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;transition:opacity .35s}
+#bootScr.off{opacity:0;pointer-events:none}
+#bootScr .ring{width:46px;height:46px;margin:0 auto 18px;box-sizing:border-box;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#8fd3ff;will-change:transform;animation:bootSpin 1s linear infinite}
+#bootScr b{display:block;font-size:19px;font-weight:700;line-height:1.45}
+#bootScr p{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:#b9c2d2}
+#bootScr button{display:none;margin:18px auto 0;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#8fd3ff;color:#10202c;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#bootScr.fail .ring{display:none}
+#bootScr.fail button{display:block}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bootScr .ring{animation:none}}
+@media print{#bootScr{display:none}}
+</style>
+<div id="bootScr" role="status"><div><div class="ring"></div><b>실험실을 준비하고 있어요</b><p>처음 열 때는 몇 초 걸릴 수 있어요.</p><button type="button" onclick="location.reload()">다시 불러오기</button></div></div>
 <script>
-(function(){
+function bootApp(run){
+  var scr=document.getElementById('bootScr'),started=false,hidden=false;
+  function fail(title,text){scr.className='fail';scr.setAttribute('role','alert');scr.querySelector('b').textContent=title;scr.querySelector('p').textContent=text;}
+  function hide(){if(hidden)return;hidden=true;scr.className='off';setTimeout(function(){scr.remove();},450);}
+  function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){return false;}}
+  var NET=['3D 도구를 불러오지 못했어요','인터넷 연결을 확인한 뒤 다시 불러와 주세요.'];
+  function go(){
+    if(started)return;started=true;
+    if(!window.THREE||!THREE.OrbitControls){
+      // 3D 없이도 확인 문제를 풀 수 있는 앱은 3D 자리에만 안내를 띄워요
+      var g=document.getElementById('glFail');
+      if(!g){fail(NET[0],NET[1]);return;}
+      g.innerHTML='<div>'+NET[0]+'.<br>'+NET[1]+'<br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer">다시 불러오기</button></div>';
+    }
+    try{run();}catch(e){
+      console.error(e);
+      if(!webgl())fail('이 기기에서는 3D 화면을 표시할 수 없어요','다른 브라우저(크롬, 사파리)로 다시 열어 주세요.');
+      else fail('실험실을 여는 중에 문제가 생겼어요','다시 불러오기를 눌러 주세요. 계속 안 되면 선생님께 알려 주세요.');
+      return;
+    }
+    requestAnimationFrame(function(){requestAnimationFrame(hide);});setTimeout(hide,1500);
+  }
+  // 준비 화면이 먼저 그려진 다음에 무거운 작업을 시작해요
+  requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,300);
+}
+</script>
+<script src="lib/three/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/three/OrbitControls.js"></script>
+<script>window.THREE&&THREE.OrbitControls||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="lib/three/qrcode.min.js"></script>
+<script>window.QRCode||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
+<script>
+bootApp(function(){
 'use strict';
 const $=s=>document.querySelector(s);
 const V3=THREE.Vector3;
@@ -323,6 +370,8 @@ const M={
   powder:new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.9}),
   hit:new THREE.MeshBasicMaterial({visible:false})
 };
+// 어두운 재질이 뿌옇게 뜨지 않도록 색 공간을 맞춰요
+[['black',0x2a2c30],['dark',0x4b5058],['case',0x4d6071],['cable',0x33363c]].forEach(([k,c])=>M[k].color.set(c).convertSRGBToLinear());
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 function basic(color,op){return new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:op!=null,opacity:op==null?1:op});}
 function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
@@ -342,14 +391,47 @@ function addLabel(html,anchor,station,cls){
 function setLabel(L,html,pos,vis){if(html!=null&&L.html!==html){L.html=html;L.el.innerHTML=html;}if(pos)L.anchor.copy(pos);if(vis!=null)L.visible=vis;}
 function setCls(L,cls){const c='lbl '+cls;if(L.el.className!==c)L.el.className=c;}
 const _v=new V3();
+// 이름표가 가리키는 곳까지 잇는 선
+const SVG='http://www.w3.org/2000/svg',leadBox=document.createElementNS(SVG,'svg');leadBox.setAttribute('class','lead');labelBox.appendChild(leadBox);
+function lead(L,par,x,y,z){
+  const o=new THREE.Object3D();o.position.set(x,y,z);par.add(o);
+  const g=document.createElementNS(SVG,'g'),ln=document.createElementNS(SVG,'line'),dot=document.createElementNS(SVG,'circle');dot.setAttribute('r','3');g.append(ln,dot);leadBox.appendChild(g);
+  L.lead={o,g,ln,dot};return L;
+}
+// 이름표가 놓일 수 있는 곳(탭 아래, 버튼 위, 설명란 왼쪽)
+let LA=null,labT=0;
+function labelArea(){
+  const bar=$('#bar').getBoundingClientRect(),tb=$('#tabs').getBoundingClientRect();
+  LA={l:6,r:innerWidth-panelUsed()-6,t:tb.bottom+4,b:(bar.height?bar.top:innerHeight-40)-4};
+}
+const hideL=L=>{if(L.el.style.display!=='none')L.el.style.display='none';if(L.lead)L.lead.g.style.display='none';L.off=null;};
+// 겹치는 이름표는 위아래로 조금씩 비켜 놓아요
 function updateLabels(){
-  const w=innerWidth,h=innerHeight;
+  const w=innerWidth,h=innerHeight,list=[],put=[],mob=isMobile();
+  if(!(labT++%20))labelArea();
   for(const L of labels){
-    if(L.station!==tab||!L.visible){if(L.el.style.display!=='none')L.el.style.display='none';continue;}
+    if(L.station!==tab||!L.visible||!L.html){hideL(L);continue;}
     if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else{_v.copy(L.anchor);_v.x+=SX[L.station];}
     _v.project(camera);
-    if(_v.z>1){L.el.style.display='none';continue;}
-    L.el.style.display='';L.el.style.left=((_v.x+1)/2*w)+'px';L.el.style.top=((1-_v.y)/2*h)+'px';
+    const x=(_v.x+1)/2*w,y=(1-_v.y)/2*h;
+    if(_v.z>1||x<LA.l-50||x>LA.r+50||y<LA.t-70||y>LA.b+70){hideL(L);continue;}
+    L.el.style.display='';
+    const key=L.el.className+'|'+L.html+'|'+mob;if(L.key!==key){L.key=key;L.w=0;}
+    list.push({L,x,y,p:L.el.classList.contains('dim')?1:0});
+  }
+  for(const b of list)if(!b.L.w||labT%60===0){b.L.w=b.L.el.offsetWidth;b.L.h=b.L.el.offsetHeight;}
+  list.sort((a,b)=>a.p-b.p);
+  for(const b of list){
+    const L=b.L,cx=clamp(b.x,LA.l+L.w/2,Math.max(LA.l+L.w/2,LA.r-L.w/2));
+    const at=k=>clamp(b.y+(k%2?1:-1)*Math.ceil(k/2)*8,LA.t+L.h/2,Math.max(LA.t+L.h/2,LA.b-L.h/2));
+    const free=y=>!put.some(q=>Math.abs(q.x-cx)<(q.w+L.w)/2+3&&Math.abs(q.y-y)<(q.h+L.h)/2+3);
+    let k=0;if(!free(at(0))){k=L.k||1;if(!free(at(k)))for(k=1;k<26&&!free(at(k));k++);}
+    L.k=k;const cy=at(k);put.push({x:cx,y:cy,w:L.w,h:L.h});
+    const dx=cx-b.x,dy=cy-b.y;if(!L.off)L.off=[dx,dy];L.off[0]+=(dx-L.off[0])*.3;L.off[1]+=(dy-L.off[1])*.3;
+    const px=b.x+L.off[0],py=b.y+L.off[1];L.el.style.left=px+'px';L.el.style.top=py+'px';
+    if(L.lead){const g=L.lead;g.o.getWorldPosition(_v);_v.project(camera);const tx=(_v.x+1)/2*w,ty=(1-_v.y)/2*h;
+      const show=Math.abs(tx-px)>L.w/2+5||Math.abs(ty-py)>L.h/2+5;g.g.style.display=show?'':'none';
+      if(show){g.ln.setAttribute('x1',px);g.ln.setAttribute('y1',py);g.ln.setAttribute('x2',tx);g.ln.setAttribute('y2',ty);g.dot.setAttribute('cx',tx);g.dot.setAttribute('cy',ty);}}
   }
 }
 function toScreen(p){_v.copy(p).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight];}
@@ -371,7 +453,10 @@ function updTweens(dt){
   }
 }
 let toastT=0;
-function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
+// 받침에 맞춰 조사를 골라요: 은(는) → 은 또는 는
+const JOSA={'은(는)':['은','는'],'이(가)':['이','가'],'을(를)':['을','를'],'와(과)':['과','와']};
+const josa=s=>s.replace(/([가-힣])((?:<\/[a-z]+>)?)(은\(는\)|이\(가\)|을\(를\)|와\(과\))/g,(m,c,t,j)=>c+t+JOSA[j][(c.charCodeAt(0)-0xAC00)%28?0:1]);
+function say(msg,ms){const t=$('#toast');t.innerHTML=josa(msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
 function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');sndWin();}
 
 /* ---------- 집기(끌기) ---------- */
@@ -508,6 +593,7 @@ const VA={ra:{n:'콩팥동맥',p:[9.6,26,0],info:'노폐물을 포함한 혈액�
 Object.keys(PA).forEach(k=>PA[k].L=clickLabel(PA[k].n,P3(...PA[k].p),'A',gA,()=>tapA(k)));
 Object.keys(VA).forEach(k=>VA[k].L=clickLabel(VA[k].n,P3(...VA[k].p),'A',gA,()=>tapVA(k)));
 addLabel('대동맥',P3(3.4,28.4,-2),'A','dim');addLabel('대정맥',P3(-3.8,28.4,-2),'A','dim');
+[['kid',-5.4,22.8,-1.4],['ur',-3,14.8,-1],['bl',1.7,6.9,2],['uth',.2,3.2,2.1]].forEach(a=>lead(PA[a[0]].L,gA,a[1],a[2],a[3]));lead(VA.ra.L,gA,2.5,22.35,-1.9);lead(VA.rv.L,gA,2.6,21.1,-1.6);
 const lblDrop=addLabel('오줌 · 끌어서 옮기기',P3(-6.4,19.4,0),'A','hint');
 function tapA(k){AS.parts[k]=true;sndClick(900);say(`<b>${PA[k].n}</b> · ${PA[k].info}`,4200);setCls(PA[k].L,'en');setTimeout(()=>setCls(PA[k].L,'big'),1400);refreshA();}
 function tapVA(k){AS.ves[k]=true;sndClick(800);say(`<b>${VA[k].n}</b> · ${VA[k].info}`,4400);const ms=k==='ra'?renA:renV;ms.forEach(m=>{m.material.emissive=new THREE.Color(0xffe07a);tween(1.2,t=>m.material.emissive.setRGB(1-t,.88*(1-t),.48*(1-t)));});setCls(VA[k].L,'en');setTimeout(()=>setCls(VA[k].L,'big'),1400);refreshA();}
@@ -570,6 +656,7 @@ const capB=(()=>{const N=420;const fr=tubC.computeFrenetFrames(N,false);const pt
   return new THREE.CatmullRomCurve3([eff.getPointAt(1)].concat(pts.filter((q,i)=>i%3===0)).concat([P3(20.6,20,0),P3(23,22,0)]),false,'centripetal');})();
 addM(gB,varTube(capB,900,8,()=>.24,t=>colAt(1-smooth(.15,.95,t)).convertSRGBToLinear()),new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.3,clearcoat:.7}));
 shadowAll(gB);
+{const p=eff.getPointAt(1),j=addM(gB,SPH,vesMat('#c8323c'),p.x,p.y,p.z);j.scale.setScalar(.38);}
 const flowBlood=flowSys(gB,[new THREE.CatmullRomCurve3(aff.getPoints(20).concat(glomC.getPoints(60)).concat(eff.getPoints(20)).concat(capB.getPoints(200)),false,'centripetal')],40,0xffd0d0,.75,.035);
 const flowFil=flowSys(gB,[tubC],34,0xfff6c0,.85,.05);
 const PB={glo:{n:'토리',p:[-7.6,14.2,0],info:'콩팥동맥과 연결된 모세혈관이 <b>실뭉치처럼 뭉쳐져 있는 구조</b>예요.'},
@@ -579,7 +666,11 @@ const PB={glo:{n:'토리',p:[-7.6,14.2,0],info:'콩팥동맥과 연결된 모세
 Object.keys(PB).forEach(k=>PB[k].L=clickLabel(PB[k].n,P3(...PB[k].p),'B',gB,()=>tapB(k)));
 addLabel('콩팥동맥에서 들어오는 혈액',P3(-10,25.6,0),'B','dim');addLabel('콩팥단위',P3(4,25.4,0),'B','dim');addLabel('오줌관 쪽으로',P3(17.8,-1.8,0),'B','dim');
 const lblKid=clickLabel('콩팥 단면',P3(-19,4.6,1),'B',gB,()=>tapKid(),'big');
-const BS={parts:{},kid:false,done:false};
+[['glo',-4.2,17,1.9],['bow',-2.4,21,1],['tub',8.8,7,.6],['cap',14.6,20.6,.6]].forEach(a=>lead(PB[a[0]].L,gB,a[1],a[2],a[3]));
+const BS={parts:{},kid:false,done:false,zoom:false};
+// 콩팥단위 가까이 보기
+const VB={all:{t:[1.5,15,0],d:[0,.06,1],w:26,h:17,m:1},near:{t:[1,20.4,0],d:[.12,.08,1],w:9.5,h:8,m:1}};
+function zoomB(on){BS.zoom=on;VIEWS.B=on?VB.near:VB.all;goView('B');buildBar();if(on)say('<b>토리</b>와 이를 둘러싼 <b>보먼주머니</b>, 보먼주머니에 이어진 <b>세뇨관</b>을 가까이에서 살펴봐요.',4200);}
 function tapB(k){BS.parts[k]=true;sndClick(900);say(`<b>${PB[k].n}</b> · ${PB[k].info}`,4600);setCls(PB[k].L,'en');setTimeout(()=>setCls(PB[k].L,'big'),1400);refreshB();}
 function tapKid(){BS.kid=true;sndClick(700);say('콩팥에는 <b>오줌을 만드는 단위</b>인 콩팥단위가 매우 많이 있어요. 노란 선은 그중 하나를 크게 나타낸 거예요.',5200);refreshB();}
 addPick(kCut.userData.face,'B',()=>({up(ev,tap){if(tap)tapKid();}}),1,null,kCut.userData.face.geometry);
@@ -616,9 +707,11 @@ function mkTok(k,pos,st){
   const t={k,g,m,st,lbl:addLabel(d.n,la,'C','dim'),busy:false,ph:srand()*6};toks.push(t);
   addPick(g,'C',e=>grabTok(t,e),d.sm?1.3:1.7);return t;
 }
-const CS={stage:0,fil:{},reab:{},sec:false,done:false};
-['water','glu','ami','urea','salt','rbc','prot'].forEach((k,i)=>{const a=i/7*TAU+.4;mkTok(k,P3(GLC.x+Math.cos(a)*2.1,GLC.y+Math.sin(a)*2.1,.8),'glom');});
-const secTok=mkTok('urea',P3(-3,6,0),'capW');
+const CS={gen:0,stage:0,fil:{},reab:{},sec:false,done:false};
+function fillGlom(){['water','glu','ami','urea','salt','rbc','prot'].forEach((k,i)=>{const a=i/7*TAU+.4;mkTok(k,P3(GLC.x+Math.cos(a)*2.1,GLC.y+Math.sin(a)*2.1,.8),'glom');});}
+fillGlom();
+let secTok=mkTok('urea',P3(-3,6,0),'capW');
+const later=(fn,ms)=>{const g=CS.gen;setTimeout(()=>{if(g===CS.gen)fn();},ms);};
 const slot=(st,i)=>st==='tub'?P3(-8+i*4.4,12+(i%2?.5:-.5),0):P3(-10+i*4.2,6+(i%2?.4:-.4),0);
 function relayout(){['tub','cap'].forEach(st=>{toks.filter(t=>t.st===st&&!t.busy).forEach((t,i)=>{const p0=t.g.position.clone(),p1=slot(st,i);t.home=p1;tween(.45,k=>t.g.position.lerpVectors(p0,p1,k));});});
   toks.filter(t=>t.st==='glom'&&!t.busy).forEach((t,i,arr)=>{const a=i/arr.length*TAU+.4;t.home=P3(GLC.x+Math.cos(a)*2.1,GLC.y+Math.sin(a)*2.1,.8);});
@@ -641,8 +734,8 @@ function grabTok(t,e){
         if(inBow(p)||inTub(p)){
           if(!d.sm){sndNo();say(`<b>${d.n}</b>은(는) 크기가 커서 토리에서 보먼주머니로 <b>여과되지 않아요</b>.`,4200);back(t);return;}
           sndIn();t.st='tub';CS.fil[t.k]=true;say(`<b>${d.n}</b>이(가) 혈압에 의해 토리에서 보먼주머니로 <b>여과</b>되었어요.`,3200);relayout();
-          if(Object.keys(CS.fil).length===5){CS.stage=1;setTimeout(()=>say('여과 완료! 이제 세뇨관을 지나며 <b>몸에 필요한 물질</b>을 모세혈관으로 <b>재흡수</b>해 봐요.',5200),900);
-            toks.filter(x=>x.st==='glom').forEach(x=>{x.st='cap';});setTimeout(relayout,500);}
+          if(Object.keys(CS.fil).length===5){CS.stage=1;later(()=>say('여과 완료! 이제 세뇨관을 지나며 <b>몸에 필요한 물질</b>을 모세혈관으로 <b>재흡수</b>해 봐요.',5200),900);
+            toks.filter(x=>x.st==='glom').forEach(x=>{x.st='cap';});later(relayout,500);}
           refreshC();return;}
         back(t);return;}
       if(CS.stage===1){
@@ -652,11 +745,11 @@ function grabTok(t,e){
           if(t.k==='water'||t.k==='salt'){t.st='cap';const n=mkTok(t.k,slot('tub',0),'tub');n.left=true;n.m.scale.multiplyScalar(.75);say(`<b>${d.n}</b>이(가) 모세혈관으로 <b>재흡수</b>되었어요. 일부는 세뇨관에 남아 오줌으로 나가요.`,4200);}
           else{t.st='cap';say(`<b>${d.n}</b>이(가) 모세혈관으로 <b>재흡수</b>되었어요.`,3200);}
           relayout();
-          if(Object.keys(CS.reab).length===4){CS.stage=2;setTimeout(()=>say('재흡수 완료! 토리에서 여과되지 못한 <b>요소</b>가 모세혈관에 남아 있어요. 세뇨관으로 <b>분비</b>해 봐요.',5200),900);}
+          if(Object.keys(CS.reab).length===4){CS.stage=2;later(()=>say('재흡수 완료! 토리에서 여과되지 못한 <b>요소</b>가 모세혈관에 남아 있어요. 세뇨관으로 <b>분비</b>해 봐요.',5200),900);}
           refreshC();return;}
         back(t);return;}
       if(CS.stage===2){
-        if(inTub(p)){sndIn();t.st='tub';CS.sec=true;CS.stage=3;say('<b>요소</b>가 모세혈관에서 세뇨관으로 <b>분비</b>되었어요.',3600);relayout();refreshC();setTimeout(makeUrine,1300);return;}
+        if(inTub(p)){sndIn();t.st='tub';CS.sec=true;CS.stage=3;say('<b>요소</b>가 모세혈관에서 세뇨관으로 <b>분비</b>되었어요.',3600);relayout();refreshC();later(makeUrine,1300);return;}
         if(inCap(p)){back(t);return;}
         back(t);return;}
     }};
@@ -665,9 +758,14 @@ function makeUrine(){
   const ts=toks.filter(t=>t.st==='tub');
   ts.forEach((t,i)=>{t.busy=true;t.st='urine';const p0=t.g.position.clone();const u0=.15+i*.04;tween(.5,k=>t.g.position.lerpVectors(p0,tub2C.getPointAt(u0),k),()=>{tween(2.6,k=>{t.g.position.copy(tub2C.getPointAt(Math.min(1,u0+(1-u0)*k)));},()=>{const q0=t.g.position.clone(),q1=P3(13+i*2.4,1.6,1);tween(.8,k=>t.g.position.lerpVectors(q0,q1,k),()=>{t.home=q1;});});});});
   toks.filter(t=>t.st==='cap').forEach((t,i)=>{t.busy=true;const p0=t.g.position.clone();tween(3.2,k=>{t.g.position.lerpVectors(p0,P3(24+i*.2,6+(i%3-1)*.8,0),k*k);t.g.visible=k<.98;t.lbl.visible=k<.92;});});
-  setTimeout(()=>{lblUr.visible=true;say('<b>오줌</b>이 만들어졌어요! 오줌에는 물, 요소, 무기염류 등이 들어 있어요. 오줌은 방광에 모였다가 요도를 통해 몸 밖으로 나가요.',6000);CS.done=true;refreshC();celebrate();},3500);
+  later(()=>{lblUr.visible=true;say('<b>오줌</b>이 만들어졌어요! 오줌에는 물, 요소, 무기염류 등이 들어 있어요. 오줌은 방광에 모였다가 요도를 통해 몸 밖으로 나가요.',6000);CS.done=true;refreshC();celebrate();},3500);
 }
-function resetC(){location.search='?sc=C';}
+function resetC(){
+  CS.gen++;
+  toks.splice(0).forEach(t=>{gC.remove(t.g);t.lbl.el.remove();labels.splice(labels.indexOf(t.lbl),1);for(let i=picks.length-1;i>=0;i--)if(picks[i].parent===t.g)picks.splice(i,1);});
+  Object.assign(CS,{stage:0,fil:{},reab:{},sec:false,done:false});lblUr.visible=false;
+  fillGlom();secTok=mkTok('urea',P3(-3,6,0),'capW');relayout();buildPanel();say('처음부터 다시 해 봐요. 먼저 <b>여과</b> · 토리에 있는 물질을 보먼주머니로 옮겨요.');
+}
 function stepC(dt,time){
   flowC.step(dt);
   toks.forEach(t=>{t.lbl.visible=t.g.visible&&(t.st!=='glom'||t.drag);if(!t.busy&&t.home&&t.g.visible){t.g.position.lerp(P3(t.home.x,t.home.y+Math.sin(time*1.6+t.ph)*.2,t.home.z),Math.min(1,dt*6));}});
@@ -675,9 +773,9 @@ function stepC(dt,time){
 
 /* ---------- 시점 ---------- */
 const VIEWS={
-  A:{t:[0,17.5,0],d:[0,.1,1],w:13,h:17,m:1.05},
-  B:{t:[1.5,15,0],d:[0,.06,1],w:26,h:15.5,m:1},
-  C:{t:[.5,10.4,0],d:[0,.04,1],w:25.5,h:9.5,m:1}
+  A:{t:[0,17.4,0],d:[0,.1,1],w:13,h:23.5,m:1.05},
+  B:{t:[1.5,15,0],d:[0,.06,1],w:26,h:17,m:1},
+  C:{t:[-.6,9.6,0],d:[0,.04,1],w:28,h:10.5,m:1}
 };
 function viewFor(id){
   const v=VIEWS[id];const sx=SX[id];
@@ -708,9 +806,12 @@ const pbody=$('#pbody');
 function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
 function txt(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v;}
 function setV(id,on,t){const el=document.getElementById(id);if(el&&on&&el.textContent!==t){el.className='v';el.textContent=t;}}
+// 지금 보는 탭의 장면만 그려요(옆 장면이 화면 끝에 비치지 않고, 더 가벼워요)
+let prevTab=null;
+function showTabs(){Object.keys(TG).forEach(k=>{TG[k].visible=k===tab||(!!camAnim&&k===prevTab);});}
 function setTab(id,instant){
-  tab=id;
-  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
+  prevTab=tab;tab=id;
+  document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.id===id;b.setAttribute('aria-selected',on?'true':'false');if(on){const n=b.parentNode;n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;}});
   placeSun(SX[id]);buildPanel();buildBar();goView(id,instant);
 }
 function buildTabs(){
@@ -720,9 +821,9 @@ function buildTabs(){
 function buildBar(){
   const bar=$('#bar');bar.innerHTML='';
   const add=(t,fn,on)=>{const b=document.createElement('button');b.className='btn'+(on?' on':'');b.type='button';b.textContent=t;b.onclick=fn;bar.appendChild(b);return b;};
-  add('시점 처음으로',()=>goView(tab));
+  add('시점 처음으로',()=>{if(tab==='B'&&BS.zoom)zoomB(false);else goView(tab);});
   if(tab==='A'){add('오줌 처음으로',()=>{AS.f=0;AS.seg='kid';});}
-  else if(tab==='B'){add('콩팥단위 확대해 보기',()=>goView('B'));}
+  else if(tab==='B'){add(BS.zoom?'전체 보기':'콩팥단위 확대해 보기',()=>zoomB(!BS.zoom),BS.zoom);}
   else add('다시 하기',()=>resetC());
 }
 function buildPanel(){
@@ -806,7 +907,7 @@ const QUIZ=[
 ];
 function buildQuiz(){
   const box=$('#quiz');
-  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>[Math.random(),`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
   box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];
     b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
     b.classList.add(j===q.a?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=(j===q.a?'<b style="color:var(--ok)">정답!</b> '+q.e:'<b style="color:var(--warn)">다시 생각해 보세요.</b>');};
@@ -829,18 +930,19 @@ function step1(dt){
   T+=dt;updTweens(dt);
   if(tab==='A')stepA(dt,T);else if(tab==='B')stepB(dt,T);else stepC(dt,T);
   if(!camAnim)controls.update();
-  renderer.render(scene,camera);updateLabels();
+  showTabs();renderer.render(scene,camera);updateLabels();
 }
+const TG={A:gA,B:gB,C:gC};
 buildTabs();buildQuiz();
 if(isMobile()){const pn=$('#panel');pn.style.transition='none';pn.classList.add('closed');$('#popen').classList.add('show');setTimeout(()=>{pn.style.transition='';},400);}
 resize();
 addEventListener('resize',()=>{resize();if(!camAnim)goView(tab,true);});
 setTab(tab,true);
 frame();
-window.__app={AS,BS,CS,toks,secTok,PATHA,scene,camera,controls,setTab,tapA,tapVA,tapB,tapKid,
+window.__app={AS,BS,CS,toks,get secTok(){return secTok;},resetC,zoomB,PATHA,scene,camera,controls,setTab,tapA,tapVA,tapB,tapKid,
   toScreen(x,y,z){return toScreen(new V3(x,y,z));},
   tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
-})();
+});
 </script>
 </body>
 </html>

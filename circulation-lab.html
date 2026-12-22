@@ -14,7 +14,7 @@
   --panel:rgba(22,23,25,.9); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
   --accent:#7fd18b; --ok:#86d69c; --warn:#ff9a7a; --hl:#ffd84d;
   --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --mono:"Share Tech Mono","IBM Plex Sans KR","Malgun Gothic",ui-monospace,Consolas,monospace;
   --pw:356px;
   color-scheme:dark;
 }
@@ -23,6 +23,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(16,17,19,.8);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lead{position:absolute;inset:0;width:100%;height:100%}
+.lead line{stroke:rgba(255,255,255,.6);stroke-width:1.3}.lead circle{fill:#fff;stroke:rgba(0,0,0,.45);stroke-width:1}
 .lbl sub,.lbl sup{font-size:.72em;line-height:0}
 .lbl.dim{color:var(--ink2);font-weight:500;font-size:11.5px}
 .lbl.hint{border-color:rgba(127,209,139,.75);color:#dcf5df;background:rgba(18,44,24,.9)}
@@ -167,11 +169,56 @@ table.rs2{font-size:12px}table.rs2 td,table.rs2 th{padding:5px 4px;vertical-alig
 <div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
 <div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- 준비 화면과 오류 안내: 3D 도구를 못 불러왔을 때도 빈 화면 대신 까닭과 해결 방법을 보여 줘요 -->
+<style>
+#bootScr{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#12161f;color:#f2f4f8;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;transition:opacity .35s}
+#bootScr.off{opacity:0;pointer-events:none}
+#bootScr .ring{width:46px;height:46px;margin:0 auto 18px;box-sizing:border-box;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#8fd3ff;will-change:transform;animation:bootSpin 1s linear infinite}
+#bootScr b{display:block;font-size:19px;font-weight:700;line-height:1.45}
+#bootScr p{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:#b9c2d2}
+#bootScr button{display:none;margin:18px auto 0;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#8fd3ff;color:#10202c;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#bootScr.fail .ring{display:none}
+#bootScr.fail button{display:block}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bootScr .ring{animation:none}}
+@media print{#bootScr{display:none}}
+</style>
+<div id="bootScr" role="status"><div><div class="ring"></div><b>실험실을 준비하고 있어요</b><p>처음 열 때는 몇 초 걸릴 수 있어요.</p><button type="button" onclick="location.reload()">다시 불러오기</button></div></div>
 <script>
-(function(){
+function bootApp(run){
+  var scr=document.getElementById('bootScr'),started=false,hidden=false;
+  function fail(title,text){scr.className='fail';scr.setAttribute('role','alert');scr.querySelector('b').textContent=title;scr.querySelector('p').textContent=text;}
+  function hide(){if(hidden)return;hidden=true;scr.className='off';setTimeout(function(){scr.remove();},450);}
+  function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){return false;}}
+  var NET=['3D 도구를 불러오지 못했어요','인터넷 연결을 확인한 뒤 다시 불러와 주세요.'];
+  function go(){
+    if(started)return;started=true;
+    if(!window.THREE||!THREE.OrbitControls){
+      // 3D 없이도 확인 문제를 풀 수 있는 앱은 3D 자리에만 안내를 띄워요
+      var g=document.getElementById('glFail');
+      if(!g){fail(NET[0],NET[1]);return;}
+      g.innerHTML='<div>'+NET[0]+'.<br>'+NET[1]+'<br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer">다시 불러오기</button></div>';
+    }
+    try{run();}catch(e){
+      console.error(e);
+      if(!webgl())fail('이 기기에서는 3D 화면을 표시할 수 없어요','다른 브라우저(크롬, 사파리)로 다시 열어 주세요.');
+      else fail('실험실을 여는 중에 문제가 생겼어요','다시 불러오기를 눌러 주세요. 계속 안 되면 선생님께 알려 주세요.');
+      return;
+    }
+    requestAnimationFrame(function(){requestAnimationFrame(hide);});setTimeout(hide,1500);
+  }
+  // 준비 화면이 먼저 그려진 다음에 무거운 작업을 시작해요
+  requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,300);
+}
+</script>
+<script src="lib/three/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/three/OrbitControls.js"></script>
+<script>window.THREE&&THREE.OrbitControls||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="lib/three/qrcode.min.js"></script>
+<script>window.QRCode||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
+<script>
+bootApp(function(){
 'use strict';
 const $=s=>document.querySelector(s);
 const V3=THREE.Vector3;
@@ -324,6 +371,8 @@ const M={
   powder:new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.9}),
   hit:new THREE.MeshBasicMaterial({visible:false})
 };
+// 어두운 재질이 뿌옇게 뜨지 않도록 색 공간을 맞춰요
+[['black',0x2a2c30],['dark',0x4b5058],['case',0x4d6071],['cable',0x33363c]].forEach(([k,c])=>M[k].color.set(c).convertSRGBToLinear());
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 function basic(color,op){return new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:op!=null,opacity:op==null?1:op});}
 function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
@@ -343,14 +392,47 @@ function addLabel(html,anchor,station,cls){
 function setLabel(L,html,pos,vis){if(html!=null&&L.html!==html){L.html=html;L.el.innerHTML=html;}if(pos)L.anchor.copy(pos);if(vis!=null)L.visible=vis;}
 function setCls(L,cls){const c='lbl '+cls;if(L.el.className!==c)L.el.className=c;}
 const _v=new V3();
+// 이름표가 가리키는 곳까지 잇는 선
+const SVG='http://www.w3.org/2000/svg',leadBox=document.createElementNS(SVG,'svg');leadBox.setAttribute('class','lead');labelBox.appendChild(leadBox);
+function lead(L,par,x,y,z){
+  const o=new THREE.Object3D();o.position.set(x,y,z);par.add(o);
+  const g=document.createElementNS(SVG,'g'),ln=document.createElementNS(SVG,'line'),dot=document.createElementNS(SVG,'circle');dot.setAttribute('r','3');g.append(ln,dot);leadBox.appendChild(g);
+  L.lead={o,g,ln,dot};return L;
+}
+// 이름표가 놓일 수 있는 곳(탭 아래, 버튼 위, 설명란 왼쪽)
+let LA=null,labT=0;
+function labelArea(){
+  const bar=$('#bar').getBoundingClientRect(),tb=$('#tabs').getBoundingClientRect();
+  LA={l:6,r:innerWidth-panelUsed()-6,t:tb.bottom+4,b:(bar.height?bar.top:innerHeight-40)-4};
+}
+const hideL=L=>{if(L.el.style.display!=='none')L.el.style.display='none';if(L.lead)L.lead.g.style.display='none';L.off=null;};
+// 겹치는 이름표는 위아래로 조금씩 비켜 놓아요
 function updateLabels(){
-  const w=innerWidth,h=innerHeight;
+  const w=innerWidth,h=innerHeight,list=[],put=[],mob=isMobile();
+  if(!(labT++%20))labelArea();
   for(const L of labels){
-    if(L.station!==tab||!L.visible){if(L.el.style.display!=='none')L.el.style.display='none';continue;}
+    if(L.station!==tab||!L.visible||!L.html){hideL(L);continue;}
     if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else{_v.copy(L.anchor);_v.x+=SX[L.station];}
     _v.project(camera);
-    if(_v.z>1){L.el.style.display='none';continue;}
-    L.el.style.display='';L.el.style.left=((_v.x+1)/2*w)+'px';L.el.style.top=((1-_v.y)/2*h)+'px';
+    const x=(_v.x+1)/2*w,y=(1-_v.y)/2*h;
+    if(_v.z>1||x<LA.l-50||x>LA.r+50||y<LA.t-70||y>LA.b+70){hideL(L);continue;}
+    L.el.style.display='';
+    const key=L.el.className+'|'+L.html+'|'+mob;if(L.key!==key){L.key=key;L.w=0;}
+    list.push({L,x,y,p:L.el.classList.contains('dim')?1:0});
+  }
+  for(const b of list)if(!b.L.w||labT%60===0){b.L.w=b.L.el.offsetWidth;b.L.h=b.L.el.offsetHeight;}
+  list.sort((a,b)=>a.p-b.p);
+  for(const b of list){
+    const L=b.L,cx=clamp(b.x,LA.l+L.w/2,Math.max(LA.l+L.w/2,LA.r-L.w/2));
+    const at=k=>clamp(b.y+(k%2?1:-1)*Math.ceil(k/2)*8,LA.t+L.h/2,Math.max(LA.t+L.h/2,LA.b-L.h/2));
+    const free=y=>!put.some(q=>Math.abs(q.x-cx)<(q.w+L.w)/2+3&&Math.abs(q.y-y)<(q.h+L.h)/2+3);
+    let k=0;if(!free(at(0))){k=L.k||1;if(!free(at(k)))for(k=1;k<26&&!free(at(k));k++);}
+    L.k=k;const cy=at(k);put.push({x:cx,y:cy,w:L.w,h:L.h});
+    const dx=cx-b.x,dy=cy-b.y;if(!L.off)L.off=[dx,dy];L.off[0]+=(dx-L.off[0])*.3;L.off[1]+=(dy-L.off[1])*.3;
+    const px=b.x+L.off[0],py=b.y+L.off[1];L.el.style.left=px+'px';L.el.style.top=py+'px';
+    if(L.lead){const g=L.lead;g.o.getWorldPosition(_v);_v.project(camera);const tx=(_v.x+1)/2*w,ty=(1-_v.y)/2*h;
+      const show=Math.abs(tx-px)>L.w/2+5||Math.abs(ty-py)>L.h/2+5;g.g.style.display=show?'':'none';
+      if(show){g.ln.setAttribute('x1',px);g.ln.setAttribute('y1',py);g.ln.setAttribute('x2',tx);g.ln.setAttribute('y2',ty);g.dot.setAttribute('cx',tx);g.dot.setAttribute('cy',ty);}}
   }
 }
 function toScreen(p){_v.copy(p).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight];}
@@ -372,7 +454,10 @@ function updTweens(dt){
   }
 }
 let toastT=0;
-function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
+// 받침에 맞춰 조사를 골라요: 은(는) → 은 또는 는
+const JOSA={'은(는)':['은','는'],'이(가)':['이','가'],'을(를)':['을','를'],'와(과)':['과','와']};
+const josa=s=>s.replace(/([가-힣])((?:<\/[a-z]+>)?)(은\(는\)|이\(가\)|을\(를\)|와\(과\))/g,(m,c,t,j)=>c+t+JOSA[j][(c.charCodeAt(0)-0xAC00)%28?0:1]);
+function say(msg,ms){const t=$('#toast');t.innerHTML=josa(msg);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
 function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');sndWin();}
 
 /* ---------- 집기(끌기) ---------- */
@@ -449,6 +534,20 @@ function varTube(curve,segs,radial,radFn,colFn){
   if(cols)g.setAttribute('color',new THREE.BufferAttribute(cols,3));
   g.computeVertexNormals();return g;
 }
+// 폐 모양: 위는 뾰족하고 아래는 가로막에 맞게 오목하며, 안쪽은 납작하고 엽 사이에 홈이 있어요 (s=1은 심장 자리만큼 파인 왼쪽 폐)
+function lungGeo(s){
+  const g=new THREE.SphereGeometry(1,80,64),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i);let x=p.getX(i),z=p.getZ(i),yy=y;
+    const k=y<0?Math.min(1.26,Math.sqrt(1-Math.pow(-y,3.2))/Math.sqrt(1-y*y+1e-6)):1-.2*y*y;x*=k;z*=k;
+    const r=Math.min(1,Math.hypot(x,z));if(y<0)yy=y+.42*(1-r*r)*y*y;
+    const f=(y-.1+.5*z)/.035,gr=1-.05*Math.exp(-f*f);x*=gr;z*=gr;
+    if(x*s<0){x*=.55;if(s>0)x+=.34*Math.exp(-Math.pow((y+.45)/.3,2))*Math.max(0,z);}
+    x-=s*.16*Math.max(0,y)*y;
+    p.setXYZ(i,x,yy,z);
+  }
+  g.computeVertexNormals();return g;
+}
 const RED=new THREE.Color('#d8323a'),BLUE=new THREE.Color('#4458c8');
 const vesMat=hex=>new THREE.MeshPhysicalMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:.32,clearcoat:.7,clearcoatRoughness:.25});
 const curve3=(pts)=>new THREE.CatmullRomCurve3(pts.map(p=>p.isVector3?p:P3(p[0],p[1],p[2]||0)),false,'centripetal');
@@ -464,6 +563,19 @@ function smoothShape(pts,isPath){const s=isPath?new THREE.Path():new THREE.Shape
 const OUT=[[-10,7],[-6,10.4],[-1.5,11],[3,10.8],[8,10.2],[12,6.6],[13,1],[11.4,-6],[8,-11.5],[4.2,-14.8],[0.5,-13],[-5,-9.6],[-10.6,-3],[-11.6,2.5]];
 const HR=[[-8.6,6.8],[-6.8,8.1],[-5,7.6],[-4.4,5],[-4.8,2.4],[-5.2,1.3],[-3.2,-.1],[-3.1,3],[-3.2,9.3],[-1.6,9.3],[-1.5,2],[-.9,-2.5],[-1.4,-6.5],[-3.5,-8.4],[-5.9,-7.1],[-7.2,-4],[-7.6,-.5],[-7.7,1.3],[-8.9,2.6],[-9.4,5]];
 const HL=[[.2,9.5],[1.8,9.5],[1.9,2.5],[3,.4],[4.8,.9],[4.6,3],[5.4,7],[8,8],[10.4,6.6],[10.6,3.2],[9,1.2],[9.2,-3],[7.8,-8.5],[5.2,-11],[2.8,-9],[1.6,-4],[.4,-.5],[.3,4]];
+// 앞쪽 절반의 볼록한 겉면
+const HC0=[.6,-.6],HB0=smoothShape(OUT).getPoints(10);
+function heartR(a){const c=Math.cos(a),s=Math.sin(a);let best=1;
+  for(let i=0;i<HB0.length;i++){const p=HB0[i],q=HB0[(i+1)%HB0.length],ax=p.x-HC0[0],ay=p.y-HC0[1],ex=q.x-p.x,ey=q.y-p.y;const d=c*ey-s*ex;if(Math.abs(d)<1e-9)continue;
+    const t=(ax*ey-ay*ex)/d,u=(ax*s-ay*c)/d;if(t>0&&u>=0&&u<=1)best=Math.max(best,t);}
+  return best;}
+function heartZ(x,y){const dx=x-HC0[0],dy=y-HC0[1],k=Math.min(1,Math.hypot(dx,dy)/heartR(Math.atan2(dy,dx)));
+  const gx=(x-(.6+(10.4-y)*.12))/1.1;return Math.sqrt(1-Math.pow(k,2.3))*(4.6-.55*Math.exp(-gx*gx));}
+const heartDome=(()=>{const nr=26,ns=120,pos=[],uv=[],idx=[],R=[];for(let j=0;j<ns;j++)R.push(heartR(j/ns*TAU));
+  for(let i=0;i<=nr;i++){const k=Math.sin(i/nr*Math.PI/2);for(let j=0;j<ns;j++){const a=j/ns*TAU,x=HC0[0]+Math.cos(a)*R[j]*k*.9999,y=HC0[1]+Math.sin(a)*R[j]*k*.9999;pos.push(x,y,i===nr?0:heartZ(x,y));uv.push(x,y);}}
+  for(let i=0;i<nr;i++)for(let j=0;j<ns;j++){const a=i*ns+j,b=a+ns,a1=i*ns+(j+1)%ns,b1=a1+ns;idx.push(a,b,b1,a,b1,a1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;})();
+function onHeart(pts,n){const c=curve3(pts.map(q=>[q[0],q[1],0])),a=[];for(let i=0;i<=n;i++){const p=c.getPointAt(i/n);a.push([p.x,p.y,3.55+heartZ(p.x,p.y)]);}return curve3(a);}
 function buildHeart(par,opt){
   opt=opt||{};
   const H=new THREE.Group();par.add(H);
@@ -492,14 +604,14 @@ function buildHeart(par,opt){
   // 앞쪽 절반(덮개)
   const cover=new THREE.Group();H.add(cover);
   if(opt.cover!==false){
-    const cv=addM(cover,backG,[mus,mus],0,0,4.3);
+    addM(cover,heartDome,mus,0,0,3.5);
     const cor=vesMat('#b8282e'),corV=vesMat('#5a4aa8');
     const cz=6.25;
     [[[.6,10.4,cz-.4],[1.4,4,cz],[2.4,-4,cz],[3.4,-12.6,cz-.6]],[[-2.6,10.2,cz-.4],[-6.5,6,cz],[-9.6,0,cz-.2],[-9.2,-3.4,cz-.6]],[[.6,10.4,cz-.4],[5,8.6,cz],[9.6,6,cz-.2],[11.6,1,cz-.6]]].forEach((p,i)=>{
-      const c=curve3(p);addM(cover,new THREE.TubeGeometry(c,40,.26,8,false),cor);
-      const c2=curve3(p.map(q=>[q[0]+.9,q[1]-.2,q[2]]));addM(cover,new THREE.TubeGeometry(c2,40,.2,8,false),corV);
+      addM(cover,varTube(onHeart(p,26),60,8,t=>.34-.2*t),cor);
+      addM(cover,varTube(onHeart(p.map(q=>[q[0]+.75,q[1]-.3]),26),60,8,t=>.28-.16*t),corV);
     });
-    [[2.6,-1],[6,4],[-5,2],[-7.6,-2],[8.6,-4]].forEach(q=>{const c=curve3([[q[0],q[1],cz],[q[0]+1.8,q[1]-1.6,cz-.1],[q[0]+2.4,q[1]-3.4,cz-.3]]);addM(cover,new THREE.TubeGeometry(c,16,.13,6,false),cor);});
+    [[[2.3,1.5],[4.6,-.8],[6,-4.6]],[[2.8,-3.4],[4.4,-5.6],[4.9,-9]],[[1.5,3.4],[-1.4,.6],[-3,-3.6]],[[2.2,-2.4],[-.4,-5.2],[-1.4,-8.6]],[[6.6,7.6],[8,3.4],[7.8,-1]],[[-7.4,5],[-5.6,1.6],[-5.4,-2.6]]].forEach(q=>addM(cover,varTube(onHeart(q,18),40,7,t=>.2-.13*t),cor));
   }
   // 혈관
   const V={};
@@ -553,11 +665,12 @@ const CH={RA:{n:'우심방',p:[-6.8,5],side:'R',info:'온몸을 돌고 온 혈�
 const VES={ao:{n:'대동맥',ch:'LV',lp:[9,20.6],info:'<b>좌심실</b>과 연결되어 온몸으로 혈액을 보내는 동맥이에요.'},pa:{n:'폐동맥',ch:'RV',lp:[-14,17.6],info:'<b>우심실</b>과 연결되어 폐로 혈액을 보내는 동맥이에요. 산소가 부족한 혈액이 흘러요.'},
   vc:{n:'대정맥',ch:'RA',lp:[-7.4,20.2],info:'<b>우심방</b>과 연결되어 온몸을 돌고 온 혈액이 들어오는 정맥이에요.'},pv:{n:'폐정맥',ch:'LA',lp:[18.6,6.2],info:'<b>좌심방</b>과 연결되어 폐를 거친 혈액이 들어오는 정맥이에요. 산소가 풍부한 혈액이 흘러요.'}};
 const hLbl=(p,txt,cls)=>{const o=new THREE.Object3D();o.position.set(p[0],p[1],p[2]==null?2.8:p[2]);HA.H.add(o);return addLabel(txt,o,'A',cls||'dim');};
-Object.keys(CH).forEach(k=>{CH[k].lbl=hLbl(CH[k].p,CH[k].n,'big');CH[k].lbl.visible=false;
+Object.keys(CH).forEach(k=>{CH[k].lbl=hLbl(CH[k].p,CH[k].n,'big');CH[k].lbl.visible=false;CH[k].lbl.el.title='눌러서 하는 일 보기';
   const L=CH[k].lbl;L.el.style.pointerEvents='auto';L.el.style.cursor='pointer';L.el.addEventListener('click',()=>tapCh(k));});
 Object.keys(VES).forEach(k=>{const L=hLbl(VES[k].lp,VES[k].n,'dim');VES[k].lbl=L;L.el.style.pointerEvents='auto';L.el.style.cursor='pointer';L.el.addEventListener('click',()=>tapVes(k));});
 const lblVC2=hLbl([-12.6,-13,0],'대정맥','dim');lblVC2.el.style.pointerEvents='auto';lblVC2.el.style.cursor='pointer';lblVC2.el.addEventListener('click',()=>tapVes('vc'));
 const lblPV2=hLbl([-15.6,12.2,-6.6],'폐정맥','dim');lblPV2.el.style.pointerEvents='auto';lblPV2.el.style.cursor='pointer';lblPV2.el.addEventListener('click',()=>tapVes('pv'));
+[[VES.ao.lbl,8.6,17.6,-2],[VES.pa.lbl,-11.4,15.8,-1],[VES.vc.lbl,-7.4,17.4,1],[VES.pv.lbl,15.6,8,.6],[lblVC2,-10,-11,.2],[lblPV2,-13.4,10.3,-6]].forEach(a=>lead(a[0],HA.H,a[1],a[2],a[3]));
 const lblValve=[hLbl([-9.4,0,2.8],'판막','dim'),hLbl([10.6,-.3,2.8],'판막','dim'),hLbl([-5,7.8,2.8],'판막','dim'),hLbl([3.2,7.6,2.8],'판막','dim')];
 lblValve.forEach(l=>l.visible=false);
 const lblCover=addLabel('심장 앞쪽 절반 · 끌어서 떼어 내기',P3(0,24+6,7),'A','hint');
@@ -618,14 +731,14 @@ function stepA(dt){
 /* ================= B. 허파순환과 온몸순환 ================= */
 const gB=new THREE.Group();gB.position.x=SX.B;scene.add(gB);
 // 뒤판(설명판)
-addM(gB,new THREE.BoxGeometry(46,52,1.2),new THREE.MeshStandardMaterial({color:0x1d2126,roughness:.8}),0,25,-6).receiveShadow=true;
+addM(gB,new THREE.BoxGeometry(46,52,1.2),new THREE.MeshStandardMaterial({color:new THREE.Color(0x39414b).convertSRGBToLinear(),roughness:.8}),0,25,-6).receiveShadow=true;
 const HB=buildHeart(gB,{cover:false,vessels:false});HB.H.scale.setScalar(.62);HB.H.position.set(0,20,0);
 const hb=(x,y,z)=>P3(x*.62,20+y*.62,(z||0));
 // 폐
 const lungMat=organMat('#e9a3a8',.62,2);lungMat.depthWrite=false;
 const lungs=[];
 [-1,1].forEach(s=>{const g=new THREE.Group();g.position.set(s*12,38.5,-4.6);gB.add(g);
-  const a=addM(g,SPH,lungMat,0,0,0);a.scale.set(5.6,7.4,3.6);const b=addM(g,SPH,lungMat,s*1.2,-3.2,0);b.scale.set(5,4.6,3.4);lungs.push(g);});
+  const a=addM(g,lungGeo(s),lungMat,s*-.6,-.2,0);a.scale.set(6.9,8.6,3.6);lungs.push(g);});
 // 온몸의 조직세포
 const tissue=new THREE.Group();tissue.position.set(0,5.5,-1.5);gB.add(tissue);
 {const cm=organMat('#e8b08f',.9,1);cm.depthWrite=true;
@@ -661,6 +774,8 @@ BSEG.forEach(s=>{
 // 장식: 오른쪽 폐로 가는 혈관
 vessel(gB,[P3(-2,29,-.6),P3(3,32,-1.6),P3(8.6,34,-1.4)],.8,'#4a5fc6');
 vessel(gB,[P3(8.4,36.6,-1.2),P3(6.4,32,-.6),P3(5,28.6,.2)],.8,'#d2343b');
+// 오른쪽 폐의 모세혈관
+addM(gB,varTube(curve3([P3(8.6,34,-1.4),P3(12,34.4,.2),P3(15,37,.6),P3(14.6,41,.6),P3(11.4,42.4,.6),P3(9,40,.4),P3(8.4,36.6,-1.2)]),120,12,()=>.38,t=>colAt(t).convertSRGBToLinear()),new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.32,clearcoat:.7}));
 // 혈구
 const rbcMat=new THREE.MeshPhysicalMaterial({color:0xd8323a,roughness:.35,clearcoat:.8,emissive:0x200000});
 const rbc=addM(gB,rbcGeo,rbcMat);rbc.scale.setScalar(1.5);
@@ -722,23 +837,30 @@ function stepB(dt,time){
 const gC=new THREE.Group();gC.position.x=SX.C;scene.add(gC);
 const LOOP=curve3([[-24,1.6,0],[-18,1.6,-11],[-4,1.6,-14],[12,1.6,-13],[24,1.6,-6],[25,1.6,5],[16,1.6,13],[0,1.6,14],[-14,1.6,12],[-23,1.6,7]].concat([[-24,1.6,0]]));
 const LOOPC=new THREE.CatmullRomCurve3(LOOP.points.slice(0,-1),true,'centripetal');
-// 순환 고리(동맥혈→정맥혈)
-const loopMesh=addM(gC,varTube(LOOPC,300,14,()=>1,t=>new THREE.Color('#c8323c').convertSRGBToLinear()),new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.3,clearcoat:.7,transparent:true,opacity:.92}));
+// 순환 고리: 호흡계에서 산소를 받으면 빨간색, 조직세포에 산소를 주면 파란색
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const oLoop=u=>u<.42?smooth(.18,.27,u):1-smooth(.57,.68,u);
+const loopMesh=addM(gC,varTube(LOOPC,300,14,()=>1,t=>colAt(oLoop(t)).convertSRGBToLinear()),new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.3,clearcoat:.7,transparent:true,opacity:.92}));
 loopMesh.castShadow=true;
 const HC=buildHeart(gC,{vessels:false});HC.H.scale.setScalar(.36);HC.H.position.set(-28,7.5,0);HC.H.rotation.set(-.55,.35,0);addM(gC,new THREE.CylinderGeometry(4.2,4.6,1.2,32),M.dark,-28,.6,0).receiveShadow=true;rod(gC,P3(-28,1.2,0),P3(-28,3.6,0),.3,M.steel);
 // 역(기관계)
 const ST={};
 function station(k,name,pos,loopT,build){const g=new THREE.Group();g.position.copy(pos);gC.add(g);build(g);shadowAll(g);
-  const lp=LOOPC.getPointAt(loopT);vessel(gC,[lp,lp.clone().lerp(pos,.5).setY(1.6),P3(pos.x,1.6,pos.z)],.5,'#c24a58');
-  const L=addLabel(name,P3(pos.x,pos.y+10.5,pos.z),'C','big');ST[k]={k,name,g,pos,loopT,L};return ST[k];}
-station('resp','호흡계',P3(-8,0,-24),.22,g=>{const lm=organMat('#e9a3a8',null,2);[-1,1].forEach(s=>{const m=addM(g,SPH,lm,s*3.2,6,0);m.scale.set(2.8,4,2);});const tm=new THREE.MeshPhysicalMaterial({color:0xe6dccd,roughness:.4,clearcoat:.4});rod(g,P3(0,9,0),P3(0,13,0),.6,tm);rod(g,P3(0,9,0),P3(-2,7.5,0),.45,tm);rod(g,P3(0,9,0),P3(2,7.5,0),.45,tm);addM(g,new THREE.CylinderGeometry(4.6,5,1.2,32),M.dark,0,.6,0);});
-station('dig','소화계',P3(12,0,-24),.36,g=>{const pts=[];for(let i=0;i<46;i++){const a=i*.62;pts.push(P3(Math.cos(a)*(2.2+(i%5)*.3),3+i*.13,Math.sin(a)*(2.2+(i%5)*.3)));}addM(g,new THREE.TubeGeometry(curve3(pts),300,.55,10,false),organMat('#eba08e',null,4));addM(g,new THREE.CylinderGeometry(4.6,5,1.2,32),M.dark,0,.6,0);});
+  const lp=LOOPC.getPointAt(loopT);vessel(gC,[lp,lp.clone().lerp(pos,.5).setY(1.6),P3(pos.x,1.6,pos.z)],.5,'#'+colAt(oLoop(loopT)).getHexString());
+  const L=addLabel(name,P3(pos.x,pos.y+15.5,pos.z),'C','big');ST[k]={k,name,g,pos,loopT,L};return ST[k];}
+station('resp','호흡계',P3(-8,0,-24),.22,g=>{const lm=organMat('#e9a3a8',null,2);[-1,1].forEach(s=>{const m=addM(g,lungGeo(s),lm,s*2.6,6.2,0);m.scale.set(3,4.4,2.2);});const tm=new THREE.MeshPhysicalMaterial({color:0xe6dccd,roughness:.4,clearcoat:.4});rod(g,P3(0,9,0),P3(0,13,0),.6,tm);rod(g,P3(0,9,0),P3(-2,7.5,0),.45,tm);rod(g,P3(0,9,0),P3(2,7.5,0),.45,tm);addM(g,new THREE.CylinderGeometry(4.6,5,1.2,32),M.dark,0,.6,0);});
+station('dig','소화계',P3(12,0,-24),.36,g=>{ // 위, 큰창자, 작은창자
+  addM(g,varTube(curve3([[-.5,13.2,0],[-.3,11.4,0],[1.1,10.9,.2],[1.7,9.4,.3],[.6,8.3,.4],[-1.1,8.3,.4]]),60,18,t=>.32+1.15*Math.pow(Math.sin(Math.PI*clamp((t-.22)/.78,0,1)),.8)),organMat('#e08d8f',null,2));
+  addM(g,varTube(curve3([[-2.6,2.6,.2],[-2.9,4.6,.2],[-2.7,6.9,.3],[0,7.2,.6],[2.7,6.9,.3],[2.9,4.6,.2],[2.4,2.6,.2],[.7,2.2,0],[0,1.4,0]]),260,14,t=>.62*(1+.13*Math.cos(t*30*TAU))),organMat('#d49a7f',null,4));
+  const p=[];for(let r=0;r<5;r++){const d=r%2?-1:1;[-1.6,0,1.6].forEach((x,k)=>p.push(P3(x*d,6-r*.78,.7+(k%2)*.35)));}
+  addM(g,new THREE.TubeGeometry(curve3(p),260,.42,12,false),organMat('#eba08e',null,4));addM(g,new THREE.CylinderGeometry(4.6,5,1.2,32),M.dark,0,.6,0);});
 station('cell','조직세포',P3(20,0,22),.62,g=>{const cm=new THREE.MeshPhysicalMaterial({color:0xf3c6b4,roughness:.25,transparent:true,opacity:.55,clearcoat:.8,depthWrite:false});const c=addM(g,SPH,cm,0,5.6,0);c.scale.set(5,4.4,4.4);c.renderOrder=3;
   const nu=addM(g,SPH,new THREE.MeshPhysicalMaterial({color:0x7a4aa8,roughness:.4,clearcoat:.5}),-1.2,5.8,0);nu.scale.setScalar(1.6);
   const mm=new THREE.MeshPhysicalMaterial({color:0xe0703a,roughness:.4,clearcoat:.5,emissive:0x200800});[[2,6.8,1],[1.6,4.4,-1.6],[2.6,5,1.8]].forEach(p=>{const m=addM(g,SPH,mm,p[0],p[1],p[2]);m.scale.set(.5,1.1,.5);m.rotation.z=.8;});
   addM(g,new THREE.CylinderGeometry(5.4,5.8,1.2,32),M.dark,0,.6,0);});
-station('exc','배설계',P3(-10,0,23),.82,g=>{const km=organMat('#8e3a32',null,2);[-1,1].forEach(s=>{const k=addM(g,SPH,km,s*2.6,6,0);k.scale.set(1.7,2.7,1.3);});const um=new THREE.MeshPhysicalMaterial({color:0xe8d6a0,roughness:.4});[-1,1].forEach(s=>addM(g,new THREE.TubeGeometry(curve3([[s*2.2,4,0],[s*1.2,2.8,.6],[0,2.2,.8]]),16,.18,6,false),um));const bl=addM(g,SPH,new THREE.MeshPhysicalMaterial({color:0xf0d8a8,roughness:.35,transparent:true,opacity:.8}),0,2,.8);bl.scale.set(1.1,.9,1);addM(g,new THREE.CylinderGeometry(4.6,5,1.2,32),M.dark,0,.6,0);});
-addLabel('순환계',P3(-31,11,0),'C','big');
+station('exc','배설계',P3(-10,0,23),.82,g=>{const km=organMat('#8e3a32',null,2);const kg=new THREE.SphereGeometry(1,48,32),kp=kg.attributes.position;for(let i=0;i<kp.count;i++){const x=kp.getX(i),y=kp.getY(i);kp.setX(i,x-Math.exp(-y*y/.16)*Math.max(0,x)*.55);}kg.computeVertexNormals();
+  [-1,1].forEach(s=>{const k=addM(g,kg,km,s*2.6,6.4,0);k.scale.set(1.8,2.8,1.4);k.rotation.y=s>0?Math.PI:0;});const um=new THREE.MeshPhysicalMaterial({color:0xe8d6a0,roughness:.4});[-1,1].forEach(s=>addM(g,new THREE.TubeGeometry(curve3([[s*2.2,4,0],[s*1.2,2.8,.6],[0,2.2,.8]]),16,.18,6,false),um));const bl=addM(g,SPH,new THREE.MeshPhysicalMaterial({color:0xf0d8a8,roughness:.35,transparent:true,opacity:.8}),0,2,.8);bl.scale.set(1.1,.9,1);addM(g,new THREE.CylinderGeometry(4.6,5,1.2,32),M.dark,0,.6,0);});
+addLabel('순환계',P3(-30,17,0),'C','big');
 const cellG=ST.cell.g;const cellGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffd84d,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));cellGlow.position.set(0,5.6,0);cellGlow.scale.setScalar(16);cellG.add(cellGlow);
 // 물질 카드(구슬)
 const SUBS={nut:{n:'영양소',col:'#ffd34d',from:'dig',to:'cell'},o2:{n:'산소',col:'#ff4a4a',from:'resp',to:'cell'},co2:{n:'이산화 탄소',col:'#b5b5b5',from:'cell',to:'resp'},urea:{n:'요소',col:'#a3743c',from:'cell',to:'exc'},h2o:{n:'물',col:'#6cc4ff',from:'cell',to:'exc'}};
@@ -755,7 +877,7 @@ function makeToken(k){
 function slotPos(st,t){const s=ST[st];const same=tokens.filter(x=>x.at===st&&!x.busy&&x.g.visible);const i=same.indexOf(t);const a=i*1.2+(st==='cell'?2.4:.6);return P3(s.pos.x+Math.cos(a)*6.4,s.pos.y+2.6+(i%2)*1.6,s.pos.z+Math.sin(a)*6.4);}
 function placeTok(t){t.g.position.copy(slotPos(t.at,t));}
 function relayout(){tokens.forEach(t=>{if(!t.busy&&t.g.visible){const p=slotPos(t.at,t);const p0=t.g.position.clone();tween(.4,k=>t.g.position.lerpVectors(p0,p,k));}});}
-const CS={energy:0,inCell:{nut:0,o2:0},out:{co2:0,urea:0,h2o:0},sent:{nut:0,o2:0},done:false};
+const CS={gen:0,energy:0,inCell:{nut:0,o2:0},out:{co2:0,urea:0,h2o:0},sent:{nut:0,o2:0},done:false};
 function grabTok(t,e){
   if(t.busy)return null;
   const plane=new THREE.Plane(new V3(0,1,0),-5);
@@ -779,7 +901,7 @@ function wrongMsg(k,st){
   return '물은 순환계를 통해 <b>배설계</b>로 가서 오줌으로 나가요.';
 }
 function travel(t,st){
-  t.busy=true;sndIn();
+  t.busy=true;sndIn();const gen=CS.gen;
   const a=ST[t.at],b=ST[st];
   const lpA=LOOPC.getPointAt(a.loopT),pA=P3(a.pos.x,2.2,a.pos.z);
   let t0=a.loopT,t1=b.loopT;if(t1<t0)t1+=1;
@@ -788,7 +910,7 @@ function travel(t,st){
     const dur=1.2+(t1-t0)*4;
     tween(dur,k=>{const q=LOOPC.getPointAt(((t0+(t1-t0)*k)%1+1)%1);t.g.position.set(q.x,2.4,q.z);},()=>{
       const lpB=LOOPC.getPointAt(b.loopT).setY(2.4);const dest=P3(b.pos.x,5,b.pos.z);
-      tween(.5,k=>t.g.position.lerpVectors(lpB,dest,k),()=>{arrive(t,st);});
+      tween(.5,k=>t.g.position.lerpVectors(lpB,dest,k),()=>{if(gen===CS.gen)arrive(t,st);});
     },x=>x);
   });
 }
@@ -800,7 +922,7 @@ function arrive(t,st){
     say(st==='resp'?'<b>이산화 탄소</b>가 호흡계를 통해 몸 밖으로 나갔어요.':`<b>${SUBS[t.k].n}</b>이(가) 배설계를 통해 오줌으로 몸 밖으로 나갔어요.`);
     t.dead=true;}
   // 원래 자리에 새 물질
-  if(t.k==='nut'||t.k==='o2'){t.at=SUBS[t.k].from;setTimeout(()=>{t.g.visible=true;t.lbl.visible=true;t.busy=false;placeTok(t);relayout();},900);}
+  if(t.k==='nut'||t.k==='o2'){t.at=SUBS[t.k].from;const gen=CS.gen;setTimeout(()=>{if(gen!==CS.gen)return;t.g.visible=true;t.lbl.visible=true;t.busy=false;placeTok(t);relayout();},900);}
   refreshC();
 }
 function respire(){
@@ -808,17 +930,17 @@ function respire(){
   tween(1.6,k=>{cellGlow.material.opacity=Math.sin(k*Math.PI)*.9;});
   sndWin&&[523,784].forEach((f,i)=>setTimeout(()=>tone(f,.2,.16,'triangle'),i*120));
   say('<b>세포호흡</b>! 조직세포에서 영양소와 산소로 <b>에너지</b>를 얻었어요. 이때 <b>이산화 탄소, 물, 요소</b> 같은 노폐물이 생겨요.',5600);
-  ['co2','h2o','urea'].forEach((k,i)=>setTimeout(()=>{const t=tokens.find(x=>x.k===k&&x.dead);if(t){t.dead=false;t.busy=false;t.at='cell';t.g.visible=true;t.lbl.visible=true;placeTok(t);}else{const n=makeToken(k);n.at='cell';placeTok(n);}relayout();},500+i*250));
+  const gen=CS.gen;['co2','h2o','urea'].forEach((k,i)=>setTimeout(()=>{if(gen!==CS.gen)return;const t=tokens.find(x=>x.k===k&&x.dead);if(t){t.dead=false;t.busy=false;t.at='cell';t.g.visible=true;t.lbl.visible=true;placeTok(t);}else{const n=makeToken(k);n.at='cell';placeTok(n);}relayout();},500+i*250));
   refreshC();
 }
 ['nut','o2'].forEach(k=>makeToken(k));
 ['co2','h2o','urea'].forEach(k=>{const t=makeToken(k);t.g.visible=false;t.lbl.visible=false;t.dead=true;t.busy=true;});
 tokens.forEach(t=>{if(t.dead)t.busy=false;});
-const lblE=addLabel('',P3(20,14.5,22),'C','cnt');
+const lblE=addLabel('',P3(27,9,22),'C','cnt');
 // 흐르는 혈구
 const flowC=[];for(let i=0;i<46;i++){const m=addM(gC,rbcGeo,new THREE.MeshPhysicalMaterial({color:0xd8323a,roughness:.35,clearcoat:.7}));m.scale.setScalar(.55);flowC.push({m,u:i/46});}
 function stepC(dt,time){
-  flowC.forEach(f=>{f.u=(f.u+dt*.035)%1;const p=LOOPC.getPointAt(f.u);f.m.position.set(p.x,p.y+.15,p.z);f.m.rotation.set(time+f.u*20,f.u*30,0);
+  flowC.forEach(f=>{f.u=(f.u+dt*.035)%1;const p=LOOPC.getPointAt(f.u);f.m.position.set(p.x,p.y+.15,p.z);f.m.rotation.set(time+f.u*20,f.u*30,0);f.m.material.color.copy(colAt(oLoop(f.u))).convertSRGBToLinear();
   });
   HC.H.scale.setScalar(.36*(1-.03*Math.max(0,Math.sin(time*7))));
   setLabel(lblE,`⚡ 에너지 ${CS.energy}`,null,CS.energy>0);
@@ -827,9 +949,9 @@ function stepC(dt,time){
 
 /* ---------- 시점 ---------- */
 const VIEWS={
-  A:{t:[4,23,0],d:[0,.12,1],w:28,h:30,m:1.05},
-  B:{t:[0,23.5,0],d:[0,.1,1],w:23,h:30,m:1.05},
-  C:{t:[-3,3,0],d:[0,.95,1],w:37,h:27,m:.92}
+  A:{t:[3,23.5,0],d:[0,.12,1],w:26,h:31,m:1.05},
+  B:{t:[0,24.6,0],d:[0,.1,1],w:23,h:35,m:1.05},
+  C:{t:[-2,4,0],d:[0,.8,1],w:36,h:27,m:.92}
 };
 function viewFor(id){
   const v=VIEWS[id];const sx=SX[id];
@@ -859,9 +981,12 @@ function resize(){
 const pbody=$('#pbody');
 function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
 function txt(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v;}
+// 지금 보는 탭의 장면만 그려요(옆 장면이 화면 끝에 비치지 않고, 더 가벼워요)
+let prevTab=null;
+function showTabs(){Object.keys(TG).forEach(k=>{TG[k].visible=k===tab||(!!camAnim&&k===prevTab);});}
 function setTab(id,instant){
-  tab=id;
-  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
+  prevTab=tab;tab=id;
+  document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.id===id;b.setAttribute('aria-selected',on?'true':'false');if(on){const n=b.parentNode;n.scrollLeft=b.offsetLeft-(n.clientWidth-b.offsetWidth)/2;}});
   placeSun(SX[id]);buildPanel();buildBar();goView(id,instant);
 }
 function buildTabs(){
@@ -884,7 +1009,7 @@ function buildBar(){
   }
 }
 function resetC(){
-  tokens.forEach(t=>{t.dead=true;t.g.visible=false;t.lbl.visible=false;t.busy=false;});
+  CS.gen++;tokens.forEach(t=>{t.dead=true;t.g.visible=false;t.lbl.visible=false;t.busy=false;});
   CS.energy=0;CS.inCell={nut:0,o2:0};CS.out={co2:0,urea:0,h2o:0};CS.sent={nut:0,o2:0};
   ['nut','o2'].forEach(k=>{const t=tokens.find(x=>x.k===k);t.dead=false;t.at=SUBS[k].from;t.g.visible=true;t.lbl.visible=true;placeTok(t);});
   relayout();refreshC();
@@ -929,7 +1054,7 @@ function buildPanel(){
         <tr><td>영양소</td><td id="tc_nut" class="q">?</td></tr><tr><td>산소</td><td id="tc_o2" class="q">?</td></tr>
         <tr><td>이산화 탄소</td><td id="tc_co2" class="q">?</td></tr><tr><td>물</td><td id="tc_h2o" class="q">?</td></tr><tr><td>요소</td><td id="tc_urea" class="q">?</td></tr></table></div>
       <div class="box concl" id="cC" hidden>세포호흡에 필요한 <b>영양소</b>는 소화계로부터, <b>산소</b>는 호흡계로부터 공급받으며, <b>순환계</b>를 통해 온몸의 세포에 전달돼요. 세포호흡 과정에서 발생한 <b>이산화 탄소</b>는 호흡계를, <b>요소</b>와 같은 노폐물은 배설계를 통해 몸 밖으로 내보내요. 얻은 에너지는 체온 유지, 두뇌 활동, 근육 운동, 생장 등에 이용돼요.</div>
-      <p class="note">순환계는 온몸을 도는 고리로 간단히 나타냈어요. 실제로는 허파순환과 온몸순환으로 나뉘어 있어요.</p>`;
+      <p class="note">순환계는 온몸을 도는 고리로 간단히 나타냈어요. 고리의 빨간색은 산소가 풍부한 혈액, 파란색은 산소가 부족한 혈액이에요. 실제로는 허파순환과 온몸순환으로 나뉘어 있어요.</p>`;
     refreshC();
   }
 }
@@ -974,7 +1099,7 @@ const QUIZ=[
 ];
 function buildQuiz(){
   const box=$('#quiz');
-  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>[Math.random(),`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
   box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];
     b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
     b.classList.add(j===q.a?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=(j===q.a?'<b style="color:var(--ok)">정답!</b> '+q.e:'<b style="color:var(--warn)">다시 생각해 보세요.</b>');};
@@ -997,8 +1122,9 @@ function step1(dt){
   T+=dt;updTweens(dt);
   if(tab==='A')stepA(dt);else if(tab==='B')stepB(dt,T);else stepC(dt,T);
   if(!camAnim)controls.update();
-  renderer.render(scene,camera);updateLabels();
+  showTabs();renderer.render(scene,camera);updateLabels();
 }
+const TG={A:gA,B:gB,C:gC};
 buildTabs();buildQuiz();
 if(isMobile()){const pn=$('#panel');pn.style.transition='none';pn.classList.add('closed');$('#popen').classList.add('show');setTimeout(()=>{pn.style.transition='';},400);}
 resize();
@@ -1008,7 +1134,7 @@ frame();
 window.__app={AS,BS,CS,HA,BSEG,BP,tokens,ST,scene,camera,controls,setTab,setCut,tapCh,tapVes,travel,
   toScreen(x,y,z){return toScreen(new V3(x,y,z));},
   tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
-})();
+});
 </script>
 </body>
 </html>
