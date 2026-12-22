@@ -341,7 +341,10 @@ const M={
   ice:new THREE.MeshPhysicalMaterial({color:0xf2fbff,roughness:.12,transparent:true,opacity:.72,clearcoat:1,envMapIntensity:1.5,depthWrite:false}),
   hit:new THREE.MeshBasicMaterial({visible:false})
 };
-const woodBlockMat=new THREE.MeshStandardMaterial({map:woodMap,color:0xd9b58c,roughness:.6});
+// 작은 나무 받침용: 널빤지 한 장 안쪽만 써서, 멀리서 볼 때 이음선이 검은 점으로 뭉치지 않게 해요
+const blockMap=new THREE.CanvasTexture(woodMap.image);blockMap.encoding=THREE.sRGBEncoding;blockMap.anisotropy=woodMap.anisotropy;
+blockMap.wrapS=blockMap.wrapT=THREE.RepeatWrapping;blockMap.repeat.set(.3,.2);blockMap.offset.set(.1,.025);
+const woodBlockMat=new THREE.MeshStandardMaterial({map:blockMap,color:0xd9b58c,roughness:.6});
 function liquidMat(color,op){return new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:op,roughness:.08,metalness:0,clearcoat:.5,envMapIntensity:.9,depthWrite:false,side:THREE.DoubleSide});}
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 /* 회전체 — cut이면 앞쪽(카메라 쪽) 1/4을 잘라 단면을 보여 줌 */
@@ -1175,7 +1178,7 @@ const B={added:false,melt:0,stirred:false,cold:false,hot:false,done:false,busy:f
   const rk=new THREE.Group();rk.position.set(sx+10,0,-2.5);scene.add(rk);
   const rb=new THREE.Mesh(new THREE.BoxGeometry(9,.9,4),woodBlockMat);rb.position.y=.45;rk.add(rb);
   const ru=new THREE.Mesh(new THREE.BoxGeometry(9,.7,4),woodBlockMat);ru.position.y=5.6;rk.add(ru);
-  [-4.1,4.1].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.8,5.2,4),woodBlockMat);p.position.set(x,3,0);rk.add(p);});
+  [-4.05,4.05].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.8,4.35,3.9),woodBlockMat);p.position.set(x,3.075,0);rk.add(p);});
   shadowAll(rk);
   const plastic=new THREE.MeshPhysicalMaterial({color:0xf6fbff,roughness:.2,transparent:true,opacity:.2,clearcoat:.3,side:THREE.DoubleSide,depthWrite:false});
   const coatTex=canvasTex(128,256,(g,w,h)=>{g.clearRect(0,0,w,h);const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.3,'rgba(255,255,255,.8)');gr.addColorStop(1,'rgba(255,255,255,.45)');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const y=Math.random()*h;const band=y<h*.22?1:.55;g.fillStyle=`rgba(255,255,255,${(Math.random()*.6+.3)*band})`;g.fillRect(Math.random()*w,y,2+Math.random()*3,2+Math.random()*3);}});
@@ -1345,7 +1348,7 @@ const CC={lidOpen:true,set:0,om:0,ang:0,slots:[null,null,null,null],tubes:[],sha
   const rk=new THREE.Group();rk.position.set(sx+13,0,2);scene.add(rk);CC.rack=rk;
   const rb=new THREE.Mesh(new THREE.BoxGeometry(11,.5,3),woodBlockMat);rb.position.y=.25;rk.add(rb);
   const rt=new THREE.Mesh(new THREE.BoxGeometry(11,.4,3),woodBlockMat);rt.position.y=1.5;rk.add(rt);
-  [-5.2,5.2].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.6,1.3,3),woodBlockMat);p.position.set(x,1.05,0);rk.add(p);});
+  [-5.15,5.15].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.6,.8,2.9),woodBlockMat);p.position.set(x,.9,0);rk.add(p);});
   shadowAll(rk);
   const tubeMat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.2,transparent:true,opacity:.3,clearcoat:.6,side:THREE.DoubleSide,depthWrite:false});
   const kinds=[{k:'milk',n:'우유',cap:0x3d7fd1},{k:'blood',n:'혈액',cap:0xc8343a},{k:'milk',n:'우유',cap:0x3d7fd1},{k:'blood',n:'혈액',cap:0xc8343a}];

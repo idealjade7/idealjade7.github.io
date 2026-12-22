@@ -344,7 +344,10 @@ const M={
   mirror:new THREE.MeshStandardMaterial({color:0xe6eaf0,metalness:1,roughness:.04,envMapIntensity:1.5,side:THREE.DoubleSide}),
   hit:new THREE.MeshBasicMaterial({visible:false})
 };
-const woodBlockMat=new THREE.MeshStandardMaterial({map:woodMap,color:0xd9b58c,roughness:.6});
+// 작은 나무 받침용: 널빤지 한 장 안쪽만 써서, 멀리서 볼 때 이음선이 검은 점으로 뭉치지 않게 해요
+const blockMap=new THREE.CanvasTexture(woodMap.image);blockMap.encoding=THREE.sRGBEncoding;blockMap.anisotropy=woodMap.anisotropy;
+blockMap.wrapS=blockMap.wrapT=THREE.RepeatWrapping;blockMap.repeat.set(.3,.2);blockMap.offset.set(.1,.025);
+const woodBlockMat=new THREE.MeshStandardMaterial({map:blockMap,color:0xd9b58c,roughness:.6});
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 function lathe(pts,mat,cut,capMat,seg,ps0,pl0){
   const g=new THREE.Group();const v=pts.map(p=>new THREE.Vector2(p[0],p[1]));
