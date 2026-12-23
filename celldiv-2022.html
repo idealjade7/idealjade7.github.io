@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세포분열 3D 실험실 — 체세포분열과 생식세포분열</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#2b3a8f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --ui:#f3f6ee; --ui-2:#ffffff; --ink:#1b2a17; --muted:#56654f; --line:#d5dfcb;
+  --leaf:#3d7a2a; --leaf-ink:#ffffff; --pod:#c98f00;
+  --stage:#0a140d; --stage-2:#1b3522; --glass:rgba(12,26,16,.74);
+  --font:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --display:'Black Han Sans','IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--ui:#131b11;--ui-2:#1b2618;--ink:#e6efdf;--muted:#9fb096;--line:#2c3a28;--leaf:#7fc462;--leaf-ink:#0e1a0b;--pod:#f0b92b}
+}
+:root[data-theme="dark"]{--ui:#131b11;--ui-2:#1b2618;--ink:#e6efdf;--muted:#9fb096;--line:#2c3a28;--leaf:#7fc462;--leaf-ink:#0e1a0b;--pod:#f0b92b}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;display:flex;flex-direction:column;background:var(--ui);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--pod);outline-offset:2px}
+
+.top{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--display);font-size:20px;margin-right:auto;white-space:nowrap}
+.brand small{font-family:var(--font);font-size:12px;color:var(--muted);margin-left:8px;font-weight:500}
+.tbtn{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.tbtn.primary{background:var(--ink);color:var(--ui);border-color:var(--ink)}
+.tbtn.go{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,var(--stage-2) 0%,var(--stage) 68%);color:#eef6e8;touch-action:none}
+#gl{display:block;width:100%;height:100%}
+.big{position:absolute;left:16px;top:10px;font-family:var(--display);font-size:clamp(40px,7vw,80px);line-height:1;color:#fff;opacity:.9;pointer-events:none;text-shadow:0 2px 22px rgba(80,160,60,.55)}
+.info{position:absolute;right:12px;top:12px;width:min(370px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;font-size:14px}
+.info h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.info .toggle{margin-left:auto;flex:none;white-space:nowrap;border:0;background:rgba(255,255,255,.12);border-radius:8px;padding:3px 9px;font-size:13px;color:inherit}
+.info ul{margin:8px 0 0;padding-left:18px}
+.info li{margin:4px 0}
+.info li b{color:#ffe38a}
+.info.collapsed ul{display:none}
+.data{margin-top:10px}
+.data:empty{display:none}
+.card{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.card+.card{margin-top:8px}
+.rowp{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:1px solid transparent;width:100%;background:transparent;text-align:left;color:inherit}
+button.rowp:hover{background:rgba(255,255,255,.06)}
+.rowp[aria-pressed="true"]{border-color:#ffe38a;background:rgba(255,227,138,.12)}
+.rowp .nm{flex:1}
+.rowp .n{font-weight:700;font-size:15px;min-width:2.2em;text-align:right}
+.ico{width:18px;height:18px;flex:none;display:inline-block;border-radius:50%;box-shadow:inset -2px -3px 0 rgba(0,0,0,.18)}
+.ico.y{background:#f0c233}.ico.g{background:#5f9b35}.ico.n{background:#c9bfa6}
+.ico.w{border-radius:0;box-shadow:none;clip-path:polygon(50% 0,62% 14%,80% 8%,82% 28%,100% 36%,88% 52%,98% 70%,78% 76%,72% 96%,54% 86%,36% 100%,28% 80%,6% 78%,14% 58%,0 42%,18% 30%,16% 10%,36% 14%)}
+.ratio{margin-top:6px;font-weight:700;color:#ffe38a}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:#8fd46b}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{padding:3px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.1)}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-weight:500;color:#c9d8bf}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:#d5e4cb;margin-top:6px}
+.legend2 i{display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:5px;vertical-align:1px}
+
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.5);padding:6px 14px;border-radius:999px;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .6s}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:min(520px,calc(100% - 24px));background:#fff;color:#1b2a17;padding:10px 14px;border-radius:14px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none;z-index:5}
+.toast.show{display:block}
+.toast b{display:block;margin-bottom:2px}
+.predict{position:absolute;z-index:6;background:#fff;color:#1b2a17;border-radius:14px;padding:10px;box-shadow:0 10px 36px rgba(0,0,0,.5);width:230px;display:none}
+.predict.show{display:block}
+.predict p{margin:0 0 6px;font-weight:700;font-size:14px}
+.predict button{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #d5dfcb;background:#f6f9f2;border-radius:10px;padding:7px 9px;margin-top:5px;font-size:14px;text-align:left}
+.predict .skip{justify-content:center;background:transparent;border-style:dashed;color:#56654f}
+.glfail[hidden]{display:none}
+.glfail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:16px}
+
+.dock{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--ui)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 4px;font-weight:700;font-size:14px;line-height:1.25;min-width:0}
+.tabs button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.tabs button[aria-current="step"]{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+.tabs button[aria-current="step"] small{color:inherit;opacity:.85}
+.ctrl{display:none;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl.on{display:flex}
+.ctrl label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;margin-right:4px}
+.ctrl input[type=checkbox]{width:18px;height:18px;accent-color:var(--leaf)}
+.seg{display:inline-flex;background:var(--ui-2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:999px;font-weight:700;font-size:13.5px}
+.seg button[aria-pressed="true"]{background:var(--leaf);color:var(--leaf-ink)}
+.ctrl .sp{flex:1}
+
+.modal{position:fixed;inset:0;background:rgba(5,12,6,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.sheet{background:var(--ui-2);color:var(--ink);border-radius:18px;width:min(560px,100%);max-height:100%;overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.sheet h3{margin:0 0 4px;font-family:var(--display);font-weight:400;font-size:26px}
+.sheet p{margin:6px 0;color:var(--muted);font-size:14px}
+.sheet .close{float:right;border:0;background:transparent;font-size:24px;line-height:1;padding:2px 6px}
+.urlrow{display:flex;gap:6px;margin:10px 0}
+.urlrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--ui)}
+.qrbox{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:14px;margin:8px auto;width:fit-content}
+.qrbox img,.qrbox canvas{display:block;width:min(300px,70vw)!important;height:auto!important;image-rendering:pixelated}
+.qr-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.note{font-size:13px;background:var(--ui);border-radius:10px;padding:8px 10px;color:var(--muted)}
+.bigqr{position:fixed;inset:0;background:#fff;color:#1b2a17;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.bigqr.open{display:flex}
+.bigqr h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,56px);margin:0}
+.bigqr img{width:min(70vh,80vw);height:auto;image-rendering:pixelated}
+.bigqr p{margin:0;font-size:clamp(15px,2.2vw,22px)}
+.bigqr button{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top,0px));border:1px solid #d5dfcb;background:#fff;border-radius:10px;padding:8px 14px;font-weight:700;color:#1b2a17}
+.quiz-q{margin:14px 0 6px;font-weight:700}
+.quiz-opts{display:grid;gap:6px}
+.quiz-opts button{text-align:left;border:1px solid var(--line);background:var(--ui);border-radius:10px;padding:9px 12px}
+.quiz-opts button.ok{background:#d3f9d8;border-color:#2b8a3e;color:#123}
+.quiz-opts button.no{background:#ffe3e3;border-color:#c92a2a;color:#123}
+.quiz-why{font-size:13.5px;color:var(--muted);margin-top:6px;min-height:1em}
+.quiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+#printSheet{display:none}
+@media print{
+  body{background:#fff;height:auto;overflow:visible}
+  body>*:not(#printSheet){display:none!important}
+  #printSheet{display:block;text-align:center;color:#000;font-family:var(--font);padding-top:20mm}
+  #printSheet h1{font-family:var(--display);font-weight:400;font-size:34pt;margin:0 0 4mm}
+  #printSheet img{width:110mm;height:110mm;image-rendering:pixelated;margin:6mm auto;display:block}
+  #printSheet ol{text-align:left;display:inline-block;font-size:14pt;line-height:1.8}
+  #printSheet .u{font-size:10pt;word-break:break-all;color:#333}
+}
+@media (max-width:720px){
+  .brand small{display:none}
+  .big{font-size:40px;top:8px;left:12px}
+  .info{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:44%;font-size:13.5px}
+  .hint{bottom:auto;top:58px;white-space:normal;text-align:center;width:calc(100% - 24px);border-radius:14px}
+  .toast{bottom:auto;top:58px}
+  .tabs button{font-size:13px;padding:6px 2px}
+  .tabs button small{display:none}
+  .info.collapsed .data{display:none}
+  .dock{padding:8px 10px 10px}
+  .tbtn{padding:6px 9px;font-size:13px}
+}
+@media (max-width:420px){.brand{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.hint{transition:none}}
+
+.credit{margin:10px 0 0;font-size:11.5px;letter-spacing:.02em;color:rgba(230,240,225,.6);text-align:right}
+.info.collapsed .credit{display:none}
+.toast b{display:inline}.toast>b:first-child{display:block;margin-bottom:2px}
+.big{font-size:clamp(30px,4.6vw,52px)!important}
+@media (min-width:721px){.toast{left:12px;transform:none;bottom:12px;max-width:330px}}
+
+.card.mission{background:rgba(255,227,138,.16);border:1px solid rgba(255,227,138,.5);margin-bottom:8px}
+@media (max-width:720px){.toast{top:auto!important;bottom:78px!important;left:10px!important;right:10px!important;transform:none!important;max-width:none!important;font-size:13.5px}}
+ol.steps{margin:6px 0 0;padding-left:20px;font-size:13px}
+ol.steps li{color:#9fb096;margin:2px 0}
+ol.steps li.done{color:#d5e4cb}
+ol.steps li.now{color:#ffe38a;font-weight:700}
+.note2{margin-top:8px;font-size:12.5px;color:#c9d8bf}
+.chips{display:inline-flex;gap:3px}
+.chips button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--ui-2);font-weight:700;font-size:13px;padding:0}
+.chips button[aria-pressed="true"]{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+/* 잡종 2대 개수비 메인 표시 */
+.tally{position:absolute;top:14px;left:150px;right:calc(min(390px,34vw) + 16px);display:none;justify-content:center;pointer-events:none;z-index:3}
+.tally.show{display:flex}
+.tally .in{display:flex;align-items:center;gap:6px;background:rgba(10,20,8,.72);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 14px;backdrop-filter:blur(4px)}
+.tally .in{pointer-events:auto}
+.tally .it{display:flex;flex-direction:column;align-items:center;min-width:64px;background:transparent;border:1px solid transparent;border-radius:12px;padding:4px 6px;color:inherit;font:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.tally .it:hover{background:rgba(255,255,255,.08)}
+.tally .it[aria-pressed=true]{background:rgba(255,227,107,.18);border-color:#ffe36b;box-shadow:0 0 14px rgba(255,227,107,.45)}
+.tally .it[aria-pressed=true] span{color:#ffe36b}
+.tally .it .tp{display:flex;align-items:center;gap:6px}
+.tally .it .ico{width:22px;height:22px}
+.tally .it b{font-size:30px;line-height:1;color:#fff;font-variant-numeric:tabular-nums;transition:transform .25s}
+.tally .it b.bump{transform:scale(1.25);color:#ffe36b}
+.tally .it span{font-size:12px;color:#cfe0c4;margin-top:3px;white-space:nowrap}
+.tally .co{font-size:26px;font-weight:700;color:#9fb796;margin:0 2px 16px}
+.tally .rt{margin-left:10px;padding-left:12px;border-left:1px solid rgba(255,255,255,.2);font-size:13px;color:#cfe0c4;line-height:1.35}
+.tally .rt b{display:block;font-size:17px;color:#ffe36b;white-space:nowrap}
+@media (min-width:721px) and (max-width:1180px){.stage:has(#cTally.show) .big{display:none}#cTally{left:16px}}
+.stage:has(.info.collapsed) .tally{right:16px}
+@media (max-width:720px){
+  .tally{left:8px;right:8px;top:58px}
+  .stage:has(.tally.show) .hint{display:none}
+  .tally .in{padding:6px 8px;gap:2px;border-radius:12px}
+  .tally .it{min-width:46px;padding:3px 3px}.tally .it b{font-size:22px}.tally .it span{font-size:10.5px}.tally .it .ico{width:16px;height:16px}
+  .tally .co{font-size:18px;margin-bottom:12px}
+  .tally .rt{margin-left:4px;padding-left:6px;font-size:11px}.tally .rt b{font-size:13px}
+}
+
+.tally .grp{display:flex;align-items:center;gap:4px}
+.tally .gl{font-size:11px;color:#9fb796;margin-right:4px;line-height:1.2;text-align:center}
+.tally .grp.gt .it b{font-size:20px}.tally .grp.gt .it{min-width:46px}
+.tally .grp.gt .co{font-size:18px;margin-bottom:12px}
+.tally .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.2);margin:0 8px}
+.tally .rt small{display:block;font-size:11.5px;color:#cfe0c4}
+@media (max-width:720px){.tally .grp.gt .it b{font-size:15px}.tally .grp.gt .it{min-width:30px}.tally .grp.gt .co{font-size:13px}.tally .gl{display:none}.tally .sep{margin:0 3px}}
+
+/* ===== 세포분열 실험실 ===== */
+.chips{flex-wrap:wrap}
+.cnt.tally{top:74px;left:16px;right:auto!important;justify-content:flex-start}
+.cnt .in{flex-direction:column;align-items:flex-start;gap:6px;padding:9px 13px}
+.cnt .ln{display:flex;align-items:baseline;gap:7px;font-size:12.5px;color:#cfe0c4;white-space:nowrap}
+.cnt .ln b{font-size:21px;line-height:1.1;color:#fff}
+.cnt .ln b.hot{color:#ffe36b}
+.cells{display:flex;flex-wrap:wrap;gap:5px;max-width:128px}
+.cellp{display:inline-flex;align-items:center;gap:2px;border:1.5px solid rgba(150,215,255,.75);border-radius:999px;padding:3px 7px;min-height:27px;background:rgba(127,208,255,.1)}
+.cellp svg{display:block}
+.gen{display:flex;flex-direction:column;gap:3px}
+.gen .ln b{min-width:2em}
+.stage .cnt .bar{height:7px;border-radius:4px;background:#8fd46b;margin:0;overflow:visible}
+.stage .cnt .bar.up{background:#ff9d6b}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:13px}
+table.cmp th{font-weight:700;color:#c9d8bf;text-align:center;padding:0 2px}
+table.cmp th:first-child{width:5.8em;text-align:left;white-space:nowrap}
+table.cmp td{text-align:center;padding:0 2px}
+.pick{display:inline-flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.pick button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:inherit;border-radius:8px;padding:4px 7px;font-size:12.5px;line-height:1.3}
+.pick button.ok{background:#d3f9d8;border-color:#8ce99a;color:#12331a;font-weight:700}
+.pick button.no{background:#ffd9d9;border-color:#ff8787;color:#5b1111}
+.pick button:disabled{opacity:1}
+.pick button.off{opacity:.35}
+.toast .cellp{border-color:#5aa9d8;background:#eef8ff;margin:2px 3px 0 0;vertical-align:middle}
+.win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8}
+.win.show{display:flex;animation:winFlash 2.8s ease-out both}
+.win>div{background:linear-gradient(180deg,#fff7cf,#ffe07a);color:#3a2c00;border-radius:22px;padding:16px 30px;text-align:center;box-shadow:0 0 70px rgba(255,227,107,.75),0 14px 40px rgba(0,0,0,.45);animation:winPop .5s cubic-bezier(.2,1.6,.4,1) both;max-width:min(420px,calc(100% - 40px))}
+.win b{display:block;font-family:var(--display);font-weight:400;font-size:46px;line-height:1.1}
+.win span{font-weight:700;font-size:15px}
+@keyframes winFlash{0%{background:rgba(255,243,170,.85)}22%{background:rgba(255,243,170,.1)}36%{background:rgba(255,243,170,.5)}60%{background:transparent;opacity:1}88%{opacity:1}100%{opacity:0}}
+@keyframes winPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+body.embed .top{display:none}
+@media (max-width:720px){
+  .cnt.tally{top:54px;left:10px}
+  .cnt .in{flex-direction:row;align-items:center;gap:10px;padding:6px 10px;flex-wrap:wrap;max-width:calc(100vw - 20px)}
+  .cnt .ln{font-size:11.5px;gap:4px}.cnt .ln b{font-size:17px}
+  .cells{max-width:none}.cellp{padding:2px 5px;min-height:22px}
+  .gen{flex-direction:row;gap:10px}.gen .ln b{min-width:0}.stage .cnt .bar{display:none}
+  .ctrl .sp{display:none}
+  .ctrl{gap:5px}.ctrl .tbtn{padding:6px 8px}
+  .tabs button{font-size:12px;letter-spacing:-.04em;padding:6px 1px;word-break:keep-all}
+  .chips button{width:27px;height:30px;font-size:12px}
+  .toast{bottom:62px!important}
+}
+@media (prefers-reduced-motion:reduce){.win.show{animation:none}.win>div{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">세포분열 3D 실험실<small>체세포분열 · 생식세포분열 · 염색체 4개인 세포</small></div>
+  <button class="tbtn" id="btnQuiz">확인 문제</button>
+  <button class="tbtn primary" id="btnQR">QR 코드</button>
+</header>
+
+<main class="stage" id="stage">
+  <canvas id="gl" aria-label="세포분열 3D 모형. 드래그하여 돌리고 두 손가락으로 확대할 수 있습니다."></canvas>
+  <div class="big" id="big"></div>
+  <div class="tally cnt show" id="cnt" aria-live="polite"></div>
+  <section class="info" id="info" aria-live="polite">
+    <h2><span id="infoTitle"></span><button class="toggle" id="infoToggle" aria-expanded="true">접기</button></h2>
+    <ul id="infoList"></ul>
+    <div class="data" id="infoData"></div>
+    <p class="credit">made by 한광여중 이상민</p>
+  </section>
+  <div class="hint" id="hint"></div>
+  <div class="toast" id="toast"></div>
+  <div class="win" id="win" role="status"><div><b>성공!</b><span id="winTxt"></span></div></div>
+  <div class="glfail" id="glFail" hidden>이 기기에서는 3D 화면(WebGL)을 표시할 수 없어요.<br>다른 브라우저(크롬, 사파리)로 다시 열어 주세요.</div>
+</main>
+
+<footer class="dock">
+  <nav class="tabs" id="tabs" aria-label="실험 단계">
+    <button data-sc="A">① 체세포분열<small>딸세포 2개 · 염색체 수 그대로</small></button>
+    <button data-sc="B">② 생식세포분열<small>딸세포 4개 · 염색체 수 절반</small></button>
+    <button data-sc="C">③ 나란히 비교<small>무엇이 다를까?</small></button>
+    <button data-sc="D">④ 세대와 염색체 수<small>왜 절반으로 줄까?</small></button>
+  </nav>
+  <div class="ctrl" data-for="A">
+    <button class="tbtn" id="aPrev">◀ 이전</button>
+    <button class="tbtn go" id="aNext">다음 단계 ▶</button>
+    <span class="chips" id="aChips"></span>
+    <button class="tbtn" id="aAuto">▶ 자동 재생</button>
+    <span class="seg" role="group" aria-label="세포 종류"><button id="aAnimal" aria-pressed="true">동물 세포</button><button id="aPlant" aria-pressed="false">식물 세포</button></span>
+    <label><input type="checkbox" data-lab checked>이름표</label>
+    <button class="tbtn" id="aReset">처음부터</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="B">
+    <button class="tbtn" id="bPrev">◀ 이전</button>
+    <button class="tbtn go" id="bNext">다음 단계 ▶</button>
+    <span class="chips" id="bChips"></span>
+    <button class="tbtn" id="bAuto">▶ 자동 재생</button>
+    <button class="tbtn" id="bFlip">염색체 배열 바꾸기</button>
+    <label><input type="checkbox" data-lab checked>이름표</label>
+    <button class="tbtn" id="bReset">처음부터</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="C">
+    <button class="tbtn" id="cPrev">◀ 이전</button>
+    <button class="tbtn go" id="cNext">다음 단계 ▶</button>
+    <span class="chips" id="cChips"></span>
+    <button class="tbtn" id="cAuto">▶ 자동 재생</button>
+    <button class="tbtn" id="cReset">처음부터</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="D">
+    <span class="seg" role="group" aria-label="생식세포의 염색체 수"><button id="dRed" aria-pressed="true">절반으로 줄 때</button><button id="dNo" aria-pressed="false">줄지 않는다면?</button></span>
+    <button class="tbtn go" id="dNext">생식세포 만들기 ▶</button>
+    <button class="tbtn" id="dReset">처음부터</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+</footer>
+
+<div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <div class="sheet">
+    <button class="close" data-close aria-label="닫기">×</button>
+    <h3 id="qrTitle">학생 접속 QR 코드</h3>
+    <p>학생들이 휴대폰·태블릿 카메라로 찍으면 이 실험실이 열려요.</p>
+    <div class="urlrow">
+      <input id="qrUrl" type="url" inputmode="url" aria-label="접속 주소">
+      <button class="tbtn primary" id="qrMake">QR 만들기</button>
+    </div>
+    <div class="note">칸에 들어 있는 주소가 학생들이 열 수 있는 공개 주소(예: github.io 주소)인지 확인하세요. 다르면 공개 주소를 붙여 넣고 ‘QR 만들기’를 누르세요.</div>
+    <div class="qrbox" id="qrBox"></div>
+    <div class="qr-actions">
+      <button class="tbtn" id="qrBig">화면 가득 띄우기</button>
+      <button class="tbtn" id="qrPrint">인쇄하기</button>
+    </div>
+    <p style="text-align:center;font-size:12.5px">인쇄 창이 뜨지 않으면 ‘화면 가득 띄우기’를 누른 뒤 브라우저 메뉴의 인쇄(Ctrl+P)를 사용하세요.</p>
+  </div>
+</div>
+<div class="bigqr" id="bigQR">
+  <button id="bigClose">닫기</button>
+  <h2>카메라로 찍고 입장하세요</h2>
+  <img id="bigImg" alt="실험실 접속 QR 코드">
+  <p>세포분열 3D 실험실 · 체세포분열과 생식세포분열</p>
+</div>
+<div class="modal" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+  <div class="sheet">
+    <button class="close" data-close aria-label="닫기">×</button>
+    <h3 id="quizTitle">확인 문제</h3>
+    <p id="quizProg"></p>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <div class="quiz-why" id="quizWhy"></div>
+    <div class="quiz-nav">
+      <button class="tbtn" id="quizPrev">이전</button>
+      <span id="quizScore" style="font-weight:700"></span>
+      <button class="tbtn primary" id="quizNext">다음</button>
+    </div>
+  </div>
+</div>
+<div id="printSheet">
+  <h1>세포분열 3D 실험실</h1>
+  <p style="font-size:14pt;margin:0">휴대폰·태블릿 카메라로 QR 코드를 찍어 입장하세요</p>
+  <img id="printImg" alt="">
+  <ol>
+    <li>① 체세포분열: 염색분체를 나눠 딸세포 2개를 만들고 염색체 수를 확인해요.</li>
+    <li>② 생식세포분열: 상동염색체와 염색분체를 차례로 나눠 생식세포 4개를 만들어요.</li>
+    <li>③ 나란히 비교: 두 분열을 함께 보며 비교표를 완성해요.</li>
+    <li>④ 세대와 염색체 수: 염색체 수가 절반으로 줄어야 하는 까닭을 찾아요.</li>
+  </ol>
+  <p class="u" id="printUrl"></p>
+</div>
+<!-- 준비 화면과 오류 안내: 3D 도구를 못 불러왔을 때도 빈 화면 대신 까닭과 해결 방법을 보여 줘요 -->
+<style>
+#bootScr{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#12161f;color:#f2f4f8;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;transition:opacity .35s}
+#bootScr.off{opacity:0;pointer-events:none}
+#bootScr .ring{width:46px;height:46px;margin:0 auto 18px;box-sizing:border-box;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#8fd3ff;will-change:transform;animation:bootSpin 1s linear infinite}
+#bootScr b{display:block;font-size:19px;font-weight:700;line-height:1.45}
+#bootScr p{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:#b9c2d2}
+#bootScr button{display:none;margin:18px auto 0;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#8fd3ff;color:#10202c;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#bootScr.fail .ring{display:none}
+#bootScr.fail button{display:block}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bootScr .ring{animation:none}}
+@media print{#bootScr{display:none}}
+</style>
+<div id="bootScr" role="status"><div><div class="ring"></div><b>실험실을 준비하고 있어요</b><p>처음 열 때는 몇 초 걸릴 수 있어요.</p><button type="button" onclick="location.reload()">다시 불러오기</button></div></div>
+<script>
+function bootApp(run){
+  var scr=document.getElementById('bootScr'),started=false,hidden=false;
+  function fail(title,text){scr.className='fail';scr.setAttribute('role','alert');scr.querySelector('b').textContent=title;scr.querySelector('p').textContent=text;}
+  function hide(){if(hidden)return;hidden=true;scr.className='off';setTimeout(function(){scr.remove();},450);}
+  function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){return false;}}
+  var NET=['3D 도구를 불러오지 못했어요','인터넷 연결을 확인한 뒤 다시 불러와 주세요.'];
+  function go(){
+    if(started)return;started=true;
+    if(!window.THREE||!THREE.OrbitControls){
+      // 3D 없이도 확인 문제를 풀 수 있는 앱은 3D 자리에만 안내를 띄워요
+      var g=document.getElementById('glFail');
+      if(!g){fail(NET[0],NET[1]);return;}
+      g.innerHTML='<div>'+NET[0]+'.<br>'+NET[1]+'<br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer">다시 불러오기</button></div>';
+    }
+    try{run();}catch(e){
+      console.error(e);
+      if(!webgl())fail('이 기기에서는 3D 화면을 표시할 수 없어요','다른 브라우저(크롬, 사파리)로 다시 열어 주세요.');
+      else fail('실험실을 여는 중에 문제가 생겼어요','다시 불러오기를 눌러 주세요. 계속 안 되면 선생님께 알려 주세요.');
+      return;
+    }
+    requestAnimationFrame(function(){requestAnimationFrame(hide);});setTimeout(hide,1500);
+  }
+  // 준비 화면이 먼저 그려진 다음에 무거운 작업을 시작해요
+  requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,300);
+}
+</script>
+<script src="lib/three/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/three/OrbitControls.js"></script>
+<script>window.THREE&&THREE.OrbitControls||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="lib/three/qrcode.min.js"></script>
+<script>window.QRCode||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
+<script>
+bootApp(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+/* ================= 공통: QR · 퀴즈 ================= */
+function bindCommon(){
+  $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('open'));
+  $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.modal.open').forEach(m=>m.classList.remove('open'));$('#bigQR').classList.remove('open')}});
+  let saved='';try{saved=localStorage.getItem('celldiv-2022-qr-url')||''}catch(e){}
+  const onPublic=/github\.io$|netlify\.app$|pages\.dev$/.test(location.hostname);
+  $('#qrUrl').value=onPublic?location.href.split('#')[0]:(saved||location.href);
+  let dataURL='';
+  function makeQR(){
+    const url=$('#qrUrl').value.trim(), box=$('#qrBox'); box.innerHTML='';
+    if(!url){box.textContent='주소를 먼저 넣어 주세요.';return}
+    if(typeof QRCode==='undefined'){box.textContent='QR 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침 해 주세요.';return}
+    try{localStorage.setItem('celldiv-2022-qr-url',url)}catch(e){}
+    new QRCode(box,{text:url,width:512,height:512,colorDark:'#1b2a17',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    const cv=box.querySelector('canvas'); dataURL=cv?cv.toDataURL('image/png'):'';
+    const img=box.querySelector('img'); if(cv&&img){img.style.display='none';cv.style.display='block'}
+    $('#bigImg').src=dataURL; $('#printImg').src=dataURL; $('#printUrl').textContent=url;
+  }
+  $('#btnQR').onclick=()=>{$('#qrModal').classList.add('open');makeQR()};
+  $('#qrMake').onclick=makeQR;
+  $('#qrUrl').addEventListener('keydown',e=>{if(e.key==='Enter')makeQR()});
+  $('#qrBig').onclick=()=>{if(!dataURL)makeQR();$('#qrModal').classList.remove('open');$('#bigQR').classList.add('open')};
+  $('#bigClose').onclick=()=>$('#bigQR').classList.remove('open');
+  $('#qrPrint').onclick=()=>{if(!dataURL)makeQR();try{window.print()}catch(e){}};
+
+  const QZ=[
+    {q:'체세포분열에서 염색체가 세포 중앙에 배열되는 시기는?',o:['전기','중기','후기','말기'],a:1,w:'중기에 염색체가 세포 중앙에 배열돼요. 이어서 후기에 염색분체가 분리돼요.'},
+    {q:'염색체가 4개인 세포가 체세포분열을 하면 딸세포의 수와 딸세포 하나의 염색체 수는?',o:['2개, 2개','2개, 4개','4개, 2개','4개, 4개'],a:1,w:'체세포분열은 한 번 분열하여 딸세포 2개를 만들어요. 염색분체가 분리되므로 딸세포의 염색체 수는 모세포와 같은 4개예요.'},
+    {q:'감수 1분열 전기에 상동염색체 두 개가 결합하여 만들어지는 것은?',o:['염색분체','2가 염색체','성염색체','세포판'],a:1,w:'상동염색체가 결합하면 2가 염색체가 돼요. 체세포분열에서는 만들어지지 않아요.'},
+    {q:'감수 1분열 후기에 분리되는 것은?',o:['염색분체','상동염색체','핵막','세포판'],a:1,w:'감수 1분열 후기에는 상동염색체가 분리되고, 감수 2분열 후기에는 염색분체가 분리돼요.'},
+    {q:'생식세포분열에서 염색체 수가 절반으로 줄어드는 과정은?',o:['DNA 복제','감수 1분열','감수 2분열','수정'],a:1,w:'상동염색체가 서로 다른 딸세포로 들어가는 감수 1분열에서 염색체 수가 절반이 돼요. 감수 2분열에서는 염색분체가 분리되므로 염색체 수가 변하지 않아요.'},
+    {q:'감수 1분열과 감수 2분열 사이에 대한 설명으로 옳은 것은?',o:['DNA가 한 번 더 복제된다','DNA가 복제되지 않는다','수정이 일어난다','상동염색체가 다시 결합한다'],a:1,w:'감수 1분열이 끝난 뒤에는 DNA 복제 없이 감수 2분열이 진행돼요.'},
+    {q:'동물 세포와 달리 식물 세포의 세포질분열에서 볼 수 있는 것은?',o:['딸세포 2개','세포 안에서 만들어지는 세포판','핵막이 다시 나타남','염색체가 풀어짐'],a:1,w:'식물 세포는 세포 안에서 세포판이 만들어지면서 세포질이 나뉘어요.'},
+    {q:'세대가 바뀌어도 생물의 염색체 수가 일정하게 유지되는 까닭은?',o:['수정할 때 염색체가 사라지기 때문','생식세포의 염색체 수가 체세포의 절반이기 때문','체세포분열로 염색체 수가 절반이 되기 때문','자손이 어머니의 염색체만 물려받기 때문'],a:1,w:'생식세포분열로 염색체 수가 절반이 된 정자와 난자가 수정하면 자손의 염색체 수는 부모와 같아져요.'}
+  ];
+  /* 정답 자리를 고르게 섞기 */
+  [2,1,0,3,0,2,3,1].forEach((to,i)=>{const q=QZ[i],x=q.o.splice(q.a,1)[0];q.o.splice(to,0,x);q.a=to});
+  let qi=0; const ans=QZ.map(()=>-1);
+  function renderQ(){
+    const q=QZ[qi]; $('#quizProg').textContent=(qi+1)+' / '+QZ.length; $('#quizQ').textContent=q.q;
+    const box=$('#quizOpts'); box.innerHTML='';
+    q.o.forEach((txt,j)=>{const b=document.createElement('button');b.textContent=txt;
+      if(ans[qi]>=0){if(j===q.a)b.classList.add('ok');else if(j===ans[qi])b.classList.add('no')}
+      b.onclick=()=>{if(ans[qi]>=0)return;ans[qi]=j;renderQ()};box.appendChild(b)});
+    $('#quizWhy').textContent=ans[qi]>=0?(ans[qi]===q.a?'정답이에요! ':'아쉬워요. ')+q.w:'';
+    const done=ans.filter(v=>v>=0).length,right=ans.filter((v,j)=>v===QZ[j].a).length;
+    $('#quizScore').textContent=done?right+' / '+done+' 정답':'';
+    $('#quizPrev').disabled=qi===0; $('#quizNext').textContent=qi===QZ.length-1?'처음부터':'다음';
+  }
+  $('#quizPrev').onclick=()=>{qi=Math.max(0,qi-1);renderQ()};
+  $('#quizNext').onclick=()=>{if(qi===QZ.length-1){qi=0;ans.fill(-1)}else qi++;renderQ()};
+  $('#btnQuiz').onclick=()=>{$('#quizModal').classList.add('open');renderQ()};
+}
+bindCommon();
+
+function webglOK(){try{const c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl')||c.getContext('experimental-webgl')))}catch(e){return false}}
+if(!window.THREE||!THREE.OrbitControls||!webglOK()){$('#glFail').hidden=false;$('#hint').style.display='none';return}
+
+/* ================= 3D 기본 ================= */
+const V=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const sm=(t,a,b)=>ease(clamp((t-a)/(b-a),0,1));
+const stage=$('#stage'), canvas=$('#gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,.1,200);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;controls.maxDistance=40;controls.rotateSpeed=.8;
+scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
+const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
+
+const tweens=[];
+function tween(from,to,dur,set,done){const tw={from,to,dur,set,done,e:0};tweens.push(tw);return tw}
+function tweenA(a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner='A';return t}
+function runTweens(dt){for(const tw of tweens.slice()){tw.e+=dt;const p=Math.min(1,tw.e/tw.dur);tw.set(lerp(tw.from,tw.to,ease(p)));if(p>=1){tweens.splice(tweens.indexOf(tw),1);if(tw.done)tw.done()}}}
+
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath()}
+const FONT="'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+function drawLabel(c,text,o){
+  const g=c.getContext('2d'), fs=64, pad=o.bg?22:6;
+  g.font='700 '+fs+'px '+FONT; const w=Math.ceil(g.measureText(text).width)+pad*2, h=Math.round(fs*1.45);
+  c.width=w;c.height=h; g.font='700 '+fs+'px '+FONT; g.textAlign='center'; g.textBaseline='middle';
+  if(o.bg){g.fillStyle=o.bg;rr(g,2,2,w-4,h-4,h/2-2);g.fill()}
+  if(o.stroke){g.lineWidth=10;g.strokeStyle=o.stroke;g.strokeText(text,w/2,h/2+3)}
+  g.fillStyle=o.fg||'#1b2a17'; g.fillText(text,w/2,h/2+3);
+  return w/h;
+}
+function label(text,o={}){
+  const c=document.createElement('canvas'); const ar=drawLabel(c,text,o);
+  const tex=new THREE.CanvasTexture(c); tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
+  const s=o.size||.4; sp.scale.set(s*ar,s,1); sp.renderOrder=20;
+  sp.userData.set=(t)=>{const a=drawLabel(c,t,o);tex.needsUpdate=true;sp.scale.set(s*a,s,1)};
+  return sp;
+}
+const LB={bg:'rgba(255,255,255,.93)',fg:'#1b2a17'};
+const LT={fg:'#eef6e8',stroke:'rgba(0,0,0,.55)'};
+/* ---------- 알림 ---------- */
+function say(html,ms){$('#toast').innerHTML=html;$('#toast').classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>$('#toast').classList.remove('show'),ms||5200)}
+function hideSay(){$('#toast').classList.remove('show')}
+function tweenOwn(owner,a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner=owner;return t}
+function killTw(owner){for(let i=tweens.length-1;i>=0;i--)if(tweens[i].owner===owner)tweens.splice(i,1)}
+function delay(owner,sec,f){return tweenOwn(owner,0,1,sec,()=>{},f)}
+
+/* =====================================================
+   세포분열 모형
+   ===================================================== */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* 염색체 4개 = 상동염색체 2쌍. par: -1 어머니, 1 아버지에게서 받은 것 */
+const CH=[
+  {id:'a',long:true, par:-1,col:0xe5484d,css:'#e5484d',l1:.52,l2:.42,nm:'긴 염색체 · 어머니에게서 받음'},
+  {id:'b',long:true, par:1, col:0x4a8df8,css:'#4a8df8',l1:.52,l2:.42,nm:'긴 염색체 · 아버지에게서 받음'},
+  {id:'c',long:false,par:-1,col:0xf7a823,css:'#f7a823',l1:.31,l2:.26,nm:'짧은 염색체 · 어머니에게서 받음'},
+  {id:'d',long:false,par:1, col:0x18bfae,css:'#18bfae',l1:.31,l2:.26,nm:'짧은 염색체 · 아버지에게서 받음'}
+];
+const R0=2.3, RD=R0*.7937, RQ=RD*.7937, CX=RD+.15, QY=RQ+.12;
+
+/* ---------- 휘어지는 관(염색체 · 정자 꼬리) ---------- */
+const NP=30, NS=12, CAP=3;
+function tubeGeo(np){
+  const rings=np+CAP*2, g=new THREE.BufferGeometry(), n=rings*(NS+1), uv=new Float32Array(n*2), ix=[];
+  for(let r=0;r<rings;r++)for(let s=0;s<=NS;s++){const v=(r*(NS+1)+s)*2;uv[v]=r/(rings-1);uv[v+1]=s/NS;
+    if(r<rings-1&&s<NS){const a=r*(NS+1)+s,b=a+NS+1;ix.push(a,b,a+1,b,b+1,a+1)}}
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);
+  g.boundingSphere=new THREE.Sphere(new V(),60);g.userData.np=np;return g;
+}
+const _t=new V(),_n=new V(),_b=new V(),_pt=new V(),_c0=new V();
+function writeTube(g,P,rad){
+  const np=g.userData.np,pos=g.attributes.position.array,nor=g.attributes.normal.array;let o=0;
+  const tan=(j,out)=>{const a=Math.max(0,j-1)*3,b=Math.min(np-1,j+1)*3;out.set(P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]);if(out.lengthSq()<1e-10)out.set(0,1,0);return out.normalize()};
+  tan(0,_t);_n.set(0,0,1);if(Math.abs(_t.z)>.9)_n.set(1,0,0);
+  const ring=(x,y,z,r,cap)=>{ // cap: -1~1, 끝부분 반구
+    const cr=Math.sqrt(Math.max(0,1-cap*cap));
+    for(let s=0;s<=NS;s++){const a=s/NS*Math.PI*2,c=Math.cos(a),d=Math.sin(a);
+      const nx=(_n.x*c+_b.x*d)*cr+_t.x*cap,ny=(_n.y*c+_b.y*d)*cr+_t.y*cap,nz=(_n.z*c+_b.z*d)*cr+_t.z*cap;
+      pos[o]=x+nx*r;pos[o+1]=y+ny*r;pos[o+2]=z+nz*r;nor[o]=nx;nor[o+1]=ny;nor[o+2]=nz;o+=3}};
+  for(let j=0;j<np;j++){
+    tan(j,_t);_n.addScaledVector(_t,-_n.dot(_t));if(_n.lengthSq()<1e-8)_n.set(_t.y,-_t.x,.01);_n.normalize();_b.crossVectors(_t,_n);
+    const x=P[j*3],y=P[j*3+1],z=P[j*3+2],r=rad[j];
+    if(j===0)for(let c=0;c<CAP;c++)ring(x,y,z,r,-Math.cos(c/CAP*Math.PI/2));
+    ring(x,y,z,r,0);
+    if(j===np-1)for(let c=CAP-1;c>=0;c--)ring(x,y,z,r,Math.cos(c/CAP*Math.PI/2));
+  }
+  g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;
+}
+/* 염색체 표면: 꼬여 뭉친 실처럼 보이는 결 */
+const coilTex=(function(){
+  const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+  g.fillStyle='#888';g.fillRect(0,0,256,64);
+  for(let i=-4;i<36;i++){const x=i*8;const gr=g.createLinearGradient(x,0,x+8,0);gr.addColorStop(0,'#3a3a3a');gr.addColorStop(.5,'#f4f4f4');gr.addColorStop(1,'#3a3a3a');
+    g.fillStyle=gr;g.beginPath();g.moveTo(x,0);g.lineTo(x+8,0);g.lineTo(x+16,64);g.lineTo(x+8,64);g.closePath();g.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;
+})();
+function chrMat(col){return new THREE.MeshStandardMaterial({color:col,roughness:.4,metalness:.02,emissive:col,emissiveIntensity:.14,bumpMap:coilTex,bumpScale:.012,transparent:true})}
+
+/* ---------- 막 재질: 가장자리가 빛나고 윤이 나는 막 ---------- */
+function film(color,base,rim){
+  return new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(color)},uBase:{value:base},uRim:{value:rim},uOp:{value:1}},
+    vertexShader:'varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform vec3 uColor;uniform float uBase,uRim,uOp;varying vec3 vN;varying vec3 vV;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 v=normalize(vV);float f=pow(1.0-abs(dot(n,v)),2.2);float s=pow(max(dot(n,normalize(vec3(-.45,.75,.55)+v)),0.0),60.0)+.35*pow(max(dot(n,normalize(vec3(.7,-.5,.6)+v)),0.0),30.0);if(!gl_FrontFacing)s=0.0;gl_FragColor=vec4(uColor*(0.8+0.6*f)+vec3(s*.8),(uBase+uRim*f+s*.45)*uOp);}',
+    transparent:true,depthWrite:false,side:THREE.DoubleSide});
+}
+/* 둘로 나뉘는 세포막. ax: 0 가로로 나뉨, 1 세로로 나뉨 */
+const MU=30, MV=48;
+function splitCell(ax,Rr,color){
+  const rows=(MU+1)*2,g=new THREE.BufferGeometry(),ix=[];
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(rows*MV*3),3));
+  for(let r=0;r<rows-1;r++)for(let s=0;s<MV;s++){const a=r*MV+s,b=r*MV+(s+1)%MV,c=a+MV,d=b+MV;ix.push(a,c,b,b,c,d)}
+  g.setIndex(ix);g.boundingSphere=new THREE.Sphere(new V(),60);
+  const m=new THREE.Mesh(g,film(color,.075,.72));m.frustumCulled=false;m.renderOrder=6;
+  let last='';
+  m.userData.shape=(el,f,gp)=>{
+    const key=el.toFixed(3)+f.toFixed(3)+gp.toFixed(3);if(key===last)return;last=key;
+    const P=g.attributes.position.array;let o=0;const Rd=Rr*.7937,A=Rr*(1+.14*el),B=Rr*(1-.05*el);
+    const row=(u,side)=>{const p1=u*Math.PI/2,p2=u*Math.PI,x=side*(lerp(A*Math.cos(p1),Rd+Rd*Math.cos(p2),f)+gp),r=lerp(B*Math.sin(p1),Rd*Math.sin(p2),f);
+      for(let s=0;s<MV;s++){const a=s/MV*Math.PI*2,y=r*Math.cos(a),z=r*Math.sin(a);if(ax){P[o]=-y;P[o+1]=x}else{P[o]=x;P[o+1]=y}P[o+2]=z;o+=3}};
+    for(let j=0;j<=MU;j++)row(j/MU,-1);for(let j=MU;j>=0;j--)row(j/MU,1);
+    g.attributes.position.needsUpdate=true;g.computeVertexNormals();
+  };
+  return m;
+}
+const glowTex=(function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);
+  r.addColorStop(0,'rgba(255,250,215,1)');r.addColorStop(.3,'rgba(255,233,160,.7)');r.addColorStop(1,'rgba(255,225,130,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const rodGeo=new THREE.CylinderGeometry(1,1,1,8), ballGeo=new THREE.SphereGeometry(1,40,28);
+const _u=new V(0,1,0),_d=new V();
+function placeFiber(m,x0,y0,z0,x1,y1,z1,r){_d.set(x1-x0,y1-y0,z1-z0);const L=_d.length()||1e-4;_d.divideScalar(L);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.quaternion.setFromUnitVectors(_u,_d);m.scale.set(r,L,r)}
+/* 양쪽 끝을 잇는 방추사 다발(가로 방향, 반지름 1) */
+const arcGeos=[];for(let i=0;i<12;i++){const q=i%2?1:.62,a=i/12*Math.PI*2+.2,pts=[];for(let j=0;j<=16;j++){const t=j/16,k=4*t*(1-t);pts.push(new V(t*2-1,q*k*Math.cos(a),q*k*Math.sin(a)))}
+  arcGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.0075,5,false))}
+function spindle(vert){
+  const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0xcfeaff,transparent:true,opacity:0,depthWrite:false});
+  arcGeos.forEach(q=>g.add(new THREE.Mesh(q,mat)));
+  const pol=[-1,1].map(()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:0,depthWrite:false}));s.scale.setScalar(.6);return s});
+  if(vert)g.rotation.z=Math.PI/2;g.userData={mat,pol};return g;
+}
+/* 식물 세포의 세포벽 */
+function roundBox(w,h,d,r,bv){
+  const s=new THREE.Shape(),x=w-bv,y=h-bv;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:(d-bv)*2,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:6,curveSegments:10});g.translate(0,0,-(d-bv));return g;
+}
+
+/* ---------- 풀어진 염색체(실 모양) ---------- */
+const COIL=(function(){const R=rng(77);const ru=()=>{const u=R()*2-1,t=R()*Math.PI*2,s=Math.sqrt(1-u*u);return new V(s*Math.cos(t),u,s*Math.sin(t))};
+  return CH.map((c,i)=>{
+    const cen=new V([-.32,.34,.3,-.34][i],[.3,-.3,.34,-.32][i],[.2,-.2,-.25,.25][i]),n=c.long?NP:NP,pts=[],p=cen.clone(),d=ru();
+    for(let j=0;j<n;j++){pts.push(p.clone());d.add(ru().multiplyScalar(.8)).normalize();p.addScaledVector(d,c.long?.27:.18);const q=p.clone().sub(cen);if(q.length()>.6){q.setLength(.6);p.copy(cen).add(q);d.addScaledVector(q.normalize(),-1.3).normalize()}}
+    for(let k=0;k<2;k++)for(let j=1;j<n-1;j++)pts[j].lerp(pts[j-1].clone().add(pts[j+1]).multiplyScalar(.5),.5);
+    return pts});
+})();
+
+/* ---------- 단계별 자세 ----------
+   C 염색체 가운데, a 팔 방향, n 염색분체가 벌어지는 방향, w 끌려갈 때 팔이 젖혀지는 방향, b 젖힘, cc 뭉친 정도, sp 벌어짐,
+   o 풀어졌을 때 핵의 가운데, or 핵 크기, sc 크기, op 불투명도 */
+function K(o){return Object.assign({C:[0,0,0],a:[0,1,0],n:[1,0,0],w:[0,0,0],b:0,cc:1,sp:1,th:0,o:[0,0,0],or:1.05,sc:1,op:1},o)}
+const perp=(a,s)=>[a[1]*s,-a[0]*s,0];
+const nrm=(x,y,z)=>{const l=Math.hypot(x,y,z||0);return [x/l,y/l,(z||0)/l]};
+const MIT2=[{C:[-.8,.7,.15],a:nrm(.45,.9)},{C:[.62,-.72,-.1],a:nrm(-.55,.84)},{C:[.8,.62,-.2],a:nrm(-.3,.95)},{C:[-.72,-.62,.2],a:nrm(.6,.8)}];
+const MITY=[1.27,-.48,-1.39,.37]; // 중기에 세로로 늘어선 자리
+function keyM(i,k,s,E){
+  const ks=k?1:-1,y=MITY[i],dx=E.plant?1.5:CX,q=MIT2[i];
+  switch(s){
+    case 0:return K({C:q.C,a:q.a,n:perp(q.a,ks),cc:0,op:k?0:1});
+    case 1:return K({C:q.C,a:q.a,n:perp(q.a,ks),cc:0});
+    case 2:return K({C:q.C,a:q.a,n:perp(q.a,ks)});
+    case 3:return K({C:[0,y,0],n:[ks,0,0]});
+    case 4:return K({C:[ks*(E.plant?1.65:1.7),y*.82,0],n:[ks,0,0],sp:0,b:1,w:[-ks,0,0],o:[ks*1.7,0,0],or:.72});
+    case 5:return K({C:[ks*(E.plant?1.5:1.72),y*.5,0],n:[ks,0,0],sp:0,b:.35,w:[-ks,0,0],cc:.5,o:[ks*(E.plant?1.5:1.72),0,0],or:.72});
+    default:return K({C:[ks*dx,y*.42,0],n:[ks,0,0],sp:0,cc:.12,o:[ks*dx,0,0],or:.78});
+  }
+}
+const EY=i=>CH[i].long?.78:-.92;
+function keyE(i,k,s,E){
+  const c=CH[i],ks=k?1:-1,sd=c.par*(c.long?1:E.flip),sg=sd>=0?1:-1,cx=sd*CX,off=c.long?-.46:.56;
+  const q2=c.long?{P:[-.72,.62],a:nrm(.32,.95)}:{P:[.78,-.66],a:nrm(-.45,.89)},pp=perp(q2.a,1),q=MIT2[i];
+  switch(s){
+    case 0:case 1:return K({C:q.C,a:q.a,n:perp(q.a,ks),cc:0,op:s===0&&k?0:1});
+    case 2:return K({C:[q2.P[0]+pp[0]*sd*.3,q2.P[1]+pp[1]*sd*.3,0],a:q2.a,n:perp(q2.a,ks)});
+    case 3:return K({C:[sd*.33,EY(i),0],n:[ks,0,0]});
+    case 4:return K({C:[sd*1.72,EY(i)*.85,0],n:[0,0,ks],sp:.75,b:1,th:ks*.2,w:[-sd,0,0],o:[cx,0,0],or:.72});
+    case 5:return K({C:[cx,EY(i)*.6,0],n:[ks,0,0],cc:.4,o:[cx,0,0],or:.76});
+    case 6:{const a=c.long?nrm(.75,.66):nrm(.6,-.8);return K({C:[cx+off,c.long?.38:-.4,0],a,n:perp(a,-ks),o:[cx,0,0],or:.76})}
+    case 7:return K({C:[cx+off,0,0],a:[1,0,0],n:[0,ks,0]});
+    case 8:return K({C:[cx+off*.92,ks*1.12,0],a:[1,0,0],n:[0,ks,0],sp:0,b:1,w:[0,-ks,0],o:[cx,ks*QY,0],or:.6});
+    case 9:return K({C:[cx+off*.85,ks*QY,0],a:[1,0,0],n:[0,ks,0],sp:0,cc:.45,o:[cx,ks*QY,0],or:.6});
+    default:return K({C:[cx+off*.3,(k?SPY[0]:SPY[1]),0],a:nrm(.35,1),n:[0,ks,0],sp:0,cc:.6,sc:.5,o:[cx,k?SPY[0]:SPY[1],0],or:.3});
+  }
+}
+const SPY=[2.0,-.75]; // 정자 머리 높이(위 줄, 아래 줄)
+const SPEC={
+  M:{n:7,key:keyM,el:[0,0,0,0,1,.7,0],f:[0,0,0,0,.1,.62,1],g:[0,0,0,0,0,0,.15],fi:[0,0,.55,1,1,0,0],px:[1.8,1.8,1.8,1.85,2.2,2.2,2.2]},
+  E:{n:11,key:keyE,el:[0,0,0,0,1,0,0,0,0,0,0],f:[0,0,0,0,.1,1,1,1,1,1,1],g:[0,0,0,0,0,.15,.15,.15,.15,.15,.15],fi:[0,0,.55,1,1,0,0,0,0,0,0],px:[1.8,1.8,1.8,1.85,2.2,2.2,2.2,2.2,2.2,2.2,2.2],
+     el2:[0,0,0,0,0,0,0,0,1,0,0],f2:[0,0,0,0,0,0,0,0,.1,1,1],g2:[0,0,0,0,0,0,0,0,0,.12,.12],fii:[0,0,0,0,0,0,.55,1,1,0,0],py:[1.4,1.4,1.4,1.4,1.4,1.4,1.4,1.42,1.68,1.68,1.68]}
+};
+const VK=['C','a','n','o'];
+function makeDiv(type){
+  const sp=SPEC[type],E={type,g:new THREE.Group(),p:0,s:0,flip:1,plant:false,lab:true,chr:[],nuc:[],labs:[],glow:[],drag:null};
+  const at=(arr,p)=>{const i=Math.min(sp.n-1,Math.floor(p)),j=Math.min(sp.n-1,i+1);return lerp(arr[i],arr[j],ease(clamp(p-i,0,1)))};
+  E.at=at;
+  /* 염색분체 8개 */
+  CH.forEach((c,i)=>[0,1].forEach(k=>{
+    const m=new THREE.Mesh(tubeGeo(NP),chrMat(c.col));m.frustumCulled=false;m.renderOrder=3;m.userData.tap=pt=>E.onTap&&E.onTap(pt,i);
+    E.g.add(m);E.chr.push({i,k,m,P:new Float32Array(NP*3),rad:new Float32Array(NP),C:new V(),ph:i*1.7+k*.4});
+  }));
+  /* 세포막 */
+  const tapCell=pt=>E.onTap&&E.onTap(pt,-1);
+  E.m1=splitCell(0,R0,0x7fd0ff);E.m1.userData.tap=tapCell;E.g.add(E.m1);
+  /* 핵막 */
+  const nuc=(R,st,pos)=>{const m=new THREE.Mesh(ballGeo,film(0xc3a6ff,.07,.6));m.scale.setScalar(R);m.renderOrder=5;m.userData.tap=tapCell;E.g.add(m);E.nuc.push({m,st,pos,R})};
+  if(type==='M'){
+    nuc(1.3,[1,1,0,0,0,0,0],()=>[0,0]);
+    [-1,1].forEach(s=>nuc(.92,[0,0,0,0,0,.75,1],p=>[s*(E.plant?1.5:lerp(1.72,CX,sm(p,5,6))),0]));
+    const W=2.95,H=2.12,Z=1.55;
+    E.pl=new THREE.Group();
+    E.wall=new THREE.Mesh(roundBox(W,H,Z,.32,.2),film(0x9be46f,.045,.42));E.wall.renderOrder=7;E.wall.userData.tap=tapCell;
+    E.inn=new THREE.Mesh(roundBox(W-.13,H-.13,Z-.13,.28,.18),film(0x7fd0ff,.03,.3));E.inn.renderOrder=6;
+    E.plate=new THREE.Mesh(new THREE.BoxGeometry(.1,H*2-.3,Z*2-.3,1,1,1),new THREE.MeshStandardMaterial({color:0xd8f08a,emissive:0xa8c840,emissiveIntensity:.35,roughness:.5,transparent:true,opacity:.8,depthWrite:false}));E.plate.renderOrder=4;
+    E.pl.add(E.wall,E.inn,E.plate);E.g.add(E.pl);
+  }else{
+    nuc(1.3,[1,1,0,0,0,0,0,0,0,0,0],()=>[0,0]);
+    [-1,1].forEach(s=>nuc(.95,[0,0,0,0,0,.9,0,0,0,0,0],()=>[s*CX,0]));
+    [-1,1].forEach(s=>[-1,1].forEach(t=>nuc(.78,[0,0,0,0,0,0,0,0,0,1,0],()=>[s*CX,t*QY])));
+    E.m2=[-1,1].map(s=>{const m=splitCell(1,RD,0x7fd0ff);m.position.x=s*CX;m.userData.tap=tapCell;E.g.add(m);return m});
+    /* 정자: 머리와 꼬리 */
+    E.sp=[];[-1,1].forEach(s=>[1,-1].forEach((t,ti)=>{
+      const h=new THREE.Mesh(ballGeo,film(0x8be0b0,.12,.8));h.renderOrder=6;h.userData.tap=tapCell;
+      const tl=new THREE.Mesh(tubeGeo(24),new THREE.MeshStandardMaterial({color:0xa9e8c6,roughness:.4,emissive:0x3f8f68,emissiveIntensity:.35,transparent:true}));tl.frustumCulled=false;
+      E.g.add(h,tl);E.sp.push({s,t,h,tl,y0:t*QY,y1:SPY[ti],P:new Float32Array(72),rad:new Float32Array(24).map((_,j)=>lerp(.075,.02,j/23)),ph:s+t*2});
+    }));
+  }
+  /* 방추사 */
+  E.spI=spindle(false);E.g.add(E.spI,...E.spI.userData.pol);
+  if(type==='E')E.spII=[-1,1].map(s=>{const g=spindle(true);g.position.x=s*CX;E.g.add(g,...g.userData.pol);return g});
+  E.kf=E.chr.map(c=>{const m=new THREE.Mesh(rodGeo,new THREE.MeshStandardMaterial({color:0xe9f6ff,emissive:0xbfe6ff,emissiveIntensity:.55,transparent:true,opacity:0,depthWrite:false}));m.renderOrder=2;E.g.add(m);return m});
+  /* 이름표 */
+  const L=(t,st,f,when)=>{const s=label(t,Object.assign({size:.27},LB));s.visible=false;E.g.add(s);E.labs.push({s,st,f,when})};
+  const chC=(i,k)=>E.chr[i*2+k].C;
+  if(type==='M'){
+    L('핵막',[0,1],()=>[1.05,1.12,.3]);L('실처럼 풀어진 염색체',[0],()=>[0,-1.62,.3]);L('복제되어 두 가닥이 된 염색체',[1],()=>[0,-1.62,.3]);
+    L('세포벽',[0,3],()=>[-2.3,2.42,0],()=>E.plant);
+    L('염색체',[2],()=>{const c=chC(0,0);return [c.x-.2,c.y+.75,.3]});L('상동염색체 (모양과 크기가 같은 쌍)',[2],()=>[0,-1.72,.3]);
+    L('염색분체 2개',[3],()=>[.95,1.35,.3]);L('방추사',[3],()=>[-1.15,.95,.3]);L('방추사',[4],()=>[0,1.3,.3]);
+    L('새로 생긴 핵막',[5],()=>[1.7,1.3,.3]);L('세포판',[5],()=>[0,1.45,.3],()=>E.plant);L('안쪽으로 들어가는 세포막',[5],()=>[0,-1.75,.3],()=>!E.plant);
+    [-1,1].forEach(s=>L('딸세포',[6],()=>[s*(E.plant?1.5:CX),-1.55,.5]));
+  }else{
+    L('핵막',[0,1],()=>[1.05,1.12,.3]);L('실처럼 풀어진 염색체',[0],()=>[0,-1.62,.3]);L('복제되어 두 가닥이 된 염색체',[1],()=>[0,-1.62,.3]);
+    L('2가 염색체',[2],()=>[-.72,1.45,.3]);L('2가 염색체',[2],()=>[.9,-1.38,.3]);
+    L('2가 염색체',[3],()=>[0,1.62,.3]);L('방추사',[3],()=>[-1.2,.72,.3]);
+    L('상동염색체 분리',[4],()=>[0,1.55,.3]);
+    [-1,1].forEach(s=>L('딸세포 · 염색체 2개',[5],()=>[s*CX,-1.4,.5]));
+    [-1,1].forEach(s=>L('염색분체 2개',[7],()=>[s*CX,.62,.4]));
+    [-1,1].forEach(s=>L('염색분체 분리',[8],()=>[s*CX,0,.6]));
+    [-1,1].forEach(s=>[-1,1].forEach(t=>L('딸세포',[9],()=>[s*CX,t*QY-1.0,.6])));
+    [0,2].forEach(n=>L('정자',[10],()=>[E.sp[n].s*CX+.95,SPY[0],.3]));
+  }
+  const V3={C:[0,0,0],a:[0,0,0],n:[0,0,0],o:[0,0,0],w:[0,0,0]};
+  E.apply=function(tm){
+    const p=E.p,i0=Math.min(sp.n-2,Math.floor(p)),f=ease(clamp(p-i0,0,1));
+    const wI=at(sp.fi,p),wII=sp.fii?at(sp.fii,p):0,px=at(sp.px,p),py=sp.py?at(sp.py,p):0;
+    E.chr.forEach((c,ci)=>{
+      const A=sp.key(c.i,c.k,i0,E),B=sp.key(c.i,c.k,i0+1,E),ch=CH[c.i],co=COIL[c.i];
+      VK.forEach(q=>{for(let d=0;d<3;d++)V3[q][d]=lerp(A[q][d],B[q][d],f)});
+      const wa=A.b>0?A.w:B.w,wb=B.b>0?B.w:A.w;for(let d=0;d<3;d++)V3.w[d]=lerp(wa[d],wb[d],f);
+      const al=Math.hypot(...V3.a)||1,b=lerp(A.b,B.b,f),cc=lerp(A.cc,B.cc,f),spd=lerp(A.sp,B.sp,f),th=b*(.98+lerp(A.th,B.th,f)),or=lerp(A.or,B.or,f),sc=lerp(A.sc,B.sc,f),op=lerp(A.op,B.op,f);
+      const cs=Math.cos(th)/al,sn=Math.sin(th),bob=.02*cc;
+      const Cx=V3.C[0]+bob*Math.sin(tm*.9+c.i*1.7),Cy=V3.C[1]+bob*Math.cos(tm*1.1+c.i*1.7),Cz=V3.C[2],wob=.03*Math.sin(tm*1.3+c.i*2+(b>0?c.k:0));
+      const thin=.034*lerp(1,.6,clamp((1.05-or)/.5,0,1)),r1=.112*sc;
+      for(let j=0;j<NP;j++){
+        const s=-ch.l1+(ch.l1+ch.l2)*j/(NP-1),so=Math.sqrt(s*s+.0064)-.08,ww=so*sn+b*.16*s*s,nn=spd*(.078+.26*so);
+        const q=co[j],off=c.k?.075:0,wv=wob*s*2;
+        const x=Cx+sc*(V3.a[0]*s*cs+V3.w[0]*ww+V3.n[0]*nn+wv*V3.a[1]),y=Cy+sc*(V3.a[1]*s*cs+V3.w[1]*ww+V3.n[1]*nn-wv*V3.a[0]),z=Cz+sc*(V3.a[2]*s*cs+V3.w[2]*ww+V3.n[2]*nn);
+        const u=V3.o[0]+(q.x+off)*or+.012*Math.sin(tm+j*.5),v=V3.o[1]+(q.y+off*.7)*or+.012*Math.cos(tm*1.1+j*.4),w=V3.o[2]+q.z*or;
+        c.P[j*3]=lerp(u,x,cc);c.P[j*3+1]=lerp(v,y,cc);c.P[j*3+2]=lerp(w,z,cc);
+        c.rad[j]=lerp(thin,r1*(1-.3*Math.exp(-s*s/.008)),cc);
+      }
+      writeTube(c.m.geometry,c.P,c.rad);c.C.set(Cx,Cy,Cz);
+      const pulse=E.hot&&E.hot(c)?.18+.22*(.5+.5*Math.sin(tm*4)):.14;
+      c.m.material.opacity=op;c.m.material.emissiveIntensity=pulse;c.m.material.depthWrite=op>.9;c.m.visible=op>.02;
+      /* 염색체를 당기는 방추사 */
+      const F=E.kf[ci],II=wII>.02,wk=II?wII:wI,sd=type==='M'?(c.k?1:-1):(CH[c.i].par*(CH[c.i].long?1:E.flip)>=0?1:-1);
+      F.visible=wk>.35&&cc>.8;F.material.opacity=clamp((wk-.35)/.65,0,1)*.8;
+      if(F.visible){const kx=Cx+V3.n[0]*.08*spd,ky=Cy+V3.n[1]*.08*spd;if(II)placeFiber(F,sd*CX,(c.k?1:-1)*py,0,kx,ky,Cz,.02);else placeFiber(F,sd*px,0,0,kx,ky,Cz,.02)}
+    });
+    const pol=(g,w,x0,y0,x1,y1)=>{g.visible=w>.02;g.userData.mat.opacity=w*.34;g.userData.pol.forEach((s,n)=>{s.visible=w>.02;s.material.opacity=w;s.position.set(n?x1:x0,n?y1:y0,0);s.scale.setScalar(.6+.05*Math.sin(tm*3+n))})};
+    E.spI.scale.set(px,1.45,1.2);pol(E.spI,wI,-px,0,px,0);
+    if(E.spII)E.spII.forEach((g,n)=>{const x=(n?1:-1)*CX;g.scale.set(py,1.15,1);pol(g,wII,x,-py,x,py)});
+    E.nuc.forEach(o=>{const w=at(o.st,p),q=o.pos(p);o.m.visible=w>.02;o.m.material.uniforms.uOp.value=w;o.m.position.set(q[0],q[1],0);o.m.scale.setScalar(o.R*lerp(.85,1,w))});
+    if(type==='M'){
+      E.m1.visible=!E.plant;E.pl.visible=E.plant;
+      if(!E.plant)E.m1.userData.shape(at(sp.el,p),at(sp.f,p),at(sp.g,p));
+      else{const w=lerp(0,.62,sm(p,4.25,5))+.38*sm(p,5,5.8);E.plate.visible=w>.01;E.plate.scale.set(1,Math.max(.01,w),Math.max(.01,w))}
+    }else{
+      E.m1.visible=p<=5;if(E.m1.visible)E.m1.userData.shape(at(sp.el,p),at(sp.f,p),at(sp.g,p));
+      E.m2.forEach(m=>{m.visible=p>5&&p<=9;if(m.visible)m.userData.shape(at(sp.el2,p),at(sp.f2,p),at(sp.g2,p))});
+      const q=sm(p,9,10);
+      E.sp.forEach(o=>{
+        o.h.visible=p>9;o.tl.visible=q>.3;if(!o.h.visible)return;
+        const x=o.s*CX,y=lerp(o.y0,o.y1,q)+.05*q*Math.sin(tm*1.6+o.ph);
+        o.h.position.set(x,y,0);o.h.scale.set(lerp(RQ,.52,q),lerp(RQ,.68,q),lerp(RQ,.42,q));
+        if(q>.3){const Lt=1.2*sm(q,.3,1);for(let j=0;j<24;j++){const t=j/23;o.P[j*3]=x+.2*t*Math.sin(tm*6+o.ph-t*7);o.P[j*3+1]=y-.62-Lt*t;o.P[j*3+2]=0}writeTube(o.tl.geometry,o.P,o.rad)}
+      });
+    }
+    E.labs.forEach(o=>{let w=0;if(E.lab&&(!o.when||o.when()))o.st.forEach(s=>{w=Math.max(w,1-Math.abs(p-s)*3.5)});o.s.visible=w>.02;if(o.s.visible){o.s.material.opacity=w;o.s.position.set(...o.f())}});
+  };
+  E.shortLeft=()=>E.flip>0?'c':'d';
+  return E;
+}
+
+/* =====================================================
+   글: 단계 설명 (교과서 234~243쪽 용어)
+   ===================================================== */
+const STM=[
+ {n:'분열 전',big:'분열 전',c:1,k:'4개',cells:['abcd'],t:['세포의 크기가 커지고, 염색체는 <b>실처럼 풀어져</b> 있어요.','이 세포에는 염색체가 <b>4개</b> 있어요. 모양과 크기가 같은 <b>상동염색체가 2쌍</b>이에요.','체세포는 생식세포를 제외한, 몸을 이루는 세포예요.']},
+ {n:'분열 전 · DNA 복제',big:'DNA 복제',c:1,k:'4개',cells:['ABCD'],t:['세포가 나누어지기 전에 <b>DNA가 복제되어 2배</b>로 늘어나요.','똑같은 두 가닥이 붙어 있으므로 염색체 수는 그대로 <b>4개</b>예요.']},
+ {n:'전기',big:'전기',c:1,k:'4개',cells:['ABCD'],t:['<b>핵막이 사라지고</b> 두 개의 <b>염색분체</b>로 이루어진 염색체가 나타나요.','X자 모양의 염색체 하나는 복제되어 생긴 염색분체 2개가 붙은 거예요.']},
+ {n:'중기',big:'중기',c:1,k:'4개',cells:['ABCD'],t:['염색체가 <b>세포 중앙에 배열</b>돼요.','상동염색체끼리 결합하지 않고 염색체 4개가 <b>한 줄로</b> 늘어서요. 생식세포분열과 다른 점이에요!']},
+ {n:'후기',big:'후기',c:1,k:'양쪽에 4개씩',cells:['abcd','abcd'],t:['<b>염색분체가 분리</b>되어 세포의 양쪽 끝으로 이동해요.','두 염색분체의 유전정보가 똑같으므로 양쪽 끝에 <b>같은 염색체 4개씩</b> 모여요.']},
+ {n:'말기 및 세포질분열',big:'말기',c:1,k:'핵마다 4개',cells:['abcd','abcd'],t:['염색체가 풀어지고 <b>핵막이 나타나면서</b> 핵이 2개 만들어져요.',{a:'동물 세포는 세포막이 <b>바깥에서 안쪽으로</b> 들어가면서 세포질이 나뉘어요.',p:'식물 세포는 세포 <b>안에서 세포판</b>이 만들어지면서 세포질이 나뉘어요.'}]},
+ {n:'딸세포 2개',big:'딸세포 2개',c:2,k:'4개',cells:['abcd','abcd'],t:['모세포 하나에서 <b>딸세포 2개</b>가 만들어졌어요.','딸세포의 염색체 수(<b>4개</b>)와 유전정보는 <b>모세포와 같아요</b>.','체세포분열로 생물은 <b>성장</b>하고, 손상된 부분을 <b>복구</b>하고, 오래된 세포를 대체해요.']}
+];
+const STE=[
+ {n:'분열 전',big:'분열 전',c:1,k:'4개',cells:()=>['abcd'],t:['염색체가 실처럼 풀어져 있어요.','생식세포를 만들 모세포에는 염색체가 <b>4개</b>, <b>상동염색체 2쌍</b>이 있어요. 한 쌍은 부모에게서 하나씩 받은 거예요.']},
+ {n:'분열 전 · DNA 복제',big:'DNA 복제',c:1,k:'4개',cells:()=>['ABCD'],t:['감수분열이 일어나기 전에 <b>DNA가 한 번 복제</b>돼요.','체세포분열과 똑같이 시작해요. 차이는 다음 단계부터 나타나요!']},
+ {n:'감수 1분열 전기',big:'감수 1분열 전기',c:1,k:'4개',cells:()=>['ABCD'],t:['핵막이 사라지고, <b>상동염색체가 결합</b>하여 <b>2가 염색체</b>를 형성해요.','2가 염색체는 <b>체세포분열에서는 볼 수 없어요</b>.']},
+ {n:'감수 1분열 중기',big:'감수 1분열 중기',c:1,k:'4개',cells:()=>['ABCD'],t:['<b>2가 염색체</b>가 세포 중앙에 배열돼요.','상동염색체가 왼쪽·오른쪽 어느 쪽에 놓일지는 쌍마다 우연히 정해져요. <b>‘염색체 배열 바꾸기’</b>를 눌러 보세요.']},
+ {n:'감수 1분열 후기',big:'감수 1분열 후기',c:1,k:'양쪽에 2개씩',cells:E=>['A'+(E.flip>0?'C':'D'),'B'+(E.flip>0?'D':'C')],t:['<b>상동염색체가 분리</b>되어 세포의 양쪽 끝으로 이동해요.','염색분체는 아직 붙어 있어요. 양쪽 끝에 염색체가 <b>2개씩</b> 모여요.']},
+ {n:'감수 1분열 말기 및 세포질분열',big:'감수 1분열 말기',c:2,k:'2개',half:1,cells:E=>['A'+(E.flip>0?'C':'D'),'B'+(E.flip>0?'D':'C')],t:['핵막이 나타나고 세포질이 나뉘어 <b>딸세포 2개</b>가 생겨요.','상동염색체가 서로 다른 세포로 들어가서 염색체 수가 모세포의 <b>절반(2개)</b>으로 줄었어요!']},
+ {n:'감수 2분열 전기',big:'감수 2분열 전기',c:2,k:'2개',half:1,cells:E=>['A'+(E.flip>0?'C':'D'),'B'+(E.flip>0?'D':'C')],t:['<b>DNA 복제 없이</b> 감수 2분열이 시작돼요.','핵막이 사라지면서 염색분체로 이루어진 염색체가 나타나요.']},
+ {n:'감수 2분열 중기',big:'감수 2분열 중기',c:2,k:'2개',half:1,cells:E=>['A'+(E.flip>0?'C':'D'),'B'+(E.flip>0?'D':'C')],t:['염색체가 세포 중앙에 배열돼요.','상동염색체의 짝은 다른 세포에 있어요. 한 세포에 긴 염색체 1개, 짧은 염색체 1개뿐이에요.']},
+ {n:'감수 2분열 후기',big:'감수 2분열 후기',c:2,k:'양쪽에 2개씩',half:1,cells:E=>['a'+(E.flip>0?'c':'d'),'a'+(E.flip>0?'c':'d'),'b'+(E.flip>0?'d':'c'),'b'+(E.flip>0?'d':'c')],t:['이번에는 <b>염색분체가 분리</b>되어 세포의 양쪽 끝으로 이동해요.','체세포분열 후기와 분리되는 것이 같아요(염색분체).']},
+ {n:'감수 2분열 말기 및 세포질분열',big:'감수 2분열 말기',c:4,k:'2개',half:1,cells:E=>['a'+(E.flip>0?'c':'d'),'a'+(E.flip>0?'c':'d'),'b'+(E.flip>0?'d':'c'),'b'+(E.flip>0?'d':'c')],t:['핵막이 나타나고 세포질이 나뉘어 <b>딸세포 4개</b>가 만들어져요.','염색분체가 분리되었으므로 염색체 수는 <b>2개 그대로</b>예요.']},
+ {n:'생식세포 형성',big:'생식세포',c:4,k:'2개',half:1,cells:E=>['a'+(E.flip>0?'c':'d'),'a'+(E.flip>0?'c':'d'),'b'+(E.flip>0?'d':'c'),'b'+(E.flip>0?'d':'c')],t:['딸세포가 분화하여 <b>정자, 난자</b>와 같은 <b>생식세포</b>가 돼요. (여기서는 정자를 그렸어요)','염색체 수가 체세포의 <b>절반</b>이므로 생식세포분열을 <b>감수분열</b>이라고도 해요.']}
+];
+const ACTM=[{cue:'세포를 눌러 DNA를 복제해 보세요'},{cue:'염색체를 눌러 뭉쳐 보세요'},{cue:'염색체를 눌러 세포 중앙에 배열해 보세요'},{cue:'염색체를 잡고 옆으로 끌어 염색분체를 나눠 보세요',ax:'x'},{cue:'세포를 눌러 핵 2개를 만들어 보세요'},{cue:'세포를 눌러 딸세포 2개를 완성해 보세요'},{cue:'딸세포를 하나씩 눌러 염색체를 확인해 보세요',end:2}];
+const ACTE=[{cue:'세포를 눌러 DNA를 복제해 보세요'},{cue:'염색체를 눌러 상동염색체끼리 결합시켜 보세요'},{cue:'2가 염색체를 눌러 세포 중앙에 배열해 보세요'},{cue:'염색체를 잡고 옆으로 끌어 상동염색체를 나눠 보세요',ax:'x'},{cue:'세포를 눌러 둘로 나눠 보세요'},{cue:'세포를 눌러 감수 2분열을 시작해 보세요'},{cue:'염색체를 눌러 세포 중앙에 배열해 보세요'},{cue:'염색체를 잡고 위아래로 끌어 염색분체를 나눠 보세요',ax:'y'},{cue:'세포를 눌러 딸세포 4개로 나눠 보세요'},{cue:'딸세포를 눌러 생식세포로 분화시켜 보세요'},{cue:'생식세포를 하나씩 눌러 염색체를 확인해 보세요',end:4}];
+
+/* 염색체 그림(대문자: 염색분체 2개, 소문자: 1개) */
+function chIcon(q){const c=CH.find(o=>o.id===q.toLowerCase()),x=q!==q.toLowerCase(),h=c.long?18:12,w=x?11:5;
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><g stroke="'+c.css+'" stroke-width="4" stroke-linecap="round" fill="none">'+(x?'<path d="M2.2 2.2Q7 '+h/2+' 2.2 '+(h-2.2)+'M8.8 2.2Q4 '+h/2+' 8.8 '+(h-2.2)+'"/>':'<path d="M2.5 2.2V'+(h-2.2)+'"/>')+'</g></svg>'}
+const cellIcon=s=>'<span class="cellp">'+s.split('').map(chIcon).join('')+'</span>';
+const stCells=(st,E)=>typeof st.cells==='function'?st.cells(E):st.cells;
+
+let winT=0;
+function celebrate(txt){const w=$('#win');$('#winTxt').textContent=txt;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>w.classList.remove('show'),2800)}
+
+/* =====================================================
+   ① ② 직접 진행하는 실험
+   ===================================================== */
+function Lab(key,type,ST,ACT){
+  const E=makeDiv(type),L={key,E,ST,ACT,s:0,auto:false,found:new Set(),marks:[]},id=key.toLowerCase(),N=ST.length;
+  scene.add(E.g);
+  L.cue=label(ACT[0].cue,{bg:'rgba(255,227,138,.95)',fg:'#3a2c00',size:.29});E.g.add(L.cue);
+  L.arw=[0,1].map(()=>{const l=label('끌기 ▶',{bg:'rgba(255,227,138,.95)',fg:'#3a2c00',size:.25});E.g.add(l);return l});
+  L.cens=()=>type==='M'?[-1,1].map(s=>[s*(E.plant?1.5:CX),0]):E.sp.map(o=>[o.s*CX,o.y1]);
+  L.idle=()=>Math.abs(E.p-L.s)<.02&&!E.drag;
+  const cueText=()=>{const a=ACT[L.s];return a.end?(L.found.size===a.end?(type==='M'?'모세포와 같은 염색체 4개! 눌러서 ② 생식세포분열로 ▶':'모두 염색체 2개! 눌러서 ③ 나란히 비교로 ▶'):a.cue+' ('+L.found.size+'/'+a.end+')'):a.cue};
+  L.setCue=()=>{L.cue.userData.set(cueText());const a=ACT[L.s];if(a.ax==='x'){L.arw[0].userData.set('◀ 끌기');L.arw[1].userData.set('끌기 ▶')}if(a.ax==='y'){L.arw[0].userData.set('▼ 끌기');L.arw[1].userData.set('▲ 끌기')}};
+  L.clearFound=()=>{L.found.clear();L.marks.forEach(m=>{E.g.remove(m);m.material.map.dispose();m.material.dispose()});L.marks=[]};
+  L.stopAuto=()=>{L.auto=false;killTw(key+'auto');$('#'+id+'Auto').textContent='▶ 자동 재생'};
+  L.go=(s,instant)=>{
+    s=clamp(s,0,N-1);if(s!==L.s)L.clearFound();
+    L.s=E.s=s;killTw(key);
+    if(instant)E.p=s;else tweenOwn(key,E.p,s,Math.abs(s-E.p)*1.25+.45,v=>{E.p=v});
+    L.ui();
+  };
+  L.ui=()=>{
+    $$('#'+id+'Chips button').forEach((b,i)=>b.setAttribute('aria-pressed',i===L.s));
+    $('#'+id+'Prev').disabled=L.s===0;$('#'+id+'Next').disabled=L.s===N-1;L.setCue();
+    if(cur===key)showInfo();
+  };
+  L.say=n=>{const st=ST[n],t=st.t[0];say('<b>'+st.n+'</b>'+(typeof t==='string'?t:E.plant?t.p:t.a),6500)};
+  E.onTap=pt=>{
+    if(L.auto)L.stopAuto();if(!L.idle())return;const a=ACT[L.s];
+    if(a.end){
+      if(L.found.size===a.end){say('<b>모두 확인했어요</b>'+(type==='M'?'딸세포 2개 모두 모세포와 염색체 수가 같아요.':'생식세포 4개 모두 염색체 수가 체세포의 절반이에요.'));return}
+      const cs=L.cens();let bi=0,bd=99;cs.forEach((c,i)=>{const d=Math.hypot(c[0]-pt.x,c[1]-pt.y);if(d<bd){bd=d;bi=i}});L.reveal(bi,cs[bi]);
+    }else if(a.ax)say('<b>끌어서 나눠 보세요</b>'+(a.ax==='x'?'염색체를 잡고 왼쪽이나 오른쪽 끝으로 끌어당겨 보세요.':'염색체를 잡고 위쪽이나 아래쪽 끝으로 끌어당겨 보세요.'));
+    else{const n=L.s+1;L.go(n);L.say(n)}
+  };
+  L.reveal=(i,c)=>{
+    if(L.found.has(i))return;L.found.add(i);
+    const list=type==='M'?'abcd':(E.sp[i].s<0?'a'+(E.flip>0?'c':'d'):'b'+(E.flip>0?'d':'c'));
+    const m=label('염색체 '+list.length+'개 ✓',{bg:'rgba(211,249,216,.96)',fg:'#12331a',size:.3});m.position.set(c[0],c[1]+(type==='M'?1.25:.98),.6);E.g.add(m);L.marks.push(m);
+    const end=ACT[L.s].end,done=L.found.size===end;
+    if(type==='M')say('<b>딸세포 '+L.found.size+' / 2 · 염색체 4개</b>'+cellIcon(list)+(done?'<br>두 딸세포는 <b>염색체 수와 유전정보가 모세포와 같아요</b>.':'<br>모세포 '+cellIcon('abcd')+'와 비교해 보세요.'),9000);
+    else{seen.add(list);say('<b>생식세포 '+L.found.size+' / 4 · 염색체 2개</b>'+cellIcon(list)+(done?'<br>긴 염색체 1개, 짧은 염색체 1개씩! <b>상동염색체 중 하나씩만</b> 들어 있어요. ‘염색체 배열 바꾸기’를 누르면 다른 조합도 볼 수 있어요.':'<br>체세포에는 4개 있었는데 절반이 되었어요.'),10000)}
+    L.setCue();renderData();
+    if(done)celebrate(type==='M'?'딸세포 2개, 모두 모세포와 같은 염색체 4개!':'생식세포 4개, 염색체 수는 절반인 2개!');
+  };
+  L.tick=tm=>{
+    E.apply(tm);const a=ACT[L.s],idle=L.idle(),pul=.72+.28*Math.sin(tm*4);
+    L.cue.visible=idle||!!E.drag;L.cue.material.opacity=E.drag?.4:pul;
+    L.cue.position.set(0,type==='M'?(E.plant?2.8:2.75):(L.s>=9?3.35:2.75),0);
+    const sh=!!a.ax&&(idle||!!E.drag),wg=.08*Math.sin(tm*5);
+    L.arw.forEach((l,n)=>{l.visible=sh;if(!sh)return;const d=n?1:-1;l.material.opacity=E.drag?.35:pul;if(a.ax==='x')l.position.set(d*(1.5+wg),-1.15,.4);else l.position.set((n?1:-1)*CX,d*(1.0+wg),.5)});
+  };
+  L.cue.userData.tap=()=>{const a=ACT[L.s];if(a.end&&L.found.size===a.end)setScene(type==='M'?'B':'C');else if(!a.end)E.onTap(new V())};
+  E.hot=()=>L.idle()&&!ACT[L.s].end&&!L.auto;
+  $('#'+id+'Chips').innerHTML=ST.map((s,i)=>'<button data-s="'+i+'" title="'+s.n+'" aria-label="'+(i+1)+'단계 '+s.n+'">'+(i+1)+'</button>').join('');
+  $$('#'+id+'Chips button').forEach(b=>b.onclick=()=>{L.stopAuto();L.go(+b.dataset.s)});
+  $('#'+id+'Prev').onclick=()=>{L.stopAuto();L.go(L.s-1)};$('#'+id+'Next').onclick=()=>{L.stopAuto();L.go(L.s+1)};
+  $('#'+id+'Reset').onclick=()=>{L.stopAuto();L.go(0);hideSay()};
+  $('#'+id+'Auto').onclick=()=>{
+    if(L.auto){L.stopAuto();return}
+    L.auto=true;$('#'+id+'Auto').textContent='■ 멈추기';hideSay();if(L.s>=N-1)L.go(0,true);
+    const step=()=>{if(!L.auto)return;if(L.s>=N-1){L.stopAuto();return}L.go(L.s+1);delay(key+'auto',3,step)};delay(key+'auto',.6,step);
+  };
+  return L;
+}
+const seen=new Set(); // ②에서 확인한 생식세포 조합
+let cur='A';
+
+/* =====================================================
+   ③ 나란히 비교
+   ===================================================== */
+const CMP=[
+  {m:0,e:0,n:'모세포',t:['두 세포 모두 염색체 <b>4개</b>, 상동염색체 <b>2쌍</b>으로 시작해요.']},
+  {m:1,e:1,n:'DNA 복제',t:['분열하기 전에 두 세포 모두 <b>DNA가 한 번 복제</b>돼요. 여기까지는 똑같아요.']},
+  {m:3,e:3,n:'중기 ↔ 감수 1분열 중기',t:['체세포분열: 염색체 4개가 <b>따로따로</b> 세포 중앙에 배열돼요.','생식세포분열: 상동염색체가 결합한 <b>2가 염색체</b>가 배열돼요.']},
+  {m:4,e:4,n:'후기 ↔ 감수 1분열 후기',t:['체세포분열: <b>염색분체</b>가 분리돼요.','생식세포분열: <b>상동염색체</b>가 분리돼요.']},
+  {m:6,e:5,n:'딸세포 2개',t:['체세포분열은 여기서 끝! 딸세포의 염색체는 <b>4개</b>예요.','생식세포분열은 염색체가 <b>2개</b>로 줄었고, 한 번 더 분열해요.']},
+  {m:6,e:7,n:'감수 2분열 중기',t:['생식세포분열만 <b>DNA 복제 없이</b> 두 번째 분열을 해요.']},
+  {m:6,e:8,n:'감수 2분열 후기',t:['이번에는 체세포분열 후기처럼 <b>염색분체</b>가 분리돼요.']},
+  {m:6,e:9,n:'분열 결과',t:['체세포분열: 염색체 4개인 딸세포 <b>2개</b> → 성장, 손상된 조직의 복구','생식세포분열: 염색체 2개인 딸세포 <b>4개</b> → 생식세포를 만들어 종을 보존']}
+];
+const ROWS=[['분열 횟수',['1회','2회'],0,1],['딸세포 수',['2개','4개'],0,1],['2가 염색체',['형성 ○','형성 ×'],1,0],['염색체 수',['그대로','절반'],0,1]];
+
+/* =====================================================
+   ④ 세대와 염색체 수
+   ===================================================== */
+const D={g:new THREE.Group(),mode:'red',gen:1,N:4,step:0,busy:false,hist:{red:[4],no:[4]},done:new Set(),obj:[]};
+const FAM={f:[0xe5484d,0xf39a9d,0xf7a823,0xfbd08a],m:[0x4a8df8,0xa3c6ff,0x18bfae,0x8fe3d8]};
+const rodG=[.9,.55].map(L=>{const g=tubeGeo(NP),P=new Float32Array(NP*3),r=new Float32Array(NP);for(let j=0;j<NP;j++){const s=j/(NP-1)-.5;P[j*3]=.1*Math.cos(s*Math.PI);P[j*3+1]=s*L;r[j]=.105*(1-.28*Math.exp(-Math.pow((s-.06)*L,2)/.006))}writeTube(g,P,r);return g});
+function rodsOf(fam,n){const a=[];for(let i=0;i<n;i++)a.push({c:FAM[fam][i%4],L:i%4<2?0:1});return a}
+function dCell(rods,R,col,txt){
+  const g=new THREE.Group(),m=new THREE.Mesh(ballGeo,film(col,.09,.8));m.scale.setScalar(R);m.renderOrder=6;m.userData.tap=()=>D.tap();g.add(m);
+  const n=rods.length,cols=n<=4?n:Math.ceil(Math.sqrt(n*1.5)),rows=Math.ceil(n/cols),k=Math.min(1.5*R/(cols*.42),1.5*R/(rows*1.0),R*.85);
+  rods.forEach((r,i)=>{const o=new THREE.Mesh(rodG[r.L],chrMat(r.c));o.frustumCulled=false;const ro=Math.floor(i/cols),ci=i%cols,inR=Math.min(cols,n-ro*cols);
+    o.scale.setScalar(k);o.position.set((ci-(inR-1)/2)*.42*k,((rows-1)/2-ro)*1.0*k,0);o.rotation.z=(i%2?-.12:.12);o.renderOrder=3;g.add(o)});
+  const lb=label(txt,Object.assign({size:.32},LB));lb.position.set(0,-R-.24,.3);g.add(lb);g.userData={rods,lb,R};D.g.add(g);D.obj.push(g);return g;
+}
+const DP={f:[-2.35,1.95],m:[2.35,1.95],gf:[-1.35,-.25],gm:[1.35,-.25],z:[0,-2.15]};
+D.wipe=()=>{D.obj.forEach(o=>{D.g.remove(o);o.userData.lb.material.map.dispose()});D.obj=[]};
+D.parents=()=>{
+  D.wipe();D.step=0;
+  D.f=dCell(rodsOf('f',D.N),1.0,0x7fd0ff,'암컷 체세포 · '+D.N+'개');D.f.position.set(...DP.f,0);
+  D.m=dCell(rodsOf('m',D.N),1.0,0x7fd0ff,'수컷 체세포 · '+D.N+'개');D.m.position.set(...DP.m,0);
+};
+D.reset=mode=>{killTw('D');D.busy=false;if(mode)D.mode=mode;D.gen=1;D.N=4;D.hist[D.mode]=[4];D.parents();D.ui()};
+const half=a=>{const o=[];for(let i=0;i<a.length;i+=4)o.push(a[i],a[i+3]);return o};
+D.next=()=>{
+  if(D.busy)return;const red=D.mode==='red',h=D.hist[D.mode];
+  if(D.step===2){if(D.gen>=3){D.reset();return}
+    D.busy=true;D.ui();const z=D.z,from=z.position.clone();[D.f,D.m].forEach(o=>o.visible=false);
+    tweenOwn('D',0,1,.9,v=>{z.position.set(lerp(from.x,DP.f[0],v),lerp(from.y,DP.f[1],v),0)},()=>{D.N=h[h.length-1];D.parents();D.busy=false;D.ui();say('<b>'+D.gen+'세대가 자라 어버이가 되었어요</b>체세포분열로 자라므로 몸을 이루는 세포의 염색체 수는 수정란과 같은 '+D.N+'개예요.')});return}
+  D.busy=true;D.ui();
+  if(D.step===0){
+    const mk=(p,fam,to,nm)=>{const r=red?half(p.userData.rods):p.userData.rods.slice(),c=dCell(r,.78,0x8be0b0,nm+' · '+r.length+'개');c.position.copy(p.position);tweenOwn('D',0,1,1.1,v=>{c.position.set(lerp(p.position.x,to[0],v),lerp(p.position.y,to[1],v),0);c.scale.setScalar(.3+.7*v)});return c};
+    D.gf=mk(D.f,'f',DP.gf,'난자');D.gm=mk(D.m,'m',DP.gm,'정자');const n=D.gf.userData.rods.length;
+    delay('D',1.15,()=>{D.step=1;D.busy=false;D.ui();say(red?'<b>생식세포분열 → 염색체 '+n+'개</b>생식세포의 염색체 수는 체세포('+D.N+'개)의 <b>절반</b>이에요.':'<b>만약 줄어들지 않는다면 → 염색체 '+n+'개</b>생식세포도 체세포와 똑같이 염색체를 '+n+'개 가지게 돼요.',7000)});
+  }else{
+    const a=D.gf.position.clone(),b=D.gm.position.clone();
+    tweenOwn('D',0,1,1.1,v=>{D.gf.position.lerpVectors(a,new V(-.25,DP.z[1],0),v);D.gm.position.lerpVectors(b,new V(.25,DP.z[1],0),v)},()=>{
+      const r=D.gf.userData.rods.concat(D.gm.userData.rods);[D.gf,D.gm].forEach(o=>o.visible=false);
+      D.z=dCell(r,1.0,0xffd98a,'수정란 · '+r.length+'개');D.z.position.set(...DP.z,0);h.push(r.length);D.gen++;
+      tweenOwn('D',0,1,.5,v=>D.z.scale.setScalar(.6+.4*v),()=>{
+        D.step=2;D.busy=false;const n=r.length;
+        if(D.gen>=3){D.done.add(D.mode)}
+        D.ui();
+        say(red?'<b>수정 → 다시 '+n+'개!</b>절반씩 받은 염색체가 합쳐져 자손의 염색체 수가 <b>부모와 같아요</b>.':'<b>수정 → '+n+'개로 2배!</b>세대를 거듭할 때마다 염색체 수가 <b>2배씩</b> 늘어나요. 실제 생물에서는 이런 일이 일어나지 않아요.',8000);
+        if(D.gen>=3&&D.done.size===2&&!D.won){D.won=true;celebrate('생식세포분열 덕분에 염색체 수가 일정하게 유지돼요!')}
+      });
+    });
+  }
+};
+D.tap=()=>{if(!(D.step===2&&D.gen>=3))D.next()};
+D.ui=()=>{
+  $('#dRed').setAttribute('aria-pressed',D.mode==='red');$('#dNo').setAttribute('aria-pressed',D.mode==='no');
+  const b=$('#dNext');b.disabled=D.busy;b.textContent=D.step===0?'생식세포 만들기 ▶':D.step===1?'수정시키기 ▶':D.gen>=3?'처음부터 다시':'다음 세대로 ▶';
+  if(cur==='D')showInfo();
+};
+
+/* =====================================================
+   장면 만들기 · 화면 전환
+   ===================================================== */
+const A=Lab('A','M',STM,ACTM), B=Lab('B','E',STE,ACTE);
+const C={g:new THREE.Group(),M:makeDiv('M'),E:makeDiv('E'),s:0,auto:false,ans:ROWS.map(()=>[-1,-1]),bad:null};
+scene.add(C.g,D.g);C.g.add(C.M.g,C.E.g);
+[C.M,C.E].forEach(E=>E.labs.forEach(o=>{E.g.remove(o.s)}));[C.M,C.E].forEach(E=>E.labs=[]);
+C.tM=label('체세포분열',Object.assign({size:.62},LB));C.tE=label('생식세포분열',Object.assign({size:.62},LB));
+C.nM=label('분열 전',Object.assign({size:.52},LT));C.nE=label('분열 전',Object.assign({size:.52},LT));C.g.add(C.tM,C.tE,C.nM,C.nE);
+C.vs=label('↔',Object.assign({size:.9},LT));C.g.add(C.vs);
+C.layout=()=>{const v=portrait,q=v?[[0,4.55],[0,-4.05]]:[[-4.35,0],[4.35,0]];
+  C.M.g.position.set(q[0][0],q[0][1],0);C.E.g.position.set(q[1][0],q[1][1],0);
+  const up=v?2.95:3.75,dn=v?-2.85:-3.75;C.tM.position.set(q[0][0],q[0][1]+up,0);C.tE.position.set(q[1][0],q[1][1]+up+(v?.5:0),0);C.nM.position.set(q[0][0],q[0][1]+dn,0);C.nE.position.set(q[1][0],q[1][1]+dn-(v?.55:0),0);C.vs.visible=!v};
+C.stopAuto=()=>{C.auto=false;killTw('Cauto');$('#cAuto').textContent='▶ 자동 재생'};
+C.go=(s,inst)=>{s=clamp(s,0,CMP.length-1);C.s=s;killTw('C');const q=CMP[s];
+  [[C.M,q.m],[C.E,q.e]].forEach(([E,t])=>{if(inst)E.p=t;else tweenOwn('C',E.p,t,Math.min(3.2,Math.abs(t-E.p)*1.1+.5),v=>{E.p=v})});
+  C.nM.userData.set(STM[q.m].n);C.nE.userData.set(STE[q.e].n);
+  $$('#cChips button').forEach((b,i)=>b.setAttribute('aria-pressed',i===s));$('#cPrev').disabled=s===0;$('#cNext').disabled=s===CMP.length-1;if(cur==='C')showInfo()};
+[C.M,C.E].forEach(E=>E.onTap=()=>{if(C.auto)C.stopAuto();if(C.s<CMP.length-1)C.go(C.s+1);else say('<b>분열 결과</b>설명란의 비교표에서 알맞은 것을 골라 표를 완성해 보세요.')});
+$('#cChips').innerHTML=CMP.map((s,i)=>'<button data-s="'+i+'" title="'+s.n+'" aria-label="'+(i+1)+'단계 '+s.n+'">'+(i+1)+'</button>').join('');
+$$('#cChips button').forEach(b=>b.onclick=()=>{C.stopAuto();C.go(+b.dataset.s)});
+$('#cPrev').onclick=()=>{C.stopAuto();C.go(C.s-1)};$('#cNext').onclick=()=>{C.stopAuto();C.go(C.s+1)};
+$('#cReset').onclick=()=>{C.stopAuto();C.ans=ROWS.map(()=>[-1,-1]);C.go(0);hideSay()};
+$('#cAuto').onclick=()=>{if(C.auto){C.stopAuto();return}C.auto=true;$('#cAuto').textContent='■ 멈추기';if(C.s>=CMP.length-1)C.go(0,true);
+  const step=()=>{if(!C.auto)return;if(C.s>=CMP.length-1){C.stopAuto();return}C.go(C.s+1);delay('Cauto',3.4,step)};delay('Cauto',.6,step)};
+
+const SC={
+  A:{g:A.E.g,hint:'세포와 염색체를 직접 누르거나 끌어서 체세포분열을 진행해 보세요 (‘다음 단계 ▶’ 버튼도 돼요)',view:p=>p?[3.55,3.6,.4]:[3.9,3.2,.15]},
+  B:{g:B.E.g,hint:'세포와 염색체를 직접 누르거나 끌어서 생식세포분열을 진행해 보세요 (‘다음 단계 ▶’ 버튼도 돼요)',view:p=>p?[3.55,3.9,.8]:[4.0,3.55,.2]},
+  C:{g:C.g,hint:'같은 단계에서 두 세포가 어떻게 다른지 비교해 보세요',view:p=>p?[3.75,8.9,-1.1]:[8.1,4.5,0]},
+  D:{g:D.g,hint:'‘생식세포 만들기’와 ‘수정시키기’를 눌러 다음 세대의 염색체 수를 확인해 보세요',view:p=>p?[3.6,3.9,-.2]:[4.2,3.75,-.2]}
+};
+function showInfo(){
+  let title='',items=[],big='';
+  if(cur==='A'||cur==='B'){const L=cur==='A'?A:B,st=L.ST[L.s];big=st.big;title=(L.s+1)+'/'+L.ST.length+' · '+st.n;items=st.t.map(t=>typeof t==='string'?t:(L.E.plant?t.p:t.a))}
+  else if(cur==='C'){const q=CMP[C.s];title=(C.s+1)+'/'+CMP.length+' · '+q.n;items=q.t}
+  else{big=D.gen+'세대';title=D.mode==='red'?'생식세포분열과 염색체 수':'염색체 수가 줄지 않는다면?';
+    items=D.mode==='red'?['생식세포분열을 하면 생식세포의 염색체 수가 체세포의 <b>절반</b>이 돼요.','정자와 난자가 <b>수정</b>하면 자손의 염색체 수는 부모와 <b>같아져요</b>.','그래서 세대가 바뀌어도 종마다 염색체 수가 <b>일정하게 유지</b>돼요.']:['생식세포의 염색체 수가 체세포와 같다고 <b>상상</b>해 봐요. 실제로 일어나는 일은 아니에요.','수정할 때마다 염색체 수가 <b>2배씩</b> 늘어나서 종마다 일정한 염색체 수를 유지할 수 없어요.']}
+  $('#big').textContent=big;$('#infoTitle').textContent=title;$('#infoList').innerHTML=items.map(t=>'<li>'+t+'</li>').join('');renderData();
+}
+const LEG='<div class="legend2">'+CH.map(c=>'<span><i style="background:'+c.css+'"></i>'+c.nm.replace('에게서 받음','')+'</span>').join('')+'</div>';
+function renderData(){
+  const el=$('#infoData'),ct=$('#cnt');let h='';ct.classList.toggle('show',cur!=='C');
+  if(cur==='A'||cur==='B'){
+    const L=cur==='A'?A:B,st=L.ST[L.s],cs=stCells(st,L.E),a=L.ACT[L.s];
+    ct.innerHTML='<div class="in"><div class="ln">세포 수 <b>'+st.c+'개</b></div><div class="ln">'+(/씩|핵마다/.test(st.k)?'염색체':'세포당 염색체')+' <b class="'+(st.half?'hot':'')+'"'+(st.k.length>3?' style="font-size:15px"':'')+'>'+st.k+'</b></div><div class="cells">'+cs.map(cellIcon).join('')+'</div></div>';
+    h='<div class="card mission"><b>직접 해 보기</b> · '+a.cue+(a.end?' ('+L.found.size+'/'+a.end+')':'')+'</div>';
+    if(cur==='B'&&(L.s===3||L.s>=9)){const all=['ac','bd','ad','bc'];h+='<div class="card"><b>확인한 생식세포 조합 '+seen.size+' / 4</b><div class="cells" style="max-width:none;margin-top:5px">'+all.map(q=>seen.has(q)?cellIcon(q):'<span class="cellp" style="opacity:.5">?</span>').join('')+'</div><div class="note2">배열을 바꾸면 다른 조합의 생식세포가 만들어져요. 상동염색체가 분리되면서 <b>유전자의 새로운 조합</b>이 생겨요.</div></div>'}
+    h+=LEG+'<div class="note2">같은 크기끼리 상동염색체예요. '+(cur==='A'?'이해하기 쉽게 염색체가 4개인 세포로 그렸어요. 사람의 체세포에는 46개가 있어요.':'염색체가 4개인 세포로 그렸고, 염색체 일부가 서로 바뀌는 현상은 생략했어요.')+'</div>';
+  }else if(cur==='C'){
+    const n=C.ans.reduce((s,r,i)=>s+(r[0]===ROWS[i][2])+(r[1]===ROWS[i][3]),0);
+    h='<div class="card mission"><b>해 보기</b> · 알맞은 것을 골라 비교표를 완성해 보세요 ('+n+'/8)</div><div class="card"><table class="cmp"><tr><th></th><th>체세포분열</th><th>생식세포분열</th></tr>'+
+      ROWS.map((r,i)=>'<tr><th>'+r[0]+'</th>'+[0,1].map(j=>'<td><span class="pick">'+r[1].map((o,k)=>{const ok=C.ans[i][j]===r[2+j],cl=ok?(k===r[2+j]?'ok':'off'):(C.bad&&C.bad.join()===[i,j,k].join()?'no':'');return '<button data-p="'+i+','+j+','+k+'" class="'+cl+'"'+(ok?' disabled':'')+'>'+o+'</button>'}).join('')+'</span></td>').join('')+'</tr>').join('')+'</table></div>'+(n===8?'<div class="card" style="margin-top:8px"><b>생물학적 의미</b><br>체세포분열 → <b>성장</b>, 손상된 조직의 복구<br>생식세포분열 → 생식세포를 만들어 <b>종을 보존</b></div>':'')+LEG;
+  }else{
+    const H=D.hist[D.mode],up=D.mode==='no';
+    ct.innerHTML='<div class="in"><div class="gen">'+[0,1,2].map(i=>'<div class="ln">'+(i+1)+'세대 <b class="'+(up&&i&&H[i]?'hot':'')+'">'+(H[i]?H[i]+'개':'?')+'</b>'+(H[i]?'<i class="bar'+(up?' up':'')+'" style="width:'+H[i]*4+'px"></i>':'')+'</div>').join('')+'</div></div>';
+    h='<div class="card mission"><b>해 보기</b> · 두 경우를 모두 3세대까지 진행해 비교해 보세요 ('+D.done.size+'/2)</div><div class="card"><table class="t"><tr><th>생물</th><th>체세포</th><th>생식세포</th><th>수정란</th></tr>'+
+      [['초파리',8],['완두',14],['양파',16],['고양이',38],['사람',46]].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'개</td><td>'+r[1]/2+'개</td><td>'+r[1]+'개</td></tr>').join('')+'</table></div><div class="note2">모형 세포는 염색체가 4개인 생물로 그렸어요. 색이 옅은 염색체는 상동염색체의 짝이에요.</div>';
+  }
+  el.innerHTML=h;
+  $$('#infoData [data-p]').forEach(b=>b.onclick=()=>{const [i,j,k]=b.dataset.p.split(',').map(Number);
+    if(k===ROWS[i][2+j]){C.ans[i][j]=k;C.bad=null;renderData();if(C.ans.every((r,q)=>r[0]===ROWS[q][2]&&r[1]===ROWS[q][3]))celebrate('비교표를 완성했어요!')}
+    else{C.bad=[i,j,k];renderData();const g=[['체세포분열은 한 번, 생식세포분열은 감수 1분열과 2분열로 두 번 분열해요.',7],['8단계 ‘분열 결과’에서 세포 수를 세어 보세요.',7],['3단계 ‘중기’에서 상동염색체가 결합했는지 비교해 보세요.',2],['8단계에서 딸세포 하나의 염색체를 세어 보세요.',7]][i];say('<b>다시 관찰해 봐요</b>'+g[0]);C.stopAuto();C.go(g[1])}});
+}
+function setScene(k){
+  if(!SC[k])k='A';A.stopAuto();B.stopAuto();C.stopAuto();
+  cur=k;hideSay();$('#win').classList.remove('show');
+  Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
+  $$('.ctrl').forEach(c=>c.classList.toggle('on',c.dataset.for===k));
+  $('#hint').textContent=SC[k].hint;$('#hint').style.opacity=1;clearTimeout(setScene.h);setScene.h=setTimeout(()=>$('#hint').style.opacity=0,7000);
+  showInfo();fit(true);
+}
+$$('#tabs button').forEach(b=>b.onclick=()=>setScene(b.dataset.sc));
+$$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true));
+$$('[data-lab]').forEach(b=>b.onchange=()=>{A.E.lab=B.E.lab=b.checked;$$('[data-lab]').forEach(o=>o.checked=b.checked)});
+$('#infoToggle').onclick=()=>{const c=$('#info').classList.toggle('collapsed');$('#infoToggle').textContent=c?(window.innerWidth<=720?'설명·결과 보기':'펼치기'):'접기';$('#infoToggle').setAttribute('aria-expanded',!c);fit(true)};
+if(window.innerWidth<=720){$('#info').classList.add('collapsed');$('#infoToggle').textContent='설명·결과 보기';$('#infoToggle').setAttribute('aria-expanded','false')}
+const setPlant=v=>{A.E.plant=v;$('#aPlant').setAttribute('aria-pressed',v);$('#aAnimal').setAttribute('aria-pressed',!v);A.clearFound();A.ui()};
+$('#aPlant').onclick=()=>setPlant(true);$('#aAnimal').onclick=()=>setPlant(false);
+$('#bFlip').onclick=()=>{killTw('flip');const to=B.flipTo=-(B.flipTo||1);B.clearFound();tweenOwn('flip',B.E.flip,to,.9,v=>{B.E.flip=v},()=>{B.E.flip=to;B.ui()});
+  say('<b>짧은 상동염색체의 자리를 바꿨어요</b>쌍마다 어느 쪽에 놓일지는 우연이에요. 끝까지 진행해서 생식세포의 염색체 조합이 어떻게 달라지는지 확인해 보세요.',7000)};
+$('#dRed').onclick=()=>D.reset('red');$('#dNo').onclick=()=>D.reset('no');$('#dNext').onclick=()=>D.next();$('#dReset').onclick=()=>{D.reset();hideSay()};
+
+/* ---------- 카메라 ---------- */
+let portrait=null;
+function fit(force){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;
+  if(p!==portrait){portrait=p;force=true;C.layout()}
+  if(!force){if(camera.view&&camera.view.enabled)camera.setViewOffset(w,h,camera.view.offsetX,0,w,h);return}
+  const [hw,hh,ty]=SC[cur].view(portrait),col=$('#info').classList.contains('collapsed');
+  const off=(!portrait&&w>760&&!col)?Math.min(390,w*.34):0;
+  if(off)camera.setViewOffset(w,h,off/2,0,w,h);else camera.clearViewOffset();
+  const asp=(w-off)/h,tf=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=Math.max(hw/(tf*asp),hh/tf)+.9;
+  controls.target.set(0,ty,0);camera.position.set(0,ty+d*.05,d);controls.update();
+}
+new ResizeObserver(()=>fit(false)).observe(stage);
+
+/* ---------- 누르기 · 끌기 ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),zPlane=new THREE.Plane(new V(0,0,1),0);let down=null;
+const aim=e=>{const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)};
+const worldAt=e=>{aim(e);const w=new V();return ray.ray.intersectPlane(zPlane,w)?w:null};
+const labNow=()=>cur==='A'?A:cur==='B'?B:null;
+stage.addEventListener('pointerdown',e=>{
+  if(e.target!==canvas)return;down={x:e.clientX,y:e.clientY};$('#hint').style.opacity=0;
+  const L=labNow();if(!L||L.E.drag||!L.idle())return;const a=L.ACT[L.s];if(!a.ax)return;
+  const w=worldAt(e);if(!w)return;let bd=.85;let hit=false;L.E.chr.forEach(c=>{const d=Math.hypot(c.C.x-w.x,c.C.y-w.y);if(d<bd){bd=d;hit=true}});if(!hit)return;
+  L.stopAuto();L.E.drag={id:e.pointerId,w0:w,ax:a.ax,base:L.s,pr:0,moved:false};controls.enabled=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}hideSay();
+},true);
+canvas.addEventListener('pointermove',e=>{const L=labNow(),q=L&&L.E.drag;if(!q||e.pointerId!==q.id)return;const w=worldAt(e);if(!w)return;
+  q.pr=clamp(Math.abs(w[q.ax]-q.w0[q.ax])/1.15,0,1);if(q.pr>.04)q.moved=true;L.E.p=q.base+q.pr});
+function endDrag(e){
+  [A,B].forEach(L=>{const q=L.E.drag;if(!q||e.pointerId!==q.id)return;L.E.drag=null;controls.enabled=true;down=null;
+    if(q.pr>.45){L.go(q.base+1);L.say(q.base+1)}
+    else{killTw(L.key);tweenOwn(L.key,L.E.p,q.base,.4,v=>{L.E.p=v});say(q.moved?'<b>조금 더 끌어 보세요</b>세포의 끝 가까이까지 당겨야 나누어져요.':'<b>끌어서 나눠 보세요</b>염색체를 누른 채 화살표 쪽으로 움직여 보세요.')}
+  });
+}
+canvas.addEventListener('pointerup',e=>{
+  if([A,B].some(L=>L.E.drag)){endDrag(e);return}
+  if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)return;down=null;aim(e);
+  const hits=ray.intersectObjects(SC[cur].g.children,true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});
+  const cueHit=hits.find(h=>h.object===A.cue||h.object===B.cue);if(cueHit){cueHit.object.userData.tap();return}
+  for(const h of hits){let o=h.object;while(o&&!o.userData.tap)o=o.parent;if(o){o.userData.tap(h.point);return}}
+});
+canvas.addEventListener('pointercancel',endDrag);
+
+/* ---------- 시작 ---------- */
+let last=performance.now();
+function frame(dt,tm){
+  runTweens(dt);
+  if(cur==='A')A.tick(tm);else if(cur==='B')B.tick(tm);else if(cur==='C'){C.M.apply(tm);C.E.apply(tm)}else D.obj.forEach((o,i)=>{o.rotation.y=.12*Math.sin(tm*.8+i)});
+  controls.update();renderer.render(scene,camera);
+}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;frame(dt,now/1000);requestAnimationFrame(loop)}
+const qs=new URLSearchParams(location.search);if(qs.get('embed')==='1')document.body.classList.add('embed');
+A.go(0,true);B.go(0,true);C.go(0,true);D.reset('red');
+fit(true);setScene((qs.get('sc')||'A').toUpperCase());
+window.__app={A,B,C,D,SC,setScene,camera,frame,renderer,scene,seen,get cur(){return cur}};
+requestAnimationFrame(loop);
+
+});
+</script>
+</body>
+</html>
