@@ -467,15 +467,36 @@ function addPick(obj,station,grab,r,off,geo){
 const ray=new THREE.Raycaster();const ndc=new THREE.Vector2();
 function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
 function rayPlane(e,plane){setNDC(e);ray.setFromCamera(ndc,camera);const p=new V3();return ray.ray.intersectPlane(plane,p)?p:null;}
+// 누른 자리에 실제로 보이는 물체를 고르고, 빈틈을 눌렀으면 화면에서 가장 가까운 물체를 골라요
+const _c=new V3();
+function pickAt(e){
+  setNDC(e);ray.setFromCamera(ndc,camera);
+  const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
+  const hits=ray.intersectObjects(list,false).filter((h,i,a)=>a.findIndex(q=>q.object===h.object)===i);
+  if(hits.length<2)return hits[0]||null;
+  let best=null,bd=1e9;
+  for(const h of hits){const o=h.object.parent,dr=o.userData.dr;
+    const s=ray.intersectObjects(dr?[o,dr]:[o],true).find(q=>q.object.material!==M.hit);
+    if(s&&s.distance<bd){bd=s.distance;best=h;}}
+  if(best)return best;
+  for(const h of hits){const s=toScreen(h.object.getWorldPosition(_c)),d=Math.hypot(s[0]-e.clientX,s[1]-e.clientY);if(d<bd){bd=d;best=h;}}
+  return best;
+}
+// 마우스를 올리면 집힐 물체를 미리 알려 줘요(스포이트 고무주머니가 밝아짐)
+let hovDr=null;
+function setHover(dr){if(hovDr===dr)return;if(hovDr)hovDr.userData.bulb.material.emissive.setHex(0);hovDr=dr;if(dr)dr.userData.bulb.material.emissive.setHex(0x9a6a00);}
+stage.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||e.buttons)return;
+  const h=camAnim?null:pickAt(e);setHover(h&&h.object.parent.userData.dr||null);stage.style.cursor=h?'grab':'';
+});
+stage.addEventListener('pointerleave',()=>setHover(null));
 let camAnim=null;
 function onDown(e){
   ensureAudio();
   if(e.button>0||camAnim)return;
-  setNDC(e);ray.setFromCamera(ndc,camera);
-  const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
-  const hits=ray.intersectObjects(list,false);
+  const hit=pickAt(e);
   let h=null;
-  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(hit)h=hit.object.userData.p.grab(e,hit)||null;
   if(!h)return;
   e.stopPropagation();e.preventDefault();
   // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
@@ -516,6 +537,44 @@ function tagTex(text,ratio){return canvasTex(512,Math.round(512/ratio),(g,W,H)=>
   let s=H*.56;const f=()=>g.font=`700 ${s}px "IBM Plex Sans KR","Malgun Gothic",sans-serif`;f();const m=g.measureText(text).width;if(m>W*.84){s*=W*.84/m;f();}
   g.fillStyle='#1b1c1e';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,H/2+4);});}
 function labelTex(text,w,bg,fg,font){return canvasTex(w||512,128,(g,W,H)=>{g.fillStyle=bg||'#fdfcf7';g.fillRect(0,0,W,H);g.fillStyle=fg||'#1b1c1e';g.font=font||'700 46px "IBM Plex Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2,H/2+2);});}
+// 스포이트: 병과 따로 움직여요. 원점은 병 바닥, 유리관 끝은 y=TIPY
+const TIPY=.8,droppers=[];
+const pipGlass=new THREE.MeshPhysicalMaterial({color:0xd3e4ee,roughness:.04,transparent:true,opacity:.36,clearcoat:1,envMapIntensity:1.7,side:THREE.DoubleSide,depthWrite:false});
+const pipGeo=new THREE.LatheGeometry([[.17,TIPY],[.2,1.5],[.4,2.2],[.42,2.5],[.42,7.2]].map(p=>new THREE.Vector2(p[0],p[1])),20);
+const pipNib=new THREE.CylinderGeometry(.3,.1,1.35,14),pipCol=new THREE.CylinderGeometry(.31,.31,1,16).translate(0,.5,0);
+function makeDropper(par,pos,liqHex,cap,bulbHex,tilt){
+  const d=new THREE.Group();d.position.copy(pos);par.add(d);
+  addM(d,pipGeo,pipGlass);
+  const lm=liquidMat(liqHex,.9),nib=addM(d,pipNib,lm,0,1.53,0),col=addM(d,pipCol,lm,0,2.2,0);
+  if(cap)addM(d,new THREE.CylinderGeometry(1.25,1.25,1.1,24),M.black,0,6.7,0);
+  const bulb=addM(d,SPH,new THREE.MeshStandardMaterial({color:bulbHex,roughness:.5}),0,8.6,0);
+  shadowAll(d);
+  Object.assign(d.userData,{home:pos.clone(),fill:0,sq:0,tok:0,tilt:tilt||0,nib,col,bulb,bw:cap?.85:.7});
+  droppers.push(d);poseDropper(d);return d;
+}
+// 고무주머니 눌림(sq), 유리관 속 용액(fill), 기울기를 모양에 반영
+function poseDropper(d){
+  const u=d.userData;
+  u.bulb.scale.set(u.bw*(1-.38*u.sq),1.4+.12*u.sq,u.bw*(1+.1*u.sq));
+  u.nib.visible=u.fill>.02;u.col.visible=u.fill>.04;u.col.scale.y=Math.max(.01,u.fill*3.4);
+  d.rotation.z=u.tilt*(1-clamp((d.position.y-u.home.y)/5,0,1));
+}
+const tipOf=d=>new V3(d.position.x,d.position.y+TIPY*d.scale.y,d.position.z);
+function squeeze(d,dur){tween(dur,k=>{d.userData.sq=Math.sin(k*Math.PI);});}
+// 병 속에서 고무주머니를 눌렀다 놓으며 용액을 빨아올림
+function drawUp(d){const u=d.userData,tok=++u.tok,f0=u.fill;squeeze(d,.4);tween(.4,k=>{if(u.tok===tok)u.fill=Math.max(f0,k);});}
+// 끄는 동안: 유리관이 병 입구를 벗어난 만큼만 옆으로 따라감
+function dragDropper(d,x,z,y){
+  const h=d.userData.home,s=d.scale.y;d.position.y=lerp(d.position.y,y,.3);
+  const k=clamp((d.position.y-h.y-4.2*s)/(2*s),0,1);d.position.x=lerp(h.x,x,k);d.position.z=lerp(h.z,z,k);
+}
+// 병 위로 돌아온 다음 똑바로 내려 꽂음
+function homeDropper(d){
+  const u=d.userData,tok=++u.tok,p0=d.position.clone(),h=u.home,up=h.clone();up.y+=7*d.scale.y;
+  const down=()=>{const p1=d.position.clone();tween(.35,k=>{if(u.tok===tok)d.position.lerpVectors(p1,h,k);},()=>{if(u.tok===tok)u.fill=0;});};
+  if(Math.hypot(p0.x-h.x,p0.z-h.z)<.3)down();
+  else tween(.4,k=>{if(u.tok===tok)d.position.lerpVectors(p0,up,k);},()=>{if(u.tok===tok)down();});
+}
 // 스포이트 병(유리병 + 고무 스포이트)
 function dropperBottle(par,x,z,glassHex,liqHex,name,brown){
   const g=new THREE.Group();g.position.set(x,0,z);par.add(g);
@@ -523,18 +582,33 @@ function dropperBottle(par,x,z,glassHex,liqHex,name,brown){
   addM(g,new THREE.CylinderGeometry(2.1,2.1,5.2,32),gm,0,2.6,0);
   addM(g,new THREE.CylinderGeometry(1.2,2.1,1,32),gm,0,5.7,0);
   if(!brown)addM(g,new THREE.CylinderGeometry(1.95,1.95,3.6,32),liquidMat(liqHex,.75),0,1.9,0);
-  addM(g,new THREE.CylinderGeometry(1.25,1.25,1.1,24),M.black,0,6.7,0);
-  const bulb=addM(g,SPH,new THREE.MeshStandardMaterial({color:0x08080a,roughness:.5}),0,8.6,0);bulb.scale.set(.85,1.4,.85);
+  // 스포이트를 뽑았을 때 보이는 병 입구
+  addM(g,new THREE.TorusGeometry(.98,.14,10,32),brown?gm:pipGlass,0,6.24,0).rotation.x=Math.PI/2;
+  addM(g,new THREE.CircleGeometry(.9,28),new THREE.MeshBasicMaterial({color:0x0c0806,transparent:true,opacity:brown?.75:.22,depthWrite:false}),0,6.23,0).rotation.x=-Math.PI/2;
+  g.userData.dr=makeDropper(par,g.position,liqHex,true,0x08080a);
   const lt=addM(g,new THREE.CylinderGeometry(2.13,2.13,2.5,32,1,true,-1.1,2.2),new THREE.MeshStandardMaterial({map:tagTex(name,1.87),roughness:.6}),0,2.9,0);
   shadowAll(g);return g;
 }
-const drops=[];
-function dropTo(par,from,to,hex,delay){
-  const m=new THREE.Mesh(SPHL,new THREE.MeshPhysicalMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:.1,transparent:true,opacity:.85,clearcoat:1}));
-  m.scale.set(.32,.42,.32);m.position.copy(from);m.visible=false;par.add(m);drops.push({m,par,from:from.clone(),to:to.clone(),t:-(delay||0)});
+// 방울: 관 끝(tip)에 맺혔다가 떨어지고, 닿으면 물결이 퍼짐
+const drops=[],DROP_FORM=.15,DROP_G=95;
+function dropFrom(par,tip,to,hex,delay,onHit){
+  const m=new THREE.Mesh(SPHL,new THREE.MeshPhysicalMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:.08,transparent:true,opacity:.92,clearcoat:1,envMapIntensity:1.5}));
+  m.visible=false;par.add(m);drops.push({m,par,tip,from:null,to:to.clone(),hex,onHit,t:-(delay||0)});
 }
 function stepDrops(dt){
-  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;if(d.t<0)continue;d.m.visible=true;const k=Math.min(1,d.t/.32);d.m.position.lerpVectors(d.from,d.to,k*k);if(k>=1){d.par.remove(d.m);drops.splice(i,1);}}
+  droppers.forEach(poseDropper);
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;if(d.t<0)continue;d.m.visible=true;
+    if(d.t<DROP_FORM){const k=d.t/DROP_FORM,r=.12+.2*k;d.m.scale.set(r,r*(1+.35*k),r);d.m.position.copy(d.tip());d.m.position.y-=r*.9;continue;}
+    if(!d.from){d.from=d.tip();d.from.y-=.3;}
+    const f=d.t-DROP_FORM,y=d.from.y-DROP_G/2*f*f;d.m.scale.set(.29,.42,.29);
+    if(y>d.to.y){const k=(d.from.y-y)/(d.from.y-d.to.y);d.m.position.set(lerp(d.from.x,d.to.x,k),y,lerp(d.from.z,d.to.z,k));continue;}
+    d.par.remove(d.m);d.m.material.dispose();drops.splice(i,1);ripple(d.par,d.to,d.hex);sndPlip();if(d.onHit)d.onHit();}
+}
+const ripGeo=new THREE.RingGeometry(.8,1,28);
+function ripple(par,p,hex){
+  const m=addM(par,ripGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(hex).lerp(new THREE.Color('#ffffff'),.45).convertSRGBToLinear(),transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}),p.x,p.y+.05,p.z);
+  m.rotation.x=-Math.PI/2;m.scale.setScalar(.2);
+  tween(.4,k=>{m.scale.setScalar(.2+1.2*k);m.material.opacity=.8*(1-k);},()=>{par.remove(m);m.material.dispose();});
 }
 const steamTex=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
 function makeSteam(par,x,y,z,spread,n){const arr=[];for(let i=0;i<(n||10);i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:steamTex,transparent:true,depthWrite:false,opacity:0}));par.add(s);arr.push({s,t:Math.random()*3,x,y,z,sp:spread});}return arr;}
@@ -589,34 +663,34 @@ const wells=[];
 for(let r=0;r<4;r++){wells[r]=[];for(let c=0;c<6;c++){
   const mat=liquidMat('#ffffff',.0);
   const m=addM(plate,new THREE.CylinderGeometry(1.86,1.86,1,28),mat,colX(c),.3,rowZ(r));m.scale.y=.01;m.visible=false;
-  const dots=new THREE.Group();dots.position.set(colX(c),1.35,rowZ(r));dots.visible=false;plate.add(dots);
-  for(let i=0;i<7;i++){const a=i/7*TAU+r,rr=i?.55+Math.random()*.7:0;const d=addM(dots,SPHL,new THREE.MeshPhysicalMaterial({color:new THREE.Color('#ff2a55').convertSRGBToLinear(),roughness:.15,clearcoat:1,emissive:0x400010}),Math.cos(a)*rr,0,Math.sin(a)*rr);d.scale.set(.32+Math.random()*.12,.16,.32+Math.random()*.12);}
-  wells[r][c]={m,mat,dots,r,c,level:0};
+  wells[r][c]={m,mat,r,c,level:0};
 }}
 function wellColor(w){
   const f=FOODS[w.c],t=TESTS[w.r];
-  if(!AS.test[w.r])return {hex:f.hex,op:f.op,dots:false};
+  if(!AS.test[w.r])return {hex:f.hex,op:f.op};
   const pos=t.P[w.c]===1;
-  if(t.k==='ben'&&!w.hot)return {hex:t.base,op:.86,dots:false};
-  if(t.k==='sud')return {hex:pos?new THREE.Color(f.hex).lerp(new THREE.Color('#f7c6c0'),.35).getStyle():t.base,op:pos?.82:.62,dots:pos};
-  if(pos)return {hex:t.pos,op:.97,dots:false};
+  if(t.k==='ben'&&!w.hot)return {hex:t.base,op:.86};
+  // 지방이 있으면 홈 전체가 선홍색(교과서 결과와 같게), 없으면 용액의 붉은색 그대로
+  if(t.k==='sud')return {hex:pos?t.pos:t.base,op:pos?.97:.62};
+  if(pos)return {hex:t.pos,op:.97};
   const mix=w.c===0?t.base:'#'+new THREE.Color(t.base).lerp(new THREE.Color(f.hex),.35).getHexString();
-  return {hex:mix,op:Math.max(.78,f.op*.9),dots:false};
+  return {hex:mix,op:Math.max(.78,f.op*.9)};
 }
 AS.heated=[0,0,0,0];
 function paintWell(w,target){
   const col=wellColor(w);const c0=w.mat.color.clone(),o0=w.mat.opacity;const c1=new THREE.Color(col.hex).convertSRGBToLinear();
   if(target!=null){const l0=w.level;tween(.5,k=>{w.level=lerp(l0,target,k);w.m.scale.y=Math.max(.01,w.level);w.m.position.y=.3+w.level/2;w.m.visible=w.level>.02;});}
   tween(.9,k=>{w.mat.color.copy(c0).lerp(c1,k);w.mat.opacity=lerp(o0,col.op,k);});
-  w.dots.visible=col.dots;
 }
 // 음식물 희석액 병(열과 맞춰 뒤쪽에 둠)
 const foodBottles=FOODS.map((f,c)=>{
   const b=dropperBottle(gA,PX+colX(c),-14,null,f.hex,f.name);b.userData.home=b.position.clone();
-  addPick(b,'A',e=>grabBottle(b,'col',c,e),1,new V3(0,4.5,0),new THREE.BoxGeometry(4.6,10,4.6));return b;});
+  addPick(b,'A',e=>grabBottle(b,'col',c,e),1,new V3(0,5,0),new THREE.BoxGeometry(4.6,10.4,4.6));return b;});
+// 검출 용액 병은 서로 가리지 않게 줄 간격보다 넓게 벌려 놓음
+const testZ=r=>PZ+(r-1.5)*6.6;
 const testBottles=TESTS.map((t,r)=>{
-  const b=dropperBottle(gA,PX+19.8,PZ+rowZ(r),null,t.base,t.short,true);b.userData.home=b.position.clone();b.scale.setScalar(.92);
-  addPick(b,'A',e=>grabBottle(b,'row',r,e),1,new V3(0,4.5,0),new THREE.BoxGeometry(4.6,10,4.6));return b;});
+  const b=dropperBottle(gA,PX+19.8,testZ(r),null,t.base,t.short,true);b.userData.home=b.position.clone();b.scale.setScalar(.92);b.userData.dr.scale.setScalar(.92);
+  addPick(b,'A',e=>grabBottle(b,'row',r,e),1,new V3(0,5,0),new THREE.BoxGeometry(4.6,10.4,4.6));return b;});
 // 중탕 수조(80~90 °C)
 const bathA=new THREE.Group();bathA.position.set(46,0,2);gA.add(bathA);
 {const geo=new THREE.BoxGeometry(36,9,26);addM(bathA,geo,[M.glass,M.glass,M.hit,M.glass,M.glass,M.glass],0,4.5,0);
@@ -628,11 +702,11 @@ const steamA=makeSteam(bathA,0,7.5,0,24,14);
 const lblA={
   sheet:addLabel('24홈판',new V3(PX-14,3.2,PZ+12.4),'A','dim'),
   foods:addLabel('음식물 희석액 · 끌어서 그 열에 넣기',new V3(PX,13.5,-14),'A','hint'),
-  tests:addLabel('검출 용액 · 끌어서 그 줄에 넣기',new V3(PX+19.8,13.5,PZ-9.6),'A','hint'),
+  tests:addLabel('검출 용액 · 끌어서 그 줄에 넣기',new V3(PX+19.8,13.5,testZ(0)-2.4),'A','hint'),
   bath:addLabel('약 85 °C 물이 담긴 수조',new V3(46,11.5,-11),'A','hint'),
   heat:addLabel('',new V3(46,18,2),'A','big')
 };
-TESTS.forEach((t,r)=>addLabel(t.short,new V3(PX+25.4,1.5,PZ+rowZ(r)),'A','dim'));
+TESTS.forEach((t,r)=>addLabel(t.short,new V3(PX+25.4,1.5,testZ(r)),'A','dim'));
 const hl=new THREE.Mesh(new THREE.RingGeometry(1.95,2.45,32),new THREE.MeshBasicMaterial({color:0xffd84d,toneMapped:false,transparent:true,opacity:.9,side:THREE.DoubleSide}));hl.rotation.x=-Math.PI/2;
 const hlG=new THREE.Group();plate.add(hlG);const hls=[];for(let i=0;i<6;i++){const m=hl.clone();m.visible=false;hlG.add(m);hls.push(m);}
 function nearestWell(ev){
@@ -645,43 +719,47 @@ function showHL(kind,i,on){hls.forEach(h=>h.visible=false);if(!on)return;const n
 function grabBottle(b,kind,i,e){
   if(AS.busy){say('지금 넣는 중이에요. 잠시만 기다려요.');return null;}
   if(AS.bath){say('24홈판이 수조에 있어요. 먼저 24홈판을 끌어 활동지 위로 꺼내요.');return null;}
-  const plane=new THREE.Plane(new V3(0,1,0),-14);
+  const plane=new THREE.Plane(new V3(0,1,0),-14);const dr=b.userData.dr;drawUp(dr);
   return {
-    move(ev,moved){if(!moved)return;const p=rayPlane(ev,plane);if(!p)return;b.position.set(p.x-SX.A,lerp(b.position.y,9,.3),p.z);
+    move(ev,moved){if(!moved)return;const p=rayPlane(ev,plane);if(!p)return;dragDropper(dr,p.x-SX.A,p.z,9);
       const w=nearestWell(ev);if(w){const ok=kind==='col'?w.c===i:w.r===i;showHL(kind,kind==='col'?w.c:w.r,true);hls.forEach(h=>h.material.color.set(ok?0xffd84d:0xff6a5a));}else showHL(kind,0,false);},
     up(ev,tap){
       showHL(kind,0,false);
       const w=tap?null:nearestWell(ev);
-      if(!w){if(tap)say(kind==='col'?`<b>${FOODS[i].name}</b> 병을 끌어 24홈판의 <b>${FOODS[i].name}</b> 열(세로줄)에 넣어요.`:`<b>${TESTS[i].name}</b> 병을 끌어 24홈판의 <b>${TESTS[i].short}</b> 줄(가로줄)에 떨어뜨려요.`);homeBottle(b);return;}
+      if(!w){if(tap)say(kind==='col'?`<b>${FOODS[i].name}</b> 병의 스포이트를 끌어 24홈판의 <b>${FOODS[i].name}</b> 열(세로줄)에 넣어요.`:`<b>${TESTS[i].name}</b> 병의 스포이트를 끌어 24홈판의 <b>${TESTS[i].short}</b> 줄(가로줄)에 떨어뜨려요.`);homeDropper(dr);return;}
       if(kind==='col'){
-        if(w.c!==i){sndNo();say(`그 열은 <b>${FOODS[w.c].name}</b>을(를) 넣는 곳이에요. 활동지의 열 이름을 확인해요.`);homeBottle(b);return;}
-        if(AS.fill[i]){say(`${FOODS[i].name}은(는) 이미 넣었어요.`);homeBottle(b);return;}
+        if(w.c!==i){sndNo();say(`그 열은 <b>${FOODS[w.c].name}</b>을(를) 넣는 곳이에요. 활동지의 열 이름을 확인해요.`);homeDropper(dr);return;}
+        if(AS.fill[i]){say(`${FOODS[i].name}은(는) 이미 넣었어요.`);homeDropper(dr);return;}
         runAlong(b,'col',i);
       }else{
-        if(w.r!==i){sndNo();say(`그 줄은 <b>${TESTS[w.r].name}</b>을(를) 떨어뜨리는 곳이에요.`);homeBottle(b);return;}
-        if(!AS.fill.some(x=>x)){sndNo();say('먼저 증류수와 음식물 희석액을 24홈판에 넣어요.');homeBottle(b);return;}
-        if(AS.test[i]){say(`${TESTS[i].short} 줄에는 이미 떨어뜨렸어요.`);homeBottle(b);return;}
+        if(w.r!==i){sndNo();say(`그 줄은 <b>${TESTS[w.r].name}</b>을(를) 떨어뜨리는 곳이에요.`);homeDropper(dr);return;}
+        if(!AS.fill.some(x=>x)){sndNo();say('먼저 증류수와 음식물 희석액을 24홈판에 넣어요.');homeDropper(dr);return;}
+        if(AS.test[i]){say(`${TESTS[i].short} 줄에는 이미 떨어뜨렸어요.`);homeDropper(dr);return;}
         runAlong(b,'row',i);
       }
     }
   };
 }
-function homeBottle(b){const p0=b.position.clone();tween(.45,k=>b.position.lerpVectors(p0,b.userData.home,k));}
+
 function runAlong(b,kind,i){
   AS.busy=true;const list=[];
   if(kind==='col')for(let r=0;r<4;r++)list.push(wells[r][i]);else for(let c=0;c<6;c++)if(AS.fill[c])list.push(wells[i][c]);
-  let tt=0;const p0=b.position.clone();
-  const pos=w=>{const p=new V3(colX(w.c),6.2,rowZ(w.r));plate.localToWorld(p);p.x-=SX.A;return p;};
-  tween(.3,k=>b.position.lerpVectors(p0,pos(list[0]),k));tt=.3;
+  // 홈마다: 옮기기(MV) → 고무주머니를 눌러 방울 떨어뜨리기 → 다음 홈
+  const dr=b.userData.dr,u=dr.userData,p0=dr.position.clone();u.tok++;u.fill=1;
+  const MV=.22,ST=.68,n=kind==='col'?3:2,hex=kind==='col'?FOODS[i].hex:TESTS[i].base;
+  const pos=w=>{const p=new V3(colX(w.c),0,rowZ(w.r));plate.localToWorld(p);p.x-=SX.A;p.y=4.7-TIPY*dr.scale.y;return p;};
+  const way=list.map(pos),T=list.length*ST+.12,end=T+.3;let sqz=-1;
+  tween(T,s=>{
+    const time=s*T,j=Math.min(list.length-1,Math.floor(time/ST)),q=time-j*ST;
+    const a=j?way[j-1]:p0,k=easeIO(clamp(q/MV,0,1));
+    dr.position.lerpVectors(a,way[j],k);dr.position.y+=Math.sin(k*Math.PI)*(j?.5:Math.max(0,6-p0.y));
+    if(q>=MV&&sqz<j){sqz=j;squeeze(dr,.42);}
+    u.fill=1-.9*(j+clamp((q-MV)/.4,0,1))/list.length;
+  },null,k=>k);
   list.forEach((w,j)=>{
-    const at=tt+j*.42;
-    tween(at+.3,k=>{if(k*(at+.3)<at)return;const kk=clamp((k*(at+.3)-at)/.3,0,1);b.position.lerpVectors(j?pos(list[j-1]):pos(list[0]),pos(w),kk);});
-    const top=pos(w);const tgt=new V3(top.x,1.6,top.z);
-    const hex=kind==='col'?FOODS[i].hex:TESTS[i].base;
-    for(let d=0;d<(kind==='col'?3:2);d++)dropTo(gA,new V3(top.x,top.y-.6,top.z),tgt,hex,at+.18+d*.08);
-    tween(at+.5,k=>{},()=>{if(kind==='col'){AS.fill[i]=1;paintWell(w,.95);}else{paintWell(w,1.12);}sndClick(1400);});
+    const tgt=way[j].clone();tgt.y=.5+(kind==='col'?.15:Math.max(.3,w.level));
+    for(let d=0;d<n;d++)dropFrom(gA,()=>tipOf(dr),tgt,hex,j*ST+MV+.02+d*.12,d?null:()=>{if(kind==='col'){AS.fill[i]=1;paintWell(w,.95);}else paintWell(w,1.12);});
   });
-  const end=tt+list.length*.42+.4;
   tween(end,k=>{},()=>{
     if(kind==='row'){AS.test[i]=1;list.forEach(w=>paintWell(w));
       const t=TESTS[i];
@@ -689,7 +767,7 @@ function runAlong(b,kind,i){
       if(t.k==='ben')say('베네딕트 용액을 떨어뜨렸어요. 베네딕트 반응은 <b>가열</b>해야 색이 변해요. 24홈판을 끌어 뜨거운 물 수조에 띄워요.',4600);
       else say(`<b>${t.short}</b> 줄의 색 변화를 <b>증류수</b> 홈과 비교해 봐요.`);
     }else say(`<b>${FOODS[i].name}</b>을(를) 열에 2 mL씩 넣었어요.`);
-    homeBottle(b);AS.busy=false;refreshA();});
+    homeDropper(dr);AS.busy=false;refreshA();});
 }
 // 24홈판 끌기(수조에 띄우기)
 addPick(plate,'A',e=>{
@@ -752,7 +830,7 @@ function tubeColor(T){
 }
 function paintTube(T){const col=tubeColor(T);const c0=T.lm.color.clone(),c1=col.c.clone().convertSRGBToLinear(),o0=T.lm.opacity;tween(1.2,k=>{T.lm.color.copy(c0).lerp(c1,k);T.lm.opacity=lerp(o0,col.op,k);});}
 // 시약들
-const starchB=dropperBottle(gB,-26,-6,null,'#eef0ee','녹말 수용액');starchB.scale.setScalar(1.25);
+const starchB=dropperBottle(gB,-26,-6,null,'#eef0ee','녹말 수용액');starchB.scale.setScalar(1.25);starchB.userData.dr.scale.setScalar(1.25);
 const waterB=new THREE.Group();waterB.position.set(-27,0,10);gB.add(waterB);
 {const pm=new THREE.MeshPhysicalMaterial({color:0xf1f4f6,roughness:.35,transparent:true,opacity:.85,clearcoat:.5});
  addM(waterB,new THREE.CylinderGeometry(3,3,9,32),pm,0,4.5,0);addM(waterB,new THREE.CylinderGeometry(1.2,3,1.6,32),pm,0,9.8,0);
@@ -763,9 +841,9 @@ const waterB=new THREE.Group();waterB.position.set(-27,0,10);gB.add(waterB);
 const salB=new THREE.Group();salB.position.set(-13,0,15);gB.add(salB);
 {addM(salB,new THREE.CylinderGeometry(3.6,3.4,6.5,32,1,true),M.glass,0,3.25,0);addM(salB,new THREE.CylinderGeometry(3.4,3.4,.3,32),M.glass,0,.15,0);
  addM(salB,new THREE.CylinderGeometry(3.3,3.2,3.6,32),liquidMat('#e9ebe2',.6),0,2,0);
- rod(salB,new V3(.8,1,0),new V3(1.6,9,0),.22,M.glass);const bl=addM(salB,SPH,new THREE.MeshStandardMaterial({color:0xd84a3a,roughness:.6}),1.68,9.9,0);bl.scale.set(.6,1.1,.6);
+ salB.userData.dr=makeDropper(gB,salB.position.clone().add(new V3(.7,.1,0)),'#e9ebe2',false,0xd84a3a,-.12);
  addM(salB,new THREE.CylinderGeometry(3.62,3.62,1.8,32,1,true,-1,2),new THREE.MeshStandardMaterial({map:tagTex('침 희석액',4),roughness:.6}),0,4.6,0);}
-const benB=dropperBottle(gB,15,15,null,'#3b82d4','베네딕트 용액',true);benB.scale.setScalar(1.1);
+const benB=dropperBottle(gB,15,15,null,'#3b82d4','베네딕트 용액',true);benB.scale.setScalar(1.1);benB.userData.dr.scale.setScalar(1.1);
 [starchB,waterB,salB,benB].forEach(o=>o.userData.home=o.position.clone());
 // 가열 장치와 비커
 const heater=new THREE.Group();heater.position.set(30,0,-3);gB.add(heater);
@@ -831,18 +909,18 @@ const legB=addLabel('<span style="color:#79c46a">⬢</span> 녹말(포도당이 
 function grabReagent(o,kind){
   return e=>{
     if(BS.busy||BS.wait>0){say(BS.wait>0?'손으로 감싸고 기다리는 중이에요.':'잠시만 기다려요.');return null;}
-    const plane=new THREE.Plane(new V3(0,1,0),-22);
+    const plane=new THREE.Plane(new V3(0,1,0),-22);const dr=o.userData.dr;if(dr)drawUp(dr);
     return {
-      move(ev,moved){if(!moved)return;const p=rayPlane(ev,plane);if(!p)return;o.position.set(p.x-SX.B,lerp(o.position.y,15,.3),p.z);},
+      move(ev,moved){if(!moved)return;const p=rayPlane(ev,plane);if(!p)return;if(dr)dragDropper(dr,p.x-SX.B,p.z,16);else o.position.set(p.x-SX.B,lerp(o.position.y,15,.3),p.z);},
       up(ev,tap){
         let tgt=null;if(!tap)BS.tubes.forEach(T=>{if(!T.inBeaker&&nearRect(ev.clientX,ev.clientY,screenRect(T.g),22))tgt=T;});
-        if(!tgt){if(tap)say({starch:'녹말 수용액 병을 끌어 시험관 A와 B에 각각 넣어요.',water:'증류수를 끌어 시험관 <b>A</b>에 넣어요.',sal:'침 희석액을 끌어 시험관 <b>B</b>에 넣어요.',ben:'베네딕트 용액을 끌어 두 시험관에 각각 떨어뜨려요.'}[kind]);homeO(o);return;}
+        if(!tgt){if(tap)say({starch:'녹말 수용액 병의 스포이트를 끌어 시험관 A와 B에 각각 넣어요.',water:'증류수를 끌어 시험관 <b>A</b>에 넣어요.',sal:'침 희석액의 스포이트를 끌어 시험관 <b>B</b>에 넣어요.',ben:'베네딕트 용액의 스포이트를 끌어 두 시험관에 각각 떨어뜨려요.'}[kind]);homeO(o);return;}
         pourInto(o,kind,tgt);
       }
     };
   };
 }
-function homeO(o){const p0=o.position.clone();tween(.45,k=>o.position.lerpVectors(p0,o.userData.home,k));}
+function homeO(o){if(o.userData.dr){homeDropper(o.userData.dr);return;}const p0=o.position.clone(),r0=o.rotation.z;tween(.45,k=>{o.position.lerpVectors(p0,o.userData.home,k);o.rotation.z=r0*(1-k);});}
 function pourInto(o,kind,T){
   const fail=m=>{sndNo();say(m,4000);homeO(o);};
   if(kind==='starch'){if(T.starch)return fail(`시험관 ${T.id}에는 이미 녹말 수용액을 넣었어요.`);}
@@ -851,11 +929,16 @@ function pourInto(o,kind,T){
   if(kind==='sal'){if(T.id!=='B')return fail('시험관 A에는 <b>증류수</b>를 넣어 비교해요. 침 희석액은 시험관 <b>B</b>에 넣어요.');if(T.saliva)return fail('이미 넣었어요.');}
   if(kind==='ben'){if(!(tubeA.water&&tubeB.saliva))return fail('먼저 A에는 증류수, B에는 침 희석액을 넣어요.');if(T.ben)return fail('이미 넣었어요.');
     if(!BS.waited)say('아직 손으로 감싸고 기다리지 않았어요. 그래도 넣을까요? 침이 작용할 시간이 짧으면 결과가 약해요.',4200);}
-  BS.busy=true;const top=new V3();T.g.getWorldPosition(top);top.x-=SX.B;const above=top.clone();above.y+=TH+7.5;
-  const p0=o.position.clone();tween(.35,k=>o.position.lerpVectors(p0,above,k),()=>{
+  BS.busy=true;const top=new V3();T.g.getWorldPosition(top);top.x-=SX.B;  // 스포이트는 관 끝을, 씻기병은 기울여 주둥이 끝을 시험관 입구 바로 위에 맞춤
+  const dr=o.userData.dr,mv=dr||o,mouth=top.clone();mouth.y+=TH+1.3;
+  const tilt=dr?0:-.9,nz=new V3(3.4,13.2,0).applyAxisAngle(new V3(0,0,1),tilt);
+  const above=mouth.clone();if(dr){above.y-=TIPY*dr.scale.y;dr.userData.tok++;dr.userData.fill=1;}else above.sub(nz);
+  const p0=mv.position.clone(),hop=dr?Math.max(0,14-p0.y):0;tween(.4,k=>{mv.position.lerpVectors(p0,above,k);mv.position.y+=Math.sin(k*Math.PI)*hop;if(!dr)o.rotation.z=tilt*k;},()=>{
     const hex={starch:'#eef0ee',water:'#e6f1f8',sal:'#e9ebe2',ben:'#3b82d4'}[kind];
-    const n=kind==='ben'?3:6;for(let d=0;d<n;d++)dropTo(gB,above.clone().add(new V3(0,-1,0)),top.clone().add(new V3(0,T.lv+.5,0)),hex,d*.12);
-    tween(.35+n*.12,k=>{},()=>{
+    const n=kind==='ben'?3:6,gap=kind==='ben'?.26:.13,tgt=top.clone().add(new V3(0,Math.max(.3,T.lv),0));
+    for(let d=0;d<n;d++)dropFrom(gB,()=>dr?tipOf(dr):mouth.clone(),tgt,hex,d*gap);
+    if(dr){squeeze(dr,n*gap+.2);tween(n*gap,k=>{dr.userData.fill=1-.9*k;});}
+    tween(n*gap+.6,k=>{},()=>{
       if(kind==='starch'){T.starch=1;setLevel(T,3.6);}
       if(kind==='water'){T.water=1;setLevel(T,6.4);}
       if(kind==='sal'){T.saliva=1;setLevel(T,6.4);addEnz(magB);say('시험관 B에 침 희석액을 넣었어요. 확대 화면에 <b>아밀레이스</b>가 보여요.');}
@@ -865,10 +948,10 @@ function pourInto(o,kind,T){
     });
   });
 }
-addPick(starchB,'B',grabReagent(starchB,'starch'),1,new V3(0,4.5,0),new THREE.BoxGeometry(5,10,5));
+addPick(starchB,'B',grabReagent(starchB,'starch'),1,new V3(0,5,0),new THREE.BoxGeometry(5,10.4,5));
 addPick(waterB,'B',grabReagent(waterB,'water'),1,new V3(0,7,0),new THREE.BoxGeometry(7,15,7));
 addPick(salB,'B',grabReagent(salB,'sal'),1,new V3(0,5,0),new THREE.BoxGeometry(8,11,8));
-addPick(benB,'B',grabReagent(benB,'ben'),1,new V3(0,4.5,0),new THREE.BoxGeometry(5,10,5));
+addPick(benB,'B',grabReagent(benB,'ben'),1,new V3(0,5,0),new THREE.BoxGeometry(5,10.4,5));
 function startWait(){
   if(BS.wait>0)return;
   if(!(tubeA.water&&tubeB.saliva)){sndNo();say('먼저 두 시험관에 녹말 수용액을 넣고, A에는 증류수, B에는 침 희석액을 넣어요.',4000);return;}
@@ -984,7 +1067,7 @@ function resetA(){
   if(AS.busy||AS.heatT>0)return;
   AS.fill=[0,0,0,0,0,0];AS.test=[0,0,0,0];AS.heat=0;AS.heated=[0,0,0,0];AS.bath=false;
   plate.position.copy(plateHome);
-  wells.flat().forEach(w=>{w.level=0;w.hot=false;w.m.visible=false;w.m.scale.y=.01;w.mat.opacity=0;w.dots.visible=false;});
+  wells.flat().forEach(w=>{w.level=0;w.hot=false;w.m.visible=false;w.m.scale.y=.01;w.mat.opacity=0;});
   viewA('near');say('새 24홈판으로 바꿨어요.');refreshA();
 }
 function cellA(r,c){
@@ -1102,7 +1185,7 @@ resize();
 addEventListener('resize',()=>{resize();if(!camAnim)goView(tab,true);});
 setTab(tab,true);
 frame();
-window.__app={AS,BS,wells,scene,camera,controls,setTab,runAlong,foodBottles,testBottles,plate,startWait,pourInto,tubeA,tubeB,starchB,waterB,salB,benB,resetB,
+window.__app={pickAt,AS,BS,wells,scene,camera,controls,setTab,runAlong,foodBottles,testBottles,plate,startWait,pourInto,tubeA,tubeB,starchB,waterB,salB,benB,resetB,
   heatPlate(){AS.bath=true;plate.position.set(46,6.9,2);if(AS.test[3])AS.heatT=6;},
   heatTube(T){T.inBeaker=true;T.g.position.copy(SLOTS[T.id==='A'?0:1]);T.heatT=4;},
   toScreen(x,y,z){return toScreen(new V3(x,y,z));},
