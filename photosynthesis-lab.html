@@ -260,7 +260,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.0;
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled=true;renderer.localClippingEnabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -538,6 +538,16 @@ function dialGrab(centerFn,onDelta,onEnd){
   };
 }
 
+// 기울어진 다이얼: 손가락 위치를 다이얼 면 위의 점으로 바꿔서, 비스듬히 보여도 바늘이 손을 그대로 따라와요
+function faceGrab(face,onStart,onDelta,onEnd){
+  return e=>{
+    const n=new V3(0,1,0).transformDirection(face.matrixWorld),o=face.localToWorld(new V3(0,1.6,0)),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(n,o);
+    const ang=ev=>{const p=rayPlane(ev,plane);if(!p)return null;face.worldToLocal(p);return Math.hypot(p.x,p.z)<.7?null:Math.atan2(p.x,-p.z);};
+    let a0=ang(e);onStart();
+    return {move(ev,moved){const a=ang(ev);if(a==null||!moved)return;if(a0==null){a0=a;return;}let d=a-a0;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;a0=a;onDelta(d);},up(ev,tap){if(onEnd)onEnd(tap);}};
+  };
+}
+
 /* ---------- 소리 ---------- */
 let AC=null,master=null,soundOn=true;
 function ensureAudio(){
@@ -622,7 +632,8 @@ function co2Sensor(par,x,y,z){
 
 /* ================= A. 광합성에 필요한 물질과 산물 ================= */
 const gA=new THREE.Group();gA.position.x=SX.A;scene.add(gA);
-const AS={n:0,lidClosed:false,lamp:false,run:false,t:0,co2:630,o2:202250,pts:[],last:{on:null,off:null},runLamp:false,m:{leaf:false,lid:false,on:false,off:false},done:false,acc:0};
+const C0=628,O0=202300; // 교과서 예시 그래프의 처음 값
+const AS={n:0,lidClosed:false,lamp:false,run:false,stop:false,dim:0,t:0,co2:C0,o2:O0,pts:[],last:{on:null,off:null},runLamp:false,m:{leaf:false,lid:false,on:false,off:false},done:false,acc:0};
 const boxA={w:34,h:16,d:22,x:0,z:2};
 const contA=new THREE.Group();contA.position.set(boxA.x,boxA.h/2,boxA.z);gA.add(contA);
 {
@@ -640,7 +651,7 @@ const lid=new THREE.Group();lid.position.set(0,.4,boxA.d/2);lidPivot.add(lid);
 }
 lidPivot.rotation.x=-1.95;
 const lidHit=addPick(lid,'A',()=>({up(ev,tap){toggleLid();}}),1,null,new THREE.BoxGeometry(boxA.w+2,3,boxA.d+2));
-const o2A=o2Sensor(gA,-12,.3,-5.5),co2A=co2Sensor(gA,11,.3,-5.5);
+const o2A=o2Sensor(gA,-12,.3,-6.2),co2A=co2Sensor(gA,11,.3,-6.2);
 // 접시와 시금칫잎
 const plateA=new THREE.Group();plateA.position.set(-36,0,9);gA.add(plateA);
 addM(plateA,new THREE.CylinderGeometry(10.5,9,.9,48),M.white,0,.45,0).receiveShadow=true;
@@ -650,7 +661,7 @@ const leavesA=[];
 function makeSpinach(){
   const g=new THREE.Group();
   const lf=new THREE.Mesh(leafGeo(11,8,{p:.62,q:.85,droop:-.02,cup:.06}),LM.spin);lf.position.z=-5.5;lf.rotation.x=Math.PI/2;lf.castShadow=true;lf.receiveShadow=true;g.add(lf);
-  rod(g,new V3(0,0,-5.5),new V3(0,-.1,-9.4),.32,LM.stem);
+  rod(g,new V3(0,0,-5.5),new V3(0,-.1,-7.9),.32,LM.stem);
   return g;
 }
 for(let i=0;i<4;i++){
@@ -736,43 +747,45 @@ const lblA={
 function startRunA(){
   if(AS.run){say('측정 중이에요. 10분이 다 될 때까지 기다려요.');return;}
   if(!AS.lidClosed){say('먼저 <b>뚜껑을 닫아</b> 공기가 새지 않게 해요.');sndNo();return;}
-  if(AS.n===0)say('잎이 없이 측정해요. 기체 농도가 어떻게 되는지 볼까요?');
-  else say(`측정 전에 용기를 환기해서 처음 농도를 맞췄어요. ${AS.lamp?'전등을 켠 채':'전등을 끈 채'} 10분 동안 10초 간격으로 측정해요.`);
-  AS.run=true;AS.t=0;AS.co2=630;AS.o2=202250;AS.pts=[[0,630,202250]];AS.runLamp=AS.lamp;AS.acc=0;sndIn();buildBar();refreshA();
+  if(AS.n===0)say('잎 없이 측정해요. 기체 농도가 어떻게 되는지 볼까요?');
+  else say(`측정 전에 용기를 환기해서 처음 농도를 맞췄어요. ${AS.lamp?'전등을 켠 채':'전등과 실험실 불을 모두 끈 채'} 10분 동안 10초 간격으로 측정해요.`);
+  AS.run=true;AS.stop=false;AS.t=0;AS.co2=C0;AS.o2=O0;AS.pts=[[0,C0,O0]];AS.runLamp=AS.lamp;AS.acc=0;sndIn();buildBar();refreshA();
 }
-function stopRunA(msg){AS.run=false;if(msg)say(msg,4200);buildBar();refreshA();}
+function stopRunA(msg){AS.run=false;AS.stop=true;if(msg)say(msg,4200);buildBar();refreshA();}
 function stepA(dt){
+  // 전등을 끄고 측정할 때는 실험실 불도 꺼서 빛을 막아요
+  AS.dim=lerp(AS.dim,AS.run&&!AS.runLamp?1:0,1-Math.exp(-dt*5));
+  if(tab==='A'){const k=1-.82*AS.dim;sun.intensity=.85*k;hemi.intensity=.42*k;fill.intensity=.22*k;renderer.toneMappingExposure=1-.5*AS.dim;}
   if(AS.run){
     const sp=.5;AS.t=Math.min(10,AS.t+dt*sp);
     while(AS.pts.length&&AS.pts[AS.pts.length-1][0]+1/6<=AS.t+1e-6){
       const t1=AS.pts[AS.pts.length-1][0]+1/6;const f=AS.n/4;
-      const dC=(AS.runLamp?-5:1.4)*f/6;
-      AS.co2+=dC+(Math.random()-.5)*.35;AS.o2+=-10*dC+(Math.random()-.5)*4;
+      const dC=(AS.runLamp?-4.3:1.2)*f/6;
+      AS.co2+=dC+(Math.random()-.5)*.35;AS.o2+=-8.4*dC+(Math.random()-.5)*4;
       AS.pts.push([t1,AS.co2,AS.o2]);
     }
     if(AS.t>=10-1e-6){
-      AS.run=false;const d={co2:AS.co2-630,o2:AS.o2-202250,n:AS.n};
+      AS.run=false;const d={co2:AS.co2-C0,o2:AS.o2-O0,n:AS.n};
       if(AS.runLamp)AS.last.on=d;else AS.last.off=d;
       if(AS.n>=4){if(AS.runLamp)AS.m.on=true;else AS.m.off=true;}
-      say(AS.n===0?'잎이 없으면 농도가 거의 그대로예요.':AS.runLamp?`10분 동안 이산화 탄소는 <b>${Math.round(-d.co2)} ppm 줄고</b>, 산소는 <b>${Math.round(d.o2)} ppm 늘었어요</b>.`:`전등을 끄니 이산화 탄소가 <b>조금 늘고</b> 산소가 조금 줄었어요.`,4600);
+      say(AS.n===0?'잎이 없으면 농도가 거의 그대로예요.':AS.runLamp?`10분 동안 이산화 탄소는 <b>${Math.round(-d.co2)} ppm 줄고</b>, 산소는 <b>${Math.round(d.o2)} ppm 늘었어요</b>.`:`빛이 없으니 이산화 탄소가 <b>조금 늘고</b> 산소가 <b>조금 줄었어요</b>.`,4600);
       if(AS.n>0&&AS.n<4)setTimeout(()=>say('시금칫잎을 4장 넣고 측정하면 변화가 더 분명해요.'),4700);
       buildBar();refreshA();
     }
   }
-  if(AS.run)drawA();
+  if(AS.run){drawA();updReadA();}
 }
 let drawAT=0;
 function drawA(force){
   drawAT-=1;if(!force&&drawAT>0)return;drawAT=6;
-  const other=AS.run?null:null;
   const last=AS.pts.length?AS.pts[AS.pts.length-1]:null;
   drawGraph(tabA,{
-    title:AS.run?`측정 중 · ${AS.runLamp?'전등 켬':'전등 끔'}`:AS.pts.length>1?`측정 끝 · ${AS.runLamp?'전등 켬':'전등 끔'}`:'기체 농도 측정',
-    read:last?[{t:`CO₂ ${last[1].toFixed(0)} ppm`,c:COL.co2},{t:`O₂ ${Math.round(last[2]).toLocaleString()} ppm`,c:COL.o2}]:[{t:'CO₂ 630 ppm',c:COL.co2},{t:'O₂ 202,250 ppm',c:COL.o2}],
+    title:AS.run?`측정 중 · ${AS.runLamp?'전등 켬':'전등 끔'}`:AS.pts.length>1?`${AS.stop?'측정 중단':'측정 끝'} · ${AS.runLamp?'전등 켬':'전등 끔'}`:'기체 농도 측정',
+    read:last?[{t:`CO₂ ${last[1].toFixed(0)} ppm`,c:COL.co2},{t:`O₂ ${Math.round(last[2]).toLocaleString()} ppm`,c:COL.o2}]:[{t:`CO₂ ${C0} ppm`,c:COL.co2},{t:`O₂ ${O0.toLocaleString()} ppm`,c:COL.o2}],
     x0:0,x1:10,xt:[0,1,2,3,4,5,6,7,8,9,10].map(v=>[v,String(v)]),xl:'시간(분)',
     series:[
-      {name:'이산화 탄소 농도(ppm)',c:COL.co2,axis:'L',y0:570,y1:640,yt:[580,590,600,610,620,630],pts:AS.pts.map(p=>[p[0],p[1]])},
-      {name:'산소 농도(ppm)',c:COL.o2,axis:'R',y0:202150,y1:202850,yt:[202250,202450,202650,202850],fmt:v=>v.toLocaleString(),pts:AS.pts.map(p=>[p[0],p[2]])}
+      {name:'이산화 탄소 농도(ppm)',c:COL.co2,axis:'L',y0:570,y1:650,yt:[570,590,610,630,650],pts:AS.pts.map(p=>[p[0],p[1]])},
+      {name:'산소 농도(ppm)',c:COL.o2,axis:'R',y0:202100,y1:202900,yt:[202100,202300,202500,202700,202900],fmt:v=>v.toLocaleString(),pts:AS.pts.map(p=>[p[0],p[2]])}
     ],
     msg:AS.pts.length?null:'뚜껑을 닫고 화면을 누르면 측정을 시작해요'
   });
@@ -793,7 +806,7 @@ function rateB(){
 }
 // 수조
 const bath=new THREE.Group();bath.position.set(BX,0,0);gB.add(bath);
-const bathW=28,bathH=14,bathD=24;
+const bathW=22,bathH=14,bathD=24; // 전등을 15 cm까지 당겨도 수조에 닿지 않는 너비
 {
   const geo=new THREE.BoxGeometry(bathW,bathH,bathD);addM(bath,geo,[M.glass,M.glass,M.hit,M.glass,M.glass,M.glass],0,bathH/2,0);
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.45}));e.position.y=bathH/2;bath.add(e);
@@ -801,9 +814,9 @@ const bathW=28,bathH=14,bathD=24;
 const bathWaterMat=new THREE.MeshPhysicalMaterial({color:0xbfe1f5,roughness:.05,transparent:true,opacity:.24,clearcoat:1,envMapIntensity:1.2,depthWrite:false});
 addM(bath,new THREE.BoxGeometry(bathW-.5,11,bathD-.5),bathWaterMat,0,5.7,0);
 // 히터 막대
-rod(bath,new V3(-11,1.5,-9),new V3(-11,13,-9),.7,M.steel);
-rod(bath,new V3(11,1.5,-9),new V3(11,13,-9),.7,M.steel);
-rod(bath,new V3(-11,1.5,-9),new V3(11,1.5,-9),.7,M.steel);
+rod(bath,new V3(-8.6,1.5,-9),new V3(-8.6,13,-9),.7,M.steel);
+rod(bath,new V3(8.6,1.5,-9),new V3(8.6,13,-9),.7,M.steel);
+rod(bath,new V3(-8.6,1.5,-9),new V3(8.6,1.5,-9),.7,M.steel);
 // 표본병
 const jarB=new THREE.Group();jarB.position.set(0,.6,0);bath.add(jarB);
 addM(jarB,new THREE.CylinderGeometry(6,6,22,48,1,true),M.glass,0,11,0);
@@ -832,10 +845,10 @@ function emitBubble(){const b=bubbles.find(b=>!b.on);if(!b)return;b.on=true;b.v=
 // 전등과 자(레일)
 const rulerTex=canvasTex(2048,96,(g,w,h)=>{
   g.fillStyle='#e9e2cf';g.fillRect(0,0,w,h);g.fillStyle='#1b1c1e';g.font='600 30px "IBM Plex Sans KR",sans-serif';g.textAlign='center';
-  // x(local) -52 ~ -2 → 거리 = BX - x
-  for(let d=8;d<=58;d++){const x=(BX-d+52)/50*w;const big=d%5===0;g.fillRect(x-1.5,0,3,big?40:20);if(d%10===0&&d>=10)g.fillText(d+' cm',x,74);}
+  // x(local) -52 ~ -5.5 → 거리 = BX - x
+  for(let d=12;d<=57;d++){const x=(BX-d+52)/46.5*w;const big=d%5===0;g.fillRect(x-1.5,0,3,big?40:20);if(d%10===0)g.fillText(d+' cm',x,74);}
 });
-const ruler=addM(gB,new THREE.BoxGeometry(50,.5,4),[M.white,M.white,new THREE.MeshStandardMaterial({map:rulerTex,roughness:.7}),M.white,M.white,M.white],-27,.25,-3);
+const ruler=addM(gB,new THREE.BoxGeometry(46.5,.5,4),[M.white,M.white,new THREE.MeshStandardMaterial({map:rulerTex,roughness:.7}),M.white,M.white,M.white],-28.75,.25,-3);
 ruler.receiveShadow=true;
 const lampB=new THREE.Group();gB.add(lampB);
 const lampBMat=new THREE.MeshStandardMaterial({color:0x888888,emissive:0xfff7e0,emissiveIntensity:2.2,roughness:.4});
@@ -858,7 +871,7 @@ addPick(lampB,'B',e=>{
   if(BS.count){say('기포를 세는 동안에는 조건을 바꾸지 않아요.');return null;}
   if(BS.v!=='light'){blocked('light');return null;}
   const plane=new THREE.Plane(new V3(0,1,0),-12);
-  return {move(ev){const p=rayPlane(ev,plane);if(!p)return;BS.d=Math.round(clamp(BX-(p.x-SX.B),15,55));placeLampB();refreshB();},up(ev,tap){if(tap)say('전등을 끌어 표본병까지의 <b>거리</b>를 바꿔요. 가까울수록 빛이 세요.');}};
+  return {move(ev){const p=rayPlane(ev,plane);if(!p)return;const nd=Math.round(clamp(BX-(p.x-SX.B),15,55));if(nd===BS.d)return;BS.d=nd;BS.lastCount=null;placeLampB();refreshB();},up(ev,tap){if(tap)say('전등을 끌어 표본병까지의 <b>거리</b>를 바꿔요. 가까울수록 빛이 세요.');}};
 },1,new V3(0,8,-3),new THREE.BoxGeometry(8,18,10));
 // 탄산수소 나트륨 병과 숟가락
 const jarS=new THREE.Group();jarS.position.set(-26,0,15);gB.add(jarS);
@@ -882,7 +895,7 @@ addPick(spoon,'B',e=>{
       const r=screenRect(jarB);
       if(!tap&&nearRect(ev.clientX,ev.clientY,r,24)){
         if(BS.c>=2){say('이 실험에서는 2%까지만 넣어요.');}
-        else{BS.c=Math.round((BS.c+.5)*10)/10;pourPowder();say(`탄산수소 나트륨을 넣었어요 → <b>${BS.c}%</b> 수용액. 이산화 탄소가 많아져요.`);}
+        else{BS.c=Math.round((BS.c+.5)*10)/10;BS.lastCount=null;pourPowder();say(`탄산수소 나트륨을 넣었어요 → <b>${BS.c}%</b> 수용액. 이산화 탄소가 많아져요.`);}
       }else if(tap)say('숟가락을 끌어 표본병에 넣으면 탄산수소 나트륨이 녹아 <b>이산화 탄소 농도</b>가 높아져요.');
       const from=spoon.position.clone(),r0=spoon.rotation.z;tween(.45,k=>{spoon.position.lerpVectors(from,spoonHome,k);spoon.rotation.z=lerp(r0,-.5,k);});refreshB();
     }};
@@ -899,7 +912,7 @@ const knob=new THREE.Group();knob.position.set(0,5,4.5);ctrl.add(knob);
  addM(knob,new THREE.BoxGeometry(.4,1.8,.3),new THREE.MeshBasicMaterial({color:0xffd84d,toneMapped:false}),0,1.2,1.45);
  const ring=addM(ctrl,new THREE.RingGeometry(2.8,3.3,48,1,-Math.PI*.25,Math.PI*1.5),new THREE.MeshBasicMaterial({color:0x99a6b0,toneMapped:false,side:THREE.DoubleSide}),0,5,4.52);ring.rotation.z=0;}
 shadowAll(ctrl);
-tube(gB,[new V3(32,2,-1.5),new V3(28,1,2),new V3(23,8,-7),new V3(17,14,-9)],.3,M.cable);
+tube(gB,[new V3(32,2,-1.5),new V3(28,1,2),new V3(22,9,-7),new V3(14.6,13,-9)],.3,M.cable);
 function knobAng(){return ((BS.T-5)/40*270-135)*Math.PI/180;}
 function setTempVis(){
   knob.rotation.z=-knobAng();
@@ -907,7 +920,7 @@ function setTempVis(){
   const k=clamp((BS.T-5)/40,0,1);bathWaterMat.color.setRGB(lerp(.62,.95,k),lerp(.84,.82,k),lerp(.98,.7,k));
 }
 addPick(knob,'B',dialGrab(()=>{const p=new V3();knob.getWorldPosition(p);return toScreen(p);},d=>{
-  BS.Tf=(BS.Tf==null?BS.T:BS.Tf)+d/TAU*40;BS.Tf=clamp(BS.Tf,5,45);const nt=Math.round(BS.Tf);if(nt!==BS.T){BS.T=nt;setTempVis();refreshB();if(nt%5===0)sndClick(900+nt*10);}
+  BS.Tf=(BS.Tf==null?BS.T:BS.Tf)+d/TAU*40*360/270;BS.Tf=clamp(BS.Tf,5,45);const nt=Math.round(BS.Tf);if(nt!==BS.T){BS.T=nt;BS.lastCount=null;setTempVis();refreshB();if(nt%5===0)sndClick(900+nt*10);}
 },tap=>{BS.Tf=null;if(tap)say('다이얼을 <b>원을 그리듯 돌려</b> 수조의 온도를 바꿔요.');}),1,null,new THREE.SphereGeometry(4,12,8));
 // 다이얼 막기 래퍼
 {const p=picks[picks.length-1].userData.p;const g0=p.grab;p.grab=e=>{if(BS.count){say('기포를 세는 동안에는 조건을 바꾸지 않아요.');return null;}if(BS.v!=='temp'){blocked('temp');return null;}return g0(e);};}
@@ -929,7 +942,7 @@ function blocked(v){
 }
 function setVar(v){
   if(BS.count)return;
-  BS.v=v;
+  BS.v=v;BS.lastCount=null;
   const d0=BS.d;if(v!=='light'&&BS.d!==STD.d){tween(.6,k=>{BS.d=Math.round(lerp(d0,STD.d,k));placeLampB();});}
   if(v!=='co2')BS.c=STD.c;
   if(v!=='temp'){BS.T=STD.T;setTempVis();}
@@ -977,7 +990,7 @@ function drawB(force){
 
 /* ================= C. 식물의 호흡과 광합성 ================= */
 const gC=new THREE.Group();gC.position.x=SX.C;scene.add(gC);
-const CSt={t:6,tMax:6,play:false,day:false,night:false,full:false,done:false,acc1:0,acc2:0,eT:0};
+const CSt={t:6,tMax:6,play:false,day:false,night:false,full:false,done:false,acc1:0,acc2:0,acc3:0,quiet:false,eT:0};
 const boxC={w:34,h:31,d:26};
 const contC=new THREE.Group();contC.position.set(0,boxC.h/2,0);gC.add(contC);
 {const geo=new THREE.BoxGeometry(boxC.w,boxC.h,boxC.d);addM(contC,geo,M.plastic);contC.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xdfe9f2,transparent:true,opacity:.5})));}
@@ -1025,13 +1038,20 @@ const sunDisc=addM(winG,new THREE.CircleGeometry(3.2,40),basic(0xfff2b0),0,0,.15
 const sunGlow=addM(winG,new THREE.PlaneGeometry(18,18),new THREE.MeshBasicMaterial({map:canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,236,170,.8)');gr.addColorStop(.4,'rgba(255,220,140,.25)');gr.addColorStop(1,'rgba(255,220,140,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}),transparent:true,depthWrite:false,toneMapped:false}),0,0,.1);
 const moonDisc=addM(winG,new THREE.CircleGeometry(2.4,40),basic(0xe9eef8),0,0,.15);
 const starsG=new THREE.Group();winG.add(starsG);for(let i=0;i<40;i++){const s=addM(starsG,new THREE.CircleGeometry(.18+Math.random()*.16,6),basic(0xffffff),(Math.random()-.5)*68,(Math.random()-.5)*32,.12);}
+// 해와 달이 창틀 밖 벽에 비치지 않게 창문 안쪽만 그려요
+[sunDisc,sunGlow,moonDisc].forEach(m=>{m.material.clippingPlanes=[new THREE.Plane(new V3(0,1,0),-20),new THREE.Plane(new V3(0,-1,0),54),new THREE.Plane(new V3(1,0,0),35-SX.C),new THREE.Plane(new V3(-1,0,0),35+SX.C)];});
+starsG.children.forEach(s=>{s.material.transparent=true;});
 // 햇빛 줄기
 const shafts=[];
 for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(1.5,5,1,24,1,true),new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));gC.add(m);shafts.push(m);}
 const spotC=new THREE.SpotLight(0xfff0d0,0,160,.32,.6,1);spotC.castShadow=true;spotC.shadow.mapSize.set(1024,1024);gC.add(spotC,spotC.target);spotC.target.position.set(-2,18,2);
 // 시계 다이얼
 const clockG=new THREE.Group();clockG.position.set(-31,0,13);gC.add(clockG);
-addM(clockG,new THREE.CylinderGeometry(7.4,7.8,1.4,56),M.dark,0,.7,0);
+// 숫자가 잘 보이도록 받침대 위에 비스듬히 세워요
+addM(clockG,new THREE.CylinderGeometry(5.4,5.8,.8,48),M.dark,0,.4,-1);
+rod(clockG,new V3(0,.6,-2.4),new V3(0,5.6,-1),.9,M.steel);
+const face=new THREE.Group();face.position.y=6.4;face.rotation.x=.78;face.scale.setScalar(1.12);clockG.add(face);
+addM(face,new THREE.CylinderGeometry(7.4,7.8,1.4,56),M.dark,0,.7,0);
 const clockTex=canvasTex(512,512,(g,w,h)=>{
   const c=w/2;g.fillStyle='#1a1d22';g.beginPath();g.arc(c,c,c,0,TAU);g.fill();
   // 낮(6~18) 노랑, 밤 남색. 위쪽이 12시(정오), 시계 방향으로 시간이 흐름
@@ -1043,14 +1063,17 @@ const clockTex=canvasTex(512,512,(g,w,h)=>{
   for(let t=0;t<24;t++){const a=ang(t);g.fillStyle='#ccd';g.fillRect(c+Math.cos(a)*(c-16)-3,c+Math.sin(a)*(c-16)-3,6,6);}
   g.font='54px serif';g.fillText('☀',c,c-62);g.fillText('☾',c,c+62);
 });
-addM(clockG,new THREE.CircleGeometry(7.2,56),new THREE.MeshStandardMaterial({map:clockTex,roughness:.5}),0,1.42,0).rotation.x=-Math.PI/2;
-const hand=new THREE.Group();hand.position.y=1.6;clockG.add(hand);
-{const hs=new THREE.Shape();hs.moveTo(-.55,0);hs.lineTo(0,-6.2);hs.lineTo(.55,0);hs.lineTo(0,.9);hs.closePath();const hm=addM(hand,new THREE.ExtrudeGeometry(hs,{depth:.3,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xffd84d,roughness:.35,metalness:.3}));hm.rotation.x=-Math.PI/2;
- addM(hand,new THREE.CylinderGeometry(.9,.9,.6,20),M.steel,0,.2,0);}
+addM(face,new THREE.CircleGeometry(7.2,56),new THREE.MeshStandardMaterial({map:clockTex,roughness:.5}),0,1.42,0).rotation.x=-Math.PI/2;
+const hand=new THREE.Group();hand.position.y=1.6;face.add(hand); // 회전이 0일 때 바늘은 위쪽(정오)을 가리켜요
+{const hs=new THREE.Shape();hs.moveTo(-.55,0);hs.lineTo(0,-.9);hs.lineTo(.55,0);hs.lineTo(0,3.4);hs.closePath();const hm=addM(hand,new THREE.ExtrudeGeometry(hs,{depth:.3,bevelEnabled:false}),new THREE.MeshStandardMaterial({color:0xffd84d,roughness:.35,metalness:.3}));hm.rotation.x=-Math.PI/2;
+ addM(hand,new THREE.CylinderGeometry(.9,.9,.6,20),M.steel,0,.2,0);
+ // 글자를 가리지 않게 바늘은 짧게 하고, 테두리에 지금 시각을 표시해요
+ addM(hand,new THREE.CylinderGeometry(.72,.72,.35,28),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35}),0,.05,-6.07);addM(hand,new THREE.CylinderGeometry(.42,.42,.4,28),new THREE.MeshStandardMaterial({color:0xe0452c,roughness:.4}),0,.06,-6.07);}
 shadowAll(clockG);
-addPick(clockG,'C',dialGrab(()=>{const p=new V3();clockG.getWorldPosition(p);return toScreen(p);},d=>{
+let dialT=6;
+addPick(face,'C',faceGrab(face,()=>{stopTimeTween();dialT=CSt.t;},d=>{
   if(CSt.play){CSt.play=false;buildBar();}
-  setTimeC(CSt.t+d/TAU*24);
+  dialT=clamp(dialT+d/TAU*24,-6,42);setTimeC(dialT);
 },tap=>{if(tap)say('시계 다이얼을 <b>원을 그리듯 돌려</b> 시간을 바꿔요. 6시에서 다음 날 6시까지 볼 수 있어요.');}),1,new V3(0,1.5,0),new THREE.CylinderGeometry(8,8,3,24));
 // 기체 입자
 const MOL={c:new THREE.MeshStandardMaterial({color:0x2a2b2e,roughness:.35}),o:new THREE.MeshStandardMaterial({color:new THREE.Color('#e0362c').convertSRGBToLinear(),roughness:.35})};
@@ -1063,10 +1086,15 @@ function makeMol(type){
 const mols=[];for(let i=0;i<70;i++){const t=i%2?'co2':'o2';mols.push({g:makeMol(t),type:t,on:false});}
 const inBox=()=>new V3((Math.random()-.5)*(boxC.w-4),3+Math.random()*(boxC.h-6),(Math.random()-.5)*(boxC.d-4));
 const _lp=new V3();
-function leafPoint(){const L=leafPts[Math.random()*leafPts.length|0];const m=L.userData.tip;const geoL=m.geometry.attributes.position;const k=Math.random()*geoL.count|0;_lp.fromBufferAttribute(geoL,k);m.localToWorld(_lp);_lp.x-=SX.C;return _lp.clone();}
+function leafPoint(lf){const L=lf||leafPts[Math.random()*leafPts.length|0];const m=L.userData.tip;const geoL=m.geometry.attributes.position;const k=Math.random()*geoL.count|0;_lp.fromBufferAttribute(geoL,k);m.localToWorld(_lp);_lp.x-=SX.C;return _lp.clone();}
 function spawnMol(type,inward){
   const m=mols.find(x=>!x.on&&x.type===type);if(!m)return;
-  const lp=leafPoint(),bp=inBox();m.on=true;m.a=inward?bp:lp;m.b=inward?lp:bp;m.t=0;m.dur=1.6+Math.random()*.8;m.g.visible=true;m.g.rotation.set(Math.random()*3,Math.random()*3,0);m.spin=(Math.random()-.5)*4;
+  const lp=leafPoint(),bp=inBox();m.on=true;m.a=inward?bp:lp;m.b=inward?lp:bp;m.t=0;m.sz=1;m.dur=1.6+Math.random()*.8;m.g.visible=true;m.g.rotation.set(Math.random()*3,Math.random()*3,0);m.spin=(Math.random()-.5)*4;
+}
+// 잎 안에서 광합성과 호흡이 서로 주고받는 기체(같은 잎 안에서만 움직여요)
+function spawnCycle(type){
+  const m=mols.find(x=>!x.on&&x.type===type);if(!m)return;const lf=leafPts[Math.random()*leafPts.length|0];
+  m.on=true;m.a=leafPoint(lf);m.b=leafPoint(lf);m.t=0;m.sz=.62;m.dur=1.3+Math.random()*.5;m.g.visible=true;m.g.rotation.set(Math.random()*3,Math.random()*3,0);m.spin=(Math.random()-.5)*4;
 }
 // 에너지 방출 반짝이
 const sparkTex=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,220,150,1)');gr.addColorStop(.4,'rgba(255,170,70,.6)');gr.addColorStop(1,'rgba(255,140,40,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
@@ -1077,21 +1105,24 @@ const lblC={
   en1:addLabel('빛에너지 흡수',new V3(-8,34.5,-6),'C','en'),
   en2:addLabel('에너지 방출',new V3(8,19,6),'C','en'),
   box:addLabel('투명 밀폐 용기 속 강낭콩',new V3(0,33,13),'C','dim'),
-  clock:addLabel('',new V3(-31,10,13),'C','hint'),
+  clock:addLabel('',new V3(-31,16.5,10),'C','hint'),
   tab:addLabel('스마트 기기',new V3(39,20.5,8),'C','dim')
 };
 // 하루 동안의 농도(미리 계산)
 function Lday(t){const h=((t%24)+24)%24;return h>6&&h<18?Math.sin(Math.PI*(h-6)/12):0;}
-const CURVE=[];{let C=670;const dt=.05;for(let t=6;t<=30+1e-6;t+=dt){CURVE.push([t,C]);C+=(8-25*Lday(t+dt/2))*dt;}}
+const RESP=8,PMAX=RESP*Math.PI; // 1시간 동안의 호흡량, 빛이 가장 강할 때의 광합성량(ppm). 하루 동안의 합이 서로 같은 예시
+const ratioPR=L=>PMAX*L/RESP; // 광합성량 ÷ 호흡량
+const CURVE=[];{let C=670;const dt=.05;for(let i=0;i<=480;i++){const t=6+i*dt;CURVE.push([t,C]);C+=(RESP-PMAX*Lday(t+dt/2))*dt;}}
 function concAt(t){const i=clamp(Math.round((t-6)/.05),0,CURVE.length-1);return CURVE[i][1];}
 function setTimeC(t){
   CSt.t=clamp(t,6,30);if(CSt.t>CSt.tMax)CSt.tMax=CSt.t;
   const h=((CSt.t%24)+24)%24;
-  if(h>=10&&h<=14&&!CSt.day){CSt.day=true;say('낮이에요. 빛이 강해서 <b>광합성</b>이 활발하게 일어나요.');refreshC();}
-  if((h>=21||h<=3)&&CSt.t>18&&!CSt.night){CSt.night=true;say('밤이에요. 빛이 없어서 <b>호흡만</b> 일어나요.');refreshC();}
+  if(!CSt.quiet&&h>=10&&h<=14&&!CSt.day){CSt.day=true;say('낮이에요. 빛이 강해서 <b>광합성량이 호흡량보다 많아요</b>. 이산화 탄소를 흡수하고 산소를 내보내요.');refreshC();}
+  if(!CSt.quiet&&(h>=21||h<=3)&&CSt.t>18&&!CSt.night){CSt.night=true;say('밤이에요. 빛이 없어서 <b>호흡만</b> 일어나요. 산소를 흡수하고 이산화 탄소를 내보내요.');refreshC();}
   if(CSt.tMax>=30-1e-6&&!CSt.full){CSt.full=true;refreshC();}
 }
-function hourTxt(t){const h=((t%24)+24)%24;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;const ap=hh<12?'오전':'오후';const h12=hh%12===0?12:hh%12;return `${ap} ${h12}시${mm?' '+mm+'분':''}`;}
+// 다이얼·그래프와 똑같이 24시간제로 써요
+function hourTxt(t){const m=Math.round(t*6)*10,hh=Math.floor(m/60)%24,mm=m%60;return `${m>1440?'다음 날 ':''}${hh}시${mm?' '+mm+'분':hh===12?'(정오)':hh===0?'(자정)':''}`;}
 function stepC(dt){
   if(CSt.play){setTimeC(CSt.t+dt*.75);if(CSt.t>=30){CSt.play=false;buildBar();say('하루(24시간) 동안의 그래프가 완성됐어요.');}}
   const t=CSt.t,L=Lday(t);
@@ -1101,11 +1132,11 @@ function stepC(dt){
   const lin=c=>new THREE.Color(c).convertSRGBToLinear(),dayC=lin(0x86bdf0),dusk=lin(0xee8a52),night=lin(0x111d40);
   const tw=clamp(1-Math.min(Math.abs(h-6),Math.abs(h-18))/1.4,0,1); // 해가 뜨고 질 무렵
   skyMat.color.copy(night).lerp(dayC,clamp(L*2.2,0,1)).lerp(dusk,tw*.8);
-  const su=(h-6)/12;sunDisc.visible=sunGlow.visible=h>5.6&&h<18.4;
-  if(sunDisc.visible){sunDisc.position.set(-30*Math.cos(Math.PI*su),-14.5+29*Math.sin(Math.PI*clamp(su,0,1)),.15);sunGlow.position.set(sunDisc.position.x,sunDisc.position.y,.1);}
-  const mh=(((h-18)%24)+24)%24/12;moonDisc.visible=mh>0&&mh<1;
-  if(moonDisc.visible)moonDisc.position.set(-30*Math.cos(Math.PI*mh),-14.5+26*Math.sin(Math.PI*mh),.15);
-  starsG.visible=h<4.8||h>19.2;starsG.children.forEach(s=>s.material.opacity=1);
+  const su=(h-6)/12;sunDisc.visible=sunGlow.visible=h>5&&h<19;
+  if(sunDisc.visible){sunDisc.position.set(-30*Math.cos(Math.PI*su),-17+31*Math.sin(Math.PI*su),.15);sunGlow.position.set(sunDisc.position.x,sunDisc.position.y,.1);}
+  const mh=((h-12+24)%24-6)/12;moonDisc.visible=mh>-.08&&mh<1.08;
+  if(moonDisc.visible)moonDisc.position.set(-30*Math.cos(Math.PI*mh),-17+28*Math.sin(Math.PI*mh),.15);
+  const so=clamp((Math.abs(h-12)-6.4)/1.2,0,1);starsG.visible=so>0;starsG.children.forEach(s=>s.material.opacity=so);
   if(tab==='C'){
     sun.intensity=.12+.78*L;hemi.intensity=.16+.28*L;fill.intensity=.14+.08*L;sun.color.copy(new THREE.Color(0xfff6ea)).lerp(new THREE.Color(0xffc890),tw);
     renderer.toneMappingExposure=.85+.15*L;
@@ -1113,19 +1144,20 @@ function stepC(dt){
   const sp=new V3();sunDisc.getWorldPosition(sp);sp.x-=SX.C;
   spotC.position.copy(sp);spotC.intensity=L*1.6;
   shafts.forEach((m,i)=>{const b=new V3(-2+(i-1)*5,18+(i%2)*4,2);const a=sp.clone().add(new V3((i-1)*3,0,0));const d=b.clone().sub(a);m.scale.set(1,d.length(),1);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(YUP,d.clone().normalize().negate());m.material.opacity=.05*L;});
-  // 입자: 광합성(빛이 있을 때) + 호흡(항상)
-  CSt.acc1+=dt*4.2*L;CSt.acc2+=dt*1.0;
+  // 입자: 광합성량과 호흡량의 차이만큼만 잎 바깥으로 드나들고, 나머지는 잎 안에서 서로 이용해요
+  const G=ratioPR(L);CSt.acc1+=dt*1.6*Math.max(0,G-1);CSt.acc2+=dt*1.6*Math.max(0,1-G);CSt.acc3+=dt*1.6*Math.min(1,G);
+  while(CSt.acc3>=1){CSt.acc3-=1;spawnCycle('o2');spawnCycle('co2');}
   while(CSt.acc1>=1){CSt.acc1-=1;spawnMol('co2',true);spawnMol('o2',false);}
   while(CSt.acc2>=1){CSt.acc2-=1;spawnMol('o2',true);spawnMol('co2',false);}
   for(const m of mols){if(!m.on)continue;m.t+=dt/m.dur;const k=m.t;if(k>=1){m.on=false;m.g.visible=false;continue;}
-    m.g.position.lerpVectors(m.a,m.b,easeIO(k));m.g.position.y+=Math.sin(k*Math.PI)*1.2;m.g.rotation.y+=m.spin*dt;
-    const s=Math.min(1,k*6,(1-k)*6);m.g.scale.setScalar(s);}
+    m.g.position.lerpVectors(m.a,m.b,easeIO(k));m.g.position.y+=Math.sin(k*Math.PI)*1.2*m.sz;m.g.rotation.y+=m.spin*dt;
+    const s=Math.min(1,k*6,(1-k)*6);m.g.scale.setScalar(Math.max(.01,s*m.sz));}
   // 에너지 방출
   CSt.eT-=dt;if(CSt.eT<=0){CSt.eT=.5;const s=sparks.find(x=>!x.on);if(s){s.on=true;s.t=0;s.s.position.copy(leafPoint());}}
   sparks.forEach(s=>{if(!s.on)return;s.t+=dt;s.s.position.y+=dt*2.2;s.s.material.opacity=Math.sin(Math.min(1,s.t/1.2)*Math.PI)*.9;if(s.t>1.2){s.on=false;s.s.material.opacity=0;}});
-  setLabel(lblC.ps,`<b>광합성</b> · 이산화 탄소 흡수 → 산소 방출`,null,L>.04);
-  setLabel(lblC.rs,`<b>호흡</b> · 산소 흡수 → 이산화 탄소 방출 (항상)`);
-  setLabel(lblC.en1,null,null,L>.15);
+  setLabel(lblC.ps,`<b>광합성</b> · 이산화 탄소 이용 → 산소 생성`,null,L>0);
+  setLabel(lblC.rs,`<b>호흡</b> · 산소 이용 → 이산화 탄소 생성 (항상)`);
+  setLabel(lblC.en1,null,null,L>0);
   setLabel(lblC.clock,`${hourTxt(t)} · 다이얼 돌리기`);
   if(CSt.drawn!==t){drawC();if(!CSt.play)drawC(true);CSt.drawn=t;}
   if(tab==='C')updReadC();
@@ -1138,8 +1170,8 @@ function drawC(force){
   drawGraph(tabC,{
     title:'하루 동안 기체 농도',
     read:[{t:`CO₂ ${C.toFixed(0)} ppm`,c:COL.co2},{t:`O₂ ${Math.round(203170-C).toLocaleString()} ppm`,c:COL.o2}],
-    x0:6,x1:30,xt:[[6,'6시'],[12,'12시'],[18,'18시'],[24,'0시'],[30,'6시']],xl:'시각',
-    shade:[[6,6.0,'rgba(0,0,0,0)'],[18,30,'rgba(60,90,170,.16)']],
+    x0:6,x1:30,xt:[[6,'6시'],[12,'12시'],[18,'18시'],[24,'0시'],[30,'다음 날 6시']],xl:'시각',
+    shade:[[18,30,'rgba(60,90,170,.16)']],
     series:[
       {name:'이산화 탄소 농도(ppm)',c:COL.co2,axis:'L',y0:560,y1:690,yt:[560,600,640,680],pts:pts.map(p=>[p[0],p[1]])},
       {name:'산소 농도(ppm)',c:COL.o2,axis:'R',y0:202480,y1:202610,yt:[202490,202530,202570,202610],fmt:v=>v.toLocaleString(),pts:pts.map(p=>[p[0],203170-p[1]])}
@@ -1155,7 +1187,7 @@ function drawC(force){
 const VIEWS={
   A:{t:[1,14,3],d:[0,.58,1],w:55,h:24},
   B:{t:[6.5,13,2],d:[0,.45,1],w:60,h:20},
-  C:{t:[2,24,2],d:[0,.3,1],w:52,h:30}
+  C:{t:[2,24,2],d:[0,.3,1],w:56,h:30}
 };
 function viewFor(id){
   const v=VIEWS[id];const sx=SX[id];
@@ -1210,15 +1242,18 @@ function buildBar(){
     add('처음 상태로',resetA);
   }else if(tab==='B'){
     add(BS.count?'세는 중…':'1분 동안 기포 세기',startCount,BS.count);
-    if(BS.v==='co2')add('물로 바꾸기(0%)',()=>{if(BS.count)return;BS.c=0;say('탄산수소 나트륨을 넣지 않은 물로 바꿨어요(0%).');refreshB();});
+    if(BS.v==='co2')add('물로 바꾸기(0%)',()=>{if(BS.count)return;BS.c=0;BS.lastCount=null;say('탄산수소 나트륨을 넣지 않은 물로 바꿨어요(0%).');refreshB();});
     add('이 조건 기록 지우기',()=>{if(BS.count)return;BS.pts[BS.v]=[];BS.lastCount=null;refreshB();drawB(true);say(VARS[BS.v].name+' 기록을 지웠어요.');});
   }else{
-    add(CSt.play?'멈추기':'하루 흐르게 하기',()=>{if(!CSt.play&&CSt.t>=30-1e-6)setTimeC(6);CSt.play=!CSt.play;buildBar();},CSt.play);
-    add('낮 12시로',()=>{CSt.play=false;tweenTime(12);});
-    add('밤 0시로',()=>{CSt.play=false;tweenTime(24);});
+    add(CSt.play?'멈추기':'하루 흐르게 하기',()=>{stopTimeTween();if(!CSt.play&&CSt.t>=30-1e-6){CSt.tMax=6;setTimeC(6);}CSt.play=!CSt.play;buildBar();},CSt.play);
+    add('정오(12시)로',()=>{CSt.play=false;tweenTime(12);});
+    add('자정(0시)으로',()=>{CSt.play=false;tweenTime(24);});
   }
 }
-function tweenTime(to){const a=CSt.t;tween(.9,k=>setTimeC(lerp(a,to,k)));buildBar();}
+// 단추로 건너뛸 때 스쳐 지나가는 시각은 관찰한 것으로 치지 않아요
+let timeId=0;
+function stopTimeTween(){timeId++;CSt.quiet=false;}
+function tweenTime(to){stopTimeTween();const id=timeId,a=CSt.t;CSt.quiet=true;tween(.9,k=>{if(id===timeId)setTimeC(lerp(a,to,k));},()=>{if(id===timeId){CSt.quiet=false;setTimeC(to);}});buildBar();}
 function resetA(){
   if(AS.run)AS.run=false;
   leavesA.forEach(l=>{if(l.inBox)backLeaf(l);});
@@ -1233,17 +1268,17 @@ function buildPanel(){
       <p>접시의 <b>시금칫잎</b>을 끌어 투명 밀폐 용기 안에 겹치지 않게 펴서 넣고, <b>뚜껑</b>을 눌러 닫아요. <b>엘이디(LED) 전등</b>을 켠 다음 <b>스마트 기기</b>를 누르면 10분 동안 산소와 이산화 탄소 농도를 측정해요.</p>
       <div class="box"><div class="read">
         <span>시금칫잎</span><span id="vAn">0장</span><span>뚜껑</span><span id="vAl" class="txt">열림</span><span>전등</span><span id="vAp" class="txt">꺼짐</span>
-        <span>경과 시간</span><span id="vAt">0분</span><span>이산화 탄소</span><span id="vAc">630 ppm</span><span>산소</span><span id="vAo">202,250 ppm</span></div></div>
+        <span>경과 시간</span><span id="vAt">0분</span><span>이산화 탄소</span><span id="vAc">628 ppm</span><span>산소</span><span id="vAo">202,300 ppm</span></div></div>
       <div class="mission"><h3>해 보기</h3><ol>
         <li id="mA1">시금칫잎 4장을 겹치지 않게 넣기</li>
         <li id="mA2">뚜껑을 닫아 공기가 새지 않게 하기</li>
         <li id="mA3">전등을 켜고 10분 동안 측정하기</li>
-        <li id="mA4">전등을 끄고 10분 동안 측정해 비교하기</li></ol></div>
+        <li id="mA4">빛이 없을 때(전등 끔) 10분 동안 측정해 비교하기</li></ol></div>
       <div class="box"><table class="rt" id="vAr"></table></div>
       <div class="box"><b>생각해 볼 점</b><br>이산화 탄소와 산소 중에서 광합성에 <b>필요한 물질</b>과 광합성 결과 <b>생산되는 물질</b>은 각각 무엇일까요?</div>
       <div class="box concl" id="cA" hidden>빛이 있을 때 투명 밀폐 용기 안에서 광합성이 진행되면 <b>이산화 탄소 농도는 감소</b>하고 <b>산소 농도는 증가</b>해요. 따라서 이산화 탄소는 광합성 과정에 <b>필요한 물질</b>이고, 산소는 광합성 결과 <b>생산되는 물질</b>이에요. 빛이 없으면 광합성이 일어나지 않아요.
         <div class="eq" style="margin-top:6px">이산화 탄소 + 물 → 포도당 + 산소<small>빛에너지 · 엽록체</small></div></div>
-      <p class="note">실제 실험은 10분이 걸려요. 여기서는 시간을 30배 빠르게 했어요. 측정값은 교과서 예시 결과(이산화 탄소 약 630 ppm → 580 ppm)를 바탕으로 했어요. 1 ppm은 백만분의 1이에요. 전등을 껐을 때 이산화 탄소가 조금 늘어나는 까닭은 ③에서 알아봐요.</p>`;
+      <p class="note">실제 실험은 10분이 걸려요. 여기서는 시간을 30배 빠르게 했어요. 측정값은 교과서 예시 그래프(이산화 탄소 약 628 → 585 ppm, 산소 약 202,300 → 202,660 ppm)를 바탕으로 했어요. 광합성에서 드나드는 이산화 탄소와 산소의 양은 서로 비슷하지만 예시 측정값은 변화한 크기가 달라요. 여기서는 늘고 주는 방향을 비교해요. 1 ppm은 백만분의 1이에요. 전등을 끄고 측정할 때는 실험실 불도 꺼서 빛을 막았어요. 이때 이산화 탄소가 조금 늘어나는 까닭은 ③에서 알아봐요.</p>`;
     refreshA();
   }else if(tab==='B'){
     h.textContent='광합성이 잘 일어나는 조건';
@@ -1274,7 +1309,7 @@ function buildPanel(){
       <p>투명 밀폐 용기 속 <b>강낭콩 화분</b>에 산소 센서와 이산화 탄소 센서를 설치했어요. 왼쪽 앞의 <b>시계 다이얼</b>을 돌리거나 ‘하루 흐르게 하기’를 눌러, 낮과 밤에 잎으로 드나드는 기체와 스마트 기기의 그래프를 관찰해요.</p>
       <div class="legend"><span><i style="background:linear-gradient(90deg,#e0362c 30%,#2a2b2e 30% 70%,#e0362c 70%)"></i>이산화 탄소</span><span><i style="background:#e0362c"></i>산소</span><span><i style="background:#ffb86b"></i>에너지</span></div>
       <div class="box"><div class="read">
-        <span>시각</span><span id="vCt" class="txt">오전 6시</span><span>일어나는 일</span><span id="vCk" class="txt">호흡</span>
+        <span>시각</span><span id="vCt" class="txt">6시</span><span>일어나는 일</span><span id="vCk" class="txt">호흡만</span><span>드나드는 기체</span><span id="vCn" class="txt"></span>
         <span>이산화 탄소</span><span id="vCc">670 ppm</span><span>산소</span><span id="vCo">202,500 ppm</span></div></div>
       <div class="mission"><h3>해 보기</h3><ol>
         <li id="mC1">낮(10시~14시)에 드나드는 기체 관찰하기</li>
@@ -1284,21 +1319,24 @@ function buildPanel(){
       <div class="box"><b>생각해 볼 점</b><br>방 안에 화분을 너무 많이 두면 밤에는 좋지 않다고 해요. 그 까닭은 무엇일까요?</div>
       <div class="box concl" id="cC" hidden>식물에서 <b>광합성은 빛이 있을 때만</b> 일어나고, <b>호흡은 낮과 밤의 구분 없이 항상</b> 일어나요. 낮에는 광합성으로 만들어진 산소가 호흡에 이용되고, 호흡으로 만들어진 이산화 탄소가 광합성에 이용될 수 있어요. 빛이 강한 낮에는 광합성량이 호흡량보다 많아 이산화 탄소가 줄고 산소가 늘어나요. 밤에는 호흡만 일어나 이산화 탄소가 늘고 산소가 줄어요. 식물은 광합성 과정에서 <b>빛에너지를 흡수</b>하고, 호흡 과정에서 생명활동에 필요한 <b>에너지를 방출</b>해요.
         <div class="eq" style="margin-top:6px">포도당 + 산소 → 이산화 탄소 + 물 + 에너지<small>호흡 · 모든 세포(마이토콘드리아)</small></div></div>
-      <p class="note">기체 입자는 드나드는 방향을 보여 주려고 크게 나타냈어요. 실제로는 기공으로 드나들어요. 하루(24시간)를 32초 동안 보여 주고, 그래프 값은 하루 동안의 변화 경향을 나타낸 예시예요.</p>`;
+      <p class="note">기체 입자는 드나드는 방향을 보여 주려고 크게 나타냈어요. 실제로는 주로 기공으로 드나들어요. 잎 위에서 맴도는 작은 입자는 광합성과 호흡이 잎 안에서 서로 이용하는 산소와 이산화 탄소예요. 해가 6시에 뜨고 18시에 지는 맑은 날로 나타냈어요. 하루(24시간)를 32초 동안 보여 주고, 그래프 값은 하루 동안의 변화 경향을 나타낸 예시예요.</p>`;
     refreshC();
   }
 }
+function updReadA(){
+  const last=AS.pts.length?AS.pts[AS.pts.length-1]:[0,C0,O0];
+  txt('vAt',AS.pts.length?`${Math.floor(AS.t+1e-6)}분 ${String(Math.floor(((AS.t+1e-6)%1)*60)).padStart(2,'0')}초`:'0분');
+  txt('vAc',last[1].toFixed(0)+' ppm');txt('vAo',Math.round(last[2]).toLocaleString()+' ppm');
+}
 function refreshA(){
   if(tab==='A'){
-    txt('vAn',AS.n+'장');txt('vAl',AS.lidClosed?'닫힘(밀폐)':'열림');txt('vAp',AS.lamp?'켜짐':'꺼짐');
-    const last=AS.pts.length?AS.pts[AS.pts.length-1]:[0,630,202250];
-    txt('vAt',AS.pts.length?`${Math.floor(AS.t)}분 ${String(Math.floor((AS.t%1)*60)).padStart(2,'0')}초`:'0분');
-    txt('vAc',last[1].toFixed(0)+' ppm');txt('vAo',Math.round(last[2]).toLocaleString()+' ppm');
+    updReadA();txt('vAn',AS.n+'장');txt('vAl',AS.lidClosed?'닫힘(밀폐)':'열림');txt('vAp',AS.lamp?'켜짐':'꺼짐');
     mark('mA1',AS.m.leaf);mark('mA2',AS.m.lid);mark('mA3',AS.m.on);mark('mA4',AS.m.off);
     const f=(d,k)=>d?`${d[k]>0?'+':''}${Math.round(d[k])} ppm`:'?';
+    const cnd=(s,d)=>d?s+' · 잎 '+d.n+'장':s;
     const t=$('#vAr');if(t)t.innerHTML=`<tr><th>조건</th><th>이산화 탄소</th><th>산소</th></tr>
-      <tr><td>전등 켬</td><td class="${AS.last.on?'v':'q'}">${f(AS.last.on,'co2')}</td><td class="${AS.last.on?'v':'q'}">${f(AS.last.on,'o2')}</td></tr>
-      <tr><td>전등 끔</td><td class="${AS.last.off?'v':'q'}">${f(AS.last.off,'co2')}</td><td class="${AS.last.off?'v':'q'}">${f(AS.last.off,'o2')}</td></tr>`;
+      <tr><td>${cnd('전등 켬',AS.last.on)}</td><td class="${AS.last.on?'v':'q'}">${f(AS.last.on,'co2')}</td><td class="${AS.last.on?'v':'q'}">${f(AS.last.on,'o2')}</td></tr>
+      <tr><td>${cnd('전등 끔',AS.last.off)}</td><td class="${AS.last.off?'v':'q'}">${f(AS.last.off,'co2')}</td><td class="${AS.last.off?'v':'q'}">${f(AS.last.off,'o2')}</td></tr>`;
   }
   setLabel(lblA.plate,null,null,leavesA.some(l=>!l.inBox));
   setLabel(lblA.lamp,AS.lamp?'엘이디(LED) 전등 · 켜짐':'엘이디(LED) 전등 · 눌러서 켜기');setCls(lblA.lamp,AS.lamp?'dim':'hint');
@@ -1323,7 +1361,9 @@ function refreshB(){
 }
 function updReadC(){
   const C=concAt(CSt.t),L=Lday(CSt.t);
-  txt('vCt',hourTxt(CSt.t));txt('vCk',L>.04?'광합성 + 호흡':'호흡만');
+  txt('vCt',hourTxt(CSt.t));const G=ratioPR(L);
+  txt('vCk',L<=0?'호흡만':G>1.08?'광합성량 > 호흡량':G<.92?'광합성량 < 호흡량':'광합성량 ≒ 호흡량');
+  txt('vCn',G>1.08?'이산화 탄소 흡수, 산소 방출':G<.92?'산소 흡수, 이산화 탄소 방출':'거의 드나들지 않음');
   txt('vCc',C.toFixed(0)+' ppm');txt('vCo',Math.round(203170-C).toLocaleString()+' ppm');
 }
 function refreshC(){
@@ -1344,7 +1384,7 @@ function refreshC(){
 
 /* ---------- 확인 문제·QR ---------- */
 const QUIZ=[
-  {q:'광합성이 일어나는 장소는?',o:['식물 세포의 엽록체','식물 세포의 핵','뿌리의 털'],a:0,e:'광합성은 식물 세포의 엽록체에서 일어나요.'},
+  {q:'광합성이 일어나는 장소는?',o:['식물 세포의 엽록체','식물 세포의 핵','뿌리털'],a:0,e:'광합성은 식물 세포의 엽록체에서 일어나요.'},
   {q:'광합성 결과 생산되는 물질을 모두 고르면?',o:['물, 이산화 탄소','포도당, 산소','질소, 산소'],a:1,e:'식물은 빛에너지를 이용해 이산화 탄소와 물로부터 포도당과 산소를 만들어요.'},
   {q:'빛을 비춘 투명 밀폐 용기 속 시금칫잎에서 이산화 탄소 농도가 줄어든 까닭은?',o:['광합성에 이산화 탄소가 쓰여서','잎이 이산화 탄소를 만들어서','용기에서 공기가 새어서'],a:0,e:'이산화 탄소는 광합성에 필요한 물질이에요.'},
   {q:'식물은 광합성에 필요한 물을 주로 어디로 흡수할까요?',o:['잎','뿌리','꽃'],a:1,e:'물은 뿌리로, 이산화 탄소는 잎의 기공으로 흡수해요.'},
