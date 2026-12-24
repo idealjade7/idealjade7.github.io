@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>화학 반응 3D 실험실 — 화학 반응식과 화학 반응의 규칙</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#2b3a8f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --ui:#f3f6ee; --ui-2:#ffffff; --ink:#1b2a17; --muted:#56654f; --line:#d5dfcb;
+  --leaf:#3d7a2a; --leaf-ink:#ffffff; --pod:#c98f00;
+  --stage:#0a140d; --stage-2:#1b3522; --glass:rgba(12,26,16,.74);
+  --font:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --display:'Black Han Sans','IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--ui:#131b11;--ui-2:#1b2618;--ink:#e6efdf;--muted:#9fb096;--line:#2c3a28;--leaf:#7fc462;--leaf-ink:#0e1a0b;--pod:#f0b92b}
+}
+:root[data-theme="dark"]{--ui:#131b11;--ui-2:#1b2618;--ink:#e6efdf;--muted:#9fb096;--line:#2c3a28;--leaf:#7fc462;--leaf-ink:#0e1a0b;--pod:#f0b92b}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;display:flex;flex-direction:column;background:var(--ui);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--pod);outline-offset:2px}
+
+.top{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--display);font-size:20px;margin-right:auto;white-space:nowrap}
+.brand small{font-family:var(--font);font-size:12px;color:var(--muted);margin-left:8px;font-weight:500}
+.tbtn{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.tbtn.primary{background:var(--ink);color:var(--ui);border-color:var(--ink)}
+.tbtn.go{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,var(--stage-2) 0%,var(--stage) 68%);color:#eef6e8;touch-action:none}
+#gl{display:block;width:100%;height:100%}
+.big{position:absolute;left:16px;top:10px;font-family:var(--display);font-size:clamp(40px,7vw,80px);line-height:1;color:#fff;opacity:.9;pointer-events:none;text-shadow:0 2px 22px rgba(80,160,60,.55)}
+.info{position:absolute;right:12px;top:12px;width:min(370px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;font-size:14px}
+.info h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.info .toggle{margin-left:auto;flex:none;white-space:nowrap;border:0;background:rgba(255,255,255,.12);border-radius:8px;padding:3px 9px;font-size:13px;color:inherit}
+.info ul{margin:8px 0 0;padding-left:18px}
+.info li{margin:4px 0}
+.info li b{color:#ffe38a}
+.info.collapsed ul{display:none}
+.data{margin-top:10px}
+.data:empty{display:none}
+.card{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.card+.card{margin-top:8px}
+.rowp{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:1px solid transparent;width:100%;background:transparent;text-align:left;color:inherit}
+button.rowp:hover{background:rgba(255,255,255,.06)}
+.rowp[aria-pressed="true"]{border-color:#ffe38a;background:rgba(255,227,138,.12)}
+.rowp .nm{flex:1}
+.rowp .n{font-weight:700;font-size:15px;min-width:2.2em;text-align:right}
+.ico{width:18px;height:18px;flex:none;display:inline-block;border-radius:50%;box-shadow:inset -2px -3px 0 rgba(0,0,0,.18)}
+.ico.y{background:#f0c233}.ico.g{background:#5f9b35}.ico.n{background:#c9bfa6}
+.ico.w{border-radius:0;box-shadow:none;clip-path:polygon(50% 0,62% 14%,80% 8%,82% 28%,100% 36%,88% 52%,98% 70%,78% 76%,72% 96%,54% 86%,36% 100%,28% 80%,6% 78%,14% 58%,0 42%,18% 30%,16% 10%,36% 14%)}
+.ratio{margin-top:6px;font-weight:700;color:#ffe38a}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:#8fd46b}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{padding:3px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.1)}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-weight:500;color:#c9d8bf}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:#d5e4cb;margin-top:6px}
+.legend2 i{display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:5px;vertical-align:1px}
+
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.5);padding:6px 14px;border-radius:999px;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .6s}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:min(520px,calc(100% - 24px));background:#fff;color:#1b2a17;padding:10px 14px;border-radius:14px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none;z-index:5}
+.toast.show{display:block}
+.toast b{display:block;margin-bottom:2px}
+.predict{position:absolute;z-index:6;background:#fff;color:#1b2a17;border-radius:14px;padding:10px;box-shadow:0 10px 36px rgba(0,0,0,.5);width:230px;display:none}
+.predict.show{display:block}
+.predict p{margin:0 0 6px;font-weight:700;font-size:14px}
+.predict button{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #d5dfcb;background:#f6f9f2;border-radius:10px;padding:7px 9px;margin-top:5px;font-size:14px;text-align:left}
+.predict .skip{justify-content:center;background:transparent;border-style:dashed;color:#56654f}
+.glfail[hidden]{display:none}
+.glfail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:16px}
+
+.dock{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--ui)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 4px;font-weight:700;font-size:14px;line-height:1.25;min-width:0}
+.tabs button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.tabs button[aria-current="step"]{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+.tabs button[aria-current="step"] small{color:inherit;opacity:.85}
+.ctrl{display:none;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl.on{display:flex}
+.ctrl label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;margin-right:4px}
+.ctrl input[type=checkbox]{width:18px;height:18px;accent-color:var(--leaf)}
+.seg{display:inline-flex;background:var(--ui-2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:999px;font-weight:700;font-size:13.5px}
+.seg button[aria-pressed="true"]{background:var(--leaf);color:var(--leaf-ink)}
+.ctrl .sp{flex:1}
+
+.modal{position:fixed;inset:0;background:rgba(5,12,6,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.sheet{background:var(--ui-2);color:var(--ink);border-radius:18px;width:min(560px,100%);max-height:100%;overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.sheet h3{margin:0 0 4px;font-family:var(--display);font-weight:400;font-size:26px}
+.sheet p{margin:6px 0;color:var(--muted);font-size:14px}
+.sheet .close{float:right;border:0;background:transparent;font-size:24px;line-height:1;padding:2px 6px}
+.urlrow{display:flex;gap:6px;margin:10px 0}
+.urlrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--ui)}
+.qrbox{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:14px;margin:8px auto;width:fit-content}
+.qrbox img,.qrbox canvas{display:block;width:min(300px,70vw)!important;height:auto!important;image-rendering:pixelated}
+.qr-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.note{font-size:13px;background:var(--ui);border-radius:10px;padding:8px 10px;color:var(--muted)}
+.bigqr{position:fixed;inset:0;background:#fff;color:#1b2a17;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.bigqr.open{display:flex}
+.bigqr h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,56px);margin:0}
+.bigqr img{width:min(70vh,80vw);height:auto;image-rendering:pixelated}
+.bigqr p{margin:0;font-size:clamp(15px,2.2vw,22px)}
+.bigqr button{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top,0px));border:1px solid #d5dfcb;background:#fff;border-radius:10px;padding:8px 14px;font-weight:700;color:#1b2a17}
+.quiz-q{margin:14px 0 6px;font-weight:700}
+.quiz-opts{display:grid;gap:6px}
+.quiz-opts button{text-align:left;border:1px solid var(--line);background:var(--ui);border-radius:10px;padding:9px 12px}
+.quiz-opts button.ok{background:#d3f9d8;border-color:#2b8a3e;color:#123}
+.quiz-opts button.no{background:#ffe3e3;border-color:#c92a2a;color:#123}
+.quiz-why{font-size:13.5px;color:var(--muted);margin-top:6px;min-height:1em}
+.quiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+#printSheet{display:none}
+@media print{
+  body{background:#fff;height:auto;overflow:visible}
+  body>*:not(#printSheet){display:none!important}
+  #printSheet{display:block;text-align:center;color:#000;font-family:var(--font);padding-top:20mm}
+  #printSheet h1{font-family:var(--display);font-weight:400;font-size:34pt;margin:0 0 4mm}
+  #printSheet img{width:110mm;height:110mm;image-rendering:pixelated;margin:6mm auto;display:block}
+  #printSheet ol{text-align:left;display:inline-block;font-size:14pt;line-height:1.8}
+  #printSheet .u{font-size:10pt;word-break:break-all;color:#333}
+}
+@media (max-width:720px){
+  .brand small{display:none}
+  .big{font-size:40px;top:8px;left:12px}
+  .info{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:44%;font-size:13.5px}
+  .hint{bottom:auto;top:58px;white-space:normal;text-align:center;width:calc(100% - 24px);border-radius:14px}
+  .toast{bottom:auto;top:58px}
+  .tabs button{font-size:13px;padding:6px 2px}
+  .tabs button small{display:none}
+  .info.collapsed .data{display:none}
+  .dock{padding:8px 10px 10px}
+  .tbtn{padding:6px 9px;font-size:13px}
+}
+@media (max-width:420px){.brand{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.hint{transition:none}}
+
+.credit{margin:10px 0 0;font-size:11.5px;letter-spacing:.02em;color:rgba(230,240,225,.6);text-align:right}
+.info.collapsed .credit{display:none}
+.toast b{display:inline}.toast>b:first-child{display:block;margin-bottom:2px}
+.big{font-size:clamp(30px,4.6vw,52px)!important}
+@media (min-width:721px){.toast{left:12px;transform:none;bottom:12px;max-width:330px}}
+
+.card.mission{background:rgba(255,227,138,.16);border:1px solid rgba(255,227,138,.5);margin-bottom:8px}
+@media (max-width:720px){.toast{top:auto!important;bottom:78px!important;left:10px!important;right:10px!important;transform:none!important;max-width:none!important;font-size:13.5px}}
+ol.steps{margin:6px 0 0;padding-left:20px;font-size:13px}
+ol.steps li{color:#9fb096;margin:2px 0}
+ol.steps li.done{color:#d5e4cb}
+ol.steps li.now{color:#ffe38a;font-weight:700}
+.note2{margin-top:8px;font-size:12.5px;color:#c9d8bf}
+.chips{display:inline-flex;gap:3px}
+.chips button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--ui-2);font-weight:700;font-size:13px;padding:0}
+.chips button[aria-pressed="true"]{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+/* 잡종 2대 개수비 메인 표시 */
+.tally{position:absolute;top:14px;left:150px;right:calc(min(390px,34vw) + 16px);display:none;justify-content:center;pointer-events:none;z-index:3}
+.tally.show{display:flex}
+.tally .in{display:flex;align-items:center;gap:6px;background:rgba(10,20,8,.72);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 14px;backdrop-filter:blur(4px)}
+.tally .in{pointer-events:auto}
+.tally .it{display:flex;flex-direction:column;align-items:center;min-width:64px;background:transparent;border:1px solid transparent;border-radius:12px;padding:4px 6px;color:inherit;font:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.tally .it:hover{background:rgba(255,255,255,.08)}
+.tally .it[aria-pressed=true]{background:rgba(255,227,107,.18);border-color:#ffe36b;box-shadow:0 0 14px rgba(255,227,107,.45)}
+.tally .it[aria-pressed=true] span{color:#ffe36b}
+.tally .it .tp{display:flex;align-items:center;gap:6px}
+.tally .it .ico{width:22px;height:22px}
+.tally .it b{font-size:30px;line-height:1;color:#fff;font-variant-numeric:tabular-nums;transition:transform .25s}
+.tally .it b.bump{transform:scale(1.25);color:#ffe36b}
+.tally .it span{font-size:12px;color:#cfe0c4;margin-top:3px;white-space:nowrap}
+.tally .co{font-size:26px;font-weight:700;color:#9fb796;margin:0 2px 16px}
+.tally .rt{margin-left:10px;padding-left:12px;border-left:1px solid rgba(255,255,255,.2);font-size:13px;color:#cfe0c4;line-height:1.35}
+.tally .rt b{display:block;font-size:17px;color:#ffe36b;white-space:nowrap}
+@media (min-width:721px) and (max-width:1180px){.stage:has(#cTally.show) .big{display:none}#cTally{left:16px}}
+.stage:has(.info.collapsed) .tally{right:16px}
+@media (max-width:720px){
+  .tally{left:8px;right:8px;top:58px}
+  .stage:has(.tally.show) .hint{display:none}
+  .tally .in{padding:6px 8px;gap:2px;border-radius:12px}
+  .tally .it{min-width:46px;padding:3px 3px}.tally .it b{font-size:22px}.tally .it span{font-size:10.5px}.tally .it .ico{width:16px;height:16px}
+  .tally .co{font-size:18px;margin-bottom:12px}
+  .tally .rt{margin-left:4px;padding-left:6px;font-size:11px}.tally .rt b{font-size:13px}
+}
+
+.tally .grp{display:flex;align-items:center;gap:4px}
+.tally .gl{font-size:11px;color:#9fb796;margin-right:4px;line-height:1.2;text-align:center}
+.tally .grp.gt .it b{font-size:20px}.tally .grp.gt .it{min-width:46px}
+.tally .grp.gt .co{font-size:18px;margin-bottom:12px}
+.tally .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.2);margin:0 8px}
+.tally .rt small{display:block;font-size:11.5px;color:#cfe0c4}
+@media (max-width:720px){.tally .grp.gt .it b{font-size:15px}.tally .grp.gt .it{min-width:30px}.tally .grp.gt .co{font-size:13px}.tally .gl{display:none}.tally .sep{margin:0 3px}}
+
+/* ===== 화학 반응 실험실 ===== */
+.tabs{grid-template-columns:repeat(5,1fr)}
+.sel{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;max-width:210px}
+.steps2{display:inline-flex;gap:6px;flex-wrap:wrap}
+.stp{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--ui-2);border-radius:10px;overflow:hidden}
+.stp button{border:0;background:transparent;width:32px;height:34px;font-size:19px;font-weight:700;line-height:1}
+.stp button:hover:not(:disabled){background:var(--line)}
+.stp span{min-width:62px;text-align:center;font-weight:700;font-size:14px;white-space:nowrap}
+.stp i{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;box-shadow:inset -2px -2px 0 rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.15)}
+.cnt.tally{top:74px;left:16px;right:auto!important;justify-content:flex-start}
+.big{padding-top:8px}
+.info{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+.cnt .in{flex-direction:column;align-items:flex-start;gap:5px;padding:9px 14px}
+.cnt .eq{font-size:25px;font-weight:700;color:#fff;white-space:nowrap;line-height:1.3}
+.cnt .eq em{font-style:normal;color:#ffe36b}
+.cnt .eq.sm{font-size:19px}
+.cnt .ln{font-size:13px;color:#cfe0c4;white-space:nowrap}
+.cnt .ln b{color:#fff;font-size:17px}.cnt .ln b.hot{color:#ffe36b}
+.cnt .ok{color:#9be8a0;font-weight:700}.cnt .bad{color:#ffc48a;font-weight:700}
+sub{font-size:.68em;line-height:0}
+table.at{width:100%;border-collapse:collapse;font-size:13.5px}
+table.at th{font-weight:500;color:#c9d8bf;padding:3px 4px;text-align:center}
+table.at td{padding:4px;text-align:center;border-top:1px solid rgba(255,255,255,.1);font-weight:700}
+table.at td:first-child,table.at th:first-child{text-align:left;white-space:nowrap}
+table.at tr.eqv td:last-child{color:#9be8a0}table.at tr.dif td:last-child{color:#ffb27a}
+table.at tr.now td{background:rgba(255,227,138,.13)}
+.at i{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:inset -2px -3px 0 rgba(0,0,0,.22)}
+.pick{display:inline-flex;gap:3px;justify-content:center}
+.pick button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:inherit;border-radius:8px;padding:4px 8px;font-size:12.5px;line-height:1.3;white-space:nowrap}
+.pick button.ok{background:#d3f9d8;border-color:#8ce99a;color:#12331a;font-weight:700}
+.pick button.off{opacity:.3}
+canvas.gr{display:block;width:100%;height:auto;margin-top:6px;border-radius:8px;background:rgba(0,0,0,.22)}
+.win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8}
+.win.show{display:flex;animation:winFlash 2.8s ease-out both}
+.win>div{background:linear-gradient(180deg,#fff7cf,#ffe07a);color:#3a2c00;border-radius:22px;padding:16px 30px;text-align:center;box-shadow:0 0 70px rgba(255,227,107,.75),0 14px 40px rgba(0,0,0,.45);animation:winPop .5s cubic-bezier(.2,1.6,.4,1) both;max-width:min(420px,calc(100% - 40px))}
+.win b{display:block;font-family:var(--display);font-weight:400;font-size:46px;line-height:1.1}
+.win span{font-weight:700;font-size:15px}
+@keyframes winFlash{0%{background:rgba(255,243,170,.85)}22%{background:rgba(255,243,170,.1)}36%{background:rgba(255,243,170,.5)}60%{background:transparent;opacity:1}88%{opacity:1}100%{opacity:0}}
+@keyframes winPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+body.embed .top{display:none}
+@media (max-width:720px){
+  .cnt.tally{top:52px;left:10px}
+  .cnt .in{padding:5px 10px;gap:1px}
+  .cnt .eq{font-size:18px}.cnt .eq.sm{font-size:15px}
+  .cnt .ln{font-size:11.5px}.cnt .ln b{font-size:14px}
+  .ctrl .sp{display:none}
+  .ctrl{gap:5px}.ctrl .tbtn{padding:6px 8px}
+  .tabs{gap:3px}
+  .tabs button{font-size:11.5px;letter-spacing:-.05em;padding:6px 1px;word-break:keep-all}
+  .sel{max-width:158px;padding:6px 6px;font-size:13px}
+  .stp button{width:28px;height:32px}.stp span{min-width:50px;font-size:12.5px}
+  .ctrl label{font-size:13px;gap:4px;margin:0}
+  .toast{bottom:62px!important}
+}
+@media (prefers-reduced-motion:reduce){.win.show{animation:none}.win>div{animation:none}}
+@media (min-width:721px){.win{align-items:flex-start;padding:14px 390px 0 0}.win>div{padding:8px 26px 10px}.win b{font-size:36px}body.gas .toast{left:210px;top:14px;bottom:auto;max-width:min(440px,calc(100% - 620px))}body.lab .toast{left:16px;top:112px;bottom:auto;max-width:310px}}
+@media (max-width:720px){.win{align-items:flex-start;padding-top:62px}.win>div{padding:8px 22px 10px}.win b{font-size:34px}.win span{font-size:14px}body.gas .toast{top:66px!important;bottom:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">화학 반응 3D 실험실<small>물질의 변화 · 화학 반응식 · 화학 반응의 규칙</small></div>
+  <button class="tbtn" id="btnQuiz">확인 문제</button>
+  <button class="tbtn primary" id="btnQR">QR 코드</button>
+</header>
+
+<main class="stage" id="stage">
+  <canvas id="gl" aria-label="화학 반응 3D 모형. 드래그하여 돌리고 두 손가락으로 확대할 수 있습니다."></canvas>
+  <div class="big" id="big"></div>
+  <div class="tally cnt" id="cnt" aria-live="polite"></div>
+  <section class="info" id="info" aria-live="polite">
+    <h2><span id="infoTitle"></span><button class="toggle" id="infoToggle" aria-expanded="true">접기</button></h2>
+    <ul id="infoList"></ul>
+    <div class="data" id="infoData"></div>
+    <p class="credit">made by 한광여중 이상민</p>
+  </section>
+  <div class="hint" id="hint"></div>
+  <div class="toast" id="toast"></div>
+  <div class="win" id="win" role="status"><div><b>성공!</b><span id="winTxt"></span></div></div>
+  <div class="glfail" id="glFail" hidden>이 기기에서는 3D 화면(WebGL)을 표시할 수 없어요.<br>다른 브라우저(크롬, 사파리)로 다시 열어 주세요.</div>
+</main>
+
+<footer class="dock">
+  <nav class="tabs" id="tabs" aria-label="실험 단계">
+    <button data-sc="A">① 물질의 변화<small>물리 변화 · 화학 변화</small></button>
+    <button data-sc="B">② 화학 반응식<small>원자 수를 맞춰요</small></button>
+    <button data-sc="C">③ 질량 보존<small>반응 전후의 질량</small></button>
+    <button data-sc="D">④ 일정 성분비<small>항상 같은 질량비</small></button>
+    <button data-sc="E">⑤ 기체 반응<small>간단한 부피비</small></button>
+  </nav>
+  <div class="ctrl" data-for="A">
+    <select class="sel" id="aSel" aria-label="관찰할 변화"></select>
+    <button class="tbtn go" id="aGo"></button>
+    <button class="tbtn" id="aBack">변화 전으로</button>
+    <label><input type="checkbox" data-sym checked>원소 기호</label>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="B">
+    <select class="sel" id="bSel" aria-label="화학 반응"></select>
+    <span class="steps2" id="bSteps"></span>
+    <button class="tbtn go" id="bGo">반응시키기 ▶</button>
+    <button class="tbtn" id="bReset">처음부터</button>
+    <label><input type="checkbox" data-sym checked>원소 기호</label>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="C">
+    <select class="sel" id="cSel" aria-label="실험"></select>
+    <span class="seg" role="group" aria-label="용기 상태"><button id="cShut" aria-pressed="true">뚜껑 닫기</button><button id="cOpen" aria-pressed="false">뚜껑 열기</button></span>
+    <button class="tbtn go" id="cGo"></button>
+    <button class="tbtn" id="cReset">처음부터</button>
+    <label><input type="checkbox" data-sym checked>원소 기호</label>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="D">
+    <select class="sel" id="dSel" aria-label="화합물"></select>
+    <span class="steps2" id="dSteps"></span>
+    <button class="tbtn go" id="dGo">반응시키기 ▶</button>
+    <button class="tbtn" id="dReset">다시 담기</button>
+    <label><input type="checkbox" data-sym checked>원소 기호</label>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="E">
+    <select class="sel" id="eSel" aria-label="기체 반응"></select>
+    <span class="steps2" id="eSteps"></span>
+    <button class="tbtn go" id="eGo">반응시키기 ▶</button>
+    <button class="tbtn" id="eReset">다시 담기</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+</footer>
+
+<div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <div class="sheet">
+    <button class="close" data-close aria-label="닫기">×</button>
+    <h3 id="qrTitle">학생 접속 QR 코드</h3>
+    <p>학생들이 휴대폰·태블릿 카메라로 찍으면 이 실험실이 열려요.</p>
+    <div class="urlrow">
+      <input id="qrUrl" type="url" inputmode="url" aria-label="접속 주소">
+      <button class="tbtn primary" id="qrMake">QR 만들기</button>
+    </div>
+    <div class="note">칸에 들어 있는 주소가 학생들이 열 수 있는 공개 주소(예: github.io 주소)인지 확인하세요. 다르면 공개 주소를 붙여 넣고 ‘QR 만들기’를 누르세요.</div>
+    <div class="qrbox" id="qrBox"></div>
+    <div class="qr-actions">
+      <button class="tbtn" id="qrBig">화면 가득 띄우기</button>
+      <button class="tbtn" id="qrPrint">인쇄하기</button>
+    </div>
+    <p style="text-align:center;font-size:12.5px">인쇄 창이 뜨지 않으면 ‘화면 가득 띄우기’를 누른 뒤 브라우저 메뉴의 인쇄(Ctrl+P)를 사용하세요.</p>
+  </div>
+</div>
+<div class="bigqr" id="bigQR">
+  <button id="bigClose">닫기</button>
+  <h2>카메라로 찍고 입장하세요</h2>
+  <img id="bigImg" alt="실험실 접속 QR 코드">
+  <p>화학 반응 3D 실험실 · 화학 반응의 규칙성</p>
+</div>
+<div class="modal" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+  <div class="sheet">
+    <button class="close" data-close aria-label="닫기">×</button>
+    <h3 id="quizTitle">확인 문제</h3>
+    <p id="quizProg"></p>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <div class="quiz-why" id="quizWhy"></div>
+    <div class="quiz-nav">
+      <button class="tbtn" id="quizPrev">이전</button>
+      <span id="quizScore" style="font-weight:700"></span>
+      <button class="tbtn primary" id="quizNext">다음</button>
+    </div>
+  </div>
+</div>
+<div id="printSheet">
+  <h1>화학 반응 3D 실험실</h1>
+  <p style="font-size:14pt;margin:0">휴대폰·태블릿 카메라로 QR 코드를 찍어 입장하세요</p>
+  <img id="printImg" alt="">
+  <ol>
+    <li>① 물질의 변화: 원자의 배열을 보고 물리 변화와 화학 변화를 구분해요.</li>
+    <li>② 화학 반응식: 분자의 개수를 바꿔 반응 전후의 원자 개수를 맞춰요.</li>
+    <li>③ 질량 보존: 닫힌 용기와 열린 용기에서 반응 전후의 질량을 비교해요.</li>
+    <li>④ 일정 성분비: 양을 바꿔도 질량비가 일정한지 확인해요.</li>
+    <li>⑤ 기체 반응: 남는 기체가 없는 부피비를 찾아요.</li>
+  </ol>
+  <p class="u" id="printUrl"></p>
+</div>
+<!-- 준비 화면과 오류 안내: 3D 도구를 못 불러왔을 때도 빈 화면 대신 까닭과 해결 방법을 보여 줘요 -->
+<style>
+#bootScr{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#12161f;color:#f2f4f8;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;transition:opacity .35s}
+#bootScr.off{opacity:0;pointer-events:none}
+#bootScr .ring{width:46px;height:46px;margin:0 auto 18px;box-sizing:border-box;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#8fd3ff;will-change:transform;animation:bootSpin 1s linear infinite}
+#bootScr b{display:block;font-size:19px;font-weight:700;line-height:1.45}
+#bootScr p{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:#b9c2d2}
+#bootScr button{display:none;margin:18px auto 0;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#8fd3ff;color:#10202c;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#bootScr.fail .ring{display:none}
+#bootScr.fail button{display:block}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bootScr .ring{animation:none}}
+@media print{#bootScr{display:none}}
+</style>
+<div id="bootScr" role="status"><div><div class="ring"></div><b>실험실을 준비하고 있어요</b><p>처음 열 때는 몇 초 걸릴 수 있어요.</p><button type="button" onclick="location.reload()">다시 불러오기</button></div></div>
+<script>
+function bootApp(run){
+  var scr=document.getElementById('bootScr'),started=false,hidden=false;
+  function fail(title,text){scr.className='fail';scr.setAttribute('role','alert');scr.querySelector('b').textContent=title;scr.querySelector('p').textContent=text;}
+  function hide(){if(hidden)return;hidden=true;scr.className='off';setTimeout(function(){scr.remove();},450);}
+  function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){return false;}}
+  var NET=['3D 도구를 불러오지 못했어요','인터넷 연결을 확인한 뒤 다시 불러와 주세요.'];
+  function go(){
+    if(started)return;started=true;
+    if(!window.THREE||!THREE.OrbitControls){
+      // 3D 없이도 확인 문제를 풀 수 있는 앱은 3D 자리에만 안내를 띄워요
+      var g=document.getElementById('glFail');
+      if(!g){fail(NET[0],NET[1]);return;}
+      g.innerHTML='<div>'+NET[0]+'.<br>'+NET[1]+'<br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer">다시 불러오기</button></div>';
+    }
+    try{run();}catch(e){
+      console.error(e);
+      if(!webgl())fail('이 기기에서는 3D 화면을 표시할 수 없어요','다른 브라우저(크롬, 사파리)로 다시 열어 주세요.');
+      else fail('실험실을 여는 중에 문제가 생겼어요','다시 불러오기를 눌러 주세요. 계속 안 되면 선생님께 알려 주세요.');
+      return;
+    }
+    requestAnimationFrame(function(){requestAnimationFrame(hide);});setTimeout(hide,1500);
+  }
+  // 준비 화면이 먼저 그려진 다음에 무거운 작업을 시작해요
+  requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,300);
+}
+</script>
+<script src="lib/three/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/three/OrbitControls.js"></script>
+<script>window.THREE&&THREE.OrbitControls||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="lib/three/qrcode.min.js"></script>
+<script>window.QRCode||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
+<script>
+bootApp(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+/* ================= 공통: QR · 퀴즈 ================= */
+function bindCommon(){
+  $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('open'));
+  $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.modal.open').forEach(m=>m.classList.remove('open'));$('#bigQR').classList.remove('open')}});
+  let saved='';try{saved=localStorage.getItem('reaction-lab-qr-url')||''}catch(e){}
+  const onPublic=/github\.io$|netlify\.app$|pages\.dev$/.test(location.hostname);
+  $('#qrUrl').value=onPublic?location.href.split('#')[0]:(saved||location.href);
+  let dataURL='';
+  function makeQR(){
+    const url=$('#qrUrl').value.trim(), box=$('#qrBox'); box.innerHTML='';
+    if(!url){box.textContent='주소를 먼저 넣어 주세요.';return}
+    if(typeof QRCode==='undefined'){box.textContent='QR 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침 해 주세요.';return}
+    try{localStorage.setItem('reaction-lab-qr-url',url)}catch(e){}
+    new QRCode(box,{text:url,width:512,height:512,colorDark:'#1b2a17',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    const cv=box.querySelector('canvas'); dataURL=cv?cv.toDataURL('image/png'):'';
+    const img=box.querySelector('img'); if(cv&&img){img.style.display='none';cv.style.display='block'}
+    $('#bigImg').src=dataURL; $('#printImg').src=dataURL; $('#printUrl').textContent=url;
+  }
+  $('#btnQR').onclick=()=>{$('#qrModal').classList.add('open');makeQR()};
+  $('#qrMake').onclick=makeQR;
+  $('#qrUrl').addEventListener('keydown',e=>{if(e.key==='Enter')makeQR()});
+  $('#qrBig').onclick=()=>{if(!dataURL)makeQR();$('#qrModal').classList.remove('open');$('#bigQR').classList.add('open')};
+  $('#bigClose').onclick=()=>$('#bigQR').classList.remove('open');
+  $('#qrPrint').onclick=()=>{if(!dataURL)makeQR();try{window.print()}catch(e){}};
+
+  const QZ=[
+    {q:'다음 중 화학 변화는?',o:['얼음이 녹는다','잉크가 물에 퍼진다','마그네슘 리본이 연소된다','마그네슘 리본을 구부린다'],a:2,w:'마그네슘이 연소되면 산소와 결합하여 성질이 다른 산화 마그네슘이 생성돼요. 나머지는 물질의 성질이 변하지 않는 물리 변화예요.'},
+    {q:'화학 변화가 일어날 때 달라지는 것은?',o:['원자의 배열','원자의 종류','원자의 개수','물질의 전체 질량'],a:0,w:'화학 변화에서는 원자의 배열이 달라져 새로운 물질이 생성돼요. 원자의 종류와 개수는 변하지 않아요.'},
+    {q:'메테인의 연소 반응 CH₄ + (가)O₂ → CO₂ + (나)H₂O에서 (가), (나)에 알맞은 계수는?',o:['1, 1','1, 2','2, 1','2, 2'],a:3,w:'수소 원자가 4개이므로 H₂O는 2개, 산소 원자가 모두 4개이므로 O₂도 2개가 필요해요.'},
+    {q:'화학 반응식 N₂ + 3H₂ → 2NH₃에서 질소 분자 2개가 모두 반응하면 생성되는 암모니아 분자는 몇 개일까?',o:['2개','4개','6개','8개'],a:1,w:'계수의 비는 입자 수의 비와 같아요. 질소 : 암모니아 = 1 : 2이므로 질소 분자 2개가 반응하면 암모니아 분자 4개가 생성돼요.'},
+    {q:'뚜껑을 닫은 병에서 탄산 나트륨과 묽은 염산을 반응시켰다. 반응 전후의 전체 질량은?',o:['반응 후에 증가한다','반응 후에 감소한다','변하지 않는다','앙금이 생긴 만큼 증가한다'],a:2,w:'발생한 이산화 탄소가 병 밖으로 나가지 못하므로 전체 질량은 변하지 않아요.'},
+    {q:'공기 중에서 철을 연소시키면 질량이 늘어나는 까닭은?',o:['철이 산소와 결합하기 때문','철 원자의 개수가 늘어나기 때문','철 원자가 무거워지기 때문','이산화 탄소가 빠져나가기 때문'],a:0,w:'철이 공기 중의 산소와 결합하여 산화 철이 생성돼요. 결합한 산소의 질량까지 고려하면 질량 보존 법칙이 성립해요.'},
+    {q:'물을 구성하는 수소와 산소의 질량비는 1 : 8이다. 수소 2 g과 산소 20 g을 반응시키면 남는 물질은?',o:['수소 1 g','산소 2 g','산소 16 g','산소 4 g'],a:3,w:'수소 2 g은 산소 16 g과 반응해요. 따라서 산소 4 g이 반응하지 않고 남아요.'},
+    {q:'일정한 온도와 압력에서 질소 기체 10 mL와 수소 기체 30 mL가 모두 반응할 때 생성되는 암모니아 기체의 부피는?',o:['10 mL','20 mL','30 mL','40 mL'],a:1,w:'수소 : 질소 : 암모니아의 부피비는 3 : 1 : 2예요. 따라서 암모니아 기체는 20 mL가 생성돼요.'}
+  ];
+  let qi=0; const ans=QZ.map(()=>-1);
+  function renderQ(){
+    const q=QZ[qi]; $('#quizProg').textContent=(qi+1)+' / '+QZ.length; $('#quizQ').textContent=q.q;
+    const box=$('#quizOpts'); box.innerHTML='';
+    q.o.forEach((txt,j)=>{const b=document.createElement('button');b.textContent=txt;
+      if(ans[qi]>=0){if(j===q.a)b.classList.add('ok');else if(j===ans[qi])b.classList.add('no')}
+      b.onclick=()=>{if(ans[qi]>=0)return;ans[qi]=j;renderQ()};box.appendChild(b)});
+    $('#quizWhy').textContent=ans[qi]>=0?(ans[qi]===q.a?'정답이에요! ':'아쉬워요. ')+q.w:'';
+    const done=ans.filter(v=>v>=0).length,right=ans.filter((v,j)=>v===QZ[j].a).length;
+    $('#quizScore').textContent=done?right+' / '+done+' 정답':'';
+    $('#quizPrev').disabled=qi===0; $('#quizNext').textContent=qi===QZ.length-1?'처음부터':'다음';
+  }
+  $('#quizPrev').onclick=()=>{qi=Math.max(0,qi-1);renderQ()};
+  $('#quizNext').onclick=()=>{if(qi===QZ.length-1){qi=0;ans.fill(-1)}else qi++;renderQ()};
+  $('#btnQuiz').onclick=()=>{$('#quizModal').classList.add('open');renderQ()};
+}
+bindCommon();
+
+function webglOK(){try{const c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl')||c.getContext('experimental-webgl')))}catch(e){return false}}
+if(!window.THREE||!THREE.OrbitControls||!webglOK()){$('#glFail').hidden=false;$('#hint').style.display='none';return}
+
+/* ================= 3D 기본 ================= */
+const V=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const sm=(t,a,b)=>ease(clamp((t-a)/(b-a),0,1));
+const stage=$('#stage'), canvas=$('#gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,.1,200);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;controls.maxDistance=40;controls.rotateSpeed=.8;
+scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
+const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
+
+const tweens=[];
+function tween(from,to,dur,set,done){const tw={from,to,dur,set,done,e:0};tweens.push(tw);return tw}
+function tweenA(a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner='A';return t}
+function runTweens(dt){for(const tw of tweens.slice()){tw.e+=dt;const p=Math.min(1,tw.e/tw.dur);tw.set(lerp(tw.from,tw.to,ease(p)));if(p>=1){tweens.splice(tweens.indexOf(tw),1);if(tw.done)tw.done()}}}
+
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath()}
+const FONT="'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+function drawLabel(c,text,o){
+  const g=c.getContext('2d'), fs=64, pad=o.bg?22:6;
+  g.font='700 '+fs+'px '+FONT; const w=Math.ceil(g.measureText(text).width)+pad*2, h=Math.round(fs*1.45);
+  c.width=w;c.height=h; g.font='700 '+fs+'px '+FONT; g.textAlign='center'; g.textBaseline='middle';
+  if(o.bg){g.fillStyle=o.bg;rr(g,2,2,w-4,h-4,h/2-2);g.fill()}
+  if(o.stroke){g.lineWidth=10;g.strokeStyle=o.stroke;g.strokeText(text,w/2,h/2+3)}
+  g.fillStyle=o.fg||'#1b2a17'; g.fillText(text,w/2,h/2+3);
+  return w/h;
+}
+function label(text,o={}){
+  const c=document.createElement('canvas'); const ar=drawLabel(c,text,o);
+  const tex=new THREE.CanvasTexture(c); tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
+  const s=o.size||.4; sp.scale.set(s*ar,s,1); sp.renderOrder=20;
+  sp.userData.set=(t)=>{const a=drawLabel(c,t,o);tex.needsUpdate=true;sp.scale.set(s*a,s,1)};
+  return sp;
+}
+const LB={bg:'rgba(255,255,255,.93)',fg:'#1b2a17'};
+const LT={fg:'#eef6e8',stroke:'rgba(0,0,0,.55)'};
+/* ---------- 알림 ---------- */
+function say(html,ms){$('#toast').innerHTML=html;$('#toast').classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>$('#toast').classList.remove('show'),ms||5200)}
+function hideSay(){$('#toast').classList.remove('show')}
+function tweenOwn(owner,a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner=owner;return t}
+function killTw(owner){for(let i=tweens.length-1;i>=0;i--)if(tweens[i].owner===owner)tweens.splice(i,1)}
+function delay(owner,sec,f){return tweenOwn(owner,0,1,sec,()=>{},f)}
+
+/* =====================================================
+   원자와 물질 모형
+   ===================================================== */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+renderer.outputEncoding=THREE.sRGBEncoding;scene.traverse(o=>{if(o.isLight)o.intensity*=.5});
+/* 반사에 비칠 밝은 실험실(조명판 몇 개) */
+(function(){
+  const s=new THREE.Scene();s.background=new THREE.Color(0x26352c);
+  const pl=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  pl(7,3,0,8,3,0xffffff);pl(3,6,-8,2,3,0xe8f4ff);pl(2.4,5,8,1,4,0xfff3dd);pl(12,5,0,-8,0,0x3c3226);pl(4,3,2,3,-9,0x9fc4b0);
+  const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromScene(s,.03).texture;p.dispose();
+})();
+
+const EL={
+  H:{n:'수소',m:1,r:.27,c:0xf2f5fa,fg:'#24313f'}, O:{n:'산소',m:16,r:.38,c:0xdd2b2b,fg:'#fff'}, C:{n:'탄소',m:12,r:.4,c:0x3b4149,fg:'#fff'},
+  N:{n:'질소',m:14,r:.39,c:0x2f5fe3,fg:'#fff'}, Cl:{n:'염소',r:.46,c:0x2fae48,fg:'#fff'}, Na:{n:'나트륨',r:.42,c:0x9459d6,fg:'#fff'},
+  Ca:{n:'칼슘',r:.5,c:0xf0b51f,fg:'#33270a'}, Mg:{n:'마그네슘',r:.46,c:0xa9b9c2,fg:'#1d2a33',metal:.55}, Fe:{n:'철',r:.46,c:0xb86a3c,fg:'#fff',metal:.5}, Ag:{n:'은',r:.48,c:0xdfe5ea,fg:'#24313f',metal:.7},
+  Dy:{n:'잉크',r:.5,c:0x3a37c9,fg:'#fff',sym:''}, Bo:{n:'볼트',m:3,r:.5,c:0xb9c3cb,fg:'#fff',sym:'',metal:.9}, Nu:{n:'너트',m:1,r:.32,c:0xd9a53a,fg:'#fff',sym:'',metal:.9}
+};
+Object.assign(EL,{'Na+':Object.assign({},EL.Na,{sym:'Na⁺'}),'Cl-':Object.assign({},EL.Cl,{sym:'Cl⁻'}),'Ag+':Object.assign({},EL.Ag,{sym:'Ag⁺'})});
+const css=e=>'#'+EL[e].c.toString(16).padStart(6,'0');
+const sphere=new THREE.SphereGeometry(1,40,28);
+function hexShape(r,hole){const s=new THREE.Shape();for(let i=0;i<6;i++){const a=i*Math.PI/3;s[i?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a))}s.closePath();if(hole){const h=new THREE.Path();h.absarc(0,0,hole,0,Math.PI*2,true);s.holes.push(h)}return s}
+const nutGeo=new THREE.ExtrudeGeometry(hexShape(1,.55),{depth:.6,bevelEnabled:true,bevelSize:.07,bevelThickness:.07,bevelSegments:3,curveSegments:24});nutGeo.translate(0,0,-.3);nutGeo.rotateX(Math.PI/2);
+const boltHead=new THREE.ExtrudeGeometry(hexShape(.72),{depth:.42,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:3});boltHead.rotateX(-Math.PI/2);boltHead.translate(0,.62,0);
+const boltRod=(function(){const p=[new THREE.Vector2(0,-1.15),new THREE.Vector2(.28,-1.15)];for(let i=0;i<=26;i++)p.push(new THREE.Vector2(i%2?.36:.31,-1.1+i*.066));p.push(new THREE.Vector2(0,.65));return new THREE.LatheGeometry(p,28)})();
+const MAT={},GMAT={},SYM={};
+for(const e in EL){const o=EL[e];
+  MAT[e]=new THREE.MeshPhysicalMaterial({color:new THREE.Color(o.c).convertSRGBToLinear(),roughness:o.metal?.3:.32,metalness:o.metal||0,clearcoat:o.metal?.3:.85,clearcoatRoughness:.18,envMapIntensity:.9});
+  GMAT[e]=new THREE.MeshPhysicalMaterial({color:new THREE.Color(o.c).convertSRGBToLinear(),roughness:.4,transparent:true,opacity:.26,depthWrite:false,envMapIntensity:.5});
+  const t=o.sym===undefined?e:o.sym;
+  if(t){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='700 '+(t.length>2?52:t.length>1?64:78)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillStyle=o.fg;g.fillText(t,64,68);
+    const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;SYM[e]=new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false})}
+}
+/* 물질을 이루는 원자의 자리 */
+const T3=.27;
+const co3=[['C',0,0,0],['O',0,.56,0],['O',-.49,-.28,0],['O',.49,-.28,0]];
+const DEF={
+  H2:[['H',-.21,0,0],['H',.21,0,0]], O2:[['O',-.29,0,0],['O',.29,0,0]], N2:[['N',-.28,0,0],['N',.28,0,0]], Cl2:[['Cl',-.38,0,0],['Cl',.38,0,0]],
+  H2O:[['O',0,.08,0],['H',-.35,-.19,0],['H',.35,-.19,0]], CO2:[['C',0,0,0],['O',-.57,0,0],['O',.57,0,0]],
+  CH4:[['C',0,0,0],['H',T3,T3,T3],['H',-T3,-T3,T3],['H',-T3,T3,-T3],['H',T3,-T3,-T3]], NH3:[['N',0,.08,0],['H',0,-.12,.42],['H',-.37,-.12,-.21],['H',.37,-.12,-.21]],
+  H2O2:[['O',-.3,0,0],['O',.3,0,0],['H',-.48,.36,.12],['H',.48,-.36,.12]], HCl:[['Cl',-.12,0,0],['H',.42,0,0]],
+  C:[['C',0,0,0]], Mg:[['Mg',0,0,0]], Fe:[['Fe',0,0,0]], MgO:[['Mg',-.36,0,0],['O',.36,0,0]], Dy:[['Dy',0,0,0]],
+  Fe2O3:[['O',-1.08,-.2,0],['Fe',-.56,.14,0],['O',0,-.2,0],['Fe',.56,.14,0],['O',1.08,-.2,0]],
+  Na2CO3:co3.concat([['Na',-1.12,-.62,0],['Na',1.12,-.62,0]]), CaCl2:[['Ca',0,0,0],['Cl',-.84,0,0],['Cl',.84,0,0]], CaCO3:co3.concat([['Ca',0,1.26,0]]), NaCl:[['Na',-.4,0,0],['Cl',.4,0,0]],
+  'Na+':[['Na+',0,0,0]],'Cl-':[['Cl-',0,0,0]],'Ag+':[['Ag+',0,0,0]],NO3:[['N',0,0,0],['O',0,.56,0],['O',-.49,-.28,0],['O',.49,-.28,0]],AgCl:[['Ag+',-.43,0,0],['Cl-',.43,0,0]],
+  Bo:[['Bo',0,0,0]],Nu:[['Nu',0,0,0]],BN2:[['Bo',0,0,0],['Nu',0,.1,0],['Nu',0,-.27,0]]
+};
+const SB='₀₁₂₃₄₅₆₇₈₉',subU=s=>s.replace(/\d/g,d=>SB[d]),subH=s=>s.replace(/(\d)/g,'<sub>$1</sub>');
+let showSym=true;
+const _v=new V(),_w=new V(),_f=new V(),_q=new THREE.Quaternion(),_e=new THREE.Euler();
+/* 원자 묶음: 배치(물질 목록)를 바꾸면 같은 원자들이 새 자리로 날아가 다시 배열돼요 */
+function Bag(parent,ghost){
+  const b={g:new THREE.Group(),at:[],mols:[]};parent.add(b.g);
+  const make=el=>{let m;const M=(ghost?GMAT:MAT)[el];
+    if(el==='Bo'){m=new THREE.Group();m.add(new THREE.Mesh(boltHead,M),new THREE.Mesh(boltRod,M))}else m=new THREE.Mesh(el==='Nu'?nutGeo:sphere,M);
+    b.g.add(m);const a={el,mesh:m,r:EL[el].r*(el==='Bo'?1.35:el==='Nu'?1.4:1),pos:new V(),from:new V(),loc:new V(),e:1,dur:1,arc:0,s:0,sf:0,st:1};
+    if(SYM[el]&&!ghost){a.sy=new THREE.Sprite(SYM[el]);a.sy.renderOrder=4;b.g.add(a.sy)}
+    return a};
+  b.set=(mols,o)=>{o=o||{};const inst=!!o.instant,need=[];
+    mols.forEach((m,i)=>{m.P=new V(m.p[0],m.p[1],m.p[2]||0);m.Q=new THREE.Quaternion();m.s=m.s||1;m.ph=m.ph===undefined?i*1.9+m.d.length:m.ph;m.w=m.w===undefined?.035:m.w;m.k=m.k||m.d+i;
+      DEF[m.d].forEach((q,j)=>need.push({m,q,id:m.k+'/'+j,el:q[0]}))});
+    const free=b.at.filter(a=>!a.dead);
+    const take=(a,n)=>{a.from.copy(a.pos);a.sf=a.s;a.st=n.m.s;a.m=n.m;a.loc.set(n.q[1],n.q[2],n.q[3]);a.id=n.id;a.e=inst?1:0;a.dur=(o.dur||.7)*(o.mix?.85+Math.random()*.3:1);a.arc=o.mix?(Math.random()-.5)*1.6:0;a.dl=o.mix?Math.random()*.25:0;n.ok=true};
+    if(!o.mix)need.forEach(n=>{const i=free.findIndex(a=>a.id===n.id&&a.el===n.el);if(i>=0)take(free.splice(i,1)[0],n)});
+    need.forEach(n=>{if(n.ok)return;let bi=-1,bd=1e9;_w.copy(n.m.P);free.forEach((a,i)=>{if(a.el!==n.el)return;const d=a.pos.distanceToSquared(_w);if(d<bd){bd=d;bi=i}});
+      if(bi>=0&&!o.fresh)take(free.splice(bi,1)[0],n);else{const a=make(n.el);a.pos.copy(n.m.P);if(o.from)a.pos.add(_v.set(...o.from));b.at.push(a);take(a,n)}});
+    free.forEach(a=>{a.dead=true;a.sf=a.s;a.e=0;a.dur=.35;a.dl=0});b.mols=mols};
+  b.busy=()=>b.at.some(a=>!a.dead&&a.e<1);
+  b.update=(dt,tm)=>{camera.getWorldDirection(_f).negate();
+    b.mols.forEach(m=>{const w=m.w;m.PP=m.PP||new V();m.PP.set(m.P.x+w*Math.sin(tm*1.3+m.ph),m.P.y+w*Math.cos(tm*1.1+m.ph*1.7),m.P.z+w*Math.sin(tm*.9+m.ph*.6));
+      const r=m.r||[0,0,0],k=w*3.2+(m.spin||0);_e.set(r[0]+k*Math.sin(tm*.8+m.ph),r[1]+k*1.4*Math.sin(tm*.7+m.ph*1.3),r[2]+k*Math.cos(tm*.9+m.ph));if(m.spin)_e.y+=tm*m.spin*3;m.Q.setFromEuler(_e)});
+    for(let i=b.at.length-1;i>=0;i--){const a=b.at[i];
+      if(a.dl>0)a.dl-=dt;else a.e=Math.min(1,a.e+dt/a.dur);const q=ease(a.e);
+      if(a.dead){a.s=a.sf*(1-q);if(a.e>=1){b.g.remove(a.mesh);if(a.sy)b.g.remove(a.sy);b.at.splice(i,1);continue}}
+      else{_v.copy(a.loc).multiplyScalar(a.m.s).applyQuaternion(a.m.Q).add(a.m.PP);a.pos.lerpVectors(a.from,_v,q);const h=Math.sin(Math.PI*q);a.pos.z+=h*(.5+Math.abs(a.arc)*.4)*(a.arc?1:0);a.pos.y+=h*a.arc*.5;a.s=lerp(a.sf,a.st,q)}
+      a.mesh.position.copy(a.pos);a.mesh.scale.setScalar(Math.max(.001,a.r*a.s*(a.el==='Bo'||a.el==='Nu'?.72:1)));if(!a.dead&&(a.el==='Bo'||a.el==='Nu'))a.mesh.quaternion.copy(a.m.Q);
+      if(a.sy){a.sy.visible=showSym&&a.s>.2;if(a.sy.visible){b.g.worldToLocal(_w.copy(camera.position)).sub(a.pos).normalize();a.sy.position.copy(a.pos).addScaledVector(_w,a.r*a.s*1.05/Math.max(.5,_w.dot(_f)));a.sy.scale.setScalar(a.r*a.s*1.45)}}
+    }};
+  return b;
+}
+const grid=(n,cols,cw,ch,cx,cy)=>{const rows=Math.ceil(n/cols);return Array.from({length:n},(_,i)=>{const r=Math.floor(i/cols),k=r===rows-1?n-r*cols:cols;return [cx+(i%cols-(k-1)/2)*cw,cy-(r-(rows-1)/2)*ch,0]})};
+
+/* ---------- 재질과 기구 ---------- */
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const woodTex=(function(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),R=rng(11);
+  for(let p=0;p<4;p++){const y=p*128,h=24+R()*7,l=40+R()*7;g.fillStyle='hsl('+h+',48%,'+l+'%)';g.fillRect(0,y,1024,128);
+    for(let i=0;i<150;i++){const yy=y+R()*128,a=.04+R()*.13;g.strokeStyle='rgba('+(R()<.7?'62,34,14':'232,182,120')+','+a+')';g.lineWidth=.6+R()*2;g.beginPath();const f=R()*6,am=2+R()*5;for(let x=0;x<=1024;x+=32)g.lineTo(x,yy+Math.sin(x*.006+f)*am);g.stroke()}
+    for(let k=0;k<2;k++){const x=R()*1024,yy=y+30+R()*70;for(let r=16;r>1;r-=2.4){g.strokeStyle='rgba(66,36,14,.3)';g.lineWidth=1.3;g.beginPath();g.ellipse(x,yy,r*1.9,r*.8,0,0,7);g.stroke()}}
+    g.fillStyle='rgba(30,14,4,.6)';g.fillRect(0,y,1024,2.5)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t})();
+function roundBox(w,h,d,r,bv){const s=new THREE.Shape(),x=w/2-bv,y=h/2-bv;r=Math.min(r,x,y);s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:d-bv*2,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:8});g.translate(0,0,-(d/2-bv));return g}
+const glass=(o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xdff3f6,transparent:true,opacity:.2,roughness:.04,metalness:0,clearcoat:1,envMapIntensity:1.6,side:THREE.DoubleSide,depthWrite:false},o||{}));
+const steel=new THREE.MeshStandardMaterial({color:0xc3cad0,metalness:.92,roughness:.26});
+const liquid=(c,op)=>new THREE.MeshPhysicalMaterial({color:lin(c),transparent:true,opacity:op,roughness:.08,clearcoat:.6,depthWrite:false,envMapIntensity:.7});
+const lathe=(p,m,seg)=>new THREE.Mesh(new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),seg||56),m);
+function table(w,d){const m=new THREE.Mesh(roundBox(w,.2,d,.06,.05),new THREE.MeshStandardMaterial({map:woodTex.clone(),roughness:.55}));m.material.map.needsUpdate=true;m.material.map.repeat.set(.26,.5);m.position.y=-.1;return m}
+const shTex=(function(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,8,64,64,64);r.addColorStop(0,'rgba(0,0,0,.62)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+function shadow(w,d,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x||0,.006,z||0);return m}
+const softTex=(c0,c1)=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,1,32,32,32);r.addColorStop(0,c0);r.addColorStop(.35,c1);r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
+const puffTex=softTex('rgba(255,255,255,.95)','rgba(255,255,255,.5)'), glowTex=softTex('rgba(255,255,255,1)','rgba(255,240,205,.45)');
+const flameTex=(function(){const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(32,92,2,32,84,40);r.addColorStop(0,'rgba(255,252,220,1)');r.addColorStop(.3,'rgba(255,200,70,.95)');r.addColorStop(.7,'rgba(255,110,20,.7)');r.addColorStop(1,'rgba(255,60,0,0)');
+  g.fillStyle=r;g.beginPath();g.moveTo(32,2);g.bezierCurveTo(40,44,60,62,58,92);g.bezierCurveTo(56,132,8,132,6,92);g.bezierCurveTo(4,62,24,44,32,2);g.fill();return new THREE.CanvasTexture(c)})();
+function flames(n,w,h){const g=new THREE.Group();for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));s.userData={x:n>1?(i/(n-1)-.5)*w:0,ph:i*2.1,h:h*(.75+.35*((i*7)%3)/2)};g.add(s)}
+  g.userData.tick=(tm,op)=>{g.visible=op>.02;g.children.forEach(s=>{const u=s.userData,f=1+.16*Math.sin(tm*13+u.ph)+.1*Math.sin(tm*23+u.ph*2);s.scale.set(u.h*.55,u.h*f,1);s.position.set(u.x+.03*Math.sin(tm*9+u.ph),u.h*f*.42,0);s.material.opacity=op})};return g}
+/* 액체 속에서 퍼지는 구름(잉크·앙금)과 거품 */
+function puffs(n,col,seed){const g=new THREE.Group(),R=rng(seed);const o=[];for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,color:col,transparent:true,opacity:0,depthWrite:false}));g.add(s);const a=R()*6.283,r=Math.sqrt(R());o.push({s,x:Math.cos(a)*r,z:Math.sin(a)*r,y:R(),ph:R()*6.28,k:.6+R()*.7})}g.userData.o=o;return g}
+function bubbles(n,seed){const g=new THREE.Group(),R=rng(seed),m=glass({opacity:.5,color:0xffffff});g.userData.o=[];for(let i=0;i<n;i++){const s=new THREE.Mesh(sphere,m);g.add(s);const a=R()*6.283,r=Math.sqrt(R());g.userData.o.push({s,x:Math.cos(a)*r,z:Math.sin(a)*r,y:R(),k:.6+R()*.8,r:.025+R()*.035})}
+  g.userData.tick=(tm,on,rad,y0,y1)=>{g.visible=on>.02;g.userData.o.forEach(o=>{const t=(o.y+tm*.45*o.k)%1;o.s.position.set(o.x*rad(t)*.85,lerp(y0,y1,t),o.z*rad(t)*.85);o.s.scale.setScalar(o.r*(.6+.6*t)*on)})};return g}
+const beaker=(r,h)=>{const g=new THREE.Group();g.add(lathe([[0,.02],[r-.06,.02],[r,.08],[r,h-.05],[r+.06,h],[r+.03,h+.01],[r-.03,h-.05],[r-.03,.1],[r-.09,.05],[0,.05]],glass()));for(let i=1;i<4;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(r+.004,.006,6,28,.6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));t.rotation.x=Math.PI/2;t.rotation.z=1.25;t.position.y=h*i*.22;g.add(t)}g.children[0].renderOrder=5;return g};
+const cyl=(r,h,m,r2)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r2===undefined?r:r2,r,h,48),m);q.position.y=h/2;return q};
+
+/* 확대경 */
+const LR=2.1;
+function Lens(parent,txt){const g=new THREE.Group();parent.add(g);
+  const d=new THREE.Mesh(new THREE.CircleGeometry(LR,72),new THREE.MeshBasicMaterial({color:lin(0x10302f),transparent:true,opacity:.72,depthWrite:false}));d.position.z=-1.1;d.renderOrder=-2;
+  const r=new THREE.Mesh(new THREE.TorusGeometry(LR,.055,14,96),new THREE.MeshStandardMaterial({color:lin(0xe9c46a),metalness:.8,roughness:.28}));
+  const l=label(txt||'입자 모형으로 확대',Object.assign({size:.27},LB));l.position.set(0,LR+.02,.2);g.add(d,r,l);
+  const lm=new THREE.LineBasicMaterial({color:0xe9c46a,transparent:true,opacity:.55}),lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));const ln=new THREE.LineSegments(lg,lm);ln.frustumCulled=false;parent.add(ln);
+  g.userData.link=(x,y,p)=>{const a=lg.attributes.position,c=g.position;if(p)a.array.set([x,y,.3,c.x-LR*.8,c.y-LR*.6,0,x,y,.3,c.x+LR*.8,c.y-LR*.6,0]);else a.array.set([x,y,.3,c.x-LR*.62,c.y+LR*.78,0,x,y,.3,c.x-LR*.62,c.y-LR*.78,0]);a.needsUpdate=true};
+  return g}
+let winT=0;
+function celebrate(txt){const w=$('#win');$('#winTxt').textContent=txt;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>w.classList.remove('show'),2800)}
+const YL={bg:'rgba(255,227,138,.95)',fg:'#3a2c00'};
+let cur='A',portrait=false;
+const setSel=(id,list,f)=>{const s=$(id);s.innerHTML=list.map(o=>'<option value="'+o.id+'">'+o.n+'</option>').join('');s.onchange=()=>{$('#win').classList.remove('show');f(s.value)}};
+const stepper=(box,list,f)=>{$(box).innerHTML=list.map((o,i)=>'<span class="stp"><button data-i="'+i+'" data-d="-1" aria-label="'+o.t+' 줄이기"'+(o.min?' disabled':'')+'>−</button><span><i style="background:'+o.c+'"></i>'+o.h+'</span><button data-i="'+i+'" data-d="1" aria-label="'+o.t+' 늘리기"'+(o.max?' disabled':'')+'>+</button></span>').join('');$$(box+' button').forEach(b=>b.onclick=()=>f(+b.dataset.i,+b.dataset.d))};
+
+const TY=-1.75; // 실험대 높이
+/* ---------- 용기를 기울여 섞는 유리병 2개 ---------- */
+function jarMesh(r,h){return lathe([[0,.03],[r-.05,.03],[r,.09],[r,h*.72],[r*.8,h*.86],[r*.8,h],[r*.86,h+.03],[r*.74,h+.03],[r*.74,h*.85],[r-.05,h*.7],[r-.05,.1],[0,.07]],glass())}
+function mixRig(){
+  const g=new THREE.Group(),A=new THREE.Group(),B=new THREE.Group(),r=.44,h=.95;A.position.x=-.52;B.position.x=.55;g.add(A,B);
+  const la=cyl(r-.07,1,liquid(0xd6efff,.42)),lb=cyl(r-.07,1,liquid(0xd6efff,.42));A.add(la,jarMesh(r,h));B.add(lb,jarMesh(r,h));
+  const st=cyl(.035,1,liquid(0xd9f1ff,.75));g.add(st);const pf=puffs(46,0xffffff,5);A.add(pf);
+  const lay=cyl(r-.075,1,new THREE.MeshStandardMaterial({color:0xf4f6f4,roughness:.95}));A.add(lay);
+  g.userData.tick=(p,tm)=>{
+    const up=sm(p,0,.2)-sm(p,.62,.85),ti=sm(p,.18,.34)-sm(p,.52,.64),k=sm(p,.26,.55);
+    B.position.set(lerp(.55,.22,up),up*.92,0);B.rotation.z=ti*1.75;B.position.x+=ti*.12;
+    const ha=lerp(.32,.62,k),hb=Math.max(.001,.32*(1-k));la.scale.y=ha;la.position.y=.08+ha/2;lb.visible=k<.97&&ti<.55;lb.scale.y=hb;lb.position.y=.08+hb/2;
+    const f=ti>.75&&k>.02&&k<.98;st.visible=f;if(f){st.scale.y=.95;st.position.set(-.42,.95,0)}
+    const c=sm(p,.3,.6),d=sm(p,.68,1);
+    pf.userData.o.forEach(o=>{const y=lerp(.12+o.y*ha*.8,.14+o.y*.1,d);o.s.position.set(o.x*(r-.18)+.02*Math.sin(tm*o.k+o.ph),y,o.z*(r-.18));o.s.scale.setScalar(.34*(.4+.6*c)*(1-.25*d));o.s.material.opacity=c*lerp(.62,.3,d)});
+    lay.visible=d>.01;lay.scale.y=.001+.1*d;lay.position.y=.08+.05*d;
+  };return g}
+
+/* =====================================================
+   ① 물질의 변화
+   ===================================================== */
+const A=(function(){
+  const S={key:'A',g:new THREE.Group(),i:0,p:0,after:false,seen:new Set(),ans:{}};scene.add(S.g);
+  const mac=new THREE.Group(),lens=Lens(S.g);S.g.add(mac);mac.add(table(3.9,2.7),shadow(2.8,1.9,0,0));const bag=Bag(lens);S.bag=bag;
+  const M=(d,p,o)=>Object.assign({d,p},o||{});
+  const lat=(n,c,sp,cy)=>grid(n,c,sp,sp,0,cy||0);
+  const rnd=(n,R0,seed)=>{const a=[];for(let i=0;i<n;i++){const t=i*2.39996+seed,r=R0*Math.sqrt((i+.35)/n);a.push([r*Math.cos(t),r*Math.sin(t),.35*Math.sin(i*1.7)])}return a};
+  S.items=[
+    {id:'ice',n:'얼음이 녹는다',go:'얼음 녹이기 ▶',phys:true,b:()=>lat(9,3,1.12).map((p,i)=>M('H2O',p,{w:.014,k:'w'+i,s:.8})),a:()=>rnd(9,1.62,.4).map((p,i)=>M('H2O',p,{w:.1,k:'w'+i,s:.8,r:[0,0,i*1.3]})),
+      t0:['고체인 얼음에서는 물 분자가 <b>규칙적으로</b> 배열되어 있어요.'],t1:['물 분자 사이의 배열은 흐트러졌지만, <b>분자를 이루는 원자의 배열은 그대로</b>예요.','얼음도 물도 같은 물질이므로 성질이 변하지 않았어요.']},
+    {id:'bend',n:'마그네슘 리본을 구부린다',go:'구부리기 ▶',phys:true,b:()=>lat(15,5,.74).map((p,i)=>M('Mg',p,{w:.01,s:.8,k:'m'+i})),a:()=>lat(15,5,.74).map((p,i)=>M('Mg',[p[0],p[1]+.32-p[0]*p[0]*.3],{w:.01,s:.8,k:'m'+i})),
+      t0:['반듯한 마그네슘 리본은 은백색이고 <b>광택</b>이 있어요.'],t1:['모양만 달라졌고 여전히 <b>마그네슘 원자끼리</b> 모여 있어요.','광택이 있고 묽은 염산과 반응하는 성질도 그대로예요.']},
+    {id:'burn',n:'마그네슘 리본이 연소된다',go:'태우기 ▶',phys:false,b:()=>grid(6,3,.92,.92,0,-.72).map((p,i)=>M('Mg',p,{w:.01})).concat([[-1.05,.95],[0,1.35],[1.05,.95]].map(p=>M('O2',p,{w:.09}))),a:()=>[0,1,2].flatMap(r=>[-.76,.76].map(x=>M('MgO',[x,(1-r)*.8],{w:.01,r:[0,r%2?Math.PI:0,0]}))),
+      t0:['마그네슘과 공기 중의 <b>산소</b>가 있어요.'],t1:['마그네슘이 산소와 결합하여 <b>산화 마그네슘</b>이 생성되었어요. <b>원자의 배열이 달라졌어요.</b>','흰색 재는 광택이 없고, 묽은 염산에 넣었을 때의 변화도 마그네슘과 달라요.']},
+    {id:'h2o2',n:'과산화 수소가 분해된다',go:'분해하기 ▶',phys:false,b:()=>grid(4,2,1.7,1.35,0,0).map(p=>M('H2O2',p,{w:.06})),a:()=>[[-1.05,-.35],[1.05,-.35],[-.68,-1.35],[.68,-1.35]].map(p=>M('H2O',p,{w:.07})).concat([[-.75,1.05],[.8,1.15]].map(p=>M('O2',p,{w:.13}))),
+      t0:['과산화 수소수에 <b>아이오딘화 칼륨</b>을 조금 넣으면 분해가 빨라져요.'],t1:['과산화 수소가 <b>물과 산소</b>로 분해되었어요. <b>원자의 배열이 달라졌어요.</b>','향의 불씨가 다시 타오르는 것으로 산소가 생성된 것을 알 수 있어요.']},
+    {id:'ink',n:'잉크가 물에 퍼진다',go:'잉크 떨어뜨리기 ▶',phys:true,b:()=>rnd(10,1.6,1).map((p,i)=>M('H2O',[p[0],Math.min(p[1],.45)*1.05-.35,p[2]],{s:.72,w:.07,k:'w'+i})).concat([[-.36,1.25],[.36,1.25],[0,1.68]].map((p,i)=>M('Dy',p,{s:.62,k:'d'+i}))),a:()=>rnd(10,1.68,2.1).map((p,i)=>M('H2O',p,{s:.72,w:.1,k:'w'+i,r:[0,0,i]})).concat([[-1,.62],[1.05,.2],[-.1,-1.02]].map((p,i)=>M('Dy',[p[0],p[1],.45],{s:.62,w:.1,k:'d'+i}))),
+      t0:['비커의 물에 잉크를 한 방울 떨어뜨려요. 보라색 큰 공은 <b>잉크 입자</b>예요.'],t1:['잉크 입자가 물 분자 사이로 <b>고르게 퍼졌을 뿐</b>, 각 입자는 그대로예요.','새로운 물질이 생성되지 않았어요.']},
+    {id:'agcl',n:'염화 나트륨 수용액과 질산 은 수용액을 섞는다',go:'섞기 ▶',phys:false,b:()=>[M('Na+',[-1.3,.65]),M('Cl-',[-.62,1.15]),M('Na+',[-.65,-1.05]),M('Cl-',[-1.3,-.35]),M('Ag+',[.62,1.15]),M('NO3',[1.25,.35],{s:.72}),M('Ag+',[1.2,-.95]),M('NO3',[.35,-.45],{s:.72})].map(m=>Object.assign(m,{w:.07})),
+      a:()=>[M('AgCl',[0,-.72],{w:.01}),M('AgCl',[0,-1.52],{w:.01,r:[0,Math.PI,0]}),M('Na+',[-1.25,.1],{w:.09}),M('Na+',[.05,1.35],{w:.09}),M('NO3',[1.2,.6],{s:.72,w:.07}),M('NO3',[-.1,.36],{s:.72,w:.05})],
+      t0:['두 수용액은 모두 <b>투명</b>하고, 이온들이 떠다니고 있어요.'],t1:['은 이온과 염화 이온이 결합하여 흰색 앙금인 <b>염화 은</b>이 생성되었어요.','나트륨 이온과 질산 이온은 물에 그대로 남아 있어요.']}
+  ];
+  /* 실험대 위의 실제 모습 */
+  const R=[];
+  (function(){const g=new THREE.Group();g.add(lathe([[0,.02],[1.15,.02],[1.2,.26],[1.16,.26],[1.1,.07],[0,.07]],glass()));
+    const ice=new THREE.Mesh(roundBox(1,1,1,.2,.14),new THREE.MeshPhysicalMaterial({color:0xcfeeff,transparent:true,opacity:.62,roughness:.12,clearcoat:1,envMapIntensity:1.5}));const wat=cyl(1.06,1,liquid(0x9fdcff,.5));g.add(wat,ice);
+    R.push({g,tick:p=>{const k=1-p;ice.visible=k>.03;ice.scale.set(lerp(.35,1,k),Math.max(.02,k),lerp(.35,1,k));ice.position.y=.08+.5*k;ice.rotation.y=.5;wat.scale.y=.012+.14*p;wat.position.y=.075+wat.scale.y/2;wat.scale.x=wat.scale.z=lerp(.5,1,Math.min(1,p*1.6))}})})();
+  const ribbon=burn=>{const g=new THREE.Group(),geo=new THREE.PlaneGeometry(2.5,.34,90,3),n=geo.attributes.position.count,o=geo.attributes.position.array.slice(),R1=rng(3),ns=Array.from({length:n},()=>R1()-.5);geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));
+    const mt=new THREE.MeshStandardMaterial({color:0xd5dce2,metalness:.88,roughness:.27,side:THREE.DoubleSide,vertexColors:true}),me=new THREE.Mesh(geo,mt);g.add(me);
+    const tw=new THREE.Group();[-1,1].forEach(s=>{const t=new THREE.Mesh(roundBox(1.1,.06,.12,.02,.015),steel);t.position.set(-1.72,s*.09,0);t.rotation.z=s*.12;tw.add(t)});tw.position.y=1.05;g.add(tw);
+    const dish=lathe([[0,.03],[.75,.03],[1.25,.3],[1.32,.3],[1.3,.34],[1.2,.33],[.72,.08],[0,.08]],new THREE.MeshPhysicalMaterial({color:0xf3f1ea,roughness:.35,clearcoat:.6,side:THREE.DoubleSide}));dish.visible=burn;g.add(dish);
+    const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})),pt=new THREE.PointLight(0xf4f8ff,0,7);g.add(gl,pt);
+    return {g,tick:(p,tm)=>{const P=geo.attributes.position.array,C=geo.attributes.color.array,k=burn?0:p*1.7,fr=1.35-2.6*p;
+      for(let i=0;i<n;i++){const s=o[i*3]+1.25,w=o[i*3+1];let x,y;if(k<.01){x=s;y=0}else{const t=s*k;x=Math.sin(t)/k;y=(1-Math.cos(t))/k}
+        const ash=burn?clamp((o[i*3]-fr)*5,0,1):0;P[i*3]=x-1.25;P[i*3+1]=1.05-y*(burn?1:.75)-ash*.05*Math.sin(s*7)+ash*ns[i]*.05;P[i*3+2]=w*(1-.25*ash)+ash*ns[(i+7)%n]*.07;
+        const c=ash;C[i*3]=lerp(1,1.12,c);C[i*3+1]=lerp(1,1.1,c);C[i*3+2]=lerp(1,1.03,c)}
+      geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;geo.computeVertexNormals();mt.metalness=burn?lerp(.88,.02,p):.88;mt.roughness=burn?lerp(.27,.95,p):.27;
+      const on=burn&&p>.02&&p<.97;gl.visible=on;pt.intensity=on?2.4+.6*Math.sin(tm*31):0;if(on){gl.position.set(clamp(fr,-1.25,1.25),1.07,.1);gl.scale.setScalar(1.7+.25*Math.sin(tm*27));pt.position.copy(gl.position)}}}};
+  R.push(ribbon(false),ribbon(true));
+  (function(){const g=new THREE.Group();const lq=lathe([[0,.05],[.86,.05],[.84,.12],[.56,.68],[0,.68]],liquid(0xe2f3ff,.45));g.add(lq);const bb=bubbles(34,9);g.add(bb);
+    const fl=lathe([[0,.02],[.86,.02],[.94,.09],[.9,.17],[.32,1.3],[.3,1.85],[.38,1.92],[.33,1.93],[.26,1.86],[.28,1.29],[.86,.15],[.86,.08],[0,.05]],glass());fl.renderOrder=5;g.add(fl);
+    const st=cyl(.026,1.7,new THREE.MeshStandardMaterial({color:0x8d5a34,roughness:.8})),sg=new THREE.Group();st.position.y=.85;sg.add(st);sg.position.set(.02,1.22,0);sg.rotation.z=-.16;g.add(sg);
+    const em=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff7a2a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));em.position.y=0;sg.add(em);const fm=flames(1,0,.55);fm.position.set(0,-.02,.02);sg.add(fm);
+    R.push({g,tick:(p,tm)=>{bb.userData.tick(tm,clamp(p*3,0,1)*(p<.98?1:.55),t=>lerp(.8,.5,t),.08,.66);const f=sm(p,.55,.85);em.scale.setScalar(.2+.4*f+.03*Math.sin(tm*8));fm.userData.tick(tm,f)}})})();
+  (function(){const g=new THREE.Group(),w=cyl(.86,.98,liquid(0xd6efff,.38));w.position.y=.55;g.add(w);const bk=beaker(.94,1.5);const pf=puffs(70,0x3a37c9,21);const all=cyl(.855,.97,liquid(0x5b58dd,.0));all.position.y=.55;g.add(all,pf,bk);
+    const drop=new THREE.Mesh(sphere,new THREE.MeshPhysicalMaterial({color:lin(0x3a37c9),roughness:.1,clearcoat:1}));g.add(drop);
+    const dp=new THREE.Group();dp.add(lathe([[0,0],[.035,0],[.05,.5],[.1,.56],[.1,.95],[0,.95]],glass({opacity:.35})),lathe([[0,.95],[.13,.95],[.17,1.15],[.12,1.4],[0,1.44]],new THREE.MeshStandardMaterial({color:0x7a2f2f,roughness:.6})));dp.position.y=1.72;g.add(dp);
+    R.push({g,tick:(p,tm)=>{const f=clamp(p/.14,0,1);drop.visible=p<.14;drop.position.y=lerp(1.68,1.04,f*f);drop.scale.set(.07,.085,.07);const q=clamp((p-.12)/.88,0,1);
+      pf.visible=q>0;pf.userData.o.forEach(o=>{const e=Math.sqrt(q);o.s.position.set(o.x*lerp(.08,.72,e)+.03*Math.sin(tm*.7*o.k+o.ph),lerp(1,.12+o.y*.86,Math.min(1,e*1.15)),o.z*lerp(.08,.72,e));o.s.scale.setScalar(lerp(.16,.62,e));o.s.material.opacity=lerp(.6,.1,q)});all.material.opacity=.42*q}})})();
+  (function(){const g=mixRig();g.scale.setScalar(1.25);R.push({g,tick:g.userData.tick})})();
+  R.forEach(r=>{mac.add(r.g);r.g.traverse(o=>{if(o.isMesh)o.userData.tap=()=>S.go()})});
+  S.arrange=inst=>{const it=S.items[S.i];bag.set(S.after?it.a():it.b(),{instant:inst,mix:!inst,dur:1.5})};
+  S.pick=i=>{S.i=i;S.after=false;S.p=0;killTw('A');R.forEach((r,j)=>r.g.visible=j===i);bag.set(S.items[i].b(),{instant:true,fresh:true});$('#aSel').value=S.items[i].id;hideSay();S.ui()};
+  S.go=()=>{if(S.p>0&&S.p<1)return;const it=S.items[S.i];if(S.after){S.back();return}
+    S.after=true;S.running=true;$('#hint').style.opacity=0;tweenOwn('A',0,1,3,v=>{S.p=v},()=>{S.p=1;S.running=false;S.seen.add(it.id);S.ui();if(!S.ans[it.id])say('<b>'+it.n+'</b>'+it.t1[0]+'<br>설명란에서 물리 변화인지 화학 변화인지 골라 보세요.',8000)});delay('A',.9,()=>S.arrange(false));S.ui()};
+  S.back=()=>{killTw('A');S.after=false;S.running=false;S.p=0;bag.set(S.items[S.i].b(),{mix:!S.items[S.i].phys,dur:.8});S.ui()};
+  S.ui=()=>{const it=S.items[S.i];$('#aGo').textContent=S.after?(S.running?'변하는 중…':'다시 보기 ▶'):it.go;$('#aGo').disabled=!!S.running;$('#aBack').disabled=!S.after||S.running;if(cur==='A')showInfo()};
+  $('#aGo').onclick=()=>{if(S.after){S.back();delay('A',.9,()=>S.go())}else S.go()};$('#aBack').onclick=S.back;
+  setSel('#aSel',S.items,v=>S.pick(S.items.findIndex(o=>o.id===v)));
+  S.layout=()=>{if(portrait){mac.position.set(0,-3.3,0);lens.position.set(0,1.05,0);lens.userData.link(0,-2.4,true)}else{mac.position.set(-2.45,TY,0);lens.position.set(2.15,-.05,0);lens.userData.link(-1.9,-.75)}};
+  S.tick=(dt,tm)=>{R[S.i].tick(S.p,tm);bag.update(dt,tm)};
+  S.view=()=>portrait?[2.35,4.15,.05,.12]:[4.55,2.55,.1,.13];
+  S.hint='실험대 위의 물질을 누르면 변화가 일어나요. 확대경 속 원자를 함께 살펴보세요';
+  S.info=()=>{const it=S.items[S.i],n=S.items.filter(o=>S.ans[o.id]).length;
+    return {big:S.after&&!S.running?(S.ans[it.id]?(it.phys?'물리 변화':'화학 변화'):'변화 후'):S.running?'변화 중':'변화 전',title:it.n,items:S.after&&!S.running?it.t1:it.t0,
+      data:'<div class="card mission"><b>해 보기</b> · 여섯 가지 변화를 관찰하고 구분해 보세요 ('+n+'/6)</div><div class="card"><table class="at">'+S.items.map((o,i)=>'<tr class="'+(i===S.i?'now':'')+'"><td style="white-space:normal;font-weight:500">'+o.n+'</td><td>'+(S.seen.has(o.id)?'<span class="pick">'+[true,false].map(v=>'<button data-a="'+i+','+(v?1:0)+'" class="'+(S.ans[o.id]?(v===o.phys?'ok':'off'):'')+'"'+(S.ans[o.id]?' disabled':'')+'>'+(v?'물리':'화학')+'</button>').join('')+'</span>':'<span style="opacity:.55;font-weight:500">관찰 전</span>')+'</td></tr>').join('')+'</table></div><div class="note2"><b>물리 변화</b>: 물질의 성질은 변하지 않고 모양이나 상태만 변해요.<br><b>화학 변화</b>: 원자의 배열이 달라져 성질이 다른 새로운 물질로 변해요.</div>',cnt:''}};
+  S.bind=()=>$$('#infoData [data-a]').forEach(b=>b.onclick=()=>{const [i,v]=b.dataset.a.split(',').map(Number),o=S.items[i];
+    if(!!v===o.phys){S.ans[o.id]=true;say('<b>맞아요! '+(o.phys?'물리 변화':'화학 변화')+'</b>'+o.t1[0],6500);S.ui();if(S.items.every(q=>S.ans[q.id]))celebrate('여섯 가지 변화를 모두 구분했어요!')}
+    else{if(S.i!==i)S.pick(i);say('<b>다시 관찰해 봐요</b>확대경에서 변화 전후에 어떤 원자끼리 붙어 있는지 비교해 보세요.',6500)}});
+  return S})();
+
+/* =====================================================
+   ② 화학 반응식
+   ===================================================== */
+const RX=[
+  {id:'h2o',n:'물 생성',L:[['H2','수소'],['O2','산소']],R:[['H2O','물']],a:[2,1,2]},
+  {id:'ch4',n:'메테인의 연소',L:[['CH4','메테인'],['O2','산소']],R:[['CO2','이산화 탄소'],['H2O','수증기']],a:[1,2,1,2]},
+  {id:'nh3',n:'암모니아 생성',L:[['N2','질소'],['H2','수소']],R:[['NH3','암모니아']],a:[1,3,2]},
+  {id:'mgo',n:'마그네슘의 연소',L:[['Mg','마그네슘'],['O2','산소']],R:[['MgO','산화 마그네슘']],a:[2,1,2]},
+  {id:'h2o2',n:'과산화 수소 분해',L:[['H2O2','과산화 수소']],R:[['H2O','물'],['O2','산소']],a:[2,2,1]},
+  {id:'fe',n:'철이 녹스는 반응',L:[['Fe','철'],['O2','산소']],R:[['Fe2O3','산화 철']],a:[4,3,2]}
+];
+const cntAt=(d,e)=>DEF[d].filter(q=>q[0]===e).length;
+const plateMat=new THREE.MeshPhysicalMaterial({color:lin(0x7fc9a5),transparent:true,opacity:.13,roughness:.2,clearcoat:1,depthWrite:false}),plateMat2=new THREE.MeshPhysicalMaterial({color:lin(0xe9c46a),transparent:true,opacity:.13,roughness:.2,clearcoat:1,depthWrite:false});
+const plateGeo=roundBox(2,3.15,.08,.2,.035);
+const B=(function(){
+  const S={key:'B',g:new THREE.Group(),i:0,c:[1,1,1],react:false,done:new Set()};scene.add(S.g);const bag=Bag(S.g),gh=Bag(S.g,true);S.bag=bag;let col=[];
+  const arrow=label('→',{fg:'#ffe36b',stroke:'rgba(0,0,0,.5)',size:1.1});S.g.add(arrow);
+  const rx=()=>RX[S.i],sp=()=>rx().L.concat(rx().R),nL=()=>rx().L.length;
+  const xy=i=>{const n=i<nL()?nL():rx().R.length,j=i<nL()?i:i-nL(),lf=i<nL();if(portrait)return [n===1?0:(j-.5)*2.3,lf?2.05:-2.15];return [(lf?-1:1)*3.0+(n===1?0:(j-.5)*2.15),0]};
+  const lay=(i,n)=>{const d=sp()[i][0],[x,y]=xy(i),one=d==='Fe2O3'||d==='CO2';return grid(n,one?1:2,.96,one?Math.min(.8,2.9/n):.92,x,y).map((p,k)=>({d,p,s:d==='Fe2O3'?.6:one?.8:.72,k:'s'+i+'_'+k}))};
+  S.build=()=>{col.forEach(o=>{S.g.remove(o);o.traverse(q=>{if(q.isSprite&&q.material.map){q.material.map.dispose();q.material.dispose()}})});col=sp().map((s,i)=>{const g=new THREE.Group(),[x,y]=xy(i),lf=i<nL();g.position.set(x,y,0);
+      const pl=new THREE.Mesh(plateGeo,lf?plateMat:plateMat2);pl.position.z=-.45;pl.renderOrder=-1;pl.userData.tap=()=>S.add(i,1);g.add(pl);
+      const nm=label(subU(s[0])+' '+s[1],Object.assign({size:.29},LB));nm.position.set(0,1.62,0);g.add(nm);
+      [-1,1].forEach(d=>{const l=label(d<0?' − ':' + ',Object.assign({size:.42},YL));l.position.set(d*.52,-1.6,.1);l.userData.tap=()=>S.add(i,d);g.add(l)});
+      S.g.add(g);return g});
+    arrow.position.set(0,portrait?-.02:0,0);arrow.material.rotation=portrait?-Math.PI/2:0};
+  S.sync=inst=>{const L=[],P=[];sp().forEach((s,i)=>{(i<nL()?L:P).push(...lay(i,S.c[i]))});
+    if(S.react){bag.set(P,{mix:!inst,dur:1.7,instant:inst});gh.set([],{instant:true})}else{bag.set(L,{instant:inst,dur:.5});gh.set(P,{instant:inst,dur:.4})}};
+  S.els=()=>[...new Set(rx().L.flatMap(s=>DEF[s[0]].map(q=>q[0])))];
+  S.sum=(e,lf)=>sp().reduce((t,s,i)=>t+((i<nL())===lf?S.c[i]*cntAt(s[0],e):0),0);
+  S.bal=()=>S.els().every(e=>S.sum(e,true)===S.sum(e,false));
+  S.simple=()=>S.c.every((v,i)=>v===rx().a[i]);
+  S.add=(i,d)=>{const v=clamp(S.c[i]+d,1,6);if(v===S.c[i]){if(d>0)say('<b>6개까지 놓을 수 있어요</b>− 를 눌러 줄여 보세요.',3000);return}$('#hint').style.opacity=0;const was=S.react;S.c[i]=v;S.react=false;killTw('B');S.sync(was);S.ui();
+    if(S.bal()&&!portrait)say(S.simple()?'<b>반응 전후의 원자 개수가 같아졌어요!</b>‘반응시키기’를 눌러 원자가 다시 배열되는 모습을 확인해 보세요.':'<b>원자 개수는 맞았어요</b>계수를 가장 간단한 정수비로 나타내 보세요.',6500)};
+  S.pick=i=>{S.i=i;S.c=sp().map(()=>1);S.react=false;killTw('B');S.build();S.sync(true);$('#bSel').value=rx().id;hideSay();S.ui()};
+  S.go=()=>{if(S.react)return;$('#hint').style.opacity=0;
+    if(!S.bal()){const e=S.els().find(q=>S.sum(q,true)!==S.sum(q,false)),l=S.sum(e,true),r=S.sum(e,false);say('<b>아직 원자 개수가 달라요</b>'+EL[e].n+' 원자가 반응 전 '+l+'개, 반응 후 '+r+'개예요. 원자는 새로 생기거나 없어지지 않으므로 분자의 개수를 조정해 보세요.',7000);return}
+    if(!S.simple()){say('<b>가장 간단한 정수비로 나타내요</b>모든 계수를 같은 수로 나누어 보세요.',6000);return}
+    S.react=true;S.sync(false);S.ui();delay('B',2.3,()=>{S.done.add(rx().id);S.ui();celebrate(S.done.size===RX.length?'화학 반응식 6개를 모두 완성했어요!':rx().n+' 화학 반응식 완성!')})};
+  S.eq=()=>{const f=(s,i)=>(S.c[i]>1?'<em>'+S.c[i]+'</em>':'')+subH(s[0]);const a=sp();return a.slice(0,nL()).map(f).join(' + ')+' → '+a.slice(nL()).map((s,j)=>f(s,j+nL())).join(' + ')};
+  S.ui=()=>{stepper('#bSteps',sp().map((s,i)=>({t:s[1],h:S.c[i]+' '+subH(s[0]),c:css(DEF[s[0]][0][0]),min:S.c[i]<=1,max:S.c[i]>=6})),S.add);$('#bGo').disabled=S.react;if(cur==='B')showInfo()};
+  $('#bGo').onclick=S.go;$('#bReset').onclick=()=>S.pick(S.i);setSel('#bSel',RX,v=>S.pick(RX.findIndex(o=>o.id===v)));
+  S.layout=()=>{S.build();S.sync(true)};
+  S.tick=(dt,tm)=>{bag.update(dt,tm);gh.update(dt,tm);arrow.visible=true};
+  S.view=()=>portrait?[2.4,4.75,-.05,.03]:[5.25,2.45,.05,.05];
+  S.hint='판을 누르거나 + − 를 눌러 분자의 개수를 바꾸고, 반응 전후의 원자 개수를 맞춰 보세요';
+  S.info=()=>{const r=rx(),ok=S.bal(),fin=S.react,a=sp(),un=/Mg|Fe/.test(r.id==='mgo'?'Mg':r.id==='fe'?'Fe':'');
+    const rat=r.a.join(' : ');
+    return {big:'',title:r.n,items:fin?['원자의 <b>배열</b>만 달라지고 원자의 <b>종류와 개수</b>는 그대로예요.','<b>계수의 비</b>는 반응물과 생성물을 이루는 <b>입자 수의 비</b>와 같아요.']:['왼쪽은 <b>반응물</b>, 오른쪽의 투명한 모형은 <b>생성물</b>이에요.','반응 전후에 원자의 종류와 개수가 같도록 <b>계수</b>를 맞춰요. 물질의 종류가 바뀌므로 화학식 안의 작은 숫자는 바꾸지 않아요.'],
+      cnt:'<div class="in"><div class="eq'+(a.length>3?' sm':'')+'">'+S.eq()+'</div><div class="ln">'+(ok?(S.simple()?'<span class="ok">✓ 원자의 개수가 같아요</span>':'<span class="bad">가장 간단한 정수비로 바꿔 보세요</span>'):'<span class="bad">원자의 개수를 맞춰 보세요</span>')+'</div></div>',
+      data:'<div class="card mission"><b>해 보기</b> · 화학 반응식을 완성해 보세요 ('+S.done.size+'/6)</div><div class="card"><table class="at"><tr><th>원자</th><th>반응 전</th><th>반응 후</th><th></th></tr>'+S.els().map(e=>{const l=S.sum(e,true),q=S.sum(e,false);return '<tr class="'+(l===q?'eqv':'dif')+'"><td><i style="background:'+css(e)+'"></i>'+EL[e].n+' '+e+'</td><td>'+l+'개</td><td>'+q+'개</td><td>'+(l===q?'✓':'≠')+'</td></tr>'}).join('')+'</table></div>'+
+        (fin?'<div class="card"><b>'+a.map(s=>s[1]).join(' : ')+'</b><table class="at" style="margin-top:4px"><tr><td>계수의 비</td><td>'+rat+'</td></tr><tr><td>입자 수의 비</td><td>'+rat+'</td></tr><tr><td>반응물이 2배일 때</td><td>'+r.a.map(v=>v*2).join('개 : ')+'개</td></tr></table></div>':'')+
+        '<div class="note2">완성한 반응식: '+(S.done.size?RX.filter(o=>S.done.has(o.id)).map(o=>o.n).join(', '):'아직 없어요')+(un?'<br>금속과 금속의 화합물은 분자로 이루어져 있지 않아요. 화학식에 맞춰 원자의 개수비만 나타냈어요.':'')+'</div>'}};
+  return S})();
+
+/* =====================================================
+   ③ 질량 보존 법칙
+   ===================================================== */
+const C=(function(){
+  const S={key:'C',g:new THREE.Group(),i:0,open:false,p:0,st:0,rel:0,rec:{}};scene.add(S.g);
+  const mac=new THREE.Group(),lens=Lens(S.g),bag=Bag(lens);S.bag=bag;S.g.add(mac);mac.add(table(4.1,2.9),shadow(3.9,2.7,0,.05));
+  /* 전자저울 */
+  const body=new THREE.Mesh(roundBox(3,.4,2.1,.12,.06),new THREE.MeshPhysicalMaterial({color:lin(0xc3cbc9),roughness:.42,clearcoat:.5}));body.position.y=.23;
+  const plate=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,.07,72),steel);plate.position.set(0,.53,-.1);const stem=cyl(.3,.1,steel);stem.position.set(0,.46,-.1);
+  const dc=document.createElement('canvas');dc.width=512;dc.height=128;const dg=dc.getContext('2d'),dt=new THREE.CanvasTexture(dc);dt.encoding=THREE.sRGBEncoding;const dm=new THREE.Mesh(new THREE.PlaneGeometry(1.36,.34),new THREE.MeshBasicMaterial({map:dt}));dm.position.set(0,.235,1.056);
+  mac.add(body,stem,plate,dm);let shown='',redraw=0;
+  const disp=v=>{const t=v.toFixed(S.items[S.i].dg)+' g',q=Math.floor(performance.now()/500);if(t===shown&&q===redraw)return;redraw=q;shown=t;dg.fillStyle='#b9d6b4';dg.fillRect(0,0,512,128);dg.fillStyle='rgba(20,40,24,.09)';dg.font='700 96px Consolas,monospace';dg.textAlign='right';dg.textBaseline='middle';dg.fillStyle='#14301c';dg.fillText(t,486,68);dt.needsUpdate=true};
+  const top=new THREE.Group();top.position.set(0,.57,-.1);mac.add(top);
+  const M=(d,p,o)=>Object.assign({d,p},o||{});
+  const cor=[[1.72,2.0],[-1.72,2.0],[1.72,-2.0]];
+  S.items=[
+    {id:'ppt',n:'앙금 생성 반응',go:'두 수용액 섞기 ▶',dg:2,m:[62.4,62.4],at:{Na:2,C:1,O:3,Ca:1,Cl:2},f:'Na2CO3 + CaCl2 → CaCO3 + 2NaCl',
+      b:()=>[M('Na2CO3',[0,.75],{s:.78}),M('CaCl2',[0,-1.05],{s:.8})],a:()=>[M('CaCO3',[-.72,-.45],{s:.82,w:.01}),M('NaCl',[.95,.75],{s:.85}),M('NaCl',[.95,-.65],{s:.85})],
+      t0:['탄산 나트륨 수용액과 염화 칼슘 수용액이 든 유리병 2개의 <b>전체 질량</b>을 측정했어요.'],t1:['흰색 앙금인 <b>탄산 칼슘</b>이 생성되었지만 반응 전후의 질량은 같아요.','원자의 배열만 달라지고 <b>종류와 개수가 변하지 않기</b> 때문이에요.']},
+    {id:'gas',n:'기체 생성 반응',go:'병을 기울여 섞기 ▶',dg:2,m:[85.3,85.3],o:[85.3,84.88],at:{Na:2,C:1,O:3,H:2,Cl:2},lose:{C:1,O:2},f:'Na2CO3 + 2HCl → 2NaCl + H2O + CO2',
+      b:()=>[M('Na2CO3',[0,.75],{s:.78}),M('HCl',[-.8,-.95],{s:.9}),M('HCl',[.8,-.95],{s:.9})],a:o=>[M('NaCl',[-.88,-.95],{s:.85}),M('NaCl',[.88,-.95],{s:.85}),M('H2O',[0,.05],{s:.95}),M('CO2',o?cor[0]:[0,1.15],{s:o?.62:.85,w:.1})],
+      t0:['플라스틱병에 탄산 나트륨과 묽은 염산이 든 유리병이 들어 있어요. 병을 기울이면 두 물질이 섞여요.'],t1:['<b>이산화 탄소</b> 기체가 발생해요. 뚜껑을 닫으면 기체가 나가지 못해 질량이 <b>변하지 않아요</b>.','이제 ‘뚜껑 열기’를 눌러 질량이 어떻게 되는지 확인해 보세요.'],o1:['발생한 <b>이산화 탄소가 공기 중으로 나가서</b> 저울의 질량이 줄었어요.','빠져나간 이산화 탄소의 질량까지 합하면 반응 전과 같아요.']},
+    {id:'wood',n:'나무의 연소',go:'태우기 ▶',dg:1,m:[150,150],o:[46,42.1],at:{C:6,O:4},open0:{O:4},lose:{C:2,O:4},f:'C + O2 → CO2',
+      b:o=>grid(6,3,.76,.76,0,-.72).map(p=>M('C',p,{w:.008})).concat([0,1].map(i=>M('O2',o?cor[i]:[[-.8,.95],[.8,.95]][i],{s:o?.68:.95,w:.09}))),a:o=>grid(4,2,.76,.76,0,-.72).map(p=>M('C',p,{w:.008})).concat([0,1].map(i=>M('CO2',o?cor[i]:[[-.62,1.15],[.62,.45]][i],{s:o?.62:.82,w:.1}))),
+      t0:['나무를 이루는 원자 중 <b>탄소 원자</b>만 간단히 나타냈어요.'],t1:['산소, 이산화 탄소와 수증기의 질량이 <b>모두 함께 측정</b>되므로 질량이 변하지 않아요.'],o1:['나무가 연소할 때 생성된 <b>이산화 탄소와 수증기가 공기 중으로 이동</b>해서 남은 재의 질량이 줄었어요.','사용된 산소와 생성된 기체까지 모두 고려하면 질량은 보존돼요.']},
+    {id:'iron',n:'철의 연소',go:'태우기 ▶',dg:1,m:[144,144],o:[40,44],at:{Fe:4,O:6},open0:{O:6},lose:{},f:'4Fe + 3O2 → 2Fe2O3',
+      b:o=>grid(4,2,.92,.92,0,-.45).map(p=>M('Fe',p,{w:.008})).concat([0,1,2].map(i=>M('O2',o?cor[i]:[[-1.15,1.0],[0,1.38],[1.15,1.0]][i],{s:o?.68:.9,w:.09}))),a:()=>[M('Fe2O3',[0,.6],{w:.01,s:1.05}),M('Fe2O3',[0,-.6],{w:.01,s:1.05})],
+      t0:['강철 솜(철)과 <b>산소</b>가 반응해요.'],t1:['철과 결합한 <b>산소의 질량도 처음부터 함께 측정</b>했으므로 질량이 변하지 않아요.'],o1:['철이 <b>공기 중의 산소와 결합</b>하여 산화 철이 생성되므로 질량이 늘었어요.','결합한 산소의 질량까지 고려하면 질량은 보존돼요.']}
+  ];
+  /* 저울 위의 기구 */
+  const R=[],cap=(r,c)=>{const g=new THREE.Group();g.add(cyl(r,.2,new THREE.MeshPhysicalMaterial({color:lin(c),roughness:.4,clearcoat:.5})));for(let i=0;i<24;i++){const a=i/24*6.283,t=new THREE.Mesh(new THREE.BoxGeometry(.03,.17,.03),g.children[0].material);t.position.set(Math.cos(a)*r,.1,Math.sin(a)*r);g.add(t)}return g};
+  (function(){const g=mixRig();R.push({g,tick:g.userData.tick})})();
+  (function(){const g=new THREE.Group(),bt=new THREE.Group();g.add(bt);
+    const lq=lathe([[0,0],[.56,0],[.56,.34],[0,.34]],liquid(0xe4f2ff,.5));lq.position.y=.06;const pw=lathe([[0,.2],[.18,.14],[.42,.02],[.5,0],[0,0]],new THREE.MeshStandardMaterial({color:0xf6f6f2,roughness:1}));pw.position.y=.06;
+    const vi=new THREE.Group();vi.add(lathe([[0,.02],[.17,.02],[.19,.06],[.19,.62],[.16,.62],[.16,.07],[0,.05]],glass({opacity:.35})));const vl=cyl(.155,.42,liquid(0xd8efff,.6));vl.position.y=.27;vi.add(vl);
+    const bb=bubbles(44,4),fo=puffs(26,0xffffff,8);const sh=lathe([[0,.02],[.6,.02],[.66,.1],[.66,1.05],[.42,1.32],[.42,1.55],[.38,1.55],[.38,1.3],[.62,1.03],[.62,.1],[0,.06]],glass({opacity:.17}));sh.renderOrder=5;bt.add(pw,lq,vi,bb,fo,sh);
+    const cp=cap(.46,0x2f6fd0);g.add(cp);
+    R.push({g,tick:(p,tm,op)=>{const t=sm(p,0,.18)-sm(p,.24,.42);bt.rotation.z=t*.75;bt.position.x=-t*.12;bt.position.y=t*.28;const k=sm(p,.12,.3);vi.rotation.z=lerp(.12,1.5,k);vi.position.set(lerp(.12,.3,k),lerp(.12,.2,k),.08);vl.visible=k<.6;lq.visible=k>.3;lq.scale.y=lerp(.2,1,k);pw.scale.setScalar(Math.max(.01,1-sm(p,.2,.9)));
+      const f=sm(p,.22,.36)*(1-sm(p,.8,1)*.75);bb.userData.tick(tm*1.6,f,()=>.5,.1,.4);fo.userData.o.forEach(o=>{o.s.position.set(o.x*.48,.42+.12*o.y*f,o.z*.48);o.s.scale.setScalar(.22*f+.001);o.s.material.opacity=.5*f});
+      cp.position.set(lerp(0,.86,op)+(1-op)*(-t*1.02),lerp(1.42+t*.0,.02,op)+Math.sin(op*Math.PI)*.45,lerp(0,.35,op));cp.rotation.z=(1-op)*t*.75;cp.scale.setScalar(lerp(1,.72,op))}})})();
+  const jar=()=>{const g=new THREE.Group();const s=lathe([[0,.02],[.98,.02],[1.04,.1],[1.04,1.5],[1,1.5],[1,.1],[0,.05]],glass({opacity:.16}));s.renderOrder=6;const l=lathe([[0,1.68],[.12,1.68],[.12,1.6],[1.08,1.58],[1.08,1.48],[0,1.48]],new THREE.MeshStandardMaterial({color:0x7c878e,metalness:.7,roughness:.35}));g.add(s,l);return g};
+  const dish=()=>lathe([[0,.05],[.62,.05],[.8,.16],[.85,.16],[.8,.1],[.62,.01],[0,.01]],new THREE.MeshPhysicalMaterial({color:0xf1efe8,roughness:.4,clearcoat:.5,side:THREE.DoubleSide}));
+  (function(){const g=new THREE.Group(),j=jar(),w=new THREE.Group();g.add(j,dish(),w);const ms=[],bark=woodTex.clone();bark.needsUpdate=true;bark.repeat.set(.4,.2);
+    [[-.2,.16,0,.1],[.2,.16,0,-.08],[0,.34,.16,1.5],[0,.34,-.18,1.66],[.02,.52,0,.35]].forEach(q=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.98,14),new THREE.MeshStandardMaterial({map:bark,roughness:.85}));m.rotation.set(Math.PI/2,0,q[3]);m.position.set(q[0],q[1],q[2]);w.add(m);ms.push(m)});
+    const fl=flames(5,.7,1.0);fl.position.set(0,.42,.12);g.add(fl);const pt=new THREE.PointLight(0xff9a3c,0,6);pt.position.set(0,1,.8);g.add(pt);
+    R.push({g,tick:(p,tm,op)=>{j.visible=!S.open;const f=sm(p,.02,.2)*(1-sm(p,.72,.96));fl.userData.tick(tm,f);pt.intensity=f*(1.5+.3*Math.sin(tm*17));const k=sm(p,.1,.85);ms.forEach((m,i)=>{m.material.color.setRGB(lerp(1,.1,k),lerp(1,.09,k),lerp(1,.09,k));m.material.emissive.setRGB(.55*f*(.6+.4*Math.sin(tm*6+i)),.12*f,0);m.scale.setScalar(lerp(1,.8,k))});w.position.y=-.05*k}})})();
+  (function(){const g=new THREE.Group(),j=jar(),w=new THREE.Group();g.add(j,dish(),w);const mt=new THREE.MeshStandardMaterial({color:0x9aa4ab,metalness:.85,roughness:.38}),Q=rng(31);
+    for(let c=0;c<7;c++){const pts=[];for(let i=0;i<34;i++){const a=Q()*6.283,u=Q()*2-1,r=.62*Math.cbrt(Q()),q=Math.sqrt(1-u*u);pts.push(new V(r*q*Math.cos(a),r*u*.55,r*q*Math.sin(a)))}w.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),420,.011,5,false),mt))}w.position.y=.44;
+    const sk=new THREE.Group();for(let i=0;i<26;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffa040,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));s.userData={a:Q()*6.283,r:.15+Q()*.45,y:Q()*.6,ph:Q()*9,k:1+Q()*2};sk.add(s)}g.add(sk);const pt=new THREE.PointLight(0xff8a2c,0,6);pt.position.set(0,1,.8);g.add(pt);
+    const c0=new THREE.Color(0x9aa4ab),c1=lin(0x4a3a38);
+    R.push({g,tick:(p,tm,op)=>{j.visible=!S.open;const f=sm(p,.03,.2)*(1-sm(p,.72,.96)),k=sm(p,.15,.9);mt.color.copy(c0).lerp(c1,k);mt.metalness=lerp(.85,.15,k);mt.roughness=lerp(.38,.9,k);mt.emissive.setRGB(1*f*(.7+.3*Math.sin(tm*11)),.28*f,.03*f);pt.intensity=f*1.7;sk.visible=f>.02;sk.children.forEach(s=>{const u=s.userData,t=(tm*u.k+u.ph)%1;s.position.set(Math.cos(u.a)*(u.r+t*.25),.25+u.y+t*.5,Math.sin(u.a)*(u.r+t*.25));s.scale.setScalar(.16*(1-t)*f)})}})})();
+  R.forEach(r=>{top.add(r.g);r.g.traverse(o=>{if(o.isMesh)o.userData.tap=()=>S.go()})});body.userData.tap=plate.userData.tap=()=>S.go();
+  const air=label('공기 중의 산소',Object.assign({size:.24},LT));lens.add(air);
+  const it=()=>S.items[S.i],key=()=>it().id+(it().o?(S.open?'O':'S'):''),mm=()=>S.open&&it().o?it().o:it().m;
+  S.pick=(i,op)=>{S.i=i;S.open=!!op&&!!S.items[i].o;S.st=0;S.p=0;S.rel=0;S.run=false;killTw('C');S.op=S.open?1:0;R.forEach((r,j)=>r.g.visible=j===i);bag.set(it().b(S.open),{instant:true,fresh:true});$('#cSel').value=it().id;hideSay();S.ui()};
+  S.rec1=()=>{S.rec[key()]=mm().slice();S.st=1;S.run=false;S.ui();const n=Object.keys(S.rec).length;say('<b>'+it().n+(it().o?(S.open?' · 열린 용기':' · 닫힌 용기'):'')+'</b>'+(S.open&&it().o1?it().o1[0]:it().t1[0]),8000);if(n===7&&!S.won){S.won=true;celebrate('7가지 결과를 모두 기록했어요!')}};
+  S.go=()=>{if(S.run)return;if(S.st){S.pick(S.i,S.open);return}S.run=true;$('#hint').style.opacity=0;hideSay();tweenOwn('C',0,1,4.2,v=>{S.p=v},()=>{S.p=1;S.rec1()});delay('C',1.6,()=>bag.set(it().a(S.open),{mix:true,dur:1.7}));S.ui()};
+  S.setOpen=v=>{if(S.run||!it().o||S.open===v)return;
+    if(it().id==='gas'&&S.st===1&&v){S.open=true;S.run=true;S.ui();tweenOwn('C',0,1,.8,q=>{S.op=q});bag.set(it().a(true),{dur:1.6});S.rel=0;tweenOwn('C',0,1,2,q=>{S.rel=q},()=>{S.rel=1;S.rec1()});return}
+    const i=S.i;S.pick(i,v);if(i===1){S.op=v?0:1;tweenOwn('C',S.op,v?1:0,.7,q=>{S.op=q})}};
+  S.mass=()=>{const m=mm();if(it().id==='gas'&&S.open&&S.rel>0)return lerp(m[0],m[1],S.rel);return lerp(m[0],m[1],sm(S.p,.3,.95))};
+  S.ui=()=>{const o=it();$('#cGo').textContent=S.run?'측정하는 중…':S.st?'다시 하기 ▶':o.go;$('#cGo').disabled=!!S.run;$('#cOpen').disabled=$('#cShut').disabled=!o.o||S.run;$('#cOpen').setAttribute('aria-pressed',!!o.o&&S.open);$('#cShut').setAttribute('aria-pressed',!!o.o&&!S.open);if(cur==='C')showInfo()};
+  $('#cGo').onclick=S.go;$('#cReset').onclick=()=>S.pick(S.i,S.open);$('#cOpen').onclick=()=>S.setOpen(true);$('#cShut').onclick=()=>S.setOpen(false);setSel('#cSel',S.items,v=>S.pick(S.items.findIndex(o=>o.id===v)));
+  S.layout=()=>{if(portrait){mac.position.set(0,-3.75,0);lens.position.set(0,1.1,0);lens.userData.link(0,-2.3,true)}else{mac.position.set(-2.5,TY-.25,0);lens.position.set(2.15,-.05,0);lens.userData.link(-1.9,-.7)}};
+  S.tick=(dt2,tm)=>{R[S.i].tick(S.p,tm,S.op||0);disp(S.mass());bag.update(dt2,tm);
+    const o=it().id,s=S.open&&o!=='ppt'?(S.p<.35&&(o==='wood'||o==='iron')?'공기 중의 산소':((o==='gas'&&S.st&&!S.run||o==='gas'&&S.p>.5&&S.run||o==='wood'&&S.p>.6)?'공기 중으로 나간 기체':'')):'';air.visible=!!s;if(s&&s!==air.userData.t){air.userData.t=s;air.userData.set(s)}air.position.set(portrait?1.35:1.75,1.5,.3)};
+  S.view=()=>portrait?[2.42,4.4,-.2,.12]:[4.75,2.6,.1,.13];
+  S.hint='저울 위의 용기를 누르면 반응이 일어나요. 뚜껑을 닫을 때와 열 때를 비교해 보세요';
+  S.info=()=>{const o=it(),n=Object.keys(S.rec).length,m=mm(),dn=S.st===1,fx=v=>v.toFixed(o.dg)+' g';
+    const b0=e=>(o.at[e]||0)-(S.open&&o.open0?(o.open0[e]||0):0),b1=e=>(o.at[e]||0)-(S.open&&o.lose?(o.lose[e]||0):0);
+    const rows=[['ppt','앙금 생성',0],['gasS','기체 생성 · 닫힘',1],['gasO','기체 생성 · 열림',1],['woodS','나무의 연소 · 닫힘',2],['woodO','나무의 연소 · 열림',2],['ironS','철의 연소 · 닫힘',3],['ironO','철의 연소 · 열림',3]];
+    const k=key();
+    return {big:'',title:o.n+(o.o?(S.open?' · 열린 용기':' · 닫힌 용기'):''),items:dn?(S.open&&o.o1?o.o1:o.t1):o.t0,
+      cnt:'<div class="in"><div class="ln">반응 전 <b>'+fx(m[0])+'</b></div><div class="ln">반응 후 <b class="'+(dn&&m[0]!==m[1]?'hot':'')+'">'+(dn?fx(m[1]):'?')+'</b></div></div>',
+      data:'<div class="card mission"><b>해 보기</b> · 반응 전후의 질량을 모두 기록해 보세요 ('+n+'/7)</div><div class="card"><table class="at"><tr><th>실험</th><th>반응 전</th><th>반응 후</th></tr>'+rows.map(r=>{const v=S.rec[r[0]],d=S.items[r[2]].dg;return '<tr class="'+(r[0]===k?'now ':'')+(v&&v[0]!==v[1]?'dif':'eqv')+'"><td style="font-weight:500">'+r[1]+'</td><td>'+(v?v[0].toFixed(d):'·')+'</td><td>'+(v?v[1].toFixed(d)+(v[0]===v[1]?' =':v[1]<v[0]?' ↓':' ↑'):'·')+'</td></tr>'}).join('')+'</table></div>'+
+        '<div class="card"><b>저울에서 측정되는 원자 수</b><table class="at"><tr><th>원자</th><th>반응 전</th><th>반응 후</th></tr>'+Object.keys(o.at).map(e=>'<tr class="'+(dn&&b0(e)!==b1(e)?'dif':'eqv')+'"><td><i style="background:'+css(e)+'"></i>'+EL[e].n+'</td><td>'+b0(e)+'개</td><td>'+(dn?b1(e)+'개':'?')+'</td></tr>').join('')+'</table></div>'+
+        '<div class="note2"><b>질량 보존 법칙</b>: 화학 반응에서 반응물의 전체 질량과 생성물의 전체 질량은 항상 같아요.<br>질량은 이해를 돕기 위한 예시값이에요. 열린 용기의 연소는 접시의 질량을 뺀 값이고, 닫힌 용기의 연소는 용기와 공기를 포함한 값이에요.'+(o.id==='wood'?' 나무가 연소하면 수증기도 생성되지만 모형에서는 생략했어요.':'')+'</div>'}};
+  S.op=0;return S})();
+
+/* =====================================================
+   ④ 일정 성분비 법칙
+   ===================================================== */
+const D=(function(){
+  const S={key:'D',g:new THREE.Group(),i:0,n:[2,1],react:false,log:{}};scene.add(S.g);const bag=Bag(S.g);S.bag=bag;
+  S.items=[
+    {id:'h2o',n:'물',f:'H2O',a:['H2','수소',2,8,2],b:['O2','산소',1,4,1],P:'H2O',k:2,el:['H','O'],per:[4,32],r:'1 : 8',cr:'2 : 1',s:.82},
+    {id:'nh3',n:'암모니아',f:'NH3',a:['H2','수소',3,9,3],b:['N2','질소',1,3,1],P:'NH3',k:2,el:['H','N'],per:[6,28],r:'3 : 14',cr:'3 : 1',s:.82},
+    {id:'co2',n:'이산화 탄소',f:'CO2',a:['C','탄소',1,4,1],b:['O2','산소',1,4,1],P:'CO2',k:1,el:['C','O'],per:[12,32],r:'3 : 8',cr:'1 : 2',s:.82},
+    {id:'bn2',n:'볼트와 너트 모형',f:'BN2',a:['Bo','볼트',1,4,1],b:['Nu','너트',2,8,2],P:'BN2',k:1,el:['Bo','Nu'],per:[3,2],r:'3 : 2',cr:'1 : 2',s:1,toy:true}
+  ];
+  const it=()=>S.items[S.i];
+  /* 진열대 */
+  const mk=(w,h,m)=>{const p=new THREE.Mesh(roundBox(w,h,.08,.2,.035),m);p.position.z=-.5;p.renderOrder=-1;S.g.add(p);return p};
+  const pa=mk(2.7,3.5,plateMat),pb=mk(2.7,3.5,plateMat),pc=mk(5.9,2.5,plateMat2),pd=mk(5.9,1.15,plateMat);
+  pa.userData.tap=()=>S.add(0,1);pb.userData.tap=()=>S.add(1,1);
+  const la=label('',Object.assign({size:.3},LB)),lb=label('',Object.assign({size:.3},LB)),lc=label('',Object.assign({size:.3},LB)),ld=label('반응하지 않고 남은 물질',Object.assign({size:.28},YL));S.g.add(la,lb,lc,ld);
+  const pm=[];[0,1].forEach(j=>[-1,1].forEach(d=>{const l=label(d<0?' − ':' + ',Object.assign({size:.42},YL));l.userData.tap=()=>S.add(j,d);S.g.add(l);pm.push([l,j,d])}));
+  S.x=()=>{const o=it();return Math.min(S.n[0]/o.a[2],S.n[1]/o.b[2])};
+  S.left=()=>{const o=it(),x=S.x();return [S.n[0]-x*o.a[2],S.n[1]-x*o.b[2]]};
+  const cx=()=>portrait?1.18:1.55,tilt=d=>d==='Nu'?[.75,0,0]:null;
+  S.sync=inst=>{const o=it(),L=[],c=cx(),sc=portrait?.72:1;
+    if(!S.react){[o.a,o.b].forEach((q,j)=>{const col=S.n[j]>6?3:2;grid(S.n[j],col,(col===3?.86:1.15)*sc,(q[0]==='Bo'?1.32:1.02)*sc,(j?1:-1)*c,0).forEach((p,k)=>L.push({d:q[0],p,s:o.s*(col===3?.85:1)*sc,k:'r'+j+'_'+k,r:tilt(q[0])}))})}
+    else{const x=S.x(),n=x*o.k,lf=S.left(),cl=portrait?Math.min(4,Math.ceil(n/2)):n>5?Math.ceil(n/2):n;grid(n,Math.max(1,cl),(o.P==='CO2'?1.42:1.18)*sc,1.12*sc,0,.72).forEach((p,k)=>L.push({d:o.P,p,s:o.s*sc,k:'p'+k,r:o.toy?[.35,0,0]:null}));
+      const j=lf[0]>0?0:1,m=lf[j];if(m)grid(m,8,Math.min(1.15*sc,5.2*sc/m),1,0,-1.42).forEach((p,k)=>L.push({d:[o.a,o.b][j][0],p,s:o.s*(m>4?.75:.92)*sc,k:'l'+k,r:lf[0]>0&&o.toy?[0,0,Math.PI/2]:tilt([o.a,o.b][j][0])}))}
+    bag.set(L,{instant:inst,mix:S.react&&!inst,dur:S.react?1.6:.5});
+    const lf=S.left(),rest=S.react&&(lf[0]||lf[1]);[pa,pb,la,lb].forEach(q=>q.visible=!S.react);[pc,lc].forEach(q=>q.visible=S.react);[pd,ld].forEach(q=>q.visible=!!rest);pm.forEach(q=>q[0].visible=!S.react);
+    if(S.react){lc.userData.set('생성물 · '+o.n+' '+S.x()*o.k+'개');const j=lf[0]>0?0:1;if(rest)ld.userData.set('반응하지 않고 남은 물질 · '+[o.a,o.b][j][1]+' '+lf[j]+'개')}
+    else{la.userData.set(o.a[1]+(o.toy?' ':' '+subU(o.a[0])+' ')+S.n[0]+'개');lb.userData.set(o.b[1]+(o.toy?' ':' '+subU(o.b[0])+' ')+S.n[1]+'개')}};
+  S.layout=()=>{const c=cx(),k=portrait?.8:1;pa.position.x=-c;pb.position.x=c;pa.scale.set(k,1,1);pb.scale.set(k,1,1);pc.scale.x=pd.scale.x=portrait?.74:1;pc.position.y=.72;pd.position.y=-1.42;la.position.set(-c,1.82,0);lb.position.set(c,1.82,0);lc.position.set(0,2.05,0);ld.position.set(0,-.78,.1);pm.forEach(q=>q[0].position.set((q[1]?1:-1)*c+q[2]*.5,-1.82,.1));S.sync(true)};
+  S.add=(j,d)=>{if(S.react&&d)S.react=false;const q=j?it().b:it().a,v=clamp(S.n[j]+d*q[4],q[4],q[3]);$('#hint').style.opacity=0;killTw('D');if(v===S.n[j]&&d>0)say('<b>'+q[3]+'개까지 담을 수 있어요</b>',2500);S.n[j]=v;S.sync(false);S.ui()};
+  S.pick=i=>{S.i=i;S.react=false;S.n=[it().a[2],it().b[2]];killTw('D');S.sync(true);$('#dSel').value=it().id;hideSay();S.ui()};
+  S.mass=()=>{const o=it(),x=S.x();return [x*o.per[0],x*o.per[1]]};
+  S.go=()=>{if(S.react)return;const o=it();S.react=true;$('#hint').style.opacity=0;S.sync(false);S.ui();
+    delay('D',2.1,()=>{const lg=S.log[o.id]=S.log[o.id]||[],k=S.n.join(),m=S.mass(),lf=S.left(),nw=!lg.some(q=>q.k===k);if(nw)lg.push({k,n:S.n.slice(),m,lf});S.ui();
+      const j=lf[0]>0?0:1,rest=lf[0]||lf[1];
+      if(nw&&lg.length===3)celebrate('양을 바꿔도 질량비는 항상 '+o.r+'!');
+      say('<b>반응한 질량비 '+o.el.map(e=>EL[e].n).join(' : ')+' = '+m.join(' : ')+' = '+o.r+'</b>'+(rest?[o.a,o.b][j][1]+' '+lf[j]+'개가 남았어요. 원자가 <b>일정한 개수비('+o.cr+')</b>로만 결합하기 때문이에요.':'남는 물질 없이 모두 반응했어요.')+(nw?'':'<br>이미 해 본 양이에요. 다른 양으로 바꿔 보세요.'),8500)})};
+  S.ui=()=>{const o=it();stepper('#dSteps',[o.a,o.b].map((q,j)=>({t:q[1],h:q[1]+' '+S.n[j],c:css(o.el[j]),min:S.n[j]<=q[4],max:S.n[j]>=q[3]})),S.add);$('#dGo').disabled=S.react;$('#dReset').disabled=!S.react;if(cur==='D')showInfo()};
+  $('#dGo').onclick=S.go;$('#dReset').onclick=()=>{S.react=false;killTw('D');S.sync(true);hideSay();S.ui()};setSel('#dSel',S.items,v=>S.pick(S.items.findIndex(o=>o.id===v)));
+  S.tick=(dt,tm)=>bag.update(dt,tm);
+  S.view=()=>portrait?[2.3,3.2,.1,.03]:[3.6,2.5,.12,.05];
+  S.hint='판을 누르거나 + − 를 눌러 양을 정하고 반응시켜 보세요. 양을 바꾸면 질량비도 달라질까요?';
+  S.info=()=>{const o=it(),lg=S.log[o.id]||[],m=S.mass(),nm=o.el.map(e=>EL[e].n),lf=S.left();
+    return {big:'',title:o.n+(o.toy?'':' ('+subU(o.f)+')')+'의 성분비',items:S.react?['반응에 참여한 '+(o.toy?'부품':'원자')+'의 개수비는 '+nm.join(' : ')+' = <b>'+o.cr+'</b>'+(o.id==='nh3'?'':'')+'로 일정해요.','그래서 구성하는 성분의 질량비도 <b>'+o.r+'</b>로 일정해요.']:['반응물의 양을 정하고 반응시켜 보세요. 한쪽을 일부러 많이 담아 보는 것도 좋아요.',o.toy?'볼트 1개의 질량을 3, 너트 1개의 질량을 1이라고 해요. 볼트 1개와 너트 2개로 한 개가 완성돼요.':'원자 1개의 질량을 '+o.el.map(e=>EL[e].n+' '+EL[e].m).join(', ')+'라고 해요.'],
+      cnt:'<div class="in"><div class="ln">'+nm.join(' : ')+'</div><div class="eq">'+(S.react?m.join(' : ')+' <span style="font-size:.7em;color:#cfe0c4">= </span><em>'+o.r+'</em>':'? : ?')+'</div><div class="ln">'+(S.react?((lf[0]||lf[1])?'남은 물질이 있어요':'<span class="ok">모두 반응했어요</span>'):'반응한 질량비')+'</div></div>',
+      data:'<div class="card mission"><b>해 보기</b> · 서로 다른 양으로 3번 반응시켜 질량비를 비교해 보세요 ('+Math.min(3,lg.length)+'/3)</div><div class="card"><table class="at"><tr><th>담은 양</th><th>반응한 질량</th><th>남은 물질</th></tr>'+(lg.length?lg.slice(-6).map(q=>'<tr><td>'+q.n.map((v,j)=>nm[j]+' '+v).join(', ')+'</td><td>'+q.m.join(' : ')+'</td><td>'+(q.lf[0]?nm[0]+' '+q.lf[0]+'개':q.lf[1]?nm[1]+' '+q.lf[1]+'개':'없음')+'</td></tr>').join(''):'<tr><td colspan="3" style="font-weight:500;opacity:.7">반응시키면 여기에 기록돼요</td></tr>')+'</table><canvas class="gr" id="gr" width="640" height="360"></canvas></div>'+
+        '<div class="note2"><b>일정 성분비 법칙</b>: 화합물을 구성하는 성분 원소 사이에는 일정한 질량비가 성립해요.'+(o.toy?'':'<br>담은 양의 개수는 '+[o.a,o.b].map(q=>q[1]+' '+(q[0]==='C'?'원자':'분자')).join(', ')+'의 개수예요.')+'</div>'}};
+  S.bind=()=>{const c=$('#gr');if(!c)return;const g=c.getContext('2d'),o=it(),lg=S.log[o.id]||[],mx=Math.min(o.a[3]/o.a[2],o.b[3]/o.b[2]),X=mx*o.per[0]*1.12,Y=mx*o.per[1]*1.12,x=v=>78+v/X*530,y=v=>300-v/Y*268;
+    g.clearRect(0,0,640,360);g.font='500 21px '+FONT;g.strokeStyle='rgba(255,255,255,.16)';g.fillStyle='#c9d8bf';g.lineWidth=1.5;
+    for(let i=0;i<=mx;i++){g.beginPath();g.moveTo(x(i*o.per[0]),300);g.lineTo(x(i*o.per[0]),32);g.moveTo(78,y(i*o.per[1]));g.lineTo(608,y(i*o.per[1]));g.stroke();g.textAlign='center';g.fillText(i*o.per[0],x(i*o.per[0]),326);g.textAlign='right';if(i)g.fillText(i*o.per[1],70,y(i*o.per[1])+7)}
+    g.textAlign='right';g.fillText('반응한 '+EL[o.el[0]].n+'의 질량',608,352);g.textAlign='left';g.fillText('반응한 '+EL[o.el[1]].n+'의 질량',8,22);
+    if(lg.length>=2){g.strokeStyle='#ffe36b';g.lineWidth=4;g.beginPath();g.moveTo(x(0),y(0));g.lineTo(x(mx*o.per[0]),y(mx*o.per[1]));g.stroke()}
+    lg.forEach(q=>{g.fillStyle='#ff9d6b';g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(x(q.m[0]),y(q.m[1]),9,0,7);g.fill();g.stroke()})};
+  return S})();
+
+/* =====================================================
+   ⑤ 기체 반응 법칙
+   ===================================================== */
+const E=(function(){
+  const S={key:'E',g:new THREE.Group(),i:0,n:[30,10],react:false,done:new Set(),tried:0};scene.add(S.g);const bag=Bag(S.g);S.bag=bag;
+  const MS=.6,H=.027,RR=.82,Y0=-1.95,PW=portrait?1.7:1.9;
+  S.items=[
+    {id:'nh3',n:'암모니아 생성',a:['H2','수소',30,120],b:['N2','질소',10,60],P:['NH3','암모니아'],k:[3,1,2],f:'3H2 + N2 → 2NH3'},
+    {id:'h2o',n:'수증기 생성',a:['H2','수소',20,120],b:['O2','산소',10,60],P:['H2O','수증기'],k:[2,1,2],f:'2H2 + O2 → 2H2O'},
+    {id:'hcl',n:'염화 수소 생성',a:['H2','수소',10,60],b:['Cl2','염소',10,60],P:['HCl','염화 수소'],k:[1,1,2],f:'H2 + Cl2 → 2HCl'}
+  ];
+  const it=()=>S.items[S.i],xs=()=>portrait?[-1.95,0,1.95]:[-3.1,-.95,2.5];
+  const cy=[0,1,2].map(j=>{const g=new THREE.Group();S.g.add(g);
+    const tube=lathe([[RR+.06,0],[RR+.06,3.6],[RR+.13,3.66],[RR,3.66],[RR,0]],glass({opacity:.17}));tube.renderOrder=6;const base=cyl(RR+.2,.14,new THREE.MeshPhysicalMaterial({color:lin(j===2?0xe9c46a:0x4e8f76),roughness:.35,clearcoat:.6}));base.position.y=-.07;g.add(base,tube);
+    for(let v=20;v<=120;v+=20){const t=new THREE.Mesh(new THREE.TorusGeometry(RR+.065,.008,6,24,.7),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.65}));t.rotation.x=Math.PI/2;t.rotation.z=1.22;t.position.y=v*H;g.add(t);if(v%40===0){const l=label(v+'',Object.assign({size:.19},LT));l.position.set(RR*.62,v*H+.01,RR*.75);g.add(l)}}
+    const ps=new THREE.Group(),pd=new THREE.Mesh(new THREE.CylinderGeometry(RR-.02,RR-.02,.16,56),new THREE.MeshStandardMaterial({color:0x8d979d,metalness:.75,roughness:.32}));pd.position.y=.08;const rod=cyl(.075,1.1,steel),kn=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.12,40),new THREE.MeshPhysicalMaterial({color:lin(0xd9573f),roughness:.35,clearcoat:.8}));rod.position.y=.7;kn.position.y=1.28;ps.add(pd,rod,kn);g.add(ps);
+    const nm=label('',Object.assign({size:.29},LB));nm.position.set(0,-.38,RR);g.add(nm);const vl=label('',Object.assign({size:.32},YL));g.add(vl);
+    return {g,ps,nm,vl,v:0,to:0}});
+  const plus=label('+',{fg:'#ffe36b',stroke:'rgba(0,0,0,.5)',size:.7}),arr=label('→',{fg:'#ffe36b',stroke:'rgba(0,0,0,.5)',size:.95});S.g.add(plus,arr);
+  S.x=()=>Math.min(S.n[0]/it().k[0],S.n[1]/it().k[1]);
+  S.vol=()=>{const k=it().k,x=S.x();return S.react?[S.n[0]-x*k[0],S.n[1]-x*k[1],x*k[2]]:[S.n[0],S.n[1],0]};
+  const fill=(d,v,j)=>{const n=Math.round(v/10),h=v*H;return Array.from({length:n},(_,i)=>{const a=i*2.4+j,r=n===1?0:.36+.1*Math.sin(i*1.7);return {d,p:[xs()[j]+r*Math.cos(a),Y0+(i+.5)/n*h,r*Math.sin(a)],s:MS,w:.055,k:'g'+j+'_'+i}})};
+  S.sync=inst=>{const o=it(),v=S.vol();cy.forEach((c,j)=>{c.to=v[j];if(inst)c.v=v[j]});bag.set(fill(o.a[0],v[0],0).concat(fill(o.b[0],v[1],1),fill(o.P[0],v[2],2)),{instant:inst,mix:S.react&&!inst,dur:S.react?1.8:.35});
+    [o.a,o.b,o.P].forEach((q,j)=>{cy[j].nm.userData.set(q[1]+' '+subU(q[0]));cy[j].vl.userData.set(v[j]+' mL')})};
+  S.layout=()=>{cy.forEach((c,j)=>c.g.position.set(xs()[j],Y0,0));plus.position.set((xs()[0]+xs()[1])/2,-.6,0);arr.position.set(portrait?.98:.8,-.6,.2);plus.scale.multiplyScalar(1);S.sync(true)};
+  S.setV=(j,v,q)=>{const o=j?it().b:it().a;v=clamp(Math.round(v/o[2])*o[2],o[2],o[3]);if(S.react){S.react=false;S.n[j]=v;S.sync(true)}else{if(v===S.n[j])return;S.n[j]=v;S.sync(false)}killTw('E');S.ui()};
+  S.add=(j,d)=>{$('#hint').style.opacity=0;S.setV(j,S.n[j]+d*(j?it().b:it().a)[2])};
+  S.pick=i=>{S.i=i;S.react=false;const o=it();S.n=i===0?[30,30]:i===1?[40,40]:[40,20];killTw('E');S.sync(true);$('#eSel').value=o.id;hideSay();S.ui()};
+  S.go=()=>{if(S.react)return;const o=it(),x=S.x();S.react=true;$('#hint').style.opacity=0;S.sync(false);S.ui();
+    delay('E',2.4,()=>{const v=S.vol(),j=v[0]>0?0:1,rest=v[0]||v[1],r=[x*o.k[0],x*o.k[1],x*o.k[2]];if(!rest){const nw=!S.done.has(o.id);S.done.add(o.id);S.ui();if(nw)celebrate(S.done.size===3?'세 가지 기체 반응의 부피비를 모두 찾았어요!':'남는 기체 없이 모두 반응했어요! '+o.k.join(' : '));if(nw)return}else S.ui();
+      say('<b>'+(rest?[o.a,o.b][j][1]+' '+v[j]+' mL가 남았어요':'남는 기체 없이 모두 반응했어요')+'</b>반응한 '+o.a[1]+' : '+o.b[1]+' : 생성된 '+o.P[1]+' = '+r.join(' : ')+' = <b>'+o.k.join(' : ')+'</b>'+(rest?'<br>피스톤을 움직여 남는 기체가 없게 해 보세요.':''),9000)})};
+  S.ui=()=>{const o=it();stepper('#eSteps',[o.a,o.b].map((q,j)=>({t:q[1],h:q[1]+' '+S.n[j]+' mL',c:css(DEF[q[0]][0][0]),min:S.n[j]<=q[2],max:S.n[j]>=q[3]})),S.add);$('#eGo').disabled=S.react;$('#eReset').disabled=!S.react;if(cur==='E')showInfo()};
+  $('#eGo').onclick=S.go;$('#eReset').onclick=()=>{S.react=false;killTw('E');S.sync(true);hideSay();S.ui()};setSel('#eSel',S.items,v=>S.pick(S.items.findIndex(o=>o.id===v)));
+  S.tick=(dt,tm)=>{bag.update(dt,tm);cy.forEach((c,j)=>{c.v+=(c.to-c.v)*Math.min(1,dt*(S.react?2.6:12));const y=Math.max(.02,c.v*H)+.06;c.ps.position.y=y;c.vl.position.set(0,y+1.62,.3)})};
+  S.hit=w=>{if(S.react)return -1;for(let j=0;j<2;j++)if(Math.abs(w.x-xs()[j])<RR+.15&&w.y>Y0-.1&&w.y<Y0+S.n[j]*H+1.7)return j;return -1};
+  S.drag=(q,w)=>S.setV(q.j,q.v0+(w.y-q.w0.y)/H);
+  S.view=()=>portrait?[3.05,3.35,.55,.06]:[4.35,3.05,.08,.08];
+  S.hint='빨간 손잡이를 잡고 위아래로 끌어 기체의 부피를 정하고 반응시켜 보세요';
+  S.info=()=>{const o=it(),v=S.vol(),x=S.x(),r=o.k.map(k=>k*x),nm=[o.a[1],o.b[1],o.P[1]];
+    return {big:'',title:o.n+' 반응',items:S.react?['일정한 온도와 압력에서 각 기체의 부피 사이에는 <b>간단한 정수비</b>가 성립해요. 이를 <b>기체 반응 법칙</b>이라고 해요.','온도와 압력이 같으면 기체의 종류와 관계없이 <b>같은 부피 속에 같은 개수의 분자</b>가 들어 있어요.']:['두 기체의 부피를 정하고 반응시켜 보세요. 온도와 압력은 일정해요.','이 모형에서는 기체 10 mL를 분자 <b>1개</b>로 나타냈어요. 같은 부피이면 분자 수도 같아요.'],
+      cnt:'<div class="in"><div class="ln">'+nm.join(' : ')+'</div><div class="eq">'+(S.react?'<em>'+o.k.join(' : ')+'</em>':'? : ? : ?')+'</div></div>',
+      data:'<div class="card mission"><b>해 보기</b> · 세 반응에서 남는 기체가 없는 부피비를 찾아보세요 ('+S.done.size+'/3)</div>'+(S.react?'<div class="card"><table class="at"><tr><th></th>'+nm.map(q=>'<th>'+q+'</th>').join('')+'</tr><tr><td>반응·생성된 부피</td>'+r.map(q=>'<td>'+q+' mL</td>').join('')+'</tr><tr><td>남은 부피</td><td>'+v[0]+' mL</td><td>'+v[1]+' mL</td><td>-</td></tr><tr><td>부피비</td>'+o.k.map(q=>'<td style="color:#ffe36b">'+q+'</td>').join('')+'</tr><tr><td>분자 수의 비</td>'+o.k.map(q=>'<td>'+q+'</td>').join('')+'</tr><tr><td>계수의 비</td>'+o.k.map(q=>'<td>'+q+'</td>').join('')+'</tr></table><div class="note2">화학 반응식: <b>'+subH2(o.f)+'</b></div></div>':'')+
+        '<div class="card" style="margin-top:8px"><table class="at">'+S.items.map(q=>'<tr class="'+(q.id===o.id?'now':'')+'"><td>'+q.n+'</td><td>'+(S.done.has(q.id)?q.k.join(' : '):'찾는 중')+'</td></tr>').join('')+'</table></div><div class="note2">분자의 크기는 실제보다 훨씬 크게 그렸어요. 실제 기체는 분자 사이의 거리가 매우 멀어요.</div>'}};
+  return S})();
+function subH2(f){return f.replace(/([A-Za-z])(\d+)/g,'$1<sub>$2</sub>')}
+
+/* =====================================================
+   화면 전환 · 설명란 · 카메라 · 조작
+   ===================================================== */
+const SC={A,B,C,D,E};
+function showInfo(){const q=SC[cur].info();$('#big').textContent=q.big;$('#infoTitle').textContent=q.title;$('#infoList').innerHTML=q.items.map(t=>'<li>'+t+'</li>').join('');$('#infoData').innerHTML=q.data;$('#cnt').innerHTML=q.cnt;$('#cnt').classList.toggle('show',!!q.cnt);$('#cnt').style.top=q.big?'':(window.innerWidth<=720?'8px':'14px');if(SC[cur].bind)SC[cur].bind()}
+function setScene(k){
+  if(!SC[k])k='A';for(let i=0;i<3;i++)runTweens(20);cur=k;document.body.classList.toggle('lab',k==='A'||k==='C');document.body.classList.toggle('gas',k==='E');hideSay();$('#win').classList.remove('show');
+  Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
+  $$('.ctrl').forEach(c=>c.classList.toggle('on',c.dataset.for===k));
+  $('#hint').textContent=SC[k].hint;$('#hint').style.opacity=1;clearTimeout(setScene.h);setScene.h=setTimeout(()=>$('#hint').style.opacity=0,7000);
+  $('#info').scrollTop=0;showInfo();fit(true);
+}
+$$('#tabs button').forEach(b=>b.onclick=()=>setScene(b.dataset.sc));
+$$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true));
+$$('[data-sym]').forEach(b=>b.onchange=()=>{showSym=b.checked;$$('[data-sym]').forEach(o=>o.checked=b.checked)});
+$('#infoToggle').onclick=()=>{const c=$('#info').classList.toggle('collapsed');$('#infoToggle').textContent=c?(window.innerWidth<=720?'설명·결과 보기':'펼치기'):'접기';$('#infoToggle').setAttribute('aria-expanded',!c);fit(true)};
+if(window.innerWidth<=720){$('#info').classList.add('collapsed');$('#infoToggle').textContent='설명·결과 보기';$('#infoToggle').setAttribute('aria-expanded','false')}
+let pState=null;
+function fit(force){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;
+  if(p!==pState){pState=portrait=p;force=true;Object.values(SC).forEach(s=>s.layout())}
+  if(!force){if(camera.view&&camera.view.enabled)camera.setViewOffset(w,h,camera.view.offsetX,0,w,h);return}
+  const [hw,hh,ty,el]=SC[cur].view(),col=$('#info').classList.contains('collapsed');
+  const off=(!portrait&&w>760&&!col)?Math.min(390,w*.34):0;
+  if(off)camera.setViewOffset(w,h,off/2,0,w,h);else camera.clearViewOffset();
+  const asp=(w-off)/h,tf=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),d=Math.max(hw/(tf*asp),hh/tf)+1.1;
+  controls.target.set(0,ty,0);camera.position.set(0,ty+d*el,d);controls.update();
+}
+new ResizeObserver(()=>fit(false)).observe(stage);
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),zPlane=new THREE.Plane(new V(0,0,1),0);let down=null,drag=null;
+const aim=e=>{const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)};
+const worldAt=e=>{aim(e);const w=new V();return ray.ray.intersectPlane(zPlane,w)?w:null};
+stage.addEventListener('pointerdown',e=>{if(e.target!==canvas)return;down={x:e.clientX,y:e.clientY};if(cur!=='E'||drag)return;const w=worldAt(e);if(!w)return;const j=E.hit(w);if(j<0)return;
+  drag={id:e.pointerId,j,w0:w,v0:E.n[j]};controls.enabled=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}$('#hint').style.opacity=0;hideSay()},true);
+canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const w=worldAt(e);if(w)E.drag(drag,w)});
+const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;controls.enabled=true;down=null;return true}return false};
+canvas.addEventListener('pointerup',e=>{if(endDrag(e))return;if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)return;down=null;aim(e);
+  const vis=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
+  const hits=ray.intersectObjects(SC[cur].g.children,true).filter(h=>vis(h.object));const sp=hits.find(h=>h.object.isSprite&&h.object.userData.tap);if(sp){sp.object.userData.tap();return}
+  for(const h of hits)if(h.object.userData.tap){h.object.userData.tap();return}});
+canvas.addEventListener('pointercancel',endDrag);
+
+let last=performance.now();
+function frame(dt,tm){runTweens(dt);SC[cur].tick(dt,tm);controls.update();renderer.render(scene,camera)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;frame(dt,now/1000);requestAnimationFrame(loop)}
+const qs=new URLSearchParams(location.search);if(qs.get('embed')==='1')document.body.classList.add('embed');
+fit(true);A.pick(0);B.pick(0);C.pick(0,false);D.pick(0);E.pick(0);
+setScene((qs.get('sc')||'A').toUpperCase());
+window.__app={A,B,C,D,E,SC,setScene,camera,frame,renderer,scene,get cur(){return cur}};
+requestAnimationFrame(loop);
+
+});
+</script>
+</body>
+</html>
