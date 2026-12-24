@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>생물의 구성 단계</title>
+<meta name="claude:search" content="중학교 1학년 과학 생물의 구성과 다양성 단원의 3D 웹앱이에요. 신경세포, 작은창자 상피세포, 적혈구를 돌려 보며 모양의 특징을 찾고 인체 모형의 알맞은 자리에 끌어 넣어요. 사람에서 소화계, 작은창자, 상피조직, 상피세포까지, 무궁화에서 잎, 기본조직계, 울타리조직, 잎살세포까지 이어서 확대하고, 구성 단계를 순서대로 맞추며 동물의 기관계와 식물의 조직계를 비교해요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{
+  --bg:#141517; --ink:#f2f0ec; --ink2:#c6c3bd; --mute:#959189;
+  --panel:rgba(22,23,25,.9); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+  --accent:#7fd18b; --ok:#86d69c; --warn:#ff9a7a; --hl:#ffd84d;
+  --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --pw:356px;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(16,17,19,.8);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lbl sub,.lbl sup{font-size:.72em;line-height:0}
+.lbl.dim{color:var(--ink2);font-weight:500;font-size:11.5px}
+.lbl.hint{border-color:rgba(127,209,139,.75);color:#dcf5df;background:rgba(18,44,24,.9)}
+.lbl.big{font-size:15px;padding:4px 12px;background:#f2f0ec;color:#1b1c1e;border-color:transparent}
+.lbl.ps{background:rgba(30,60,22,.92);border-color:#9be07f;color:#e6ffd9}
+.lbl.rs{background:rgba(70,40,18,.92);border-color:#ffb36b;color:#ffe9d2}
+.lbl.en{background:rgba(70,60,10,.9);border-color:#ffd84d;color:#fff4bf}
+.lbl.cnt{font-size:16px;font-family:var(--mono);background:rgba(10,30,45,.9);border-color:#8fd3ff}
+
+header{position:fixed;left:0;right:0;top:0;padding:10px max(16px,env(safe-area-inset-left,0px)) 0;display:flex;align-items:center;gap:14px;z-index:5;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--ink2)}
+.hbtns{margin-left:auto;display:flex;gap:8px}
+.btn{white-space:nowrap;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(8px);user-select:none;-webkit-user-select:none}
+.btn:hover{border-color:rgba(127,209,139,.6)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.on{background:var(--accent);color:#10301a;border-color:transparent}
+#tabs{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:62px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 48px)}
+body.embed #tabs{top:10px}
+.tab{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(8px)}
+.tab[aria-selected="true"]{background:var(--ink);color:#1b1c1e;border-color:transparent}
+body.embed header{display:none}
+
+#panel{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:12px;bottom:14px;width:var(--pw);background:var(--panel);border:1px solid var(--line);border-radius:16px;z-index:6;display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:transform .35s ease,opacity .35s}
+body:not(.embed) #panel{top:60px}
+#panel.closed{transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none}
+.phead{display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.phead h2{margin:0;font-size:17px;font-weight:700;text-wrap:balance}
+.phead .btn{margin-left:auto;padding:5px 10px;font-size:12px;white-space:nowrap;flex:none}
+#pbody{overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+#pbody p{margin:0}
+#pbody b{color:var(--ink)}
+#pbody sub,#pbody sup,.mcard sub,.mcard sup,#toast sub{font-size:.72em;line-height:0}
+.mission{background:rgba(127,209,139,.08);border:1px solid rgba(127,209,139,.35);border-radius:12px;padding:10px 12px}
+.mission h3{margin:0 0 6px;font-size:13px;color:var(--accent);letter-spacing:.04em}
+.mission ol{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.mission li{position:relative;padding-left:22px}
+.mission li::before{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;box-sizing:border-box;border-radius:4px;border:1.5px solid var(--mute)}
+.mission li.done{color:var(--ink)}
+.mission li.done::before{background:var(--ok);border-color:var(--ok)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.box.concl{border-color:rgba(134,214,156,.45);background:rgba(134,214,156,.08)}
+.box.concl b{color:var(--ok)}
+.box.concl[hidden]{display:none}
+.note{font-size:11.5px;color:var(--mute);line-height:1.5}
+.read{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;align-items:center}
+.read span:nth-child(even){font-family:var(--mono);font-size:15px;color:var(--ink);text-align:right}
+.read span.txt{font-family:var(--font)!important;font-size:13.5px!important;font-weight:600}
+.sub{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.chip.on{background:var(--ink);color:#1b1c1e;border-color:transparent}
+.eq{font-size:15px;color:var(--ink);font-weight:600;text-align:center;padding:4px 0;line-height:1.5}
+.eq small{display:block;font-size:11.5px;color:var(--hl);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(255,255,255,.35)}
+table.rt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.rt td,table.rt th{padding:5px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+table.rt th{color:var(--ink);font-weight:700}
+table.rt td.v{color:var(--ink);font-weight:600}
+table.rt td.q{color:var(--mute)}
+.ctl{font-size:12.5px;line-height:1.55}
+.ctl .d{color:var(--hl);font-weight:700}
+.ctl .s{color:var(--ink)}
+#pfoot{padding:8px 16px 12px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+#popen{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:60px;z-index:6;display:none}
+body.embed #popen{top:12px}
+#popen.show{display:block}
+
+#bar{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 50px)}
+#credit{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px;color:rgba(242,240,236,.55);z-index:5;pointer-events:none}
+#toast{position:fixed;left:calc((100vw - var(--pw)) / 2);top:110px;transform:translateX(-50%);background:rgba(16,17,19,.93);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:14px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:min(540px,calc(100vw - 32px));text-align:center;line-height:1.5}
+#toast.show{opacity:1}
+body.embed #toast{top:56px}
+#flash{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}
+#flash span{font-size:64px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(160,230,90,.9);transform:scale(.7)}
+#flash.on{animation:fl 1.6s ease}
+#flash.on span{animation:fs 1.6s ease}
+@keyframes fl{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes fs{0%{transform:scale(.6)}20%{transform:scale(1.08)}35%{transform:scale(1)}100%{transform:scale(1)}}
+
+.modal{position:fixed;inset:0;z-index:20;background:rgba(8,9,10,.6);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none!important}
+.mcard{background:#222326;border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;color:var(--ink2);font-size:14px;line-height:1.6;box-sizing:border-box}
+.mcard h2{margin:0 0 10px;color:var(--ink);font-size:18px;display:flex;align-items:center}
+.mcard h2 .btn{margin-left:auto}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q p{margin:0 0 8px;color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+.opt.right{background:rgba(134,214,156,.2);border-color:var(--ok)}
+.opt.wrong{background:rgba(255,154,122,.15);border-color:var(--warn)}
+.exp{margin-top:8px;font-size:13px;color:var(--ink2)}
+#qrbox{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:6px auto}
+#qrurl{word-break:break-all;font-size:12px;text-align:center;color:var(--mute)}
+
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0;border:1px solid rgba(255,255,255,.3)}
+.dimtxt{color:var(--ink2);font-size:.9em}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+table.rs2{font-size:12px}table.rs2 td,table.rs2 th{padding:5px 4px;vertical-align:top}table.rs2 td:first-child{white-space:nowrap}
+@media (max-width:760px){
+  :root{--pw:0px}
+  .brand h1{font-size:16px;white-space:nowrap}.brand span{display:none}
+  .hbtns{gap:5px}.hbtns .btn{padding:6px 8px;font-size:12px}
+  #tabs{top:52px;max-width:calc(100vw - 32px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tab{font-size:12.5px;padding:6px 11px;flex:none}
+  #panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;height:52vh;border-radius:16px}
+  body:not(.embed) #panel{top:auto}
+  #panel.closed{transform:translateY(calc(100% + 30px))}
+  #popen{top:auto;bottom:calc(30px + env(safe-area-inset-bottom,0px));right:14px}
+  body.embed #popen{top:auto}
+  #bar{max-width:calc(100vw - 130px)}
+  #toast{left:50%;top:auto;bottom:150px}
+  .btn{padding:7px 10px;font-size:12.5px}
+  .lbl{font-size:11px;padding:1px 6px}
+  .lbl.big{font-size:13px;padding:3px 9px}
+  .lbl.cnt{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){#flash.on,#flash.on span{animation-duration:.01s}}
+#ladder{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:118px;bottom:118px;max-height:470px;width:128px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 12px;box-sizing:border-box;display:flex;flex-direction:column;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;backdrop-filter:blur(8px)}
+#ladder[hidden],#cap[hidden]{display:none}
+#ladder .lt{font-size:11.5px;color:var(--mute);line-height:1.2}
+#ladder .tr{position:relative;flex:1;margin:24px 0 28px 7px;border-left:3px solid rgba(255,255,255,.22)}
+#ladder .nd{position:absolute;left:-2px;display:flex;align-items:center;height:0;gap:9px;white-space:nowrap}
+#ladder .nd u{width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#5d6166;border:2px solid #22262a;box-sizing:border-box;flex:none}
+#ladder .nd span{display:flex;flex-direction:column;line-height:1.22;color:var(--ink2)}
+#ladder .nd b{font-size:14.5px;font-weight:700}
+#ladder .nd em{font-style:normal;font-size:12px;color:var(--mute)}
+#ladder .nd small{font-size:10.5px;color:var(--hl);font-weight:600}
+#ladder .nd.only b{color:var(--hl)}
+#ladder .nd.on b{color:#fff}#ladder .nd.on em{color:var(--ink)}#ladder .nd.only.on b{color:var(--hl)}
+#ladder .th{position:absolute;left:-12px;width:21px;height:21px;margin-top:-10.5px;border-radius:50%;background:var(--accent);border:3px solid #10301a;box-sizing:border-box;box-shadow:0 2px 8px rgba(0,0,0,.5);z-index:2}
+#cap{position:fixed;left:calc((100vw - var(--pw) + 118px) / 2);bottom:84px;transform:translateX(-50%);z-index:4;pointer-events:none;background:rgba(16,17,19,.86);border:1px solid var(--line);border-radius:14px;padding:9px 18px 10px;text-align:center;width:max-content;max-width:min(430px,calc(100vw - var(--pw) - 190px));box-sizing:border-box}
+#cap>b{font-size:20px;color:#fff}#cap .cs{margin-left:9px;font-size:15px;color:var(--accent);font-weight:600}
+#cap p{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink2);word-break:keep-all}#cap p b{color:var(--ink)}
+.lbl{line-height:1.3;text-align:center}
+.lbl.pc{padding:3px 9px}.lbl .sm{font-weight:500;font-size:.88em;color:var(--ink2)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;margin-bottom:8px}
+.flow span{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 7px;color:var(--ink);font-weight:600;font-size:12.5px}
+.flow span.hl{background:rgba(255,216,77,.18);border-color:var(--hl);color:#ffe88f}.flow i{font-style:normal;color:var(--mute);font-size:12px}
+table.rt .k{white-space:nowrap}table.rt tr.nb td{border-top:0;padding:2px 4px}table.rt tr.nb:last-child td,table.rt tr:not(.nb)+tr.nb+tr.nb td{padding-bottom:7px}
+table.rt tr.only b{color:var(--hl)}table.cmp{margin-top:8px}table.cmp td:first-child{white-space:nowrap}
+#pbody p,#pbody td,#pbody li,#pbody .box,#toast{word-break:keep-all}
+@media (max-width:760px){
+  #ladder{top:96px;bottom:auto;height:300px;left:8px;width:96px;padding:8px 6px 8px 9px;border-radius:13px}
+  #ladder .tr{margin:20px 0 24px 7px}
+  #ladder .nd b{font-size:12.5px}#ladder .nd em{font-size:10.5px}#ladder .nd small{display:none}#ladder .nd{gap:6px}
+  #cap{left:50%;bottom:118px;max-width:calc(100vw - 24px);padding:6px 12px 7px}
+  #cap>b{font-size:16px}#cap .cs{font-size:13px}#cap p{font-size:12px}
+  #toast{width:max-content;max-width:calc(100vw - 28px);box-sizing:border-box;font-size:13px;padding:8px 13px}
+  body.zoom #toast{bottom:190px}
+  #bar{gap:6px}
+}
+@media (max-height:620px) and (min-width:761px){#ladder{top:108px;bottom:80px}#cap{bottom:72px}}
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+<div id="labels"></div>
+<header>
+  <div class="brand"><h1>생물의 구성 단계</h1><span>중1 과학 Ⅱ. 생물의 구성과 다양성 · 세포의 모양과 기능, 동물과 식물의 구성 단계</span></div>
+  <div class="hbtns"><button class="btn" id="bSnd" type="button">소리 켜짐</button><button class="btn" id="bQuiz" type="button">확인 문제</button><button class="btn" id="bQR" type="button">QR</button></div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<aside id="panel">
+  <div class="phead"><h2 id="ptitle"></h2><button class="btn" id="pclose" type="button">접기</button></div>
+  <div id="pbody"></div>
+  <div id="pfoot">made by 한광여중 이상민</div>
+</aside>
+<button class="btn" id="popen" type="button">설명 보기</button>
+<div id="bar"></div>
+<div id="credit">made by 한광여중 이상민</div>
+<div id="ladder" hidden></div>
+<div id="cap" hidden></div>
+<div id="toast"></div>
+<div id="flash"><span>성공!</span></div>
+<div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
+<div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const V3=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const TAU=Math.PI*2;
+const params=new URLSearchParams(location.search);
+const EMBED=params.get('embed')==='1';
+if(EMBED)document.body.classList.add('embed');
+const TABS=[{id:'A',name:'① 세포의 모양과 기능'},{id:'B',name:'② 동물의 구성 단계'},{id:'C',name:'③ 식물의 구성 단계'}];
+const SX={A:0,O:150,B:1000,C:1300};
+let mode='z';                              // z: 확대해 보기, o: 순서 맞추기
+const place=()=>tab==='A'?'A':mode==='o'?'O':tab;
+const scParam=(params.get('sc')||'').toUpperCase();
+let tab=['A','B','C'].includes(scParam)?scParam:'A';
+const isMobile=()=>innerWidth<=760;
+
+/* ---------- 렌더러·장면 ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x141517);
+scene.fog=new THREE.Fog(0x141517,560,1000);
+const camera=new THREE.PerspectiveCamera(36,1,0.5,1500);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.enablePan=false;
+controls.minPolarAngle=0.05;controls.maxPolarAngle=1.5;controls.minDistance=10;controls.maxDistance=600;
+controls.minAzimuthAngle=-1.25;controls.maxAzimuthAngle=1.25;controls.rotateSpeed=0.7;
+
+function canvasTex(w,h,draw,srgb=true){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+function makeNoise(seed){
+  const P=new Uint8Array(512);let s=seed||7;
+  for(let i=0;i<256;i++)P[i]=i;
+  for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[P[i],P[j]]=[P[j],P[i]];}
+  for(let i=0;i<256;i++)P[i+256]=P[i];
+  const R=new Float32Array(256);for(let i=0;i<256;i++){s=(s*16807)%2147483647;R[i]=s/2147483647;}
+  const sm=t=>t*t*(3-2*t);
+  return function(x,y,px,py){
+    const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    const x0=((xi%px)+px)%px,x1=(x0+1)%px,y0=((yi%py)+py)%py,y1=(y0+1)%py;
+    const h=(a,b)=>R[P[(P[a&255]+b)&255]];
+    const u=sm(xf),v=sm(yf);
+    const a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  };
+}
+function woodTexture(){
+  const N=makeNoise(23);
+  return canvasTex(1024,1024,(g,w,h)=>{
+    const img=g.createImageData(w,h),d=img.data;
+    for(let y=0;y<h;y++){
+      const plank=Math.floor(y/256),py=y%256;
+      for(let x=0;x<w;x++){
+        const u=x/w,v=y/h;
+        let n=0,a=1,f=1,tot=0;
+        for(let o=0;o<3;o++){n+=a*N(u*3*f+plank*13.1,v*24*f,3*f,24*f);tot+=a;a*=.5;f*=2;}
+        n/=tot;
+        const grain=Math.sin((py/256*9+n*5.5+N(u*6,plank*3.3,6,4)*2)*Math.PI*2);
+        let t=Math.pow(.5+.5*grain,2.2)*.55+N(u*40,v*180,40,180)*.25+n*.2;
+        const seam=py<3||py>253?.55:1;
+        const i=(y*w+x)*4;d[i]=(150-t*62)*seam;d[i+1]=(98-t*44)*seam;d[i+2]=(60-t*28)*seam;d[i+3]=255;
+      }
+    }
+    g.putImageData(img,0,0);
+  });
+}
+function brushedTex(){
+  return canvasTex(256,256,(g,w,h)=>{
+    g.fillStyle='#888';g.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){const y=Math.random()*h;const c=110+Math.random()*90|0;g.strokeStyle=`rgba(${c},${c},${c},.35)`;g.lineWidth=Math.random()*1.2+.3;g.beginPath();g.moveTo(0,y);g.lineTo(w,y+Math.random()*2-1);g.stroke();}
+  },false);
+}
+function makeEnv(){
+  const t=canvasTex(1024,512,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,'#e9ecf2');gr.addColorStop(.42,'#a9acb1');gr.addColorStop(.52,'#5e5850');gr.addColorStop(1,'#1d1a17');
+    g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='#ffffff';for(let i=0;i<4;i++)g.fillRect(70+i*250,120,130,90);
+    g.fillStyle='rgba(250,252,255,.95)';g.fillRect(0,28,w,10);
+  });
+  t.mapping=THREE.EquirectangularReflectionMapping;
+  const pm=new THREE.PMREMGenerator(renderer);const env=pm.fromEquirectangular(t).texture;pm.dispose();return env;
+}
+scene.environment=makeEnv();
+const hemi=new THREE.HemisphereLight(0xf1efe9,0x2f241a,.42);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6ea,.85);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:70,bottom:-60,near:10,far:320});
+sun.shadow.bias=-0.0006;sun.shadow.radius=3;
+scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xcfe2ff,.22);scene.add(fill);
+function placeSun(sx){sun.position.set(sx+30,110,70);sun.target.position.set(sx,0,0);fill.position.set(sx-70,40,70);}
+function roomLight(){sun.intensity=.85;sun.color.set(0xfff6ea);hemi.intensity=.42;fill.intensity=.22;renderer.toneMappingExposure=1;}
+
+const woodMap=woodTexture();woodMap.wrapS=woodMap.wrapT=THREE.RepeatWrapping;woodMap.repeat.set(5,1);
+const table=new THREE.Mesh(new THREE.BoxGeometry(420,4,130),new THREE.MeshStandardMaterial({map:woodMap,roughness:.6,envMapIntensity:.45}));
+table.position.set(75,-2,4);table.receiveShadow=true;scene.add(table);
+const wallTex=canvasTex(1024,512,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2d3034');gr.addColorStop(1,'#1e2023');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;for(let x=0;x<w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
+  for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+});
+wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(9,1.2);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(900,260),new THREE.MeshStandardMaterial({map:wallTex,roughness:.92}));
+wall.position.set(75,60,-60);wall.receiveShadow=true;scene.add(wall);
+
+/* ---------- 재질 ---------- */
+const M={
+  glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.03,transparent:true,opacity:.14,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.7,side:THREE.DoubleSide,depthWrite:false}),
+  plastic:new THREE.MeshPhysicalMaterial({color:0xf4fbff,metalness:0,roughness:.06,transparent:true,opacity:.11,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5,side:THREE.DoubleSide,depthWrite:false}),
+  lid:new THREE.MeshPhysicalMaterial({color:0xd9eefc,metalness:0,roughness:.12,transparent:true,opacity:.32,clearcoat:1,envMapIntensity:1.4,side:THREE.DoubleSide,depthWrite:false}),
+  steel:new THREE.MeshStandardMaterial({color:0xd3d6da,metalness:.95,roughness:.24,roughnessMap:brushedTex()}),
+  black:new THREE.MeshStandardMaterial({color:0x1f2124,roughness:.45,metalness:.3}),
+  dark:new THREE.MeshStandardMaterial({color:0x2a2d32,roughness:.38,metalness:.55}),
+  case:new THREE.MeshStandardMaterial({color:0x3b4a57,roughness:.42,metalness:.35}),
+  white:new THREE.MeshPhysicalMaterial({color:0xf4f4f1,roughness:.28,clearcoat:.5}),
+  sensW:new THREE.MeshPhysicalMaterial({color:0xeef0ee,roughness:.35,clearcoat:.4}),
+  blue:new THREE.MeshStandardMaterial({color:0x2f6fd6,roughness:.4}),
+  orange:new THREE.MeshStandardMaterial({color:0xe07a2a,roughness:.4}),
+  cable:new THREE.MeshStandardMaterial({color:0x202226,roughness:.6}),
+  water:new THREE.MeshPhysicalMaterial({color:0xbfe1f5,roughness:.05,transparent:true,opacity:.3,clearcoat:1,envMapIntensity:1.3,depthWrite:false,side:THREE.DoubleSide}),
+  bubble:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.6,clearcoat:1,envMapIntensity:2,depthWrite:false}),
+  powder:new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.9}),
+  hit:new THREE.MeshBasicMaterial({visible:false})
+};
+function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
+function basic(color,op){return new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:op!=null,opacity:op==null?1:op});}
+function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
+const SPH=new THREE.SphereGeometry(1,24,16);
+const SPHL=new THREE.SphereGeometry(1,12,8);
+const CYL=new THREE.CylinderGeometry(1,1,1,20,1);
+const YUP=new V3(0,1,0);
+function rod(par,a,b,r,mat){const d=b.clone().sub(a);const m=new THREE.Mesh(CYL,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(YUP,d.normalize());par.add(m);return m;}
+function tube(par,pts,r,mat){const c=new THREE.CatmullRomCurve3(pts);const m=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(16,pts.length*10),r,8,false),mat);par.add(m);return m;}
+
+/* ---------- 라벨 ---------- */
+const labels=[];const labelBox=$('#labels');
+function addLabel(html,anchor,station,cls){
+  const el=document.createElement('div');el.className='lbl'+(cls?' '+cls:'');el.innerHTML=html;labelBox.appendChild(el);
+  const L={el,anchor:anchor.isObject3D?anchor:anchor.clone(),station,visible:true,html};labels.push(L);return L;
+}
+function setLabel(L,html,pos,vis){if(html!=null&&L.html!==html){L.html=html;L.el.innerHTML=html;}if(pos)L.anchor.copy(pos);if(vis!=null)L.visible=vis;}
+function setCls(L,cls){const c='lbl '+cls;if(L.el.className!==c)L.el.className=c;}
+const _v=new V3();
+function updateLabels(){
+  const w=innerWidth,h=innerHeight;
+  for(const L of labels){
+    if(L.station!==place()||!L.visible){if(L.el.style.display!=='none')L.el.style.display='none';continue;}
+    if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else{_v.copy(L.anchor);_v.x+=SX[L.station];}
+    _v.project(camera);
+    if(_v.z>1){L.el.style.display='none';continue;}
+    L.el.style.display='';L.el.style.left=((_v.x+1)/2*w)+'px';L.el.style.top=((1-_v.y)/2*h)+'px';
+  }
+}
+function toScreen(p){_v.copy(p).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight];}
+function screenRect(obj){
+  const b=new THREE.Box3().setFromObject(obj);const r=[1e9,1e9,-1e9,-1e9];
+  for(let i=0;i<8;i++){const p=new V3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);const s=toScreen(p);r[0]=Math.min(r[0],s[0]);r[1]=Math.min(r[1],s[1]);r[2]=Math.max(r[2],s[0]);r[3]=Math.max(r[3],s[1]);}
+  return r;
+}
+function nearRect(x,y,r,pad){return x>r[0]-pad&&x<r[2]+pad&&y>r[1]-pad&&y<r[3]+pad;}
+
+/* ---------- 트윈·안내 ---------- */
+const tweens=[];
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tween(dur,fn,done,ease){const tw={t:0,dur,fn,done,ease:ease||easeIO};tweens.push(tw);return tw;}
+function updTweens(dt){
+  for(let i=tweens.length-1;i>=0;i--){
+    const tw=tweens[i];tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(tw.ease(k));
+    if(k>=1){tweens.splice(i,1);if(tw.done)tw.done();}
+  }
+}
+let toastT=0;
+function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
+function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');sndWin();}
+
+/* ---------- 집기(끌기) ---------- */
+const picks=[];
+function addPick(obj,station,grab,r,off,geo){
+  const hit=new THREE.Mesh(geo||new THREE.SphereGeometry(r,10,8),M.hit);if(off)hit.position.copy(off);
+  hit.userData.p={station,grab,enabled:true};obj.add(hit);picks.push(hit);return hit.userData.p;
+}
+const ray=new THREE.Raycaster();const ndc=new THREE.Vector2();
+function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
+function rayPlane(e,plane){setNDC(e);ray.setFromCamera(ndc,camera);const p=new V3();return ray.ray.intersectPlane(plane,p)?p:null;}
+let camAnim=null;
+function onDown(e){
+  ensureAudio();
+  if(e.button>0||camAnim)return;
+  setNDC(e);ray.setFromCamera(ndc,camera);
+  const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===place()&&p.enabled&&vis;});
+  const hits=ray.intersectObjects(list,false);
+  let h=null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(!h)return;
+  if(!h.pass){e.stopPropagation();e.preventDefault();
+  // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
+  controls.enabled=false;}
+  const sx=e.clientX,sy=e.clientY,t0=performance.now();let moved=false;
+  const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>7)moved=true;if(h.move)h.move(ev,moved);};
+  const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    const tap=!moved&&performance.now()-t0<450;if(h.up)h.up(ev,tap);if(!camAnim)controls.enabled=true;};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+}
+stage.addEventListener('pointerdown',onDown,true);
+// 다이얼: 화면에서 원을 그리듯 돌리기
+function dialGrab(centerFn,onDelta,onEnd){
+  return e=>{
+    const c=centerFn();let a0=Math.atan2(e.clientY-c[1],e.clientX-c[0]);
+    return {move(ev){const a=Math.atan2(ev.clientY-c[1],ev.clientX-c[0]);let d=a-a0;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;a0=a;onDelta(d);},up(ev,tap){if(onEnd)onEnd(tap);}};
+  };
+}
+
+/* ---------- 소리 ---------- */
+let AC=null,master=null,soundOn=true;
+function ensureAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.55:0;master.connect(AC.destination);}catch(err){AC=null;}
+}
+$('#bSnd').onclick=()=>{soundOn=!soundOn;$('#bSnd').textContent=soundOn?'소리 켜짐':'소리 꺼짐';if(master)master.gain.setTargetAtTime(soundOn?.55:0,AC.currentTime,.03);};
+function tone(f,dur,vol,type,f2){if(!AC)return;const t=AC.currentTime;const o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=AC.createGain();g.gain.setValueAtTime(vol||.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);}
+function sndClick(f){tone(f||1200,.07,.22,'triangle');}
+function sndIn(){tone(520,.16,.22,'sine',1040);}
+function sndNo(){tone(180,.18,.22,'square');}
+function sndPlip(){tone(900+Math.random()*500,.06,.08,'sine',1800);}
+function sndWin(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.18,'triangle'),i*90));}
+// 살 질감(얼룩·잔혈관)
+const fleshTex=canvasTex(512,512,(g,w,h)=>{
+  g.fillStyle='#f4f0ee';g.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){const x=Math.random()*w,y=Math.random()*h,r=4+Math.random()*22;const a=.04+Math.random()*.07;const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${150+Math.random()*60|0},70,80,${a})`);gr.addColorStop(1,'rgba(150,70,80,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+  g.strokeStyle='rgba(150,40,60,.22)';g.lineWidth=1.4;
+  for(let i=0;i<40;i++){let x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);for(let k=0;k<8;k++){x+=(Math.random()-.5)*40;y+=(Math.random()-.5)*40;g.lineTo(x,y);}g.stroke();}
+});
+fleshTex.wrapS=fleshTex.wrapT=THREE.RepeatWrapping;
+function organMat(hex,op,rep){
+  const t=fleshTex.clone();t.needsUpdate=true;t.repeat.set(rep||2,rep||2);
+  const m=new THREE.MeshPhysicalMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),map:t,bumpMap:t,bumpScale:.25,roughness:.42,clearcoat:.55,clearcoatRoughness:.28,envMapIntensity:.9});
+  if(op!=null){m.transparent=true;m.opacity=op;}
+  return m;
+}
+// 굵기가 바뀌는 관
+function varTube(curve,segs,radial,radFn){
+  const g=new THREE.TubeGeometry(curve,segs,1,radial,false);const pos=g.attributes.position;const P=new V3(),v=new V3();
+  for(let i=0;i<=segs;i++){curve.getPointAt(i/segs,P);const r=radFn(i/segs);for(let j=0;j<=radial;j++){const k=i*(radial+1)+j;v.fromBufferAttribute(pos,k).sub(P).multiplyScalar(r).add(P);pos.setXYZ(k,v.x,v.y,v.z);}}
+  g.computeVertexNormals();return g;
+}
+const glowTex=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const P3=(x,y,z)=>new V3(x,y,z);
+/* ---------- 모양 만들기 도구 ---------- */
+const C3=h=>new THREE.Color(h).convertSRGBToLinear();
+function pm(hex,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:C3(hex),roughness:.4,clearcoat:.5,clearcoatRoughness:.3,envMapIntensity:.85},o||{}));}
+function tp(hex,op,o){return pm(hex,Object.assign({transparent:true,opacity:op,depthWrite:false},o||{}));}
+let _seed=11;const rnd=()=>{_seed=(_seed*16807)%2147483647;return _seed/2147483647;};
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const curveOf=p=>new THREE.CatmullRomCurve3(p,false,'centripetal');
+// 표 [[t,반지름],...] 로 굵기 정하기
+const radTab=tab=>t=>{for(let i=1;i<tab.length;i++)if(t<=tab[i][0]){const k=(t-tab[i-1][0])/(tab[i][0]-tab[i-1][0]);return lerp(tab[i-1][1],tab[i][1],k*k*(3-2*k));}return tab[tab.length-1][1];};
+// 모서리가 둥근 상자·기둥 (a: 옆 모양, p: 위아래 모양. 값이 클수록 각짐)
+function sbox(w,h,d,a,p,su,sv){
+  const g=new THREE.SphereGeometry(1,su||36,sv||28);const q=g.attributes.position;
+  for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i);
+    const rho=Math.pow(Math.pow(Math.abs(x),a)+Math.pow(Math.abs(z),a),1/a);
+    const n=Math.pow(Math.pow(rho,p)+Math.pow(Math.abs(y),p),1/p);q.setXYZ(i,x/n*w/2,y/n*h/2,z/n*d/2);}
+  g.computeVertexNormals();return g;
+}
+const _im=new THREE.Matrix4(),_iq=new THREE.Quaternion(),_is=new V3();
+function inst(par,geo,mat,list){
+  const m=new THREE.InstancedMesh(geo,mat,list.length);
+  list.forEach((o,i)=>{if(typeof o.s==='number')_is.setScalar(o.s);else if(o.s)_is.copy(o.s);else _is.setScalar(1);_im.compose(o.p,o.q||_iq.identity(),_is);m.setMatrixAt(i,_im);});
+  m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;par.add(m);return m;
+}
+function capsule(r,h,seg){const p=[];const n=5;p.push(new THREE.Vector2(r*.9,0));for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;p.push(new THREE.Vector2(Math.max(.001,r*Math.cos(a)),h-r+r*Math.sin(a)));}return new THREE.LatheGeometry(p,seg||7);}
+function bumpGeo(geo,amp,f){const p=geo.attributes.position;const v=new V3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=Math.sin(v.x*f+1.3)*Math.cos(v.y*f*1.1)+Math.sin(v.z*f*.9+v.y*f*.7);v.multiplyScalar(1+n*amp);p.setXYZ(i,v.x,v.y,v.z);}geo.computeVertexNormals();return geo;}
+function anchor(par,x,y,z){const o=new THREE.Object3D();o.position.set(x,y,z);par.add(o);return o;}
+
+/* ---------- 사람 몸 ---------- */
+// 몸 좌표: y=2(몸통 아래)~71(머리 끝), 다리는 y=-60까지. 깊이를 먼저 그려 겹친 피부가 비쳐 보이지 않게 함
+function addSkin(par,op,full){
+  const col=pm('#f2bd98',{roughness:.6,emissive:0xa05a34,transparent:true,opacity:op,clearcoat:.25,depthWrite:false});
+  const dep=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true});dep.userData.prepass=true;
+  const put=(geo,x,y,z,s)=>{[dep,col].forEach((mt,i)=>{const m=addM(par,geo,mt,x,y,z);if(s)m.scale.set(s[0],s[1],s[2]);m.renderOrder=4+i;});};
+  const prof=[[0.01,2.2],[8,2.4],[11.2,5],[12.4,10],[12,16],[10.8,24],[10.9,30],[12.2,38],[13.6,44],[13.4,48.4],[10.6,51.2],[6.4,52.8],[4.3,54.2],[4,57],[4,59]].map(p=>new THREE.Vector2(p[0],p[1]));
+  put(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(60),64),0,0,0,[1,1,.62]);
+  const hg=new THREE.SphereGeometry(1,48,36);{const p=hg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);const k=y<0?1+y*.24:1;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*(y<0?1+y*.12:1));}hg.computeVertexNormals();}
+  put(hg,0,63.6,.6,[6,7.8,6.9]);
+  put(SPH,0,62.8,7.3,[.85,1.5,1]);
+  [-1,1].forEach(s=>put(SPH,s*5.9,63.2,.2,[.6,1.6,1.1]));
+  if(full)[-1,1].forEach(s=>{
+    put(varTube(curveOf([P3(s*10.6,47.6,0),P3(s*14.4,44,-.2),P3(s*16.8,34,-.4),P3(s*18.2,24,0),P3(s*19.6,12.5,1.4)]),60,24,radTab([[0,3.4],[.15,3.5],[.45,2.6],[.6,2.5],[1,1.55]])),0,0,0);
+    put(SPH,s*20,9.6,1.9,[1.15,2.9,1.9]);
+    for(let i=0;i<4;i++)put(varTube(curveOf([P3(s*20.1,8.2,.7+i*.78),P3(s*20.3,5.6,.6+i*.9),P3(s*20,3.2+Math.abs(i-1.4)*.6,.8+i*.85)]),12,10,radTab([[0,.56],[.8,.48],[1,.1]])),0,0,0);
+    put(varTube(curveOf([P3(s*19.7,10.8,3),P3(s*19.3,8.8,4.6),P3(s*19.2,6.8,5)]),12,10,radTab([[0,.7],[.8,.5],[1,.1]])),0,0,0);
+    put(varTube(curveOf([P3(s*5.2,12,0),P3(s*6,-4,.4),P3(s*6.2,-24,.6),P3(s*6,-40,-.5),P3(s*5.9,-57,-.8)]),70,28,radTab([[0,5.4],[.22,5.5],[.5,3.6],[.68,3.7],[1,2]])),0,0,0);
+    put(sbox(4.6,3.6,10.4,2.6,2.6),s*6.2,-58.4,2.4);
+  });
+  return col;
+}
+const siCurve=(()=>{
+  const p=[P3(2.2,29.6,1.6),P3(-.5,29.7,1.9),P3(-3,28.7,1.9),P3(-3.7,26.7,1.9),P3(-2.3,25,2.3),P3(.8,25.2,2.6),P3(4,24.7,2.4),P3(6.6,23.6,2.2)];
+  for(let r=0;r<7;r++){const y=22.4-r*1.68;const xs=r%2===0?[6.4,3.2,0,-3.2,-6.6]:[-6.6,-3.2,0,3.2,6.4];xs.forEach((x,k)=>p.push(P3(x,y+((k%2)?.35:-.35),1.4+((r+k)%2)*1.5)));}
+  p.push(P3(-7.2,10.6,1.8),P3(-8.4,10.4,1.3),P3(-8.9,10.5,1));return curveOf(p);
+})();
+const siGeo=varTube(siCurve,620,10,()=>.84);
+function sysDigest(par){
+  const g=new THREE.Group();par.add(g);
+  const lips=addM(g,new THREE.TorusGeometry(1.25,.42,12,30),organMat('#c4545a',null,1),0,59.6,6.4);lips.scale.set(1.25,.62,1);lips.rotation.x=-.25;
+  addM(g,SPH,organMat('#d9707a',null,1),0,59,4.2).scale.set(1.5,.55,2.4);
+  addM(g,varTube(curveOf([P3(0,58.6,3),P3(0,55,.6),P3(.4,50,-1.2),P3(.9,44,-1.8),P3(1.4,40,-1.2),P3(2.4,37.6,-.3),P3(3.4,36.4,.2)]),60,14,()=>.68),organMat('#e39a92',null,3));
+  addM(g,varTube(curveOf([P3(3.4,36.4,.2),P3(5.4,35.6,.8),P3(7.2,33.4,1),P3(7.2,30.6,1.3),P3(5.2,29.2,1.6),P3(2.2,29.6,1.6)]),60,24,t=>{const s=Math.sin(Math.PI*Math.pow(t,.85));return .7+3.2*Math.pow(Math.max(0,s),.7)*(1-.35*t);}),organMat('#e08d8f',null,2));
+  addM(g,siGeo,organMat('#eba08e',null,6));
+  addM(g,varTube(curveOf([P3(-8.9,10.5,1),P3(-9.3,13,1.2),P3(-9.3,18,1.4),P3(-9,23,1.6),P3(-8.4,26,2.4),P3(-5.6,27.2,4),P3(0,26.8,4.6),P3(5.6,27.2,4),P3(8.6,26.2,2.4),P3(9.3,23,1.4),P3(9.5,18,1.2),P3(9.3,13,1),P3(8.2,9.6,.6),P3(5.2,8,0),P3(2,7.8,-.6),P3(.4,6.6,-1.1),P3(0,3.4,-1.3)]),360,14,t=>(t>.88?1.5-(t-.88)/.12*.6:1.5)*(1+.11*Math.cos(t*42*TAU))),organMat('#cf8f74',null,5));
+  const lg=new THREE.SphereGeometry(1,40,28);{const p=lg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)*(1-.5*clamp((p.getX(i)+.2)/1.2,0,1)));lg.computeVertexNormals();}
+  const lv=addM(g,lg,organMat('#8a3a2c',null,2),-5,37.6,.6);lv.scale.set(6.2,3.2,4.6);lv.rotation.z=-.08;
+  const ga=addM(g,SPH,organMat('#6f9a3c',null,1),-4.2,33.8,3.8);ga.scale.set(.95,1.6,.95);ga.rotation.z=.5;
+  addM(g,varTube(curveOf([P3(-1.8,27.6,-.6),P3(2,28.2,-1.8),P3(5.5,29.4,-2.4),P3(8,30.6,-2.4)]),40,12,t=>1.3-.6*t),organMat('#e9c27a',null,3));
+  return g;
+}
+function heartMesh(g,x,y,z,k){
+  const h=new THREE.Group();h.position.set(x,y,z);h.scale.setScalar(k);g.add(h);
+  const hg=new THREE.SphereGeometry(1,36,28);{const p=hg.attributes.position;for(let i=0;i<p.count;i++){const yy=p.getY(i);const s=yy<0?1+yy*.55:1;p.setX(i,p.getX(i)*s);p.setZ(i,p.getZ(i)*s);}hg.computeVertexNormals();}
+  const b=addM(h,hg,organMat('#b8323a',null,1),0,0,0);b.scale.set(2.5,3.3,2.2);b.rotation.z=.42;
+  addM(h,SPH,organMat('#a83a48',null,1),-1.7,1.8,.1).scale.set(1.4,1.5,1.4);
+  addM(h,SPH,organMat('#c04a4e',null,1),1.3,2.2,-.5).scale.set(1.3,1.2,1.3);
+  return h;
+}
+function sysCirc(par,limbs){
+  const g=new THREE.Group();par.add(g);const red=pm('#d8303a'),blu=pm('#4660c8');
+  const T=(mt,pts,r0,r1)=>addM(g,varTube(curveOf(pts.map(p=>P3(p[0],p[1],p[2]))),Math.max(24,pts.length*12),8,t=>lerp(r0,r1,t)),mt);
+  heartMesh(g,1.4,40.5,2.2,1.12);
+  T(red,[[1.2,43.4,1.6],[1.4,47,1],[3,48.4,-.4],[3.4,46,-2],[1.8,38,-3],[1,28,-3],[.8,14,-2.4]],.85,.62);
+  T(blu,[[-.7,42.4,1.6],[-1.4,47.6,.8],[-1.2,49.6,.2]],.8,.6);T(blu,[[-.8,39.6,1.6],[-1.6,35,-1.4],[-1.4,26,-2.8],[-1,14,-2.4]],.8,.62);
+  [-1,1].forEach(s=>{
+    T(red,[[1.6,47.6,.4],[s*1.8,53,.3],[s*2.2,59,.6],[s*3.4,65,1.6],[s*2.6,69,1.4]],.5,.16);T(blu,[[-1.2,49,.2],[s*2.7,53,-.3],[s*3.1,59,-.2],[s*4.3,64,0],[s*3.4,68.6,-.6]],.5,.16);
+    // 허파로 가는 혈관
+    T(blu,[[1,43.4,2],[s*3,44,.6],[s*6.4,43,0],[s*8,40,0]],.5,.16);T(red,[[1.8,42.4,.4],[s*3.4,41.4,-.4],[s*6.6,39.6,-.4],[s*8.2,36,0]],.45,.16);
+    if(limbs){
+      T(red,[[1.6,48,0],[s*7,48.4,0],[s*13.4,45,0],[s*16.4,34,0],[s*17.8,24,.4],[s*19.4,11,1.8]],.5,.2);T(blu,[[-1.2,49.4,0],[s*7,49.6,-.6],[s*14.2,46,-.8],[s*17.4,34,-1],[s*18.8,24,-.6],[s*20.2,11,1.4]],.5,.2);
+      T(red,[[.8,14.4,-2.4],[s*3,9,-.6],[s*5.6,-4,.6],[s*6,-24,.8],[s*5.8,-40,-.3],[s*5.8,-56,0]],.6,.24);T(blu,[[-1,14.4,-2.4],[s*4.2,9,-1.2],[s*6.8,-4,-.4],[s*7.2,-24,0],[s*6.9,-40,-1],[s*6.7,-56,-.8]],.6,.24);
+    }
+    // 배 쪽 가지
+    for(let i=0;i<3;i++)T(i%2?blu:red,[[.6,30-i*6,-2.8],[s*4,29-i*6,-1],[s*7.6,27-i*6,1.6]],.34,.12);
+  });
+  return g;
+}
+function sysResp(par){
+  const g=new THREE.Group();par.add(g);const pipe=organMat('#e8c9b4',null,3);
+  addM(g,varTube(curveOf([P3(0,62,6.2),P3(0,62.2,3.6),P3(0,59.4,1.8),P3(0,55,1),P3(0,50,.2),P3(0,46.4,-.4)]),120,16,t=>(t<.2?.7:.95)*(1+(t>.35?.09*Math.cos(t*52*TAU/2):0))),pipe);
+  [-1,1].forEach(s=>{
+    addM(g,varTube(curveOf([P3(0,46.8,-.4),P3(s*2.4,44.4,-.4),P3(s*4.8,42.4,-.2)]),24,12,t=>.75-.2*t),pipe);
+    const br=[[[4.8,42.4,-.2],[6.6,44,.4],[7.4,46.6,.6]],[[4.8,42.4,-.2],[7.4,41.4,.6],[9,39.4,1]],[[4.8,42.4,-.2],[5.8,38.6,.2],[6.6,34.4,.6]],[[5.8,38.6,.2],[7.8,36.4,-.6],[9,34.6,-1]]];
+    br.forEach(b=>addM(g,varTube(curveOf(b.map(p=>P3(p[0]*s,p[1],p[2]))),16,8,t=>.45-.28*t),pipe));
+    const lg=new THREE.SphereGeometry(1,40,32);{const p=lg.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const k=y>0?1-.42*y*y:1;x*=k;z*=k;if(x*s<0)x*=.55;if(y<-.5)y=-.5+(y+.5)*.55;p.setXYZ(i,x,y,z);}lg.computeVertexNormals();}
+    const lm=organMat('#ec9aa2',.62,2);lm.depthWrite=false;const m=addM(g,lg,lm,s*5.9,40,0);m.scale.set(4.6,8.2,5.6);m.renderOrder=2;
+  });
+  return g;
+}
+function sysExcr(par){
+  const g=new THREE.Group();par.add(g);
+  [-1,1].forEach(s=>{
+    const kg=new THREE.SphereGeometry(1,36,28);{const p=kg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);let x=p.getX(i);const d=Math.exp(-y*y*7);if(x*s<0)x*=1-.75*d;p.setX(i,x);}kg.computeVertexNormals();}
+    addM(g,kg,organMat('#9c3f38',null,1),s*5.4,s>0?28.4:27.2,-1).scale.set(2.3,3.9,1.9);
+    addM(g,varTube(curveOf([P3(s*3.9,s>0?27.8:26.6,-1),P3(s*2.9,24,-.6),P3(s*2.8,17,0),P3(s*2.2,11,.6),P3(s*1.4,9.2,1)]),50,10,()=>.36),pm('#eccf8c'));
+  });
+  addM(g,SPH,organMat('#e6b56f',null,1),0,9.2,1.4).scale.set(3,2.5,2.4);
+  addM(g,varTube(curveOf([P3(0,7.4,1.4),P3(0,5.4,1.5),P3(0,3.4,1.6)]),12,10,()=>.42),pm('#eccf8c'));
+  return g;
+}
+function sysNerve(par){
+  const g=new THREE.Group();par.add(g);
+  const bt=canvasTex(512,512,(c,w,h)=>{c.fillStyle='#f3cfc6';c.fillRect(0,0,w,h);c.lineCap='round';for(let i=0;i<70;i++){let x=Math.random()*w,y=Math.random()*h,a=Math.random()*TAU;c.strokeStyle='rgba(150,75,80,.55)';c.lineWidth=5;c.beginPath();c.moveTo(x,y);for(let k=0;k<12;k++){a+=(Math.random()-.5)*1.9;x+=Math.cos(a)*14;y+=Math.sin(a)*14;c.lineTo(x,y);}c.stroke();}});
+  bt.wrapS=bt.wrapT=THREE.RepeatWrapping;
+  const bm=pm('#ffffff',{map:bt,bumpMap:bt,bumpScale:.35,roughness:.45});
+  [-1,1].forEach(s=>addM(g,bumpGeo(new THREE.SphereGeometry(1,40,30),.025,9),bm,s*2.15,65.8,.4).scale.set(2.35,3.7,5));
+  addM(g,SPH,bm,0,62.2,-2.6).scale.set(2.9,1.5,1.9);
+  const nm=pm('#f0cf62');
+  addM(g,varTube(curveOf([P3(0,62.8,-.8),P3(0,58,-2),P3(0,50,-4),P3(0,38,-4.6),P3(0,26,-4.2),P3(0,15,-3.6)]),80,12,t=>.75-.3*t),nm);
+  [-1,1].forEach(s=>{for(let i=0;i<8;i++){const y=50-i*4.6;addM(g,varTube(curveOf([P3(0,y,-4.3),P3(s*4,y-1,-4),P3(s*8,y-2.8,-2),P3(s*9.8,y-4.6,1)]),18,6,t=>.24-.14*t),nm);}});
+  return g;
+}
+
+/* ---------- 세포 ---------- */
+const EW=4,EH=8;                      // 상피세포 폭, 높이
+const epiGeo=sbox(EW,EH,EW,5,7),epiGeoL=sbox(EW,EH,EW,5,7,20,14);
+const mvGeo=capsule(.15,1.45,6);
+const mvList=(()=>{const a=[];for(let i=0;i<8;i++)for(let j=0;j<8;j++)a.push(P3((i-3.5)*.44,EH/2-.12,(j-3.5)*.44));return a;})();
+function epiCell(par){
+  const g=new THREE.Group();par.add(g);
+  addM(g,SPH,pm('#7d55ad',{roughness:.5}),0,-1.5,0).scale.set(1.15,1.5,1.15);
+  addM(g,SPHL,pm('#4d2f78'),.35,-1.2,.75).scale.setScalar(.36);
+  inst(g,mvGeo,pm('#f6b7a8',{roughness:.5}),mvList.map(p=>({p})));
+  const inn=addM(g,epiGeo,tp('#fbd6c9',.3,{clearcoat:0}));inn.scale.set(.93,.96,.93);inn.renderOrder=1;
+  const m=addM(g,epiGeo,tp('#ff8d80',.42,{emissive:0x4a120c}));m.renderOrder=2;
+  return g;
+}
+const RBCK=.9;
+const rbcGeo=(()=>{const top=[],R=3.91;for(let i=0;i<=26;i++){const r=Math.sin(i/26*Math.PI/2);const h=.5*Math.sqrt(Math.max(0,1-r*r))*(.81+7.83*r*r-4.39*r*r*r*r);top.push([r*R,h]);}
+  const p=[];top.forEach(a=>p.push(new THREE.Vector2(Math.max(.001,a[0]*RBCK),-a[1]*RBCK)));top.slice(0,-1).reverse().forEach(a=>p.push(new THREE.Vector2(Math.max(.001,a[0]*RBCK),a[1]*RBCK)));
+  return new THREE.LatheGeometry(p,56);})();
+const rbcMat=pm('#c5262d',{roughness:.34,clearcoat:.7});
+function neuronCell(par){
+  const g=new THREE.Group();par.add(g);const body=pm('#e9b85a',{roughness:.45}),paths=[];
+  _seed=29;const sx=-4.6;const soma=P3(sx,0,0);
+  const sg=bumpGeo(new THREE.SphereGeometry(1.55,40,30),.06,2.1);const sm=addM(g,sg,tp('#efc06a',.6,{depthWrite:false}),sx,0,0);sm.renderOrder=3;
+  addM(g,SPH,pm('#7d55ad'),sx,0,0).scale.setScalar(.72);addM(g,SPHL,pm('#4d2f78'),sx+.2,.15,.5).scale.setScalar(.24);
+  function branch(p,dir,len,r,depth,trail){
+    const side=new V3(rnd()-.5,rnd()-.5,rnd()-.5).multiplyScalar(len*.45);
+    const mid=p.clone().addScaledVector(dir,len*.5).add(side),end=p.clone().addScaledVector(dir,len).addScaledVector(side,.35);
+    const c=curveOf([p,mid,end]);addM(g,varTube(c,14,7,t=>lerp(r,r*.62,t)),body);
+    const tr=[end,mid].concat(trail);
+    if(depth===0){addM(g,SPHL,body,end.x,end.y,end.z).scale.setScalar(r*.62);if(paths.length<9)paths.push(tr);return;}
+    for(let i=0;i<2;i++){const d=dir.clone().add(new V3((rnd()-.5)*1.5,(rnd()-.5)*1.5,(rnd()-.5)*1.5)).normalize();branch(end,d,len*.72,r*.62,depth-1,tr);}
+  }
+  [[-1,.35,.25],[-.75,-.8,-.2],[-.3,1,-.35],[.12,-1,.45],[-.35,.35,1],[-.4,-.1,-1],[.35,.85,.5]].forEach(a=>{const d=new V3(a[0],a[1],a[2]).normalize();branch(soma.clone().addScaledVector(d,1),d,2,.36,2,[soma.clone().addScaledVector(d,.6),soma.clone()]);});
+  const ax=[P3(sx+1.1,0,0),P3(-1,.5,.4),P3(2.4,-.4,-.3),P3(5.4,.3,.2)];
+  addM(g,varTube(curveOf(ax),60,10,t=>lerp(.46,.27,Math.min(1,t*2.5))),body);
+  const terms=[[8,1.9,.9],[8.6,.7,-.9],[8.7,-.5,.7],[7.9,-1.7,-.5]].map(a=>{const e=P3(a[0],a[1],a[2]),m=P3(6.8,a[1]*.55+.1,a[2]*.6);addM(g,varTube(curveOf([ax[3],m,e]),14,7,t=>.25-.1*t),body);addM(g,SPH,body,e.x,e.y,e.z).scale.setScalar(.34);return [m,e];});
+  g.userData.paths=paths.map((p,i)=>curveOf(p.concat(ax,terms[i%4])));
+  return g;
+}
+// 잎살세포(울타리조직의 세포)
+const PW=4.4,PH=14;
+const palGeo=sbox(PW,PH,PW,3.2,5),palGeoL=sbox(PW,PH,PW,3.2,5,20,16);
+function chlList(n,w,h,sz){
+  const a=[];for(let i=0;i<n;i++){const y=(-.5+(i+.5)/n)*h*.86,an=i*2.39996+.3*rnd();const c=Math.cos(an),s=Math.sin(an);const rho=Math.pow(Math.pow(Math.abs(c),3.2)+Math.pow(Math.abs(s),3.2),1/3.2);const r=(w/2)/rho-sz*.55;
+    const q=new THREE.Quaternion().setFromUnitVectors(P3(0,0,1),P3(c,0,s)).multiply(new THREE.Quaternion().setFromAxisAngle(P3(0,0,1),rnd()*3));
+    a.push({p:P3(c*r,y,s*r),q,s:new V3(sz,sz*.72,sz*.42)});}
+  return a;
+}
+const chlTex=canvasTex(128,64,(g,w,h)=>{g.fillStyle='#5fae3c';g.fillRect(0,0,w,h);g.fillStyle='rgba(24,84,22,.6)';for(let i=0;i<46;i++){g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,6,3,0,0,TAU);g.fill();}});
+function palCell(par){
+  const g=new THREE.Group();par.add(g);_seed=77;
+  inst(g,SPHL,pm('#ffffff',{map:chlTex,roughness:.4}),chlList(46,PW*.88,PH*.95,.62));
+  addM(g,SPH,pm('#7d55ad',{roughness:.5}),.35,-.6,.2).scale.set(1,1.15,1);
+  const mem=addM(g,palGeo,tp('#d9f0b8',.16,{clearcoat:0}));mem.scale.set(.89,.955,.89);mem.renderOrder=1;
+  const w=addM(g,palGeo,tp('#a9d67c',.3,{roughness:.25}));w.renderOrder=2;
+  return g;
+}
+
+/* ---------- 식물 ---------- */
+const LEAF=[[0,0],[.03,.13],[.09,.23],[.18,.32],[.27,.375],[.35,.41],[.42,.435],[.47,.36],[.53,.29],[.60,.262],[.68,.235],[.77,.18],[.86,.112],[.94,.048],[1,0]];
+function leafOutline(){
+  const pts=[];const f=t=>{for(let i=1;i<LEAF.length;i++)if(t<=LEAF[i][0]){const a=LEAF[i-1],b=LEAF[i];return lerp(a[1],b[1],(t-a[0])/(b[0]-a[0]));}return 0;};
+  for(let i=0;i<=120;i++){const t=i/120;let w=f(t);if(t>.16&&t<.97){const s=(t*15)%1;w+=(s<.75?s/.75:(1-s)/.25)*.026-.008;}pts.push([w,t]);}
+  return pts;
+}
+const leafTex=canvasTex(1024,1024,(g,W,H)=>{
+  g.fillStyle='rgba(90,160,62,.035)';g.fillRect(0,0,W,H);const o=leafOutline(),X=w=>W/2+w*W,Y=t=>H*(1-t);
+  g.beginPath();o.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));o.slice().reverse().forEach(p=>g.lineTo(X(-p[0]),Y(p[1])));g.closePath();
+  const gr=g.createLinearGradient(0,H,0,0);gr.addColorStop(0,'#4c8a35');gr.addColorStop(.6,'#5c9f3f');gr.addColorStop(1,'#6cae49');g.fillStyle=gr;g.fill();g.save();g.clip();
+  for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?'rgba(30,80,20,.07)':'rgba(170,215,110,.07)';g.beginPath();g.arc(Math.random()*W,Math.random()*H,6+Math.random()*24,0,TAU);g.fill();}
+  g.strokeStyle='#bfe08f';g.lineCap='round';
+  const line=(x0,t0,x1,t1,w,b)=>{g.lineWidth=w;g.beginPath();g.moveTo(X(x0),Y(t0));g.quadraticCurveTo(X((x0+x1)/2),Y((t0+t1)/2+(b||0)),X(x1),Y(t1));g.stroke();};
+  line(0,0,0,.98,13);
+  [-1,1].forEach(s=>{line(0,.02,s*.42,.415,9,-.05);
+    [[.24,.27,.56],[.36,.255,.66],[.48,.21,.77],[.60,.15,.85],[.72,.09,.92]].forEach(v=>line(0,v[0],s*v[1],v[2],6,-.03));
+    [[.1,.09,.25,.14],[.18,.17,.34,.25],[.27,.265,.39,.345]].forEach(v=>line(s*v[0],v[1],s*v[2],v[3],4,-.015));
+    [[.12,.12,.13,.29],[.22,.215,.24,.40]].forEach(v=>line(s*v[0],v[1],s*v[2],v[3],4,.01));});
+  g.lineWidth=1.4;g.strokeStyle='rgba(190,225,145,.5)';for(let i=0;i<260;i++){let x=Math.random()*W,y=Math.random()*H;g.beginPath();g.moveTo(x,y);for(let k=0;k<4;k++){x+=(Math.random()-.5)*50;y+=(Math.random()-.5)*50;g.lineTo(x,y);}g.stroke();}
+  g.restore();
+});
+const leafGeo=(()=>{const g=new THREE.PlaneGeometry(1,1,24,24);g.translate(0,.5,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,Math.abs(x)*.22-.16*y*y+.012*Math.sin(y*26)*Math.abs(x)*3);}g.computeVertexNormals();return g;})();
+const leafMat=()=>pm('#ffffff',{map:leafTex,bumpMap:leafTex,bumpScale:.12,alphaTest:.05,side:THREE.DoubleSide,roughness:.55,clearcoat:.15,emissive:0x6a6a6a,emissiveMap:leafTex});
+const petalGeo=(()=>{
+  const nu=14,nv=10,g=new THREE.PlaneGeometry(1,1,nv,nu),p=g.attributes.position,c=[];
+  const a=C3('#f3c4e2'),b=C3('#d978b8'),d=C3('#a3123f');
+  for(let i=0;i<p.count;i++){const v=p.getX(i)*2,u=p.getY(i)+.5;const w=.4*Math.pow(Math.sin(Math.PI*Math.min(1,.1+u*.82)),.75)+.02;
+    p.setXYZ(i,v*w,u*(1-.07*v*v)+.02,.42*u-.22*u*u+.05*Math.sin(v*5+u*3)*u+.06*v*v*u);
+    const k=smooth(.42+.08*Math.cos(v*9),.16,u);const col=b.clone().lerp(a,smooth(.2,1,u)).lerp(d,k);c.push(col.r,col.g,col.b);}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;
+})();
+function flowerMats(){return {pet:pm('#ffffff',{vertexColors:true,side:THREE.DoubleSide,roughness:.7,clearcoat:0,emissive:0x3a1a2e}),col:pm('#f7edc4'),sep:pm('#5d8f3c')};}
+function flower(par,pos,dir,s,F){
+  const g=new THREE.Group();g.position.copy(pos);g.quaternion.setFromUnitVectors(P3(0,0,1),dir.clone().normalize());g.scale.setScalar(s);par.add(g);
+  for(let i=0;i<5;i++)addM(g,petalGeo,F.pet).rotation.z=i/5*TAU+.2;
+  rod(g,P3(0,0,-.02),P3(0,0,.55),.045,F.col);
+  const l=[];for(let i=0;i<26;i++){const a=i*2.4,z=.2+i/26*.36;l.push({p:P3(Math.cos(a)*.085,Math.sin(a)*.085,z),s:.034});}inst(g,SPHL,F.col,l);
+  addM(g,SPH,F.sep,0,0,-.06).scale.set(.13,.13,.12);return g;
+}
+const barkTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#9a8266';g.fillRect(0,0,w,h);for(let i=0;i<420;i++){const x=Math.random()*w,y=Math.random()*h;g.strokeStyle=Math.random()<.5?'rgba(60,42,26,.4)':'rgba(205,185,155,.3)';g.lineWidth=1+Math.random()*2;g.beginPath();g.moveTo(x,y);g.lineTo(x+10+Math.random()*50,y+(Math.random()-.5)*6);g.stroke();}});
+barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;barkTex.repeat.set(5,1);
+const LEAFPOS=P3(3.4,17.5,13),LEAFSZ=6.4;  // 확대할 잎(개체 안의 자리와 크기)
+function plantBody(par){
+  const g=new THREE.Group();par.add(g);_seed=5;
+  const bark=pm('#ffffff',{map:barkTex,bumpMap:barkTex,bumpScale:.2,roughness:.85,clearcoat:0}),twig=pm('#7f9a52',{roughness:.7}),root=pm('#cdb088',{roughness:.8,clearcoat:.1});
+  const leaves=[],F=flowerMats();
+  addM(g,varTube(curveOf([P3(0,-1,0),P3(.2,3,0),P3(-.1,7,.1),P3(.2,11,0)]),24,14,t=>1.15-.3*t),bark);
+  const addLeaf=(p,dir,s)=>{const y=dir.clone().normalize();let z=P3(y.x*.3,1,y.z*.3+.35);z.addScaledVector(y,-z.dot(y)).normalize();const x=new V3().crossVectors(y,z);const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));leaves.push({p:p.clone(),q,s});};
+  const N=9;
+  for(let i=0;i<N;i++){
+    const a=i/N*TAU+.35,up=i%3===0;const R=up?5.5:11+rnd()*2,H=up?34+rnd()*2:22+rnd()*8;const s0=P3(0,5+i*.6,0);
+    const e=P3(Math.cos(a)*R,H,Math.sin(a)*R*.9);const c=curveOf([s0,P3(e.x*.3,lerp(s0.y,H,.42),e.z*.3),P3(e.x*.72,lerp(s0.y,H,.74),e.z*.72),e]);
+    addM(g,varTube(c,40,9,t=>.62-.48*t),bark);
+    for(let k=0;k<8;k++){const t=.4+k*.082;const p=c.getPointAt(Math.min(.99,t));const an=a+(k%2?1:-1)*(.7+rnd()*.7);addLeaf(p,P3(Math.cos(an),.35+rnd()*.5,Math.sin(an)),4.2+rnd()*1.6);}
+    for(let k=0;k<2;k++){const p=c.getPointAt(.55+k*.2);const an=a+(k?-.9:.9);const q=p.clone().add(P3(Math.cos(an)*4.6,3.4+rnd()*2,Math.sin(an)*4.6));const sc=curveOf([p,p.clone().lerp(q,.5).add(P3(0,.6,0)),q]);addM(g,varTube(sc,16,7,t=>.26-.16*t),twig);for(let j=0;j<4;j++)addLeaf(sc.getPointAt(.3+j*.22),P3(Math.cos(an+(j%2?1:-1)),.5,Math.sin(an+(j%2?1:-1))),3.6+rnd()*1.6);if(k===0||i%2)flower(g,q,P3(Math.cos(an)*.8,.45,Math.sin(an)*.8+.7),3.1+rnd()*.5,F);}
+    if(i%2===0)flower(g,e,P3(Math.cos(a)*.7,.7,Math.sin(a)*.7+.6),3.4,F);
+  }
+  // 확대할 잎이 달린 가지
+  addM(g,varTube(curveOf([P3(0,8,0),P3(1.2,12,5.5),P3(2.8,15.4,10.6),P3(LEAFPOS.x,LEAFPOS.y-1.2,LEAFPOS.z)]),30,8,t=>.4-.26*t),bark);
+  inst(g,leafGeo,leafMat(),leaves);
+  // 뿌리
+  for(let i=0;i<9;i++){const a=i/9*TAU+.2,L=i===0?3:6+rnd()*5,D=i===0?14:7+rnd()*6;const e=P3(Math.cos(a)*L,-1-D,Math.sin(a)*L);const c=curveOf([P3(0,0,0),P3(e.x*.35,-3.2,e.z*.35),P3(e.x*.8,-1-D*.62,e.z*.8),e]);addM(g,varTube(c,30,8,t=>.62-.52*t),root);
+    for(let k=0;k<4;k++){const p=c.getPointAt(.35+k*.16);const an=a+(k%2?1:-1)*1.1;const q=p.clone().add(P3(Math.cos(an)*2.8,-2-rnd()*2,Math.sin(an)*2.8));addM(g,varTube(curveOf([p,p.clone().lerp(q,.5).add(P3(0,.3,0)),q]),10,6,t=>.2-.15*t),root);}}
+  const soil=addM(g,new THREE.CylinderGeometry(13,12,15.6,56),tp('#7a5636',.3,{roughness:1,clearcoat:0,side:THREE.FrontSide}),0,-8.2,0);soil.renderOrder=3;
+  const top=addM(g,new THREE.CircleGeometry(13,56),pm('#6b4a2f',{roughness:1,clearcoat:0,transparent:true,opacity:.72,depthWrite:false}),0,-.38,0);top.rotation.x=-Math.PI/2;top.renderOrder=2;
+  return g;
+}
+function leafBig(par){
+  const g=new THREE.Group();par.add(g);
+  addM(g,leafGeo,leafMat()).scale.setScalar(30);
+  addM(g,varTube(curveOf([P3(0,-6,-.6),P3(.2,-3,-.2),P3(0,.6,0)]),16,10,()=>.42),pm('#93b85c'));
+  // 잎맥(뒷면으로 도드라짐)
+  addM(g,varTube(curveOf([P3(0,0,-.05),P3(0,10,-.75),P3(0,20,-2.3),P3(0,29,-4.7)]),30,8,t=>.36-.3*t),pm('#a9cc74'));
+  return g;
+}
+// 잎의 단면
+function leafSection(par){
+  const g=new THREE.Group();par.add(g);_seed=41;const S={ep:new THREE.Group(),gr:new THREE.Group(),va:new THREE.Group()};
+  Object.keys(S).forEach(k=>g.add(S[k]));
+  const W=34,D=14,VX=9.5,VY=-1.4,VR=3.9;
+  // 표피조직계
+  const eg=sbox(3.7,2,3.4,4,3.4,18,14),el=[],nl=[];
+  for(let i=0;i<9;i++)for(let j=0;j<4;j++){const x=(i-4)*3.76+(j%2?.5:-.5),z=(j-1.5)*3.5;el.push({p:P3(x,9.4,z)});nl.push({p:P3(x+.4,9.3,z+.5),s:.42});
+    if(!(i===3&&j>=2)){el.push({p:P3(x,-8.1,z)});nl.push({p:P3(x-.4,-8.1,z+.5),s:.42});}}
+  inst(S.ep,SPHL,pm('#7d55ad'),nl);inst(S.ep,eg,tp('#e6efc9',.5,{roughness:.2}),el);
+  [-1,1].forEach(s=>{const q=sbox(1.5,1.9,3.2,2.6,2.6,18,14);addM(S.ep,q,tp('#8fca63',.75),-4.1+s*1.15,-8.1,3.6);inst(S.ep,SPHL,pm('#3f8f2f'),[0,1,2,3].map(i=>({p:P3(-4.1+s*1.15,-7.9+(i%2)*.4,2.5+i*.75),s:new V3(.3,.22,.3)})));});
+  // 기본조직계: 울타리조직 + 해면조직
+  const pg=sbox(2.2,7,2.2,3,5,14,12),pl=[],cl=[];
+  for(let i=0;i<15;i++)for(let j=0;j<6;j++){const x=(i-7)*2.28+(j%2?.55:-.55),z=(j-2.5)*2.3;pl.push({p:P3(x,4.8,z)});chlList(12,2,6.6,.44).forEach(o=>cl.push({p:o.p.add(P3(x,4.8,z)),q:o.q,s:o.s}));}
+  const sg=bumpGeo(new THREE.SphereGeometry(1,16,12),.05,3),sl=[];let guard=0;
+  while(sl.length<92&&guard++<9000){const r=1.15+rnd()*.65,p=P3((rnd()-.5)*(W-2),-6.4+rnd()*6.6,(rnd()-.5)*(D-1.4));if(Math.hypot(p.x-VX,p.y-VY)<VR+r*.7)continue;if(p.y+r>1.5||p.y-r<-7.2)continue;if(Math.hypot(p.x+4.1,p.y+7)<2.1&&p.z>1)continue;if(sl.some(o=>o.p.distanceTo(p)<(o.s+r)*.86))continue;sl.push({p,s:r});
+    for(let k=0;k<6;k++){const d=new V3(rnd()-.5,rnd()-.5,rnd()-.5).normalize();cl.push({p:p.clone().addScaledVector(d,r*.8),q:new THREE.Quaternion().setFromUnitVectors(P3(0,0,1),d),s:new V3(.42,.32,.18)});}}
+  inst(S.gr,SPHL,pm('#ffffff',{map:chlTex}),cl);inst(S.gr,pg,tp('#b5de83',.34,{roughness:.25}),pl).renderOrder=2;inst(S.gr,sg,tp('#c3e59a',.36,{roughness:.25}),sl).renderOrder=2;
+  // 관다발조직계: 물관(위쪽)·체관(아래쪽)
+  const xy=pm('#5aa7dd',{side:THREE.DoubleSide}),ph=pm('#e2935a',{side:THREE.DoubleSide});
+  const pipe=(x,y,r,m)=>{const a=addM(S.va,new THREE.CylinderGeometry(r,r,D+1.2,20,1,true),m,VX+x,VY+y,.2);a.rotation.x=Math.PI/2;const b=addM(S.va,new THREE.CylinderGeometry(r*.72,r*.72,D+1.2,20,1,true),m,VX+x,VY+y,.2);b.rotation.x=Math.PI/2;const c=addM(S.va,new THREE.RingGeometry(r*.72,r,20),m,VX+x,VY+y,.2+(D+1.2)/2);};
+  [[-1.5,.9,.72],[0,1.4,.86],[1.5,.9,.72],[-.75,2.4,.52],[.8,2.5,.52],[-.1,.1,.5]].forEach(a=>pipe(a[0],a[1],a[2],xy));
+  [[-1.4,-1,.46],[-.4,-1.3,.5],[.6,-1.2,.46],[1.5,-1,.42],[0,-2.2,.42],[-.9,-2.1,.38],[.9,-2.1,.4]].forEach(a=>pipe(a[0],a[1],a[2],ph));
+  const sh=addM(S.va,new THREE.CylinderGeometry(VR-.2,VR-.2,D,40,1,true),tp('#e9f3c4',.26,{side:THREE.DoubleSide}),VX,VY,0);sh.rotation.x=Math.PI/2;sh.renderOrder=3;
+  g.S=S;return g;
+}
+function palTissue(par){
+  const g=new THREE.Group();par.add(g);_seed=99;const bl=[],cl=[],nl=[];
+  for(let i=-3;i<=3;i++)for(let j=-2;j<=1;j++){if(i===0&&j===0)continue;const x=i*(PW+.06)+(j&1?PW/2:0),z=j*(PW+.02);const y=(rnd()-.5)*.5;bl.push({p:P3(x,y,z)});nl.push({p:P3(x+(rnd()-.5),y+(rnd()-.5)*5,z),s:.95});chlList(34,PW*.88,PH*.95,.62).forEach(o=>cl.push({p:o.p.add(P3(x,y,z)),q:o.q,s:o.s}));}
+  inst(g,SPHL,pm('#ffffff',{map:chlTex,roughness:.4}),cl);inst(g,SPHL,pm('#7d55ad'),nl);inst(g,palGeoL,tp('#a9d67c',.32,{roughness:.25}),bl).renderOrder=2;
+  return g;
+}
+function epiTissue(par){
+  const g=new THREE.Group();par.add(g);const bl=[],nl=[],ml=[];
+  for(let j=-2;j<=2;j++)for(let i=-3;i<=3;i++){if(i===0&&j===0)continue;const x=i*(EW+.05)+(j&1?EW/2:0),z=j*(EW+.05),y=-.006*(x*x+z*z);bl.push({p:P3(x,y,z)});nl.push({p:P3(x,y-1.5,z),s:new V3(1.15,1.5,1.15)});mvList.forEach(p=>ml.push({p:p.clone().add(P3(x,y,z))}));}
+  inst(g,SPHL,pm('#7d55ad',{roughness:.5}),nl);inst(g,mvGeo,pm('#f6b7a8',{roughness:.5}),ml);inst(g,epiGeoL,tp('#ff8d80',.48,{emissive:0x4a120c}),bl).renderOrder=2;
+  return g;
+}
+// 작은창자(안쪽이 보이게 자름)
+const GR=-.42,RY=(x,y,z)=>new V3(x,y,z).applyAxisAngle(YUP,GR);
+function gutCut(par){
+  const g=new THREE.Group();g.rotation.y=GR;par.add(g);const L=36,R=[10,10.8,11.7,13.3];
+  const lay=[organMat('#f09a92',null,5),organMat('#f4dcb8',null,5),organMat('#c4544c',null,5)];
+  const T=(r,m)=>{m.side=THREE.DoubleSide;const c=addM(g,new THREE.CylinderGeometry(r,r,L,64,1,true,Math.PI/2,Math.PI),m);c.rotation.z=Math.PI/2;};
+  T(R[0],lay[0]);T(R[3],lay[2]);
+  for(let i=0;i<3;i++){const sh=new THREE.Shape();sh.absarc(0,0,R[i+1],-Math.PI/2,Math.PI/2,false);sh.absarc(0,0,R[i],Math.PI/2,-Math.PI/2,true);const sg=new THREE.ShapeGeometry(sh,30);
+    [-1,1].forEach(s=>{addM(g,sg,lay[i],s*L/2,0,0).rotation.y=Math.PI/2;addM(g,new THREE.BoxGeometry(L,R[i+1]-R[i],.3),lay[i],0,s*(R[i]+R[i+1])/2,0);});}
+  for(let x=-15.6;x<=15.7;x+=3.9){const h=new THREE.Group();h.position.set(x,0,0);h.rotation.y=Math.PI/2;g.add(h);addM(h,new THREE.TorusGeometry(R[0]-.5,.95,10,48,Math.PI),lay[0]).rotation.z=-Math.PI/2;}
+  const vg=capsule(.26,1.5,7),vl=[];_seed=3;
+  for(let x=-17.4;x<=17.4;x+=.86)for(let a=.12;a<=Math.PI-.12;a+=.095){const u=((x+15.6)%3.9+3.9)%3.9,near=u<.9||u>3;const r=near?R[0]-1.5:R[0]-.02;vl.push({p:P3(x+(rnd()-.5)*.25,r*Math.cos(a),-r*Math.sin(a)),q:new THREE.Quaternion().setFromUnitVectors(YUP,P3(0,-Math.cos(a),Math.sin(a))),s:.8+rnd()*.45});}
+  inst(g,vg,organMat('#f4aca2',null,1),vl);
+  return g;
+}
+
+/* ================= A. 세포의 모양과 기능 ================= */
+const gA=new THREE.Group();gA.position.x=SX.A;scene.add(gA);
+const BX=-14.5,BS=.6;                       // 몸 모형 자리, 크기
+addM(gA,new THREE.CylinderGeometry(7.4,8,1.6,48),M.dark,BX,.8,0);
+const bodyA=new THREE.Group();bodyA.position.set(BX,.6,0);bodyA.scale.setScalar(BS);gA.add(bodyA);
+sysNerve(bodyA);sysCirc(bodyA,false);addM(bodyA,siGeo,organMat('#eba08e',null,6));
+gA.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=true;});
+addSkin(bodyA,.26,false);
+// 선반
+const LV=[1.1,15.4,29.7],HX=14;
+{
+  const wd=new THREE.MeshStandardMaterial({map:woodMap,color:0xc9a27c,roughness:.5,envMapIntensity:.5});
+  LV.forEach(y=>{const b=addM(gA,new THREE.BoxGeometry(27,1,13),wd,HX,y-.5,-1);b.castShadow=b.receiveShadow=true;});
+  [-1,1].forEach(s=>[-6.6,4.6].forEach(z=>{const p=addM(gA,new THREE.CylinderGeometry(.32,.32,44,14),M.steel,HX+s*13,22,z);p.castShadow=true;}));
+}
+const CELLS=[
+  {k:'neu',name:'신경세포',lv:2,y:6.6,same:1,size:'돌기까지 합치면 1 m가 넘는 것도 있음',
+   feat:'나뭇가지가 뻗어 나온 것과 같은 모양이다.',fn:'자극을 받아들이고, 이를 다른 세포에 전달한다.',rel:'길게 뻗은 돌기로 멀리 떨어진 세포에 신호를 전달하는 데 적합해요.',
+   spot:P3(0,65.5,0),sname:'뇌와 신경',hint:'이곳에서는 <b>자극을 받아들이고 전달</b>해요. 멀리까지 뻗은 모양의 세포를 찾아봐요.'},
+  {k:'epi',name:'작은창자 상피세포',lv:1,y:5.6,same:.26,size:'길이 약 0.03 mm',
+   feat:'육면체 모양으로, 한쪽 면에 미세융털이 많이 나 있다.',fn:'소화된 영양소를 흡수한다.',rel:'미세융털 때문에 표면적이 넓어 영양소를 흡수하는 데 적합해요.',
+   spot:P3(0,17,3),sname:'작은창자 안쪽 벽',hint:'이곳에서는 <b>소화된 영양소를 흡수</b>해요. 표면적이 넓은 세포를 찾아봐요.'},
+  {k:'rbc',name:'적혈구',lv:0,y:7.2,same:.085,size:'지름 약 0.008 mm',
+   feat:'핵이 없으며, 크기가 작고 가운데가 움푹 파인 원반 모양이다.',fn:'온몸의 혈관을 이동하며 산소를 운반한다.',rel:'작고 구부러지기 쉬워 좁은 모세혈관 속을 이동하는 데 적합해요.',
+   spot:P3(1.5,41,3),sname:'혈관',hint:'이곳에서는 혈액이 흐르며 <b>산소를 운반</b>해요. 좁은 혈관을 지나갈 수 있는 작은 세포를 찾아봐요.'}
+];
+const AS={focus:null,turn:{},seen:{},placed:{},done:false,same:false,sameK:0,drag:null};
+const standMat=pm('#22262b',{roughness:.35,metalness:.4});
+CELLS.forEach(c=>{
+  c.home=P3(HX,LV[c.lv]+c.y,-1);
+  addM(gA,new THREE.CylinderGeometry(2.6,3,.7,36),standMat,HX,LV[c.lv]+.35,-1).castShadow=true;
+  c.h=new THREE.Group();c.h.position.copy(c.home);gA.add(c.h);c.spin=new THREE.Group();c.h.add(c.spin);
+  if(c.k==='neu')c.obj=neuronCell(c.spin);
+  if(c.k==='epi'){c.obj=epiCell(c.spin);c.obj.position.y=-.4;}
+  if(c.k==='rbc'){c.obj=new THREE.Group();c.spin.add(c.obj);addM(c.obj,rbcGeo,rbcMat);}
+  c.spin.rotation.set(c.k==='rbc'?.95:.28,c.k==='neu'?0:.5,c.k==='rbc'?.15:0);
+  c.spin.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=true;});
+  c.lbl=addLabel(c.name,P3(HX,LV[c.lv]-.4,6.4),'A','big');
+  c.g=glowSprite(bodyA,0xffd84d,c.spot);c.g.scale.setScalar(13);
+  c.slbl=addLabel(c.sname,P3(BX+(c.k==='neu'?-9.5:-11.5),.6+c.spot.y*BS,2),'A','hint');
+  addPick(c.h,'A',e=>grabCell(c,e),1,null,c.k==='neu'?new THREE.BoxGeometry(21,9,8):new THREE.SphereGeometry(5.4,12,10));
+});
+function glowSprite(par,col,pos){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:.5,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));s.position.copy(pos);s.renderOrder=9;par.add(s);return s;}
+const FEAT={neu:[[-7.6,2.6,0,'나뭇가지처럼 뻗은 돌기'],[-4.6,-.1,1.6,'핵'],[1.4,-1.2,0,'길게 뻗은 돌기']],epi:[[0,5.9,0,'미세융털'],[1.4,-1.8,2.1,'핵'],[-3.2,.4,2,'육면체 모양']],rbc:[[0,.7,0,'움푹 파인 가운데 · 핵이 없음'],[0,0,4,'둥근 원반 모양']]};
+CELLS.forEach(c=>{c.fl=FEAT[c.k].map(f=>{const L=addLabel(f[3],anchor(c.obj,f[0],f[1],f[2]),'A','hint');L.visible=false;return L;});});
+// 기능 보여 주기
+const FX={};
+{
+  const n=CELLS[0],e=CELLS[1],r=CELLS[2];
+  FX.neu={g:new THREE.Group(),p:[]};n.obj.add(FX.neu.g);
+  n.obj.userData.paths.forEach((c,i)=>{const s=glowSprite(FX.neu.g,0x7fe9ff,P3(0,0,0));s.scale.setScalar(1.7);s.material.opacity=1;FX.neu.p.push({s,c,t:-i*.16});});
+  FX.epi={g:new THREE.Group(),p:[]};e.obj.add(FX.epi.g);
+  const nm=['#ffd34d','#7cc4ff','#b48cf0'].map(h=>new THREE.MeshBasicMaterial({color:h,toneMapped:false}));
+  for(let i=0;i<22;i++){const m=addM(FX.epi.g,SPHL,nm[i%3]);m.scale.setScalar(.2);FX.epi.p.push({m,x:(Math.random()-.5)*3,z:(Math.random()-.5)*3,t:i/22});}
+  // 좁은 모세혈관
+  const g=new THREE.Group();gA.add(g);FX.rbc={g,p:[]};const y=LV[0]+1.75;
+  const cv=curveOf([P3(HX-13.6,y,4.2),P3(HX-7,y,4.4),P3(HX,y+.1,4.5),P3(HX+7,y,4.4),P3(HX+13.6,y,4.2)]);
+  const cap=addM(g,varTube(cv,70,18,t=>.78+.8*Math.pow(Math.abs(t-.5)*2,2.2)),tp('#f2a8a0',.36,{side:THREE.DoubleSide}));cap.renderOrder=3;
+  for(let i=0;i<9;i++){const m=addM(g,rbcGeo,rbcMat);FX.rbc.p.push({m,t:i/9});}FX.rbc.c=cv;
+  FX.rbc.l=addLabel('좁은 모세혈관을 지나가는 적혈구',P3(HX,y+2.5,5),'A','ps');
+  FX.neu.l=addLabel('신호 전달 →',P3(HX+5.6,LV[2]+10.4,0),'A','ps');FX.epi.l=addLabel('영양소 흡수 ↓',P3(HX+6.8,LV[1]+10.8,0),'A','ps');
+}
+function stepA(dt,time){
+  CELLS.forEach(c=>{
+    const on=!!AS.placed[c.k];FX[c.k].g.visible=on&&AS.sameK<.5;setLabel(FX[c.k].l,null,null,on&&!AS.focus&&!AS.same);
+    c.g.material.opacity=on?.28:.3+.22*Math.sin(time*3+c.lv);c.g.material.color.set(on?0x7fe08f:0xffd84d);
+    setLabel(c.slbl,on?`${c.sname}<br>${c.name}`:c.sname,null,!AS.focus);c.slbl.anchor.x=isMobile()?BX-(c.k==='epi'?4.5:8):BX-(c.k==='neu'?9.5:11.5);setCls(c.slbl,on?'ps':'hint');
+    c.fl.forEach(L=>L.visible=AS.focus===c.k);
+    setLabel(c.lbl,AS.same?`${c.name}<br><span style="font-weight:500;font-size:.82em">${c.size}</span>`:c.name,null,!AS.focus||AS.focus===c.k);
+    if(!c.busy)c.spin.scale.setScalar(lerp(1,c.same,AS.sameK));
+  });
+  FX.neu.p.forEach(o=>{o.t+=dt*.42;if(o.t>1.25)o.t=-.1;const v=o.t>=0&&o.t<=1;o.s.visible=v;if(v)o.c.getPointAt(o.t,o.s.position);});
+  FX.epi.p.forEach(o=>{o.t+=dt*.22;if(o.t>1){o.t=0;o.x=(Math.random()-.5)*3;o.z=(Math.random()-.5)*3;}const y=lerp(9,-5.4,o.t);o.m.position.set(o.x+Math.sin(time*2+o.x*5)*.12,y,o.z);o.m.scale.setScalar(o.t>.94?.2*(1-o.t)/.06:.2);});
+  FX.rbc.p.forEach(o=>{o.t=(o.t+dt*.07)%1;FX.rbc.c.getPointAt(o.t,o.m.position);const k=1-Math.pow(Math.abs(o.t-.5)*2,1.6);const s=.27;o.m.rotation.set(0,0,Math.PI/2+(1-k)*.5*Math.sin(o.t*30));o.m.scale.set(s*(1-.3*k),s*(1+1.1*k),s*(1-.3*k));});
+}
+function rotCell(c,dx,dy){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*.011,dx*.011,0));c.spin.quaternion.premultiply(q);AS.turn[c.k]=(AS.turn[c.k]||0)+Math.hypot(dx,dy)*.011;
+  if(AS.turn[c.k]>2.2&&!AS.seen[c.k]){AS.seen[c.k]=true;sndIn();say(`<b>${c.name}</b> · ${c.feat}`,4600);refreshA();}}
+function nearSpot(x,y){
+  let best=null,bd=1e9;const w=new V3();
+  CELLS.forEach(c=>{w.copy(c.spot);bodyA.localToWorld(w);const s=toScreen(w);w.y+=(c.k==='rbc'?6.5:9)*BS;const s2=toScreen(w);const R=Math.max(44,Math.hypot(s2[0]-s[0],s2[1]-s[1])*1.25);const d=Math.hypot(s[0]-x,s[1]-y)/R;if(d<1&&d<bd){bd=d;best=c;}});return best;
+}
+function grabCell(c,e){
+  if(c.busy)return null;
+  if(AS.focus===c.k){let px=e.clientX,py=e.clientY;return {move(ev){rotCell(c,ev.clientX-px,ev.clientY-py);px=ev.clientX;py=ev.clientY;}};}
+  if(AS.focus)return {up(ev,tap){if(tap)focusCell(c.k);}};
+  const plane=new THREE.Plane(new V3(0,0,1),-9);let started=false;
+  return {
+    move(ev,moved){if(!moved)return;if(AS.same)setSame(false);const p=rayPlane(ev,plane);if(!p)return;started=true;c.h.position.set(p.x-SX.A,p.y,p.z);const k=clamp((HX-6-c.h.position.x)/14,0,1);c.h.scale.setScalar(lerp(1,.55,k));},
+    up(ev,tap){
+      if(tap){focusCell(c.k);return;}if(!started)return;
+      const s=nearSpot(ev.clientX,ev.clientY);
+      if(!s){cellHome(c);return;}
+      if(s!==c){sndNo();say(`<b>${s.sname}</b> · ${s.hint}`,4600);cellHome(c);return;}
+      placeCell(c);
+    }
+  };
+}
+function cellHome(c){c.busy=true;const p0=c.h.position.clone(),s0=c.h.scale.x;tween(.5,k=>{c.h.position.lerpVectors(p0,c.home,k);c.h.scale.setScalar(lerp(s0,1,k));},()=>{c.busy=false;});}
+function placeCell(c){
+  c.busy=true;const w=c.spot.clone().multiplyScalar(BS).add(bodyA.position);const p0=c.h.position.clone(),s0=c.h.scale.x;sndIn();
+  tween(.55,k=>{c.h.position.lerpVectors(p0,w,k);c.h.scale.setScalar(lerp(s0,.05,k));},()=>{
+    const first=!AS.placed[c.k];AS.placed[c.k]=true;say(`<b>${c.name}</b> · ${c.fn} ${c.rel}`,6200);
+    c.h.position.copy(c.home);tween(.5,k=>c.h.scale.setScalar(lerp(.05,1,k)),()=>{c.busy=false;});if(first)refreshA();
+  });
+}
+function focusCell(k){AS.focus=k;if(AS.same)setSame(false);const c=CELLS.find(x=>x.k===k);sndClick(900);say(`<b>${c.name}</b>를 끌어 이리저리 돌려 보며 모양의 특징을 찾아봐요.`,3600);goView('A');buildBar();}
+function setSame(on){AS.same=on;const a=AS.sameK,b=on?1:0;tween(1.1,k=>AS.sameK=lerp(a,b,k));if(on)say('세 세포를 <b>같은 배율</b>로 놓았어요. 세포는 종류에 따라 모양뿐 아니라 <b>크기</b>도 달라요.',5000);buildBar();}
+
+/* ================= B·C. 구성 단계 이어서 확대하기 ================= */
+const ZC=24;                               // 확대 장면의 가운데 높이
+function matsOf(root){const s=new Set();root.traverse(o=>{if(o.material)s.add(o.material);});return [...s];}
+function prepMats(root){return matsOf(root).map(m=>{Object.assign(m.userData,{b:m.opacity,t:m.transparent,dw:m.depthWrite});return m;});}
+function applyOp(st,op){
+  st.mats.forEach(m=>{const u=m.userData;const o=u.b*op*(st.dim&&u.sys?st.dim[u.sys]:1)*(u.ghost?st.ghost:1);
+    if(u.prepass){m.visible=op*(u.ghost?st.ghost:1)>.04;return;}
+    m.opacity=o;m.transparent=u.t||o<.995;m.depthWrite=u.dw&&o>.45;m.visible=o>.004;});
+}
+function makeZoom(id,defs){
+  const g=new THREE.Group();g.position.set(SX[id],ZC,0);scene.add(g);
+  const Z={id,g,z:0,zT:0,base:0,free:false,idle:9,seen:{0:true},cur:0,drag:false,st:[]};
+  defs.forEach((d,k)=>{
+    const outer=new THREE.Group();g.add(outer);const con=new THREE.Group();con.position.copy(d.center).multiplyScalar(-1);outer.add(con);
+    const root=d.build(con);
+    if(d.sys)Object.keys(d.sys).forEach(s=>matsOf(d.sys[s](root)).forEach(m=>m.userData.sys=s));
+    const st=Object.assign({},d,{outer,con,root,mats:prepMats(con),ghost:1,labels:[]});
+    if(d.focus){st.f=d.focus.clone().sub(d.center);
+      const a=anchor(con,d.focus.x,d.focus.y,d.focus.z);st.ring=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex,color:0xffe14d,transparent:true,depthWrite:false,depthTest:false}));st.ring.renderOrder=12;a.add(st.ring);
+      const la=anchor(con,d.focus.x+(d.lo?d.lo[0]:0),d.focus.y+(d.lo?d.lo[1]:0),d.focus.z);
+      const L=addLabel('＋ '+defs[k+1].sub+' 확대',la,id,'en');tapLabel(L,()=>goStage(Z,k+1));st.zl=L;
+      addPick(a,id,()=>Math.abs(Z.z-k)<.25?{pass:true,up(ev,tap){if(tap)goStage(Z,k+1);}}:null,(d.fr||4));
+    }
+    (d.labels||[]).forEach(l=>{const L=addLabel(l[3],anchor(con,l[0],l[1],l[2]),id,l[4]||'dim');L.sys=l[5];st.labels.push(L);});
+    Z.st.push(st);
+  });
+  Z.st.forEach((s,k)=>{const n=Z.st[k+1];if(!n)return;s.r=s.embed?n.fit/(s.fit*s.embed):s.r;});
+  return Z;
+}
+function tapLabel(L,fn){L.el.style.pointerEvents='auto';L.el.style.cursor='pointer';L.el.addEventListener('click',fn);}
+function drawZoom(Z,time){
+  const z=Z.z;
+  Z.st.forEach((s,k)=>{
+    const t=z-k;let vis=false,op=0;
+    if(t>=0&&t<1){
+      vis=true;if(s.r){const S=Math.pow(s.r,t);const p=s.f.clone().multiplyScalar(s.fit*(1-smooth(0,1,t)));s.outer.scale.setScalar(s.fit*S);s.outer.position.copy(p).addScaledVector(s.f,-s.fit*S);
+        op=1-smooth(.12,Math.min(.72,Math.log(5)/Math.log(s.r)),t);}
+      else{s.outer.scale.setScalar(s.fit);s.outer.position.set(0,0,0);op=1;}
+    }else if(t<0&&t>=-1){
+      const q=Z.st[k-1],u=t+1;if(u>0||q.embed){vis=true;s.outer.scale.setScalar(s.fit*Math.pow(q.r,u-1));s.outer.position.copy(q.f).multiplyScalar(q.fit*(1-smooth(0,1,u)));op=q.embed?1:smooth(.18,.62,u);}
+      s.ghost=smooth(0,.8,u);
+    }
+    if(t>=0)s.ghost=1;
+    if(op<.005)vis=false;
+    s.outer.visible=vis;if(vis)applyOp(s,op);
+    const near=Math.abs(t)<.16;
+    s.labels.forEach(L=>{L.visible=near&&(!L.sys||!s.sysOn||L.sys===s.sysOn);});
+    if(s.ring){const near2=near&&!(s.key==='기관계'&&s.sysOn!=='dig')&&!(s.pick&&s.pick!=='gr');s.ring.visible=near2;s.ring.scale.setScalar((s.fr||4)*2*(1+.08*Math.sin(time*4))/1);s.zl.visible=near2;}
+  });
+}
+function goStage(Z,k){Z.zT=clamp(k,0,Z.st.length-1);Z.free=false;Z.idle=9;sndClick(700+k*140);}
+function stepZoom(Z,dt,time){
+  if(!Z.drag){Z.idle+=dt;if(Z.idle>.45){const d0=Z.zT-Z.base;Z.zT=Z.free?(Math.abs(d0)<.15?Z.base:d0>0?Math.ceil(Z.zT-.1):Math.floor(Z.zT+.1)):Math.round(Z.zT);Z.base=Z.zT;Z.free=false;}}
+  const d=Z.zT-Z.z;Z.z=Math.abs(d)<.0008?Z.zT:Z.z+d*(1-Math.exp(-dt*4.2));
+  if(Z.id==='B'&&Z.st[1].sysOn!=='dig'&&Z.z>1.2){setSys('dig');say('소화계 안의 <b>작은창자</b>로 들어가요.',2600);}
+  if(Z.id==='C'&&Z.st[2].pick&&Math.abs(Z.z-2)>.3)setTis(null);
+  const k=Math.round(Z.z);if(Math.abs(Z.z-k)<.12&&!Z.seen[k]){Z.seen[k]=true;refreshZ();}
+  if(k!==Z.cur){Z.cur=k;buildBar();updLadder(true);}
+  const D=Z.st[2].dim;if(D&&Z.st[2].dimT)Object.keys(D).forEach(s=>D[s]+=(Z.st[2].dimT[s]-D[s])*Math.min(1,dt*7));
+  drawZoom(Z,time);updLadder();
+}
+const ringTex=canvasTex(128,128,(g,w,h)=>{g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(64,64,56,0,TAU);g.stroke();g.globalAlpha=.3;g.lineWidth=2;g.beginPath();g.arc(64,64,48,0,TAU);g.stroke();});
+
+const SYSN={dig:'소화계',cir:'순환계',res:'호흡계',exc:'배설계'};
+const SYSI={dig:'음식물의 소화와 흡수를 담당해요. 입, 식도, 위, 작은창자, 큰창자 등이 모여 있어요.',cir:'산소, 이산화 탄소, 영양소 등을 운반해요. 심장, 혈관, 혈액 등이 모여 있어요.',res:'기체 교환을 담당해요. 코, 기관, 기관지, 폐가 모여 있어요.',exc:'오줌의 생성과 배설을 담당해요. 콩팥, 오줌관, 방광, 요도가 모여 있어요.'};
+const TISN={ep:'표피조직계',gr:'기본조직계',va:'관다발조직계'};
+const TISI={ep:'잎의 바깥쪽을 덮어 내부를 보호하고 물질의 출입을 조절해요.',gr:'<b>울타리조직</b>과 <b>해면조직</b> 등이 모여 광합성, 호흡, 저장 등을 해요.',va:'<b>물관</b>과 <b>체관</b>이 있어 물과 양분을 운반해요.'};
+let sysG={};
+const ZB=makeZoom('B',[
+  {key:'개체',sub:'사람',def:'여러 <b>기관계</b>가 모여 이루어진 독립된 하나의 생물',center:P3(0,3,0),fit:.285,focus:P3(0,30.6,0),embed:1,fr:15,lo:[22,8],
+   build(c){const g=new THREE.Group();c.add(g);addSkin(g,.5,true);return g;}},
+  {key:'기관계',sub:'소화계',only:'동물에만 있는 단계',def:'서로 관련된 기능을 수행하는 <b>기관</b>들의 모임',center:P3(0,30.6,0),fit:.6,focus:P3(0,17.4,3),r:8,fr:8,lo:[17,-9],
+   build(c){const g=new THREE.Group();c.add(g);sysG={dig:sysDigest(g),cir:sysCirc(g,true),res:sysResp(g),exc:sysExcr(g)};['cir','res','exc'].forEach(k=>sysG[k].visible=false);const s=addSkin(g,.13,true);s.userData.ghost=true;g.traverse(o=>{if(o.material&&o.material.userData.prepass)o.material.userData.ghost=true;});return g;},
+   labels:[[8,59.6,6,'입','dim','dig'],[7,48,0,'식도','dim','dig'],[14,33,2,'위','dim','dig'],[-13,38,2,'간','dim','dig'],[-14.5,20,2,'큰창자','dim','dig'],
+     [8,41.5,3,'심장','dim','cir'],[9,54,0,'혈관','dim','cir'],[-7.6,61.8,7,'코','dim','res'],[5.4,52,0,'기관','dim','res'],[-6,47.8,0,'기관지','dim','res'],[14,39,2,'폐','dim','res'],[12,28.6,0,'콩팥','dim','exc'],[7.4,18,0,'오줌관','dim','exc'],[7.6,9,1,'방광','dim','exc'],[-5,4,1,'요도','dim','exc']]},
+  {key:'기관',sub:'작은창자',def:'여러 <b>조직</b>이 모여 일정한 형태를 이루고 특정 기능을 수행하는 단계',center:RY(0,0,-3),fit:1,focus:RY(1.9,-3.4,-8.6),r:7,fr:3.2,lo:[0,-6],
+   build:gutCut,labels:[[-12,-6.4,-7,'상피조직','hint'],[-19,12.4,1,'근육조직','hint'],[7,15.4,0,'작은창자 · 안쪽이 보이게 자른 모습']].map(a=>{const v=RY(a[0],a[1],a[2]);return [v.x,v.y,v.z].concat(a.slice(3));})},
+  {key:'조직',sub:'상피조직',def:'모양과 기능이 비슷한 <b>세포</b>들의 모임',center:P3(0,0,0),fit:1.2,focus:P3(0,0,0),embed:1,fr:3.6,lo:[0,-8.4],
+   box:[[-14.5,-4.6,-10.5],[14.5,5.6,10.5]],build:epiTissue,labels:[[-10,7,0,'모양이 비슷한 상피세포가 나란히 모여 있음']]},
+  {key:'세포',sub:'상피세포',def:'동물의 몸을 구성하는 기본 단위',center:P3(0,0,0),fit:3.1,
+   box:[[-2,-4,-2],[2,5.4,2]],build:epiCell,labels:[[2.6,5.2,0,'미세융털','hint'],[2.8,-1.6,1,'핵','hint'],[-3,.6,1.4,'세포막','hint'],[1.2,2,2.2,'세포질','hint']]}
+]);
+const ZCz=makeZoom('C',[
+  {key:'개체',sub:'무궁화',def:'여러 <b>기관</b>이 모여 이루어진 독립된 하나의 생물',center:P3(0,9,0),fit:.76,focus:P3(LEAFPOS.x,LEAFPOS.y+12*LEAFSZ/30,LEAFPOS.z),embed:LEAFSZ/30,fr:3.6,lo:[6.5,-4],
+   build:plantBody,labels:[[-11,33,4,'꽃'],[-5.4,6,2,'줄기'],[10,-9,6,'뿌리'],[15,25,2,'잎']]},
+  {key:'기관',sub:'잎',def:'여러 <b>조직계</b>가 모여 일정한 형태를 이루고 특정 기능을 수행하는 단계',center:P3(0,12,0),fit:1.05,focus:P3(4.2,13.2,-.4),r:8,fr:2.6,lo:[0,-4.6],
+   build:leafBig,labels:[[-12,24,0,'잎']]},
+  {key:'조직계',sub:'기본조직계',only:'식물에만 있는 단계',def:'여러 <b>조직</b>이 모여 공통의 기능을 하는 단계',center:P3(0,.6,0),fit:1,focus:P3(-6,4.8,5),r:2.4,fr:4.4,lo:[0,0],
+   box:[[-17.5,-9.3,-7.3],[17.5,10.6,7.6]],build:leafSection,sys:{ep:g=>g.S.ep,gr:g=>g.S.gr,va:g=>g.S.va},dim:{ep:1,gr:1,va:1},
+   labels:[[-13,11.8,4,'표피조직계','hint'],[2,-5,8,'기본조직계','hint'],[15.4,-3,9,'관다발조직계','hint']]},
+  {key:'조직',sub:'울타리조직',def:'모양과 기능이 비슷한 <b>세포</b>들의 모임',center:P3(0,0,0),fit:1.18,focus:P3(0,0,0),embed:1,fr:4.4,lo:[0,-9],
+   box:[[-17.6,-7.5,-11],[17.6,7.5,6.7]],build:palTissue,labels:[[-9,9,0,'모양이 비슷한 잎살세포가 빽빽하게 모여 있음']]},
+  {key:'세포',sub:'잎살세포',def:'식물의 몸을 구성하는 기본 단위',center:P3(0,0,0),fit:2.1,
+   build:palCell,labels:[[3,5,1,'엽록체','hint'],[3.2,-.8,1,'핵','hint'],[-3.4,3,1,'세포벽','hint'],[-3,-3,1,'세포막','hint'],[1.4,-5.4,2,'세포질','hint']]}
+]);
+const ZZ={B:ZB,C:ZCz};
+ZB.sysSeen={dig:false};ZCz.tisSeen={};ZB.st[1].sysOn='dig';
+function setSys(k){ZB.st[1].sysOn=k;Object.keys(sysG).forEach(s=>sysG[s].visible=s===k);ZB.st[1].sub=SYSN[k];ZB.sysSeen[k]=true;ZB.st[1].zoomOk=k==='dig';buildBar();updLadder(true);refreshZ();}
+function setTis(k){const s=ZCz.st[2];s.pick=k;s.sub=TISN[k||'gr'];s.dimT={ep:1,gr:1,va:1};if(k){Object.keys(s.dimT).forEach(x=>s.dimT[x]=x===k?1:.07);ZCz.tisSeen[k]=true;}buildBar();updLadder(true);refreshZ();}
+// 조직계 누르기(잎 단면)
+{
+  const s=ZCz.st[2];const box=(k,w,h,d,x,y,z)=>{const a=anchor(s.con,x,y,z);addPick(a,'C',()=>Math.abs(ZCz.z-2)<.2?{pass:true,up(ev,tap){if(tap)pickTis(k);}}:null,1,null,new THREE.BoxGeometry(w,h,d));};
+  box('ep',34,2,14,0,9.4,0);box('ep',34,2,14,0,-8.1,0);box('va',6.4,7,14.6,9.5,-1.4,.2);box('gr',34,15,13.6,0,.8,0);
+  ['ep','gr','va'].forEach((k,i)=>tapLabel(s.labels[i],()=>pickTis(k)));
+}
+function pickTis(k){sndClick(900);const s=ZCz.st[2];if(s.pick===k){setTis(null);return;}setTis(k);say(`<b>${TISN[k]}</b> · ${TISI[k]}`,4800);}
+function pickSys(k){sndClick(900);setSys(k);say(`<b>${SYSN[k]}</b> · ${SYSI[k]}`,4800);}
+
+/* 확대 사다리 */
+const lad=$('#ladder');let ladId=null;
+function buildLadder(){
+  const Z=ZZ[tab];const on=tab!=='A'&&mode==='z';lad.hidden=!on;$('#cap').hidden=!on;document.body.classList.toggle('zoom',on);if(!on)return;ladId=tab;
+  lad.innerHTML='<div class="lt">크게 보기</div><div class="tr"><i class="th"></i>'+Z.st.map((s,k)=>`<div class="nd${s.only?' only':''}" data-k="${k}" style="top:${k*25}%"><u></u><span><b>${s.key}</b><em>${s.sub}</em>${s.only?`<small>${s.only}</small>`:''}</span></div>`).join('')+'</div><div class="lt">확대</div>';
+  lad.firstChild.textContent='전체';updLadder(true);
+}
+function updLadder(full){
+  const Z=ZZ[tab];if(lad.hidden||!Z||ladId!==tab)return;
+  const th=lad.querySelector('.th');th.style.top=(Z.z*25)+'%';
+  if(full){lad.querySelectorAll('.nd').forEach((n,k)=>{n.classList.toggle('on',k===Z.cur);n.querySelector('em').textContent=Z.st[k].sub;});
+    const s=Z.st[Z.cur];$('#cap').innerHTML=`<b>${s.key}</b><span class="cs">${s.sub}</span><p>${s.def}</p>`;}
+}
+function ladZ(e){const r=lad.querySelector('.tr').getBoundingClientRect();return clamp((e.clientY-r.top)/r.height*4,0,4);}
+lad.addEventListener('pointerdown',e=>{
+  const Z=ZZ[tab];if(!Z)return;ensureAudio();e.preventDefault();e.stopPropagation();const nd=e.target.closest('.nd');const y0=e.clientY;let mv=false;
+  const m=ev=>{if(!mv&&Math.abs(ev.clientY-y0)<5)return;mv=true;Z.drag=true;Z.free=false;Z.zT=ladZ(ev);};
+  const u=ev=>{removeEventListener('pointermove',m);removeEventListener('pointerup',u);removeEventListener('pointercancel',u);Z.drag=false;Z.idle=9;if(!mv)goStage(Z,nd?+nd.dataset.k:Math.round(ladZ(ev)));};
+  addEventListener('pointermove',m);addEventListener('pointerup',u);addEventListener('pointercancel',u);
+});
+stage.addEventListener('wheel',e=>{if(place()!=='B'&&place()!=='C')return;e.preventDefault();e.stopPropagation();const Z=ZZ[tab];Z.zT=clamp(Z.zT+clamp(e.deltaY,-120,120)*-.0026,0,4);Z.free=true;Z.idle=0;},{capture:true,passive:false});
+let pin=0;
+stage.addEventListener('touchstart',e=>{pin=e.touches.length===2?Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY):0;},{capture:true,passive:true});
+stage.addEventListener('touchmove',e=>{if(!pin||e.touches.length!==2||(place()!=='B'&&place()!=='C'))return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);const Z=ZZ[tab];Z.zT=clamp(Z.zT+Math.log2(d/pin)*.9,0,4);Z.free=true;Z.idle=0;pin=d;},{capture:true,passive:true});
+
+/* ================= 순서 맞추기 ================= */
+const gO=new THREE.Group();gO.position.x=SX.O;scene.add(gO);
+const COLS=['세포','조직','조직계','기관','기관계','개체'];
+const padGeo=new THREE.CylinderGeometry(5,5.3,1,48),baseGeo=new THREE.CylinderGeometry(4.3,4.5,.7,44);
+const padMat=new THREE.MeshStandardMaterial({map:woodMap,color:0xb98e66,roughness:.55}),ringM=basic(0xffd84d,.75);
+let cmp=false;
+function miniOf(st,ht,wd,ex){
+  const h=new THREE.Group();const c=st.con.clone(true);if(ex)c.add(ex.con.clone(true));const map=new Map();
+  c.traverse(o=>{if(o.isSprite||(o.userData&&o.userData.p)){o.visible=false;}else if(o.material){if(!map.has(o.material)){const m=o.material.clone();const u=o.material.userData;m.opacity=u.b;m.transparent=u.t;m.depthWrite=u.dw;m.visible=true;if(u.ghost)m.visible=false;else if(st.key==='개체'&&!u.prepass&&u.t)m.opacity=Math.min(1,u.b*1.5);map.set(o.material,m);}o.material=map.get(o.material);}});
+  h.add(c);const b=new THREE.Box3();c.updateMatrixWorld(true);
+  c.traverse(o=>{if(st.box||!o.isMesh||!o.visible||!o.material.visible||o.isInstancedMesh)return;let v=true;o.traverseAncestors(a=>{if(!a.visible)v=false;});if(v)b.expandByObject(o);});
+  if(st.box)b.set(P3(...st.box[0]),P3(...st.box[1])).translate(c.position);
+  const s=b.getSize(new V3()),k=Math.min(ht/s.y,wd/Math.max(s.x,s.z));const ce=b.getCenter(new V3());c.position.sub(ce).multiplyScalar(k);c.position.y+=s.y*k/2;c.scale.multiplyScalar(k);
+  return h;
+}
+function makeBoard(id){
+  const Z=ZZ[id],B={id,g:new THREE.Group(),pads:[],pc:[],slot:[null,null,null,null,null],done:false};gO.add(B.g);
+  const order=[4,3,2,1,0];             // 세포 → 개체
+  const colOf=order.map(k=>COLS.indexOf(Z.st[k].key));
+  for(let i=0;i<5;i++){const p=new THREE.Group();const m=addM(p,padGeo,padMat);m.castShadow=m.receiveShadow=true;const r=addM(p,new THREE.TorusGeometry(4.75,.12,8,56),ringM.clone());r.rotation.x=Math.PI/2;B.g.add(p);B.pads.push({g:p,m,r,col:colOf[i]});}
+  const mk=(st,i,name,sub)=>{const g=new THREE.Group();const b=addM(g,baseGeo,pm(id==='B'?'#8d4b4f':'#4c7a44',{roughness:.45}),0,.35,0);b.castShadow=b.receiveShadow=true;
+    const m=miniOf(st,st.key==='개체'?11.5:st.key==='기관계'?10:7.4,st.key==='개체'?8.6:7.8,st.key==='조직'?Z.st[4]:null);m.position.y=.75;g.add(m);m.traverse(o=>{if(o.isMesh&&o.visible&&!o.material.transparent)o.castShadow=true;});
+    B.g.add(g);const p={g,i,name,sub,slot:-1,busy:false,b:B};p.lbl=addLabel(`<b>${name}</b><br><span class="sm">${sub}</span>`,anchor(g,0,-.6,5.6),'O','pc');addPick(g,'O',e=>grabPiece(p,e),1,P3(0,4.4,0),new THREE.CylinderGeometry(4.6,4.6,9.6,12));B.pc.push(p);return p;};
+  order.forEach((k,i)=>mk(Z.st[k],i,Z.st[k].key,Z.st[k].sub));
+  return B;
+}
+const BD={B:makeBoard('B'),C:makeBoard('C')};
+// 다른 생물에만 있는 단계(함정)
+(function(){
+  const add=(B,st,name,sub)=>{const g=new THREE.Group();addM(g,baseGeo,pm(B.id==='B'?'#8d4b4f':'#4c7a44',{roughness:.45}),0,.35,0).castShadow=true;const m=miniOf(st,st.key==='기관계'?10:7.4,7.8);m.position.y=.75;g.add(m);B.g.add(g);const p={g,i:-1,name,sub,slot:-1,busy:false,b:B};p.lbl=addLabel(`<b>${name}</b><br><span class="sm">${sub}</span>`,anchor(g,0,-.6,5.6),'O','pc');addPick(g,'O',e=>grabPiece(p,e),1,P3(0,4.4,0),new THREE.CylinderGeometry(4.6,4.6,9.6,12));B.pc.push(p);};
+  add(BD.B,ZCz.st[2],'조직계','기본조직계');add(BD.C,ZB.st[1],'기관계','소화계');
+})();
+const HOMEORD={B:[3,1,5,0,4,2],C:[1,5,3,4,0,2]};
+const lblSmall=addLabel('작은 단계',P3(-24,-1,2),'O','hint'),lblBig=addLabel('큰 단계',P3(24,-1,2),'O','hint');
+const gapL=[addLabel('동물에는 없음',P3(0,3,0),'O','rs'),addLabel('식물에는 없음',P3(0,3,0),'O','rs')],rowL=[addLabel('동물',P3(0,0,0),'O','big'),addLabel('식물',P3(0,0,0),'O','big')];
+const colX=c=>(c-2.5)*11.4,rowZ=id=>id==='B'?-11:11;
+function padPos(B,i){return cmp?{x:colX(B.pads[i].col),z:rowZ(B.id),h:.8+B.pads[i].col*.75}:{x:(i-2)*11.6,z:-7,h:1+i*1.15};}
+function homePos(B,p){const n=HOMEORD[B.id].indexOf(B.pc.indexOf(p));return innerWidth<innerHeight?P3((n%3-1)*15,0,9+Math.floor(n/3)*19):P3((n-2.5)*11,0,11);}
+function pcPos(B,p){if(p.slot<0)return homePos(B,p);const q=padPos(B,p.slot);return P3(q.x,q.h,q.z);}
+function layout(anim){
+  ['B','C'].forEach(id=>{const B=BD[id];B.g.visible=cmp||tab===id;
+    B.pads.forEach((d,i)=>{const q=padPos(B,i),p0=d.g.position.clone(),h0=d.m.scale.y,p1=P3(q.x,0,q.z);const set=k=>{d.g.position.lerpVectors(p0,p1,k);const h=lerp(h0,q.h,k);d.m.scale.y=h;d.m.position.y=h/2;d.r.position.y=h+.05;};if(anim)tween(.9,set);else set(1);});
+    B.pc.forEach(p=>{p.g.visible=!(cmp&&p.i<0);const a=p.g.position.clone(),b=pcPos(B,p);if(anim){p.busy=true;tween(.9,k=>{p.g.position.lerpVectors(a,b,k);p.g.position.y+=Math.sin(k*Math.PI)*2;},()=>{p.busy=false;});}else p.g.position.copy(b);p.lbl.visible=p.g.visible&&B.g.visible;setCls(p.lbl,cmp&&(p.name==='조직계'||p.name==='기관계')?'pc en':'pc');});
+  });
+  lblSmall.visible=lblBig.visible=!cmp;const pr=innerWidth<innerHeight;setLabel(lblSmall,null,pr?P3(-22.4,13,-7):P3(-31.6,.6,-6));setLabel(lblBig,null,pr?P3(22.4,21,-7):P3(32,3,-6));
+  gapL.forEach((L,i)=>setLabel(L,null,P3(colX(i?4:2),2,rowZ(i?'C':'B')),cmp));rowL.forEach((L,i)=>setLabel(L,null,P3(colX(-.75),3,rowZ(i?'C':'B')),cmp&&!isMobile()));
+}
+function flyTo(p,done){const a=p.g.position.clone(),b=pcPos(p.b,p);p.busy=true;tween(.4,k=>{p.g.position.lerpVectors(a,b,k);p.g.position.y+=Math.sin(k*Math.PI)*1.5;},()=>{p.busy=false;if(done)done();});}
+function grabPiece(p,e){
+  const B=p.b;if(p.busy||cmp||B.id!==tab)return null;
+  const plane=new THREE.Plane(new V3(0,1,0),-7);let st=false;
+  return {
+    move(ev,moved){if(!moved)return;const q=rayPlane(ev,plane);if(!q)return;st=true;if(p.slot>=0){B.slot[p.slot]=null;p.slot=-1;}p.g.position.set(clamp(q.x-SX.O,-40,40),6,clamp(q.z,-20,36));},
+    up(ev,tap){
+      if(tap){say(`<b>${p.name}</b>(${p.sub})을(를) 끌어 알맞은 받침대에 올려요. 왼쪽이 가장 작은 단계예요.`,3400);return;}if(!st)return;
+      // 손가락이 놓인 화면 위치에서 가장 가까운 받침대 찾기
+      const sc=B.pads.map(d=>{const h=d.m.scale.y;return toScreen(P3(SX.O+d.g.position.x,h+2.5,d.g.position.z));});const gap=Math.hypot(sc[1][0]-sc[0][0],sc[1][1]-sc[0][1]);
+      let bi=-1,bd=1e9;sc.forEach((s,i)=>{const d=Math.hypot((s[0]-ev.clientX),(s[1]-ev.clientY)*.75);if(d<bd){bd=d;bi=i;}});
+      if(bd>Math.max(gap*.95,46))bi=-1;
+      if(bi>=0&&p.i<0){sndNo();say(p.name==='조직계'?'<b>조직계</b>는 식물에만 있는 단계예요. 동물의 구성 단계에는 없어요.':'<b>기관계</b>는 동물에만 있는 단계예요. 식물의 구성 단계에는 없어요.',4800);bi=-1;}
+      if(bi>=0){const o=B.slot[bi];if(o){o.slot=-1;flyTo(o);}B.slot[bi]=p;p.slot=bi;sndClick(700+bi*110);}
+      flyTo(p,()=>checkBoard(B));
+    }
+  };
+}
+function checkBoard(B){
+  if(B.slot.some(s=>!s)){if(B.done){B.done=false;}return;}
+  const bad=B.slot.filter((s,i)=>s.i!==i);
+  if(!bad.length){if(B.ok)return;B.ok=true;celebrate();B.slot.forEach((s,i)=>tween(.5+i*.12,k=>{const j=clamp(k*(.5+i*.12)-i*.12,0,.5)*2;if(!s.busy)s.g.position.y=pcPos(B,s).y+Math.sin(j*Math.PI)*3;}));
+    say(B.id==='B'?'동물의 구성 단계는 <b>세포 → 조직 → 기관 → 기관계 → 개체</b>예요.':'식물의 구성 단계는 <b>세포 → 조직 → 조직계 → 기관 → 개체</b>예요.',6000);refreshZ();return;}
+  sndNo();say(`자리가 다른 단계가 <b>${bad.length}개</b> 있어요. 무엇이 모여 무엇이 되는지 다시 생각해 봐요.`,4400);
+  bad.forEach(s=>{B.slot[s.slot]=null;s.slot=-1;flyTo(s);});
+}
+function resetBoard(B){B.slot=[null,null,null,null,null];B.pc.forEach(p=>p.slot=-1);B.ok=false;}
+function setMode(m,c){
+  const was=cmp;mode=m;cmp=!!c;$('#toast').classList.remove('show');
+  if(m==='o'){
+    if(cmp)['B','C'].forEach(id=>{const B=BD[id];B.keep=B.pc.map(p=>p.slot);B.pc.forEach(p=>p.slot=p.i);});
+    else if(was)['B','C'].forEach(id=>{const B=BD[id];B.pc.forEach((p,i)=>p.slot=B.keep[i]);});
+    if(cmp){ZCz.cmpSeen=true;say('동물에는 <b>기관계</b>가 있고 조직계가 없어요. 식물에는 <b>조직계</b>가 있고 기관계가 없어요.',6000);}
+    else say(tab==='B'?'<b>동물</b>의 구성 단계를 작은 단계부터 차례로 올려 봐요. 동물에 없는 단계도 섞여 있어요.':'<b>식물</b>의 구성 단계를 작은 단계부터 차례로 올려 봐요. 식물에 없는 단계도 섞여 있어요.',5000);
+    layout(was!==cmp&&(was||cmp)&&camAnim===null);
+  }else if(was)['B','C'].forEach(id=>{const B=BD[id];B.pc.forEach((p,i)=>p.slot=B.keep[i]);});
+  roomFor();buildLadder();buildBar();goView(place());refreshZ();
+}
+
+/* ---------- 시점 ---------- */
+const VIEWS={
+  A:{t:[0,23.4,0],d:[0,.1,1],w:30.5,h:28.5,m:1},
+  B:{t:[0,ZC,0],d:[.1,.12,1],w:25,h:29.5,m:1},
+  C:{t:[0,ZC,0],d:[.12,.16,1],w:25,h:29.5,m:1},
+  O:{t:[0,2.6,3],d:[0,.72,1],w:37,h:19,m:1},
+  P:{t:[-1.5,3,1],d:[0,.95,1],w:44,h:22,m:.93}
+};
+function viewFor(id){
+  let v=VIEWS[id==='O'&&cmp?'P':id];const sx=SX[id];
+  let target=new V3(sx+v.t[0],v.t[1],v.t[2]);let w=v.w,h=v.h;const dir=new V3(...v.d);
+  const por=innerWidth<innerHeight;
+  if(id==='A'&&AS.focus){const c=CELLS.find(x=>x.k===AS.focus);target.copy(c.home);target.x+=sx;w=c.k==='neu'?12:9;h=c.k==='neu'?7.8:8.8;}
+  if(id==='O'&&por&&!cmp){target.z=10;w=31;h=27;dir.y=1.25;}if(por&&(id==='B'||id==='C'))w=28;
+  dir.normalize();
+  const W=innerWidth,H=innerHeight;const pw=panelUsed();
+  const eff=(W-pw)/H;const tv=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const d=Math.max(h/tv,w*(por?(v.m||.8):1)/(tv*eff));
+  return {target,pos:target.clone().addScaledVector(dir,d)};
+}
+function goView(id,instant){
+  id=id||place();const v=viewFor(id);
+  if(camAnim){const i=tweens.indexOf(camAnim);if(i>=0)tweens.splice(i,1);camAnim=null;controls.enabled=true;}
+  if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
+  const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;
+  const lift=p0.distanceTo(v.pos)>60?12:0;
+  camAnim=tween(1.1,k=>{camera.position.lerpVectors(p0,v.pos,k);camera.position.y+=Math.sin(k*Math.PI)*lift;controls.target.lerpVectors(t0,v.target,k);camera.lookAt(controls.target);},()=>{camAnim=null;controls.enabled=true;controls.update();});
+}
+function panelUsed(){return (!isMobile()&&!$('#panel').classList.contains('closed'))?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pw'))+28:0;}
+function resize(){
+  const W=innerWidth,H=innerHeight;if(!W||!H)return;renderer.setSize(W,H);camera.aspect=W/H;
+  const off=panelUsed()/2;const zm=place()==='B'||place()==='C';
+  if(off>0)camera.setViewOffset(W,H,off-(zm?46:0),zm?28:-22,W,H);else camera.setViewOffset(W,H,zm?-(isMobile()?W*.13:46):0,isMobile()?(zm?34:10):-14,W,H);
+  camera.updateProjectionMatrix();
+}
+const zoomBG=canvasTex(512,512,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h*.46,20,w/2,h/2,w*.75);gr.addColorStop(0,'#34414a');gr.addColorStop(.55,'#1d252b');gr.addColorStop(1,'#101417');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const roomBG=new THREE.Color(0x141517);
+function roomFor(){
+  const p=place(),zm=p==='B'||p==='C';table.visible=wall.visible=!zm;scene.background=zm?zoomBG:roomBG;
+  gA.visible=p==='A';gO.visible=p==='O';ZB.g.visible=p==='B';ZCz.g.visible=p==='C';
+  controls.enableZoom=!zm;const lim=zm?Infinity:p==='A'?1.1:.7;controls.minAzimuthAngle=-lim;controls.maxAzimuthAngle=lim;controls.maxPolarAngle=zm?2.6:1.5;controls.minPolarAngle=zm?.3:.05;
+  placeSun(SX[p]);resize();
+}
+
+/* ---------- 탭·조작 막대·설명란 ---------- */
+const pbody=$('#pbody');
+function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
+function txt(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v;}
+function setTab(id,instant){
+  if(cmp)['B','C'].forEach(b=>{const B=BD[b];B.pc.forEach((p,i)=>p.slot=B.keep[i]);});
+  tab=id;mode='z';cmp=false;AS.focus=null;$('#toast').classList.remove('show');
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id?'true':'false'));
+  roomFor();buildPanel();buildLadder();buildBar();goView(place(),instant);
+}
+function buildTabs(){
+  const nav=$('#tabs');
+  TABS.forEach(t=>{const b=document.createElement('button');b.className='tab';b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=t.name;b.onclick=()=>{if(tab!==t.id)setTab(t.id);};nav.appendChild(b);});
+}
+function buildBar(){
+  const bar=$('#bar');bar.innerHTML='';
+  const add=(t,fn,on)=>{const b=document.createElement('button');b.className='btn'+(on?' on':'');b.type='button';b.textContent=t;b.onclick=fn;bar.appendChild(b);return b;};
+  if(tab==='A'){
+    if(AS.focus){add('전체 보기',()=>{AS.focus=null;goView('A');buildBar();});CELLS.forEach(c=>{if(c.k!==AS.focus)add(c.name,()=>focusCell(c.k));});return;}
+    add('시점 처음으로',()=>goView());
+    add('세포 가까이 보기',()=>focusCell((CELLS.find(c=>!AS.seen[c.k])||CELLS[0]).k));
+    add('같은 배율로 비교',()=>setSame(!AS.same),AS.same);
+  }else if(mode==='z'){
+    const Z=ZZ[tab];add('시점 처음으로',()=>goView());
+    if(tab==='B'&&Z.cur===1)Object.keys(SYSN).forEach(k=>add(SYSN[k],()=>pickSys(k),Z.st[1].sysOn===k));
+    if(tab==='C'&&Z.cur===2)Object.keys(TISN).forEach(k=>add(TISN[k],()=>pickTis(k),Z.st[2].pick===k));
+    add('단계 순서 맞추기',()=>setMode('o'));
+  }else{
+    add('확대해 보기로',()=>setMode('z'));
+    if(!cmp)add('처음부터 다시',()=>{resetBoard(BD[tab]);layout(true);});
+    add('동물·식물 나란히 비교',()=>setMode('o',!cmp),cmp);
+  }
+}
+const flow=(a,h)=>`<div class="flow">${a.map(x=>`<span class="${x===h?'hl':''}">${x}</span>`).join('<i>→</i>')}</div>`;
+const AF=['세포','조직','기관','기관계','개체'],PF=['세포','조직','조직계','기관','개체'];
+const CMPT=`<table class="rt cmp"><tr><th></th><th>동물</th><th>식물</th></tr><tr><td>공통점</td><td colspan="2">세포 → 조직 → 기관 → 개체의 단계가 있다.</td></tr><tr><td>차이점</td><td><b>기관계</b>가 있다.<br>조직계는 없다.</td><td><b>조직계</b>가 있다.<br>기관계는 없다.</td></tr></table>`;
+function buildPanel(){
+  const h=$('#ptitle');
+  if(tab==='A'){
+    h.textContent='세포의 모양과 기능';
+    pbody.innerHTML=`
+      <p>우리 몸을 이루는 세포는 종류에 따라 모양과 크기가 다양해요. 세포를 <b>눌러</b> 가까이에서 돌려 보고, <b>끌어서</b> 몸의 알맞은 자리에 넣어 봐요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mA1">세 가지 세포를 가까이에서 돌려 보며 특징 찾기 <span id="vA1" class="dimtxt"></span></li>
+        <li id="mA2">세포를 몸의 알맞은 자리에 넣기 <span id="vA2" class="dimtxt"></span></li></ol></div>
+      <div class="box" style="padding:8px 10px"><table class="rt" id="tA"></table></div>
+      <div class="box concl" id="cA" hidden>세포는 특정 기능을 하는 데 <b>적합한 모양</b>을 갖고 있어요. 이처럼 다양한 세포들이 각자 역할을 제대로 수행할 때 생물은 정상적인 생명활동을 할 수 있어요.</div>
+      <p class="note">세포의 모양과 기능은 서로 관련이 있지만, 한쪽이 다른 쪽의 원인인 것은 아니에요. 세포의 색과 크기는 보기 쉽게 나타낸 것이며, 실제 크기의 차이는 「같은 배율로 비교」에서 볼 수 있어요. 신경세포의 긴 돌기는 짧게 줄여 나타냈어요.</p>`;
+    refreshA();
+  }else if(tab==='B'){
+    h.textContent='동물의 구성 단계';
+    pbody.innerHTML=`
+      <p>사람의 몸을 확대해 들어가며 무엇이 모여 몸을 이루는지 알아봐요. 왼쪽 <b>단계 막대</b>를 끌거나, 마우스 휠·두 손가락으로 확대해요. 노란 동그라미를 눌러도 돼요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mZ1">개체에서 세포까지 다섯 단계 보기 <span id="vZ1" class="dimtxt"></span></li>
+        <li id="mZ2">기관계 단계에서 기관계 네 가지 살펴보기 <span id="vZ2" class="dimtxt"></span></li>
+        <li id="mZ3">구성 단계를 작은 단계부터 순서대로 맞추기</li></ol></div>
+      <div class="box" style="padding:8px 10px"><table class="rt" id="tZ"></table></div>
+      <div class="box concl" id="cZ" hidden>${flow(AF,'기관계')}동물은 서로 관련된 기능을 하는 기관들이 모여 <b>기관계</b>를 이뤄요. 동물은 스스로 양분을 만들지 못하여 먹이를 찾아 이동하고, 소화하며, 배설하는 등 다양한 기능이 필요하기 때문에 여러 기관계가 발달하였어요.</div>
+      <p class="note">여기에서 말하는 생물은 여러 개의 세포로 이루어진 다세포 생물이에요. 기관의 크기, 위치, 색과 확대 비율은 보기 쉽게 간단히 나타냈어요.</p>`;
+    refreshZ();
+  }else{
+    h.textContent='식물의 구성 단계';
+    pbody.innerHTML=`
+      <p>무궁화를 확대해 들어가며 무엇이 모여 식물을 이루는지 알아봐요. 왼쪽 <b>단계 막대</b>를 끌거나, 마우스 휠·두 손가락으로 확대해요. 노란 동그라미를 눌러도 돼요.</p>
+      <div class="mission"><h3>해 보기</h3><ol>
+        <li id="mZ1">개체에서 세포까지 다섯 단계 보기 <span id="vZ1" class="dimtxt"></span></li>
+        <li id="mZ2">조직계 단계에서 조직계 세 가지 살펴보기 <span id="vZ2" class="dimtxt"></span></li>
+        <li id="mZ3">구성 단계를 작은 단계부터 순서대로 맞추기</li>
+        <li id="mZ4">동물의 구성 단계와 나란히 비교하기</li></ol></div>
+      <div class="box" style="padding:8px 10px"><table class="rt" id="tZ"></table></div>
+      <div class="box concl" id="cZ" hidden>${flow(PF,'조직계')}식물은 기관을 이루기 전의 단계로, 몇 개의 조직이 모여 일정한 기능을 하는 <b>조직계</b>가 있어요.${CMPT}</div>
+      <p class="note">식물의 기관에는 뿌리, 줄기, 잎, 꽃 등이 있어요. 잎의 단면은 실제보다 간단히 나타냈고, 색과 확대 비율은 보기 쉽게 바꾸었어요.</p>`;
+    refreshZ();
+  }
+}
+function refreshA(){
+  const a=CELLS.filter(c=>AS.seen[c.k]).length,b=CELLS.filter(c=>AS.placed[c.k]).length;const m1=a===3,m2=b===3;
+  if(tab==='A'){mark('mA1',m1);mark('mA2',m2);txt('vA1',`(${a}/3)`);txt('vA2',`(${b}/3)`);
+    const t=$('#tA');if(t)t.innerHTML=CELLS.map(c=>`<tr><th colspan="2">${c.name}</th></tr><tr class="nb"><td class="k">모양</td><td class="${AS.seen[c.k]?'':'q'}">${AS.seen[c.k]?c.feat:'?'}</td></tr><tr class="nb"><td class="k">기능</td><td class="${AS.placed[c.k]?'':'q'}">${AS.placed[c.k]?c.fn:'?'}</td></tr>`).join('');
+    const c=$('#cA');if(c)c.hidden=!(m1&&m2);}
+  if(m1&&m2&&!AS.done){AS.done=true;celebrate();}
+}
+function refreshZ(){
+  if(tab==='A')return;const Z=ZZ[tab];const n=Object.keys(Z.seen).length;const S=tab==='B'?Z.sysSeen:Z.tisSeen;const N=tab==='B'?4:3;const s=Object.keys(S).filter(k=>S[k]).length;
+  const m1=n===5,m2=s===N,m3=!!BD[tab].ok,m4=tab==='B'||!!Z.cmpSeen;
+  mark('mZ1',m1);mark('mZ2',m2);mark('mZ3',m3);mark('mZ4',!!Z.cmpSeen);txt('vZ1',`(${n}/5)`);txt('vZ2',`(${s}/${N})`);
+  const t=$('#tZ');if(t)t.innerHTML='<tr><th>단계</th><th>예</th><th>뜻</th></tr>'+Z.st.map((x,k)=>{const o=Z.seen[k];const sub=tab==='B'&&k===1?'소화계':tab==='C'&&k===2?'기본조직계':x.sub;return `<tr class="${x.only?'only':''}"><td class="k"><b>${o?x.key:'?'}</b></td><td class="${o?'k':'q'}">${o?sub:'?'}</td><td class="${o?'':'q'}">${o?x.def:'?'}</td></tr>`;}).join('');
+  const c=$('#cZ');if(c)c.hidden=!(m1&&m2&&m3&&m4);
+}
+
+/* ---------- 확인 문제·QR ---------- */
+const QUIZ=[
+  {q:'나뭇가지가 뻗어 나온 것과 같은 모양으로, 멀리 떨어져 있는 세포에 신호를 전달하는 데 적합한 세포는?',o:['적혈구','신경세포','작은창자 상피세포'],a:1,e:'신경세포는 길게 뻗은 돌기로 자극을 받아들이고 전달해요.'},
+  {q:'작은창자 상피세포의 미세융털이 영양소를 흡수하는 데 유리한 점은?',o:['표면적이 넓다','크기가 작다','핵이 없다'],a:0,e:'미세융털 때문에 표면적이 넓어 소화된 영양소를 잘 흡수할 수 있어요.'},
+  {q:'사람의 적혈구에 대한 설명으로 옳은 것은?',o:['핵이 있고 육면체 모양이다','핵이 없고 가운데가 움푹 파인 원반 모양이다','한쪽 면에 미세융털이 많다'],a:1,e:'적혈구는 핵이 없고, 작고 가운데가 움푹 파인 원반 모양이에요.'},
+  {q:'모양과 기능이 비슷한 세포들의 모임은?',o:['조직','기관','개체'],a:0,e:'모양과 기능이 비슷한 세포가 모여 조직을 이뤄요.'},
+  {q:'동물의 구성 단계를 작은 단계부터 바르게 나열한 것은?',o:['세포 → 조직 → 기관 → 기관계 → 개체','세포 → 기관 → 조직 → 기관계 → 개체','세포 → 조직 → 조직계 → 기관 → 개체'],a:0,e:'동물은 세포 → 조직 → 기관 → 기관계 → 개체의 단계로 구성돼요.'},
+  {q:'식물의 구성 단계에는 있지만 동물의 구성 단계에는 없는 것은?',o:['조직','조직계','기관계'],a:1,e:'조직계는 식물에만, 기관계는 동물에만 있는 단계예요.'},
+  {q:'작은창자는 동물의 구성 단계 중 무엇에 해당할까?',o:['조직','기관','기관계'],a:1,e:'작은창자는 여러 조직이 모여 이루어진 기관이에요. 소화계는 기관계예요.'},
+  {q:'무궁화의 잎은 식물의 구성 단계 중 무엇에 해당할까?',o:['기관','조직계','개체'],a:0,e:'뿌리, 줄기, 잎, 꽃은 식물의 기관이에요.'},
+  {q:'식물과 달리 동물에 다양한 기관계가 발달한 까닭은?',o:['세포의 수가 적기 때문','먹이를 찾아 이동하고 소화하며 배설하는 등 다양한 기능이 필요하기 때문','스스로 양분을 만들기 때문'],a:1,e:'동물은 스스로 양분을 만들지 못하여 이동, 소화, 배설 등 다양한 기능이 필요해요.'}
+];
+function buildQuiz(){
+  const box=$('#quiz');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];
+    b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));
+    b.classList.add(j===q.a?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=(j===q.a?'<b style="color:var(--ok)">정답!</b> '+q.e:'<b style="color:var(--warn)">다시 생각해 보세요.</b>');};
+}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))m.hidden=true;}));
+$('#bQuiz').onclick=()=>{$('#mQuiz').hidden=false;};
+$('#bQR').onclick=()=>{
+  const u=new URL(location.href);u.searchParams.delete('embed');u.searchParams.set('sc',tab);
+  const s=u.toString();$('#qrurl').textContent=s;$('#qrbox').innerHTML='';
+  try{new QRCode($('#qrbox'),{text:s,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('#qrbox').textContent='QR을 만들 수 없어요.';}
+  $('#mQR').hidden=false;
+};
+$('#pclose').onclick=()=>{$('#panel').classList.add('closed');$('#popen').classList.add('show');resize();};
+$('#popen').onclick=()=>{$('#panel').classList.remove('closed');$('#popen').classList.remove('show');resize();};
+/* ---------- 반복 ---------- */
+const clock=new THREE.Clock();let T=0;
+function frame(){step1(Math.min(.05,clock.getDelta()));requestAnimationFrame(frame);}
+function step1(dt){
+  T+=dt;updTweens(dt);const p=place();
+  if(p==='A')stepA(dt,T);else if(p!=='O')stepZoom(ZZ[tab],dt,T);
+  if(!camAnim)controls.update();
+  renderer.render(scene,camera);updateLabels();
+}
+buildTabs();buildQuiz();layout(false);
+if(isMobile()){const pn=$('#panel');pn.style.transition='none';pn.classList.add('closed');$('#popen').classList.add('show');setTimeout(()=>{pn.style.transition='';},400);}
+setSys('dig');ZB.sysSeen={};
+resize();
+let lastW=innerWidth;
+addEventListener('resize',()=>{resize();if(place()==='O')layout(false);if(!camAnim)goView(place(),true);});
+setTab(tab,true);
+frame();
+window.__app={AS,CELLS,ZZ,BD,VIEWS,scene,camera,controls,renderer,setTab,setMode,goStage,focusCell,pickSys,pickTis,layout,place,
+  toScreen(x,y,z){return toScreen(new V3(x,y,z));},
+  tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;},get cmp(){return cmp;}};
+})();
+</script>
+</body>
+</html>
