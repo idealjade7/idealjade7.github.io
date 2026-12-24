@@ -412,7 +412,7 @@ function onDown(e){
   const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===place()&&p.enabled&&vis;});
   const hits=ray.intersectObjects(list,false);
   let h=null;
-  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||{}; // 아직 잡을 수 없는 물체 위에서도 화면은 돌지 않게(pass는 일부러 돌게 둔 곳)
   if(!h)return;
   if(!h.pass){e.stopPropagation();e.preventDefault();
   // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
@@ -916,7 +916,7 @@ function makeZoom(id,defs){
       const a=anchor(con,d.focus.x,d.focus.y,d.focus.z);st.ring=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex,color:0xffe14d,transparent:true,depthWrite:false,depthTest:false}));st.ring.renderOrder=12;a.add(st.ring);
       const la=anchor(con,d.focus.x+(d.lo?d.lo[0]:0),d.focus.y+(d.lo?d.lo[1]:0),d.focus.z);
       const L=addLabel('＋ '+defs[k+1].sub+' 확대',la,id,'en');tapLabel(L,()=>goStage(Z,k+1));st.zl=L;
-      addPick(a,id,()=>Math.abs(Z.z-k)<.25?{pass:true,up(ev,tap){if(tap)goStage(Z,k+1);}}:null,(d.fr||4));
+      addPick(a,id,()=>Math.abs(Z.z-k)<.25?{pass:true,up(ev,tap){if(tap)goStage(Z,k+1);}}:{pass:true},(d.fr||4));
     }
     (d.labels||[]).forEach(l=>{const L=addLabel(l[3],anchor(con,l[0],l[1],l[2]),id,l[4]||'dim');L.sys=l[5];st.labels.push(L);});
     Z.st.push(st);
@@ -996,7 +996,7 @@ function setSys(k){ZB.st[1].sysOn=k;Object.keys(sysG).forEach(s=>sysG[s].visible
 function setTis(k){const s=ZCz.st[2];s.pick=k;s.sub=TISN[k||'gr'];s.dimT={ep:1,gr:1,va:1};if(k){Object.keys(s.dimT).forEach(x=>s.dimT[x]=x===k?1:.07);ZCz.tisSeen[k]=true;}buildBar();updLadder(true);refreshZ();}
 // 조직계 누르기(잎 단면)
 {
-  const s=ZCz.st[2];const box=(k,w,h,d,x,y,z)=>{const a=anchor(s.con,x,y,z);addPick(a,'C',()=>Math.abs(ZCz.z-2)<.2?{pass:true,up(ev,tap){if(tap)pickTis(k);}}:null,1,null,new THREE.BoxGeometry(w,h,d));};
+  const s=ZCz.st[2];const box=(k,w,h,d,x,y,z)=>{const a=anchor(s.con,x,y,z);addPick(a,'C',()=>Math.abs(ZCz.z-2)<.2?{pass:true,up(ev,tap){if(tap)pickTis(k);}}:{pass:true},1,null,new THREE.BoxGeometry(w,h,d));};
   box('ep',34,2,14,0,9.4,0);box('ep',34,2,14,0,-8.1,0);box('va',6.4,7,14.6,9.5,-1.4,.2);box('gr',34,15,13.6,0,.8,0);
   ['ep','gr','va'].forEach((k,i)=>tapLabel(s.labels[i],()=>pickTis(k)));
 }
@@ -1077,7 +1077,7 @@ function layout(anim){
 }
 function flyTo(p,done){const a=p.g.position.clone(),b=pcPos(p.b,p);p.busy=true;tween(.4,k=>{p.g.position.lerpVectors(a,b,k);p.g.position.y+=Math.sin(k*Math.PI)*1.5;},()=>{p.busy=false;if(done)done();});}
 function grabPiece(p,e){
-  const B=p.b;if(p.busy||cmp||B.id!==tab)return null;
+  const B=p.b;if(cmp)return {pass:true};if(p.busy||B.id!==tab)return null;
   const plane=new THREE.Plane(new V3(0,1,0),-7);let st=false;
   return {
     move(ev,moved){if(!moved)return;const q=rayPlane(ev,plane);if(!q)return;st=true;if(p.slot>=0){B.slot[p.slot]=null;p.slot=-1;}p.g.position.set(clamp(q.x-SX.O,-40,40),6,clamp(q.z,-20,36));},

@@ -405,7 +405,7 @@ function onDown(e){
   const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
   const hits=ray.intersectObjects(list,false);
   let h=null;
-  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||{}; // 아직 잡을 수 없는 물체 위에서도 화면은 돌지 않게
   if(!h)return;
   e.stopPropagation();e.preventDefault();
   // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)

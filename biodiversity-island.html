@@ -380,7 +380,7 @@ function onDown(e){
   const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
   const hits=ray.intersectObjects(list,false);
   let h=null;
-  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||(hits[0].object.userData.p.thru?null:{}); // 아직 잡을 수 없는 물체 위에서는 화면이 돌지 않고, 배경(thru)에서는 돌게
   if(!h)return;
   e.stopPropagation();e.preventDefault();
   // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
@@ -1211,7 +1211,7 @@ function listOf(s){
 function nearestSp(ev){let b=null,bd=1e9;Object.keys(SPN).forEach(s=>listOf(s).forEach((p,i)=>{const c=toScreen(wp(p[0],p[1],p[2]));const d=Math.hypot(ev.clientX-c[0],ev.clientY-c[1])+(s==='plant'?16:0);const lim=isMobile()?30:38;if(d<lim+(s==='plant'?16:0)&&d<bd){bd=d;b=[s,i];}}));return b;}
 const hitC=new THREE.Mesh(new THREE.SphereGeometry(500,8,6),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));GC.add(hitC);
 const lands=new THREE.Plane(new V3(0,1,0),-1.4);
-hitC.userData.p={station:'C',enabled:true,grab(e){const n=nearestSp(e);if(!n)return null;
+hitC.userData.p={station:'C',enabled:true,thru:true,grab(e){const n=nearestSp(e);if(!n)return null;
   if(n[0]!=='wolf')return {up(ev,tap){if(tap)selSp(n[0]);}};
   const w=wolves[n[1]];return {move(ev,mv){if(!mv)return;if(!CS.drag){CS.drag=w;w.lift=1;sndClick(400);}const p=rayPlane(ev,lands);if(p){w.x=clamp(p.x-SX.C,-34,34);w.z=clamp(p.z,-24,25);}},
     up(ev,tap){if(tap||!CS.drag){if(tap)selSp('wolf');return;}CS.drag=null;tween(.25,k=>{w.lift=1-k;});if(ev.type==='pointercancel'){pack.t=0;return;}const out=w.z>FZ-.3;if(out&&CS.wolf)setWolf(false);else if(!out&&!CS.wolf){pack.x=w.x;pack.z=Math.min(w.z,12);setWolf(true);}else say(CS.wolf?'늑대를 울타리 <b>밖으로</b> 옮겨 보세요.':'늑대를 울타리 <b>안으로</b> 옮겨 보세요.');}};

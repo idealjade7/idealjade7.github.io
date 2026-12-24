@@ -452,7 +452,7 @@ function onDown(e){
   let h=null;
   const list=picks.filter(o=>{const p=o.userData.p;return p.station===tab&&p.enabled&&o.parent&&o.parent.visible!==false;});
   const hits=ray.intersectObjects(list,false);
-  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||{}; // 아직 잡을 수 없는 물체 위에서도 화면은 돌지 않게
   if(!h&&(tab==='A'||tab==='B'))h=pickAtom(e);
   if(!h)return;
   e.stopPropagation();e.preventDefault();

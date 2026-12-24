@@ -496,7 +496,7 @@ function onDown(e){
   if(e.button>0||camAnim)return;
   const hit=pickAt(e);
   let h=null;
-  if(hit)h=hit.object.userData.p.grab(e,hit)||null;
+  if(hit)h=hit.object.userData.p.grab(e,hit)||{}; // 아직 잡을 수 없는 물체 위에서도 화면은 돌지 않게
   if(!h)return;
   e.stopPropagation();e.preventDefault();
   // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)

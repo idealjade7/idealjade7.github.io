@@ -413,7 +413,7 @@ function onDown(e){
   const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
   const hits=ray.intersectObjects(list,false).sort((a,b)=>((b.object.userData.p.pri||0)-(a.object.userData.p.pri||0))||a.distance-b.distance);
   let h=null;
-  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||{}; // 아직 잡을 수 없는 물체 위에서도 화면은 돌지 않게(free는 일부러 돌게 둔 곳)
   if(!h)return;
   if(!h.free){e.stopPropagation();e.preventDefault();}
   // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
@@ -870,7 +870,7 @@ function stepFx(dt){fx.forEach(f=>{f.u=(f.u+dt*f.sp)%1;const k=f.bounce?1-Math.a
 
 /* 구조 누르기와 시점 */
 function tapPart(id,t,i){
-  const X=CELLS[id];if(!BS.open[id]&&BS.inside!==id)return null;if(BS.inside&&BS.inside!==id)return null;
+  const X=CELLS[id];if(!BS.open[id]&&BS.inside!==id)return {free:true};if(BS.inside&&BS.inside!==id)return {free:true};
   return tapDefer(()=>showPart(id,t,i));
 }
 function tapDefer(fn){return {free:true,up(ev,tap){if(tap)fn();}};}
