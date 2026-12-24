@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>중력과 탄성력 실험실</title>
+<meta name="claude:search" content="중학교 1학년 과학 힘의 작용 단원의 3D 가상 실험실이에요. 둥근 지구의 여러 곳에서 공을 떨어뜨려 중력의 방향을 찾고, 지구와 달에서 사과의 무게와 질량을 용수철저울과 윗접시저울로 재요. 용수철을 당기고 추를 매달아 늘어난 길이와 탄성력의 관계를 그래프로 그려요. three.js 입체 장면이에요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+:root{
+  --bg:#141517; --ink:#f2f0ec; --ink2:#c6c3bd; --mute:#959189;
+  --panel:rgba(22,23,25,.9); --panel2:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+  --accent:#ffc45c; --ok:#86d69c; --warn:#ff9a7a; --hl:#ffd84d;
+  --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --pw:356px;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:var(--ink);background:rgba(16,17,19,.8);border:1px solid var(--line);padding:2px 8px;border-radius:7px;white-space:nowrap;letter-spacing:.01em}
+.lbl sub,.lbl sup{font-size:.72em;line-height:0}
+.lbl.dim{color:var(--ink2);font-weight:500;font-size:11.5px}
+.lbl.hint{border-color:rgba(255,196,92,.75);color:#fff1d2;background:rgba(84,56,4,.95)}
+.lbl.big{font-size:15px;padding:4px 12px;background:#f2f0ec;color:#1b1c1e;border-color:transparent}
+.lbl.ps{background:rgba(30,60,22,.92);border-color:#9be07f;color:#e6ffd9}
+.lbl.rs{background:rgba(70,40,18,.92);border-color:#ffb36b;color:#ffe9d2}
+.lbl.en{background:rgba(70,60,10,.9);border-color:#ffd84d;color:#fff4bf}
+.lbl.cnt{font-size:16px;font-family:var(--mono);background:rgba(10,30,45,.9);border-color:#8fd3ff}
+
+header{position:fixed;left:0;right:0;top:0;padding:10px max(16px,env(safe-area-inset-left,0px)) 0;display:flex;align-items:center;gap:14px;z-index:5;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--ink2)}
+.hbtns{margin-left:auto;display:flex;gap:8px}
+.btn{white-space:nowrap;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(8px);user-select:none;-webkit-user-select:none}
+.btn:hover{border-color:rgba(255,196,92,.6)}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.on{background:var(--accent);color:#3a2600;border-color:transparent}
+#tabs{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:62px;display:flex;gap:6px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 48px)}
+body.embed #tabs{top:10px}
+.tab{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(8px)}
+.tab[aria-selected="true"]{background:var(--ink);color:#1b1c1e;border-color:transparent}
+body.embed header{display:none}
+
+#panel{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:12px;bottom:14px;width:var(--pw);background:var(--panel);border:1px solid var(--line);border-radius:16px;z-index:6;display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:transform .35s ease,opacity .35s}
+body:not(.embed) #panel{top:60px}
+#panel.closed{transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none}
+.phead{display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+.phead h2{margin:0;font-size:17px;font-weight:700;text-wrap:balance}
+.phead .btn{margin-left:auto;padding:5px 10px;font-size:12px;white-space:nowrap;flex:none}
+#pbody{overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+#pbody p{margin:0}
+#pbody b{color:var(--ink)}
+#pbody sub,#pbody sup,.mcard sub,.mcard sup,#toast sub{font-size:.72em;line-height:0}
+.mission{background:rgba(255,196,92,.08);border:1px solid rgba(255,196,92,.35);border-radius:12px;padding:10px 12px}
+.mission h3{margin:0 0 6px;font-size:13px;color:var(--accent);letter-spacing:.04em}
+.mission ol{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.mission li{position:relative;padding-left:22px}
+.mission li::before{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;box-sizing:border-box;border-radius:4px;border:1.5px solid var(--mute)}
+.mission li.done{color:var(--ink)}
+.mission li.done::before{background:var(--ok);border-color:var(--ok)}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.box.concl{border-color:rgba(134,214,156,.45);background:rgba(134,214,156,.08)}
+.box.concl b{color:var(--ok)}
+.box.concl[hidden]{display:none}
+.note{font-size:11.5px;color:var(--mute);line-height:1.5}
+.read{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;align-items:center}
+.read span:nth-child(even){font-family:var(--mono);font-size:15px;color:var(--ink);text-align:right}
+.read span.txt{font-family:var(--font)!important;font-size:13.5px!important;font-weight:600}
+.sub{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.chip.on{background:var(--ink);color:#1b1c1e;border-color:transparent}
+.eq{font-size:15px;color:var(--ink);font-weight:600;text-align:center;padding:4px 0;line-height:1.5}
+.eq small{display:block;font-size:11.5px;color:var(--hl);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(255,255,255,.35)}
+table.rt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.rt td,table.rt th{padding:5px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+table.rt th{color:var(--ink);font-weight:700}
+table.rt td.v{color:var(--ink);font-weight:600}
+table.rt td.q{color:var(--mute)}
+.ctl{font-size:12.5px;line-height:1.55}
+.ctl .d{color:var(--hl);font-weight:700}
+.ctl .s{color:var(--ink)}
+#pfoot{padding:8px 16px 12px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+#popen{position:fixed;right:max(14px,env(safe-area-inset-right,0px));top:60px;z-index:6;display:none}
+body.embed #popen{top:12px}
+#popen.show{display:block}
+
+#bar{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;z-index:5;flex-wrap:wrap;max-width:calc(100vw - var(--pw) - 50px)}
+#credit{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:11px;color:rgba(242,240,236,.55);z-index:5;pointer-events:none}
+#toast{position:fixed;left:calc((100vw - var(--pw)) / 2);top:110px;transform:translateX(-50%);background:rgba(16,17,19,.93);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:14px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:min(540px,calc(100vw - 32px));text-align:center;line-height:1.5}
+#toast.show{opacity:1}
+body.embed #toast{top:56px}
+#flash{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}
+#flash span{font-size:64px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9);transform:scale(.7)}
+#flash.on{animation:fl 1.6s ease}
+#flash.on span{animation:fs 1.6s ease}
+@keyframes fl{0%{opacity:0}15%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes fs{0%{transform:scale(.6)}20%{transform:scale(1.08)}35%{transform:scale(1)}100%{transform:scale(1)}}
+
+.modal{position:fixed;inset:0;z-index:20;background:rgba(8,9,10,.6);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none!important}
+.mcard{background:#222326;border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:18px 20px;color:var(--ink2);font-size:14px;line-height:1.6;box-sizing:border-box}
+.mcard h2{margin:0 0 10px;color:var(--ink);font-size:18px;display:flex;align-items:center}
+.mcard h2 .btn{margin-left:auto}
+.q{border-top:1px solid var(--line);padding:12px 0}
+.q p{margin:0 0 8px;color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+.opt.right{background:rgba(134,214,156,.2);border-color:var(--ok)}
+.opt.wrong{background:rgba(255,154,122,.15);border-color:var(--warn)}
+.exp{margin-top:8px;font-size:13px;color:var(--ink2)}
+#qrbox{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:max-content;margin:6px auto}
+#qrurl{word-break:break-all;font-size:12px;text-align:center;color:var(--mute)}
+
+@media (max-width:760px){
+  :root{--pw:0px}
+  .brand h1{font-size:16px;white-space:nowrap}.brand span{display:none}
+  .hbtns{gap:5px}.hbtns .btn{padding:6px 8px;font-size:12px}
+  #tabs{top:52px;max-width:calc(100vw - 32px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tab{font-size:12.5px;padding:6px 11px;flex:none}
+  #panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;height:52vh;border-radius:16px}
+  body:not(.embed) #panel{top:auto}
+  #panel.closed{transform:translateY(calc(100% + 30px))}
+  #popen{top:auto;bottom:calc(30px + env(safe-area-inset-bottom,0px));right:14px}
+  body.embed #popen{top:auto}
+  #bar{max-width:calc(100vw - 130px)}
+  #toast{left:50%;top:auto;bottom:150px}
+  .btn{padding:7px 10px;font-size:12.5px}
+  .lbl{font-size:11px;padding:1px 6px}
+  .lbl.big{font-size:13px;padding:3px 9px}
+  .lbl.cnt{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){#flash.on,#flash.on span{animation-duration:.01s}}
+.lbl small{font-size:.8em;font-weight:500;opacity:.8}
+.lbl.hot{background:rgba(112,34,14,.92);border-color:#ff8a66;color:#ffe6dc}
+.lbl.cold{background:rgba(16,52,92,.92);border-color:#7dbcff;color:#e2f1ff}
+.lbl.ex{background:rgba(40,34,10,.94);border-color:#ffd84d;color:#ffe98f;font-size:11.5px}
+.mono{font-family:var(--mono);color:var(--hl)}
+.box.now{border-color:rgba(255,216,77,.5)}.box.now span{color:var(--ink);font-weight:600}
+table.rt.num td:not(:first-child),table.rt.num th:not(:first-child){text-align:right}
+table.rt .dl td{border-top:0;padding-top:0}table.rt td.dv{color:var(--hl);font-weight:700}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin:10px 0 4px;font-size:12px;color:var(--ink)}
+.bars i{height:9px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}.bars u{display:block;height:100%;background:var(--accent);border-radius:5px}.bars em{font-style:normal;font-family:var(--mono)}
+#bar .br{flex-basis:100%;height:0}
+#toast{left:auto;right:calc(var(--pw) + 30px);transform:none;top:auto;bottom:26px;max-width:min(340px,calc(100vw - 32px))}body.embed #toast{top:auto}
+#toast,#pbody,.q{word-break:keep-all}
+#flash{right:var(--pw)}
+#qscore{font-size:13px;font-weight:600;color:var(--hl);margin-left:12px}
+@media (max-width:760px){.lbl small.g{display:none}body.po #bar,body.po #credit{visibility:hidden}.lbl.ex{font-size:10.5px}#bar{gap:6px;max-width:calc(100vw - 32px)}#popen{top:88px;bottom:auto;right:14px}body.embed #popen{top:50px}#toast,body.embed #toast{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:126px;width:max-content}}
+.chip.ok::after,.tab.ok::after,#bar .btn.ok::after{content:" ✓";color:var(--ok);font-weight:700}
+.chip.on.ok::after,.tab[aria-selected="true"].ok::after,#bar .btn.on.ok::after{color:#14713a}
+.concl table.rt td.v{color:var(--ink)}
+@media (min-width:761px){#toast{bottom:78px}}
+.lbl.red{background:rgba(150,8,40,.94);border-color:#ff8fa6;color:#fff;font-size:13px}
+.lbl.blu{background:rgba(4,70,122,.94);border-color:#7fd0ff;color:#fff;font-size:13px}
+.lbl.grn{background:rgba(12,84,36,.94);border-color:#8fe6a8;color:#fff;font-size:13px}
+#inset{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:112px;width:264px;height:158px;border:2px solid rgba(255,255,255,.75);border-radius:10px;z-index:4;pointer-events:none;box-sizing:border-box;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.45)}
+#inset[hidden],#insetCv[hidden]{display:none}
+body.embed #inset{top:60px}
+#insetCv{position:absolute;inset:0;width:100%;height:100%}
+#inset span{position:absolute;left:0;top:0;background:rgba(16,17,19,.88);color:var(--ink);font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:0 0 8px 0}
+.lbl.cnt{font-family:"Share Tech Mono","IBM Plex Sans KR","Malgun Gothic",sans-serif}
+tr.cur td{color:var(--hl)}
+.fb{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.fb u{display:block;height:100%;background:#ff2350;border-radius:4px}
+.stk{display:flex;height:16px;border-radius:5px;overflow:hidden;margin:8px 0}.stk i{background:#19b4dc}.stk u{background:#ff2350}
+.legend>span{color:var(--ink)}
+@media (max-width:760px){#inset{left:12px;top:92px;width:164px;height:104px}body.embed #inset{top:52px}#inset span{font-size:10.5px;padding:2px 6px}.lbl.red,.lbl.blu,.lbl.grn{font-size:12px}#toast,body.embed #toast{top:auto;bottom:122px}}
+#fade{position:fixed;inset:0;background:#07080a;opacity:0;pointer-events:none;z-index:3}
+#inset{width:150px;height:196px}
+.btn:disabled{opacity:.55;cursor:default}
+.box .legend{margin:0}
+@media (max-width:760px){#inset{width:92px;height:124px}}.brand h1,.brand span,#credit{text-shadow:0 0 5px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.8)}
+.brand span{color:#eceae5}#credit{color:rgba(242,240,236,.85)}
+@media (min-width:761px){body[data-tab=B] #toast{bottom:12px}body[data-tab=C] #toast,body[data-tab=D] #toast,body[data-tab=E] #toast{bottom:auto;top:62px}body.embed[data-tab=C] #toast,body.embed[data-tab=D] #toast,body.embed[data-tab=E] #toast{top:10px}}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#bar,#tabs{pointer-events:none}#bar>*,#tabs>*{pointer-events:auto}
+#flash{z-index:30}
+@media (max-width:760px){body[data-tab=C] #toast,body[data-tab=D] #toast,body[data-tab=E] #toast{left:12px;right:98px;top:88px;bottom:auto;transform:none;width:auto;max-width:none;padding:7px 10px;font-size:13px}}
+</style>
+
+
+
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="fade"></div>
+<header>
+  <div class="brand"><h1>중력과 탄성력 실험실</h1><span>중1 과학 Ⅴ. 힘의 작용 · 중력, 탄성력</span></div>
+  <div class="hbtns"><button class="btn" id="bSnd" type="button">소리 켜짐</button><button class="btn" id="bQuiz" type="button">확인 문제</button><button class="btn" id="bQR" type="button">QR</button></div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<aside id="panel">
+  <div class="phead"><h2 id="ptitle"></h2><button class="btn" id="pclose" type="button">접기</button></div>
+  <div id="pbody"></div>
+  <div id="pfoot">made by 한광여중 이상민</div>
+</aside>
+<button class="btn" id="popen" type="button">설명 보기</button>
+<div id="bar"></div>
+<div id="inset" hidden><span>용수철저울 눈금</span></div>
+<div id="credit">made by 한광여중 이상민</div>
+<div id="toast"></div>
+<div id="flash"><span>성공!</span></div>
+<div class="modal" id="mQuiz" hidden><div class="mcard"><h2>확인 문제 <span id="qscore"></span><button class="btn" data-close type="button">닫기</button></h2><div id="quiz"></div></div></div>
+<div class="modal" id="mQR" hidden><div class="mcard" style="max-width:340px"><h2>휴대폰으로 열기 <button class="btn" data-close type="button">닫기</button></h2><div id="qrbox"></div><div id="qrurl"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const V3=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const TAU=Math.PI*2;
+const params=new URLSearchParams(location.search);
+const EMBED=params.get('embed')==='1';
+if(EMBED)document.body.classList.add('embed');
+const TABS=[
+  {id:'A',name:'① 중력의 방향'},
+  {id:'B',name:'② 무게와 질량'},
+  {id:'C',name:'③ 용수철의 탄성력'}
+];
+const SX={A:-2600,B:-1200,C:200,D:400,E:600};
+const scParam=(params.get('sc')||'').toUpperCase();
+let tab=SX[scParam]!==undefined?scParam:'A';
+const isMobile=()=>innerWidth<=760;
+
+/* ---------- 렌더러·장면 ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x141517);
+scene.fog=new THREE.Fog(0x141517,560,1000);
+const camera=new THREE.PerspectiveCamera(36,1,0.5,1500);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.enablePan=false;
+controls.minPolarAngle=0.05;controls.maxPolarAngle=1.5;controls.minDistance=10;controls.maxDistance=600;
+controls.minAzimuthAngle=-1.25;controls.maxAzimuthAngle=1.25;controls.rotateSpeed=0.7;
+
+function canvasTex(w,h,draw,srgb=true){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+function makeNoise(seed){
+  const P=new Uint8Array(512);let s=seed||7;
+  for(let i=0;i<256;i++)P[i]=i;
+  for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[P[i],P[j]]=[P[j],P[i]];}
+  for(let i=0;i<256;i++)P[i+256]=P[i];
+  const R=new Float32Array(256);for(let i=0;i<256;i++){s=(s*16807)%2147483647;R[i]=s/2147483647;}
+  const sm=t=>t*t*(3-2*t);
+  return function(x,y,px,py){
+    const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    const x0=((xi%px)+px)%px,x1=(x0+1)%px,y0=((yi%py)+py)%py,y1=(y0+1)%py;
+    const h=(a,b)=>R[P[(P[a&255]+b)&255]];
+    const u=sm(xf),v=sm(yf);
+    const a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  };
+}
+function woodTexture(){
+  const N=makeNoise(23);
+  return canvasTex(1024,1024,(g,w,h)=>{
+    const img=g.createImageData(w,h),d=img.data;
+    for(let y=0;y<h;y++){
+      const plank=Math.floor(y/256),py=y%256;
+      for(let x=0;x<w;x++){
+        const u=x/w,v=y/h;
+        let n=0,a=1,f=1,tot=0;
+        for(let o=0;o<3;o++){n+=a*N(u*3*f+plank*13.1,v*24*f,3*f,24*f);tot+=a;a*=.5;f*=2;}
+        n/=tot;
+        const grain=Math.sin((py/256*9+n*5.5+N(u*6,plank*3.3,6,4)*2)*Math.PI*2);
+        let t=Math.pow(.5+.5*grain,2.2)*.55+N(u*40,v*180,40,180)*.25+n*.2;
+        const seam=py<3||py>253?.55:1;
+        const i=(y*w+x)*4;d[i]=(150-t*62)*seam;d[i+1]=(98-t*44)*seam;d[i+2]=(60-t*28)*seam;d[i+3]=255;
+      }
+    }
+    g.putImageData(img,0,0);
+  });
+}
+function brushedTex(){
+  return canvasTex(256,256,(g,w,h)=>{
+    g.fillStyle='#888';g.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){const y=Math.random()*h;const c=110+Math.random()*90|0;g.strokeStyle=`rgba(${c},${c},${c},.35)`;g.lineWidth=Math.random()*1.2+.3;g.beginPath();g.moveTo(0,y);g.lineTo(w,y+Math.random()*2-1);g.stroke();}
+  },false);
+}
+function makeEnv(){
+  const t=canvasTex(1024,512,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,'#e9ecf2');gr.addColorStop(.42,'#a9acb1');gr.addColorStop(.52,'#5e5850');gr.addColorStop(1,'#1d1a17');
+    g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='#ffffff';for(let i=0;i<4;i++)g.fillRect(70+i*250,120,130,90);
+    g.fillStyle='rgba(250,252,255,.95)';g.fillRect(0,28,w,10);
+  });
+  t.mapping=THREE.EquirectangularReflectionMapping;
+  const pm=new THREE.PMREMGenerator(renderer);const env=pm.fromEquirectangular(t).texture;pm.dispose();return env;
+}
+scene.environment=makeEnv();
+const hemi=new THREE.HemisphereLight(0xf1efe9,0x2f241a,.42);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6ea,.85);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:70,bottom:-60,near:10,far:320});
+sun.shadow.bias=-0.0006;sun.shadow.radius=3;
+scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight(0xcfe2ff,.22);scene.add(fill);
+function placeSun(sx){sun.position.set(sx+30,110,70);sun.target.position.set(sx,0,0);fill.position.set(sx-70,40,70);}
+function roomLight(){sun.intensity=.85;sun.color.set(0xfff6ea);hemi.intensity=.42;fill.intensity=.22;renderer.toneMappingExposure=1;}
+
+const woodMap=woodTexture();woodMap.wrapS=woodMap.wrapT=THREE.RepeatWrapping;woodMap.repeat.set(16,1);
+const table=new THREE.Mesh(new THREE.BoxGeometry(1500,4,130),new THREE.MeshStandardMaterial({map:woodMap,roughness:.6,envMapIntensity:.45}));
+table.position.set(595,-2,4);table.receiveShadow=true;scene.add(table);
+const wallTex=canvasTex(1024,512,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2d3034');gr.addColorStop(1,'#1e2023');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;for(let x=0;x<w;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
+  for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+});
+wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(15,1.2);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(2000,260),new THREE.MeshStandardMaterial({map:wallTex,roughness:.92}));
+wall.position.set(595,60,-60);wall.receiveShadow=true;scene.add(wall);
+
+/* ---------- 재질 ---------- */
+const M={
+  glass:new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.03,transparent:true,opacity:.14,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.7,side:THREE.DoubleSide,depthWrite:false}),
+  plastic:new THREE.MeshPhysicalMaterial({color:0xf4fbff,metalness:0,roughness:.06,transparent:true,opacity:.11,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.5,side:THREE.DoubleSide,depthWrite:false}),
+  lid:new THREE.MeshPhysicalMaterial({color:0xd9eefc,metalness:0,roughness:.12,transparent:true,opacity:.32,clearcoat:1,envMapIntensity:1.4,side:THREE.DoubleSide,depthWrite:false}),
+  steel:new THREE.MeshStandardMaterial({color:0xd3d6da,metalness:.95,roughness:.24,roughnessMap:brushedTex()}),
+  black:new THREE.MeshStandardMaterial({color:0x1f2124,roughness:.45,metalness:.3}),
+  dark:new THREE.MeshStandardMaterial({color:0x2a2d32,roughness:.38,metalness:.55}),
+  case:new THREE.MeshStandardMaterial({color:0x3b4a57,roughness:.42,metalness:.35}),
+  white:new THREE.MeshPhysicalMaterial({color:0xf4f4f1,roughness:.28,clearcoat:.5}),
+  sensW:new THREE.MeshPhysicalMaterial({color:0xeef0ee,roughness:.35,clearcoat:.4}),
+  blue:new THREE.MeshStandardMaterial({color:0x2f6fd6,roughness:.4}),
+  orange:new THREE.MeshStandardMaterial({color:0xe07a2a,roughness:.4}),
+  cable:new THREE.MeshStandardMaterial({color:0x202226,roughness:.6}),
+  water:new THREE.MeshPhysicalMaterial({color:0xbfe1f5,roughness:.05,transparent:true,opacity:.3,clearcoat:1,envMapIntensity:1.3,depthWrite:false,side:THREE.DoubleSide}),
+  bubble:new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.6,clearcoat:1,envMapIntensity:2,depthWrite:false}),
+  powder:new THREE.MeshStandardMaterial({color:0xf8f8f4,roughness:.9}),
+  hit:new THREE.MeshBasicMaterial({visible:false})
+};
+function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
+function basic(color,op){return new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:op!=null,opacity:op==null?1:op});}
+function addM(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);par.add(m);return m;}
+const SPH=new THREE.SphereGeometry(1,24,16);
+const SPHL=new THREE.SphereGeometry(1,12,8);
+const CYL=new THREE.CylinderGeometry(1,1,1,20,1);
+const YUP=new V3(0,1,0);
+function rod(par,a,b,r,mat){const d=b.clone().sub(a);const m=new THREE.Mesh(CYL,mat);m.scale.set(r,d.length(),r);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(YUP,d.normalize());par.add(m);return m;}
+function tube(par,pts,r,mat){const c=new THREE.CatmullRomCurve3(pts);const m=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(16,pts.length*10),r,8,false),mat);par.add(m);return m;}
+
+/* ---------- 라벨 ---------- */
+const labels=[];const labelBox=$('#labels');
+function addLabel(html,anchor,station,cls){
+  const el=document.createElement('div');el.className='lbl'+(cls?' '+cls:'');el.innerHTML=html;labelBox.appendChild(el);
+  const L={el,anchor:anchor.isObject3D?anchor:anchor.clone(),station,visible:true,html};labels.push(L);return L;
+}
+function setLabel(L,html,pos,vis){if(html!=null&&L.html!==html){L.html=html;L.el.innerHTML=html;}if(pos)L.anchor.copy(pos);if(vis!=null)L.visible=vis;}
+function setCls(L,cls){const c='lbl '+cls;if(L.el.className!==c)L.el.className=c;}
+const _v=new V3();
+const uiSel='.tab,#bar .btn,#popen,#inset,.hbtns .btn,.brand h1';
+// 이름표는 단추·막대·설명란과 다른 이름표를 피해 놓음
+function updateLabels(){
+  const w=innerWidth,h=innerHeight,mob=isMobile(),R=w-panelUsed();
+  const pn=$('#panel');const bot=mob&&!pn.classList.contains('closed')?pn.getBoundingClientRect().top:h;
+  const ui=[...document.querySelectorAll(uiSel)].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0);const act=[];
+  for(const L of labels){
+    if(L.station!==tab||!L.visible||!L.html){if(L.el.style.display!=='none')L.el.style.display='none';continue;}
+    if(L.anchor.isObject3D)L.anchor.getWorldPosition(_v);else{_v.copy(L.anchor);_v.x+=SX[L.station];}
+    _v.project(camera);const x=(_v.x+1)/2*w,y=(1-_v.y)/2*h;
+    if(_v.z>1||x<-50||x>R+50||y<0||y>bot){L.el.style.display='none';continue;}
+    L.el.style.display='';const key=L.html+L.el.className+mob;if(L.key!==key){L.key=key;L.w=L.el.offsetWidth;L.h=L.el.offsetHeight;}
+    L.x=clamp(x,L.w/2+4,Math.max(L.w/2+4,R-L.w/2-4));L.y=y;act.push(L);
+  }
+  const hit=(L,r)=>L.x+L.w/2>r.left-3&&L.x-L.w/2<r.right+3&&L.y+L.h/2>r.top-3&&L.y-L.h/2<r.bottom+3;
+  const avoid=L=>ui.forEach(r=>{if(hit(L,r))L.y=r.top<h/2?r.bottom+L.h/2+4:r.top-L.h/2-4;});
+  act.forEach(avoid);
+  for(let n=0;n<3;n++)for(let i=1;i<act.length;i++)for(let j=0;j<i;j++){const a=act[i],b=act[j];const ox=(a.w+b.w)/2+3-Math.abs(a.x-b.x),oy=(a.h+b.h)/2+3-Math.abs(a.y-b.y);if(ox>0&&oy>0){if(ox<oy&&a.x!==b.x){const q=a.x>b.x?1:-1;a.x+=q*ox/2;b.x-=q*ox/2;continue;}const s=a.y>=b.y?1:-1;a.y+=s*oy/2;b.y-=s*oy/2;avoid(a);avoid(b);}}
+  act.forEach(L=>{L.el.style.left=L.x+'px';L.el.style.top=L.y+'px';});
+}
+function toScreen(p){_v.copy(p).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight];}
+function screenRect(obj){
+  const b=new THREE.Box3().setFromObject(obj);const r=[1e9,1e9,-1e9,-1e9];
+  for(let i=0;i<8;i++){const p=new V3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z);const s=toScreen(p);r[0]=Math.min(r[0],s[0]);r[1]=Math.min(r[1],s[1]);r[2]=Math.max(r[2],s[0]);r[3]=Math.max(r[3],s[1]);}
+  return r;
+}
+function nearRect(x,y,r,pad){return x>r[0]-pad&&x<r[2]+pad&&y>r[1]-pad&&y<r[3]+pad;}
+
+/* ---------- 트윈·안내 ---------- */
+const tweens=[];
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function tween(dur,fn,done,ease){const tw={t:0,dur,fn,done,ease:ease||easeIO};tweens.push(tw);return tw;}
+function updTweens(dt){
+  for(let i=tweens.length-1;i>=0;i--){
+    const tw=tweens[i];tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(tw.ease(k));
+    if(k>=1){tweens.splice(i,1);if(tw.done)tw.done();}
+  }
+}
+let toastT=0;
+function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||3200);}
+function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');sndWin();}
+
+/* ---------- 집기(끌기) ---------- */
+const picks=[];
+function addPick(obj,station,grab,r,off,geo){
+  const hit=new THREE.Mesh(geo||new THREE.SphereGeometry(r,10,8),M.hit);if(off)hit.position.copy(off);
+  hit.userData.p={station,grab,enabled:true};obj.add(hit);picks.push(hit);return hit.userData.p;
+}
+const ray=new THREE.Raycaster();const ndc=new THREE.Vector2();
+function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
+function rayPlane(e,plane){setNDC(e);ray.setFromCamera(ndc,camera);const p=new V3();return ray.ray.intersectPlane(plane,p)?p:null;}
+let camAnim=null;
+function onDown(e){
+  ensureAudio();
+  if(e.button>0||camAnim)return;
+  setNDC(e);ray.setFromCamera(ndc,camera);
+  const list=picks.filter(o=>{const p=o.userData.p;let vis=true;o.traverseAncestors(a=>{if(a.visible===false)vis=false;});return p.station===tab&&p.enabled&&vis;});
+  const hits=ray.intersectObjects(list,false).filter(q=>{const c=q.object.userData.p.can;return !c||c();}).sort((a,b)=>(b.object.userData.p.pr||0)-(a.object.userData.p.pr||0)||a.distance-b.distance);
+  let h=null;
+  if(hits.length)h=hits[0].object.userData.p.grab(e,hits[0])||{};
+  if(!h)return;
+  e.stopPropagation();e.preventDefault();
+  // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
+  controls.enabled=false;
+  const sx=e.clientX,sy=e.clientY,t0=performance.now();let moved=false;
+  const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>7)moved=true;if(h.move)h.move(ev,moved);};
+  const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    const tap=!moved&&performance.now()-t0<450;if(h.up)h.up(ev,tap);if(!camAnim)controls.enabled=true;};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+}
+stage.addEventListener('pointerdown',onDown,true);
+// 다이얼: 화면에서 원을 그리듯 돌리기
+function dialGrab(centerFn,onDelta,onEnd){
+  return e=>{
+    const c=centerFn();let a0=Math.atan2(e.clientY-c[1],e.clientX-c[0]);
+    return {move(ev){const a=Math.atan2(ev.clientY-c[1],ev.clientX-c[0]);let d=a-a0;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;a0=a;onDelta(d);},up(ev,tap){if(onEnd)onEnd(tap);}};
+  };
+}
+
+/* ---------- 소리 ---------- */
+let AC=null,master=null,soundOn=true;
+function ensureAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=soundOn?.55:0;master.connect(AC.destination);}catch(err){AC=null;}
+}
+$('#bSnd').onclick=()=>{soundOn=!soundOn;$('#bSnd').textContent=soundOn?'소리 켜짐':'소리 꺼짐';if(master)master.gain.setTargetAtTime(soundOn?.55:0,AC.currentTime,.03);};
+function tone(f,dur,vol,type,f2){if(!AC)return;const t=AC.currentTime;const o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);const g=AC.createGain();g.gain.setValueAtTime(vol||.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);}
+function sndClick(f){tone(f||1200,.07,.22,'triangle');}
+function sndIn(){tone(520,.16,.22,'sine',1040);}
+function sndNo(){tone(180,.18,.22,'square');}
+function sndPlip(){tone(900+Math.random()*500,.06,.08,'sine',1800);}
+function sndWin(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.18,'triangle'),i*90));}
+
+/* ---------- 스마트 기기(그래프 화면) ---------- */
+function makeTablet(par,x,z,ry){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;par.add(g);
+  const body=new THREE.Group();body.position.set(0,9.6,0);body.rotation.x=-.24;g.add(body);
+  addM(body,new THREE.BoxGeometry(25,16,1),M.black);
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=640;const ctx=cv.getContext('2d');
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
+  const scr=addM(body,new THREE.PlaneGeometry(23.6,14.75),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),0,0,.52);
+  // 받침대
+  const st=new THREE.Group();g.add(st);
+  addM(st,new THREE.BoxGeometry(12,.8,7),M.dark,0,.4,1.2);
+  rod(st,new V3(0,.8,2.5),new V3(0,6,-.5),.5,M.dark);
+  shadowAll(g);
+  return {g,body,scr,ctx,tex,cv};
+}
+function drawGraph(T,cfg){
+  const c=T.ctx,W=1024,H=640;
+  c.fillStyle='#0c1114';c.fillRect(0,0,W,H);
+  c.fillStyle='#18222a';c.fillRect(0,0,W,70);
+  c.textBaseline='middle';c.textAlign='left';
+  c.fillStyle='#e8eef2';c.font='600 29px "IBM Plex Sans KR",sans-serif';c.fillText(cfg.title,26,36);
+  let rx=W-24;c.textAlign='right';
+  (cfg.read||[]).slice().reverse().forEach(r=>{c.font='600 27px "Share Tech Mono","IBM Plex Sans KR",monospace';c.fillStyle=r.c;c.fillText(r.t,rx,36);rx-=c.measureText(r.t).width+30;});
+  const hasR=cfg.series.some(s=>s.axis==='R');
+  const L=150,R=W-(hasR?132:44),Tp=104,B=H-104;
+  const X=v=>L+(v-cfg.x0)/(cfg.x1-cfg.x0)*(R-L);
+  (cfg.shade||[]).forEach(s=>{c.fillStyle=s[2];c.fillRect(X(s[0]),Tp,X(s[1])-X(s[0]),B-Tp);});
+  c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=1.5;
+  c.font='30px "IBM Plex Sans KR",sans-serif';c.fillStyle='#9aa6ae';c.textAlign='center';
+  cfg.xt.forEach(([v,lab])=>{const x=X(v);c.beginPath();c.moveTo(x,Tp);c.lineTo(x,B);c.stroke();c.fillText(lab,x,B+30);});
+  c.fillStyle='#c3ccd2';c.font='600 30px "IBM Plex Sans KR",sans-serif';c.fillText(cfg.xl,(L+R)/2,B+74);
+  cfg.series.forEach(s=>{
+    const Y=v=>B-(v-s.y0)/(s.y1-s.y0)*(B-Tp);
+    c.font='30px "Share Tech Mono",monospace';c.fillStyle=s.c;c.textAlign=s.axis==='R'?'left':'right';
+    s.yt.forEach(v=>{const y=Y(v);if(s.axis!=='R'){c.strokeStyle='rgba(255,255,255,.08)';c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();}c.fillText(s.fmt?s.fmt(v):String(v),s.axis==='R'?R+10:L-10,y);});
+    c.save();c.translate(s.axis==='R'?W-14:24,(Tp+B)/2);c.rotate(s.axis==='R'?Math.PI/2:-Math.PI/2);c.textAlign='center';c.font='600 30px "IBM Plex Sans KR",sans-serif';c.fillText(s.name,0,0);c.restore();
+    c.save();c.beginPath();c.rect(L,Tp-6,R-L,B-Tp+12);c.clip();
+    if(s.pts.length){
+      c.strokeStyle=s.c;c.lineWidth=s.dash?3:4.5;c.setLineDash(s.dash?[10,8]:[]);c.globalAlpha=s.dash?.55:1;c.lineJoin='round';
+      c.beginPath();s.pts.forEach((p,i)=>{const x=X(p[0]),y=Y(p[1]);if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.stroke();c.setLineDash([]);c.globalAlpha=1;
+      if(s.dots){c.fillStyle=s.c;s.pts.forEach(p=>{c.beginPath();c.arc(X(p[0]),Y(p[1]),9,0,TAU);c.fill();});}
+    }
+    c.restore();
+  });
+  c.strokeStyle='#5e6a72';c.lineWidth=2.5;c.beginPath();c.moveTo(L,Tp-4);c.lineTo(L,B);c.lineTo(R,B);if(hasR)c.lineTo(R,Tp-4);c.stroke();
+  if(cfg.cursor!=null){const x=X(cfg.cursor);c.strokeStyle='rgba(255,216,77,.85)';c.lineWidth=2.5;c.setLineDash([6,6]);c.beginPath();c.moveTo(x,Tp);c.lineTo(x,B);c.stroke();c.setLineDash([]);}
+  if(cfg.msg){c.fillStyle='rgba(12,17,20,.82)';c.fillRect(L+40,(Tp+B)/2-42,R-L-80,84);c.fillStyle='#e8eef2';c.textAlign='center';c.font='600 27px "IBM Plex Sans KR",sans-serif';c.fillText(cfg.msg,(L+R)/2,(Tp+B)/2);}
+  T.tex.needsUpdate=true;
+}
+/* ---------- 만들기 도우미 ---------- */
+table.material.color.set(0xa08e80);[M.dark,M.black].forEach(m=>{m.envMapIntensity=.4;});
+const C3=h=>new THREE.Color(h).convertSRGBToLinear();
+function pm(hex,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:C3(hex),roughness:.4,clearcoat:.4,clearcoatRoughness:.3,envMapIntensity:.85},o||{}));}
+function liq(hex,op){return new THREE.MeshPhysicalMaterial({color:C3(hex),roughness:.05,transparent:true,opacity:op,clearcoat:.6,envMapIntensity:.45,depthWrite:false});}
+function station(id){const g=new THREE.Group();g.position.x=SX[id];scene.add(g);return g;}
+function anchor(par,x,y,z){const o=new THREE.Object3D();o.position.set(x,y,z);par.add(o);return o;}
+function noiseTex(r,g0,b,amp,cell,seed,rx,ry){
+  const N=makeNoise(seed);const t=canvasTex(256,256,(g,w,h)=>{const img=g.createImageData(w,h),d=img.data;const c=256/cell|0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=(N(x/cell,y/cell,c,c)*.55+Math.random()*.45-.5)*amp;const i=(y*w+x)*4;d[i]=r+n;d[i+1]=g0+n;d[i+2]=b+n;d[i+3]=255;}g.putImageData(img,0,0);});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);return t;
+}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+const KF='"IBM Plex Sans KR","Malgun Gothic",sans-serif';
+function roundBox(w,h,d,r){
+  const s=new THREE.Shape();const x=-w/2+r,y=-h/2+r,W=w-2*r,H=h-2*r;const q=r*.98;
+  s.moveTo(x,y-q);s.lineTo(x+W,y-q);s.quadraticCurveTo(x+W+q,y-q,x+W+q,y);s.lineTo(x+W+q,y+H);s.quadraticCurveTo(x+W+q,y+H+q,x+W,y+H+q);s.lineTo(x,y+H+q);s.quadraticCurveTo(x-q,y+H+q,x-q,y+H);s.lineTo(x-q,y);s.quadraticCurveTo(x-q,y-q,x,y-q);
+  const b=Math.min(r*.5,d*.24);const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:3,curveSegments:6});g.translate(0,0,-d/2+b);return g;
+}
+function lathe(pts,seg){return new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg||48);}
+function arrow3(par,a,b,color,r){
+  const g=new THREE.Group();par.add(g);const m=basic(color,.96);m.depthTest=false;const d=b.clone().sub(a);const L=d.length();const hl=Math.min(L*.5,r*7);
+  const s=addM(g,new THREE.CylinderGeometry(r,r*.55,L-hl,12),m,0,(L-hl)/2,0);const c=addM(g,new THREE.ConeGeometry(r*2.7,hl,18),m,0,L-hl/2,0);s.renderOrder=c.renderOrder=12;
+  g.position.copy(a);g.quaternion.setFromUnitVectors(YUP,d.normalize());return g;
+}
+const glowTex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.4,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h);});
+function glow(par,col,x,y,z,s,op){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,y,z);m.scale.setScalar(s);par.add(m);return m;}
+/* 끌기: 카메라를 마주 보는 면 위에서 움직이고, 놓은 자리는 화면 기준으로 판정 */
+function rectDist(x,y,r){return Math.hypot(Math.max(r[0]-x,0,x-r[2]),Math.max(r[1]-y,0,y-r[3]));}
+function zone(par,x,y,z,w,h,d){const m=addM(par,new THREE.BoxGeometry(w,h,d),M.hit,x,y,z);return ()=>{m.updateWorldMatrix(true,false);return screenRect(m);};}
+function chooseDrop(ev,e0,tg){
+  if(ev.type==='pointercancel')return null;
+  const h=Math.hypot(ev.clientX-e0.x,ev.clientY-e0.y);if(h<26)return null;
+  let best=null,bd=1e9;tg.forEach(t=>{const d=rectDist(ev.clientX,ev.clientY,t.rect());if(d<bd){bd=d;best=t;}});
+  return best&&bd<46&&bd<h?best:null;
+}
+function dragFree(g,e,o){
+  g.updateWorldMatrix(true,false);
+  const wp=g.getWorldPosition(new V3()),par=g.parent.getWorldPosition(new V3()),n=camera.getWorldDirection(new V3()).negate();
+  const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,wp);const p0=rayPlane(e,pl);const off=p0?wp.clone().sub(p0):new V3();
+  const minY=o.minY||0;const e0={x:e.clientX,y:e.clientY};
+  return {move(ev,moved){if(!moved)return;const p=rayPlane(ev,pl);if(!p)return;p.add(off).sub(par);p.y=Math.max(minY,p.y);g.position.copy(p);if(o.onMove)o.onMove(ev);},up(ev,tap){o.onUp(ev,tap,e0);}};
+}
+function fly(g,to,dur,lift,done){const a=g.position.clone(),b=to.clone();return tween(dur,k=>{g.position.lerpVectors(a,b,k);g.position.y+=Math.sin(k*Math.PI)*(lift||0);},done);}
+// 용기를 넘어 들어가고 나오기: 위로 → 옆으로 → 아래로
+function flyOver(g,to,top,dur,done){const a=g.position.clone(),b=to.clone();const y=Math.max(top,a.y);tween(dur,k=>{
+  if(k<.3){g.position.set(a.x,lerp(a.y,y,k/.3),a.z);}else if(k<.7){const q=easeIO((k-.3)/.4);g.position.set(lerp(a.x,b.x,q),y,lerp(a.z,b.z,q));}else g.position.set(b.x,lerp(y,b.y,easeIO((k-.7)/.3)),b.z);},done,t=>t);}
+
+
+/* ================= 공통: 장면 관리 ================= */
+const IDS=['A','B','C','D','E'];
+const NAV={A:'A',B:'B',C:'C',D:'C',E:'C'};
+const ALL={};IDS.forEach(k=>ALL[k]=false);
+const ST={};IDS.forEach(k=>ST[k]=station(k));
+let allDone=false;
+function finish(id){
+  ALL[id]=true;const all=IDS.every(k=>ALL[k]);
+  $('#flash span').textContent=all&&!allDone?'모두 성공!':'성공!';celebrate();markChips();
+  if(all&&!allDone){allDone=true;tween(1.8,()=>{},()=>say('<b>모든 활동을 마쳤어요!</b> 위쪽의 ‘확인 문제’로 배운 내용을 확인해 봐요.',6500));}
+}
+renderer.localClippingEnabled=true;
+
+/* ================= 힘 화살표 =================
+   마찰력과 부력 앱과 같은 색: 탄성력은 빨강, 당기는 힘·누르는 힘·중력은 파랑, 변형된 방향은 초록.
+   화살표는 레이어 1에 두어 확대 화면에는 나오지 않게 함 */
+camera.layers.enable(1);
+const FC={red:'#ff2350',blue:'#0fa3f0',green:'#35c759',pre:'#ffd84d'};
+function forceArrow(par,hex,r){
+  r=r||.24;const g=new THREE.Group();par.add(g);
+  const mk=(c,ro)=>{const m=new THREE.MeshBasicMaterial({color:C3(c),toneMapped:false,depthTest:false,transparent:true});const s=addM(g,new THREE.CylinderGeometry(1,1,1,14),m),h=addM(g,new THREE.ConeGeometry(1,1,20),m);[s,h].forEach(q=>{q.renderOrder=ro;q.layers.set(1);});return [s,h];};
+  const o=mk('#ffffff',20),c=mk(hex,21);const tip=new THREE.Object3D();g.add(tip);const q0=new V3();
+  const A={g,tip,len:0,set(p,dir,len){A.len=len;g.visible=len>.12;if(!g.visible)return;if(p)g.position.copy(p);g.quaternion.setFromUnitVectors(YUP,q0.copy(dir).normalize());
+    const hl=Math.min(len*.55,r*6.5),sl=len-hl,hr=r*2.7*Math.min(1,hl/(r*4));
+    c[0].scale.set(r,sl+.02,r);c[0].position.y=sl/2;c[1].scale.set(hr,hl,hr);c[1].position.y=len-hl/2;
+    o[0].scale.set(r+.1,sl+.02,r+.1);o[0].position.y=sl/2;o[1].scale.set(hr+.2,hl+.34,hr+.2);o[1].position.y=len-hl/2+.03;
+    tip.position.set(0,len+1.25,0);},hide(){A.len=0;g.visible=false;}};
+  A.hide();return A;
+}
+function yDot(par,x,y,z,r){const g=new THREE.Group();g.position.set(x,y,z);par.add(g);[['#1b1c1e',(r||.36)+.09,22],['#ffc91f',r||.36,23]].forEach(([c,q,ro])=>{const m=addM(g,SPH,new THREE.MeshBasicMaterial({color:C3(c),toneMapped:false,depthTest:false,transparent:true}));m.scale.setScalar(q);m.renderOrder=ro;m.layers.set(1);});return g;}
+const RIGHT=new V3(1,0,0),LEFT=new V3(-1,0,0),UP=new V3(0,1,0),DOWN=new V3(0,-1,0);
+function killTweens(){for(let i=tweens.length-1;i>=0;i--)if(tweens[i]!==camAnim)tweens.splice(i,1);}
+const blockTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#d3a06a';g.fillRect(0,0,w,h);for(let i=0;i<170;i++){const y=Math.random()*h,a=Math.random()*3;g.strokeStyle=`rgba(${120+Math.random()*50|0},${70+Math.random()*30|0},30,${.08+Math.random()*.16})`;g.lineWidth=.6+Math.random()*2;g.beginPath();for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*.013+a)*4+Math.sin(x*.04+a*2)*1.2);g.stroke();}});
+blockTex.wrapS=blockTex.wrapT=THREE.RepeatWrapping;blockTex.repeat.set(.11,.2);
+const woodM=new THREE.MeshPhysicalMaterial({map:blockTex,roughness:.55,clearcoat:.25,clearcoatRoughness:.5,envMapIntensity:.55});
+const beamM=woodM.clone();beamM.color.set(0xf2dcc0);
+const brass=new THREE.MeshStandardMaterial({color:C3('#d9a441'),metalness:.92,roughness:.27,envMapIntensity:1.1});
+const redPl=pm('#dd2f2a',{roughness:.3});
+
+/* ================= 사진 텍스처 =================
+   CDN 사진 → 같은 폴더의 tex/ 사진 → 앱 안에 넣어 둔 작은 사진 순서로 씀 */
+const MINI={day:'data:image/jpeg;base64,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',moon:'data:image/jpeg;base64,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'};
+const TEXBASE='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/';
+const loader=new THREE.TextureLoader();loader.setCrossOrigin('anonymous');
+const PH={day:{use:[]},moon:{use:[]},cloud:{use:[]}};
+function photoMat(key,m){PH[key].use.push(m);if(PH[key].t)putPhoto(key,m);return m;}
+function putPhoto(key,m){m.map=PH[key].t;m.visible=true;m.color.set(0xffffff);m.needsUpdate=true;}
+function loadPhoto(key,file){
+  const P=PH[key];const got=(t,src)=>{if(P.src&&src==='mini')return;P.src=src;t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();P.t=t;P.use.forEach(m=>putPhoto(key,m));};
+  if(MINI[key])loader.load(MINI[key],t=>got(t,'mini'));
+  loader.load(TEXBASE+file,t=>got(t,'cdn'),undefined,()=>loader.load('tex/'+file,t=>got(t,'tex'),undefined,()=>{}));
+}
+loadPhoto('day','earth_atmos_2048.jpg');loadPhoto('moon','moon_1024.jpg');loadPhoto('cloud','earth_clouds_1024.png');
+const PI=Math.PI,rad=d=>d*PI/180;
+
+/* ---------- 용수철: 늘어나도 철사의 굵기는 그대로이도록 모양을 다시 계산함 (x축 방향) ---------- */
+function makeSpring(par,n,R,r,mat){
+  const N=n*18,K=7,pos=new Float32Array((N+1)*(K+1)*3),nor=new Float32Array(pos.length),ix=[];
+  for(let i=0;i<N;i++)for(let j=0;j<K;j++){const a=i*(K+1)+j,b=a+K+1;ix.push(a,b,a+1,b,b+1,a+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setIndex(ix);
+  const m=addM(par,g,mat||M.steel);m.frustumCulled=false;m.castShadow=true;let last=-1;const w=TAU*n;
+  return {m,set(L){if(Math.abs(L-last)<.002)return;last=L;let q=0;
+    for(let i=0;i<=N;i++){const t=i/N,a=w*t,c=Math.cos(a),s=Math.sin(a),e=Math.min(1,Math.min(t,1-t)*n*1.6),Q=R*e;
+      const l=Math.hypot(L,R*w),tx=L/l,ty=-R*w*s/l,tz=R*w*c/l;/* N=(0,c,s), B=T×N */const bx=ty*s-tz*c,by=-tx*s,bz=tx*c;
+      for(let j=0;j<=K;j++){const f=j/K*TAU,cf=Math.cos(f),sf=Math.sin(f);const nx=bx*sf,ny=c*cf+by*sf,nz=s*cf+bz*sf;pos[q]=t*L+nx*r;pos[q+1]=Q*c+ny*r;pos[q+2]=Q*s+nz*r;nor[q]=nx;nor[q+1]=ny;nor[q+2]=nz;q+=3;}}
+    g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;}};
+}
+const springM=new THREE.MeshStandardMaterial({color:C3('#aeb8be'),metalness:.85,roughness:.3,envMapIntensity:1.15});
+
+/* ---------- 사과와 분동 ---------- */
+const APR=2.4;
+const appleTex=canvasTex(256,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#d8a33a');q.addColorStop(.12,'#cf3a2a');q.addColorStop(.6,'#c11f22');q.addColorStop(1,'#9c1a1c');g.fillStyle=q;g.fillRect(0,0,w,h);for(let i=0;i<260;i++){g.strokeStyle=`rgba(${230+Math.random()*25|0},${120+Math.random()*90|0},70,${Math.random()*.22})`;g.lineWidth=.6+Math.random()*1.6;const x=Math.random()*w,y=Math.random()*h*.7;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.random()*4-2,y+20+Math.random()*70);g.stroke();}});
+function makeApple(par){
+  const g=new THREE.Group();par.add(g);const P=[];for(let i=0;i<=34;i++){const t=i/34*PI;const y=-Math.cos(t);let r=Math.sin(t)*(1.02+.1*y);let Y=y*.92;if(y>.62)Y-=Math.pow((y-.62)/.38,2)*.34;if(y<-.8)Y+=(-.8-y)*.5;P.push([Math.max(.001,r*APR),Y*APR]);}
+  addM(g,lathe(P,48),new THREE.MeshPhysicalMaterial({map:appleTex,roughness:.3,clearcoat:.7,clearcoatRoughness:.2,envMapIntensity:.7}));
+  tube(g,[new V3(0,1.2,0),new V3(.05,2.1,0),new V3(0,2.95,0)],.12,pm('#5a3a1c',{roughness:.8}));
+  const lf=addM(g,SPH,pm('#4f9a35',{roughness:.5}),.95,2.35,.1);lf.scale.set(.95,.1,.42);lf.rotation.z=.35;
+  shadowAll(g,true,false);return g;
+}
+function makeMass(par,label,R,H){
+  const g=new THREE.Group();par.add(g);const b=R*.12;
+  addM(g,lathe([[0,0],[R-b,0],[R,b],[R,H-b],[R-b,H],[R*.3,H],[R*.22,H+R*.35],[R*.42,H+R*.6],[R*.3,H+R*.85],[0,H+R*.9]],40),brass);
+  const t=canvasTex(256,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='rgba(60,34,4,.92)';c.font='700 66px "Share Tech Mono","Malgun Gothic",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(label,w/2,h/2);});
+  addM(g,new THREE.CylinderGeometry(R*1.012,R*1.012,R*.92,30,1,true,-.92,1.84),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}),0,H*.5,0);
+  shadowAll(g,true,false);return g;
+}
+// 물체를 목표 자리(움직일 수 있음)로 옮기기
+function carry(o,where,tgt,done,lift){o.at='move';o.tw&&(o.tw=null);const a=o.g.position.clone();tween(.6,k=>{o.g.position.lerpVectors(a,tgt(),k);o.g.position.y+=Math.sin(k*PI)*(lift==null?1.6:lift);},()=>{o.at=where;if(done)done();});}
+
+/* ================= A. 중력의 방향 ================= */
+const GA=ST.A,RE=11,LON0=118,BR=.62,ARL=4.6,OVER=3;
+const eg=new THREE.Group();eg.rotation.y=-(PI/2+rad(LON0));GA.add(eg);
+addM(eg,new THREE.SphereGeometry(RE,96,64),photoMat('day',new THREE.MeshPhongMaterial({color:0x1d4f8c,shininess:10,specular:0x0e161e})));
+const cloudM=photoMat('cloud',new THREE.MeshPhongMaterial({transparent:true,opacity:.5,depthWrite:false}));if(!PH.cloud.t)cloudM.visible=false;addM(eg,new THREE.SphereGeometry(RE*1.006,72,48),cloudM);
+{const at=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,
+  vertexShader:'varying vec3 n;varying vec3 p;void main(){n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*q;}',
+  fragmentShader:'varying vec3 n;varying vec3 p;void main(){float k=clamp(-dot(normalize(n),normalize(-p)),0.,1.);gl_FragColor=vec4(.32,.62,1.,1.)*pow(k*2.1,2.2)*.75;}'});addM(GA,new THREE.SphereGeometry(RE*1.09,64,48),at);}
+function makeStars(par,n,r,size){const p=[],c=[];for(let i=0;i<n;i++){const v=new V3().randomDirection?new V3().randomDirection():new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();p.push(v.x*r,v.y*r,v.z*r);const b=.35+Math.random()*.65;c.push(b,b,b*(.9+Math.random()*.2));}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));const m=new THREE.Points(g,new THREE.PointsMaterial({size:size||1.8,sizeAttenuation:false,vertexColors:true,fog:false,toneMapped:false}));par.add(m);return m;}
+if(!V3.prototype.randomDirection)V3.prototype.randomDirection=function(){const u=Math.random()*2-1,t=Math.random()*TAU,f=Math.sqrt(1-u*u);return this.set(f*Math.cos(t),u,f*Math.sin(t));};
+makeStars(GA,1500,430);
+function dirLL(lat,lon){const a=rad(lat),o=rad(lon);return new V3(Math.cos(a)*Math.cos(o),Math.sin(a),-Math.cos(a)*Math.sin(o)).applyAxisAngle(YUP,eg.rotation.y);}
+const SPOT=[['북극',90,0,'#2f7de0'],['케냐',0,37,'#e8862c'],['하와이',20,-155,'#d23c78'],['남극',-90,0,'#d8392f'],['우리나라',37,127.5,'#f2c22c'],['오스트레일리아',-26,134,'#35a26a']];
+const skinM=pm('#f0c09a',{roughness:.6}),hairM=pm('#3a2618',{roughness:.7}),legM=pm('#2c3e5c',{roughness:.7}),shoeM=pm('#222428',{roughness:.6});
+function makePerson(par,dir,col){
+  const t=new V3().crossVectors(dir,new V3(0,0,1)).normalize(),fw=new V3().crossVectors(t,dir);
+  const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t,dir,fw));g.position.copy(dir).multiplyScalar(RE-.02);par.add(g);const cl=pm(col,{roughness:.6});
+  [-1,1].forEach(s=>{rod(g,new V3(s*.3,.15,0),new V3(s*.26,1.35,0),.23,legM);const f=addM(g,SPH,shoeM,s*.32,.14,.12);f.scale.set(.27,.16,.42);});
+  addM(g,lathe([[0,1.15],[.55,1.15],[.62,1.35],[.52,2.2],[.36,2.62],[0,2.7]],28),cl).scale.z=.72;
+  const h=addM(g,SPH,skinM,0,3.2,0);h.scale.setScalar(.62);const hr=addM(g,new THREE.SphereGeometry(.68,24,14,0,TAU,0,PI*.52),hairM,0,3.24,-.06);hr.rotation.x=-.3;
+  [-1,1].forEach(s=>{const e=addM(g,SPHL,shoeM,s*.22,3.2,.57);e.scale.setScalar(.075);});
+  rod(g,new V3(.5,2.35,0),new V3(1.6,3.1,.1),.16,cl);const hd=addM(g,SPH,skinM,1.74,3.2,.1);hd.scale.setScalar(.2);rod(g,new V3(-.5,2.3,0),new V3(-.72,1.45,.12),.16,cl);const h2=addM(g,SPH,skinM,-.74,1.3,.14);h2.scale.setScalar(.2);
+  shadowAll(g,true,false);return {g,t,hold:dir.clone().multiplyScalar(RE+3.75).addScaledVector(t,2.35)};
+}
+const ballM=pm('#ff7a1a',{roughness:.35,clearcoat:.6}),lineM=()=>{const m=basic(C3(FC.pre),1);m.depthTest=false;m.transparent=true;return m;},trailM=basic(0xffffff,.95);
+const AS={south:false,lines:false,center:false,done:false,last:null,busy:0};
+const LA={cen:addLabel('지구 중심',new V3(0,-2.1,0),'A','big'),hc:addLabel('세 선이 만나는 점 누르기',new V3(0,2.4,0),'A','hint'),g:addLabel('중력',new V3(),'A','blu'),h:addLabel('공을 누르거나 끌어다 놓기',new V3(),'A','hint'),hx:addLabel('노란 점을 지구 안쪽으로 끌기',new V3(),'A','hint')};
+// 지구에 가려졌는지 확인
+function hidden(p){const c=camera.position,o=GA.position;const d=p.clone().add(o).sub(c),L=d.length();d.normalize();const m=c.clone().sub(o);const b=m.dot(d),q=m.lengthSq()-(RE-.25)**2,D=b*b-q;if(D<0)return false;const t=-b-Math.sqrt(D);return t>0&&t<L-.3;}
+const BA=SPOT.map(([name,lat,lon,col],i)=>{
+  const dir=dirLL(lat,lon),P=makePerson(GA,dir,col);const g=new THREE.Group();g.position.copy(P.hold);GA.add(g);const s=addM(g,SPH,ballM);s.scale.setScalar(BR);const e=addM(g,new THREE.TorusGeometry(BR*1.005,.035,8,40),basic(0xffffff,.9));s.castShadow=true;
+  const b={i,name,g,home:P.hold.clone(),st:'hand',v:0,k:0,from:new V3(),dir:new V3(),south:false,ar:forceArrow(GA,FC.blue,.26)};
+  b.ln=addM(GA,new THREE.CylinderGeometry(.11,.11,1,10),lineM());b.ln.renderOrder=19;b.ln.visible=false;b.tr=addM(GA,new THREE.CylinderGeometry(.07,.07,1,8),trailM);b.tr.visible=false;
+  b.hd=yDot(GA,0,0,0,.42);b.hd.visible=false;b.lab=addLabel(name,dir.clone().multiplyScalar(RE+5),'A','dim');b.head=dir.clone().multiplyScalar(RE+3.4);
+  b.pk=addPick(g,'A',e=>grabBall(b,e),1.25);b.pk.can=()=>!hidden(b.g.position);
+  const hp=addPick(b.hd,'A',e=>grabLine(b,e),1.15);hp.pr=2;return b;});
+function ballAt(e){setNDC(e);ray.setFromCamera(ndc,camera);const c=GA.position,n=camera.getWorldDirection(new V3()).negate();const q=new V3();
+  if(!ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n,c),q))return null;q.sub(c);const L=q.length(),LO=RE+2.2;
+  if(L>=LO)return q.setLength(Math.min(L,RE+7));const h=ray.ray.intersectSphere(new THREE.Sphere(c,LO),new V3());return h?h.sub(c):null;}
+function clearBall(b){b.k=0;b.ar.hide();b.ln.visible=b.tr.visible=b.hd.visible=false;b.v=0;}
+function toHand(b){clearBall(b);b.st='move';const a=b.g.position.clone();tween(.5,k=>{const r=lerp(a.length(),b.home.length(),k)+Math.sin(k*PI)*2;b.g.position.lerpVectors(a,b.home,k).setLength(r);},()=>{b.st='hand';});}
+function dropBall(b){b.st='fall';b.v=0;b.from.copy(b.g.position);b.dir.copy(b.from).normalize();b.k=0;AS.last=b;tone(700,.12,.1,'sine',420);}
+function grabBall(b,e){
+  if(b.st==='fall'||b.st==='move')return null;const was=b.st,p0=b.g.position.clone();
+  return {move(ev,m){if(!m)return;const p=ballAt(ev);if(!p)return;if(b.st!=='held'){clearBall(b);b.st='held';}b.g.position.copy(p);},
+    up(ev,tap){if(ev.type==='pointercancel'){if(b.st==='held')toHand(b);return;}if(b.st==='held'){dropBall(b);return;}if(was==='land')toHand(b);else dropBall(b);}};
+}
+function landed(){return BA.filter(b=>b.st==='land');}
+function distinct(l){const r=[];l.forEach(b=>{if(r.every(q=>q.dir.angleTo(b.dir)>.42))r.push(b);});return r;}
+// 화살표의 연장선: 지구 중심을 조금 지나도록 그어 서로 만나는 점이 보이게 함
+const tipR=RE+BR-ARL,LMAX=tipR+OVER;
+function grabLine(b,e){
+  if(b.busy)return null;const a=toScreen(b.dir.clone().multiplyScalar(tipR).add(GA.position)),c=toScreen(b.dir.clone().multiplyScalar(-OVER).add(GA.position));const dx=c[0]-a[0],dy=c[1]-a[1],L2=dx*dx+dy*dy||1,x0=e.clientX,y0=e.clientY,k0=b.k;
+  return {move(ev,m){if(m)b.k=clamp(k0+((ev.clientX-x0)*dx+(ev.clientY-y0)*dy)/L2,0,1);},up(ev,tap){if(ev.type==='pointercancel')return;if(!tap&&b.k<.06){b.k=0;say('노란 점을 화살표가 가리키는 쪽, <b>지구 안쪽</b>으로 끌어요.');return;}
+    const s=b.k;b.busy=true;tween(.25+.7*(1-s),q=>{b.k=lerp(s,1,q);},()=>{b.k=1;b.busy=false;sndIn();refreshA();},t=>t);}};
+}
+const cenG=anchor(GA,0,0,0),cenDot=yDot(GA,0,0,0,.62);cenDot.visible=false;
+const cenP=addPick(cenG,'A',()=>({up(){if(AS.center)return;AS.center=true;sndWin();say('세 선이 만나는 점은 <b>지구 중심</b>이에요. 공은 어디에서나 지구 중심 방향으로 떨어져요.',5200);refreshA();checkA();}}),2.1);cenP.pr=3;cenP.enabled=false;
+function stepA(dt,t){
+  let hint=null,hx=null;const drops=landed(),need=distinct(drops).length>=3,full=distinct(drops.filter(b=>b.k>=1)).length;
+  BA.forEach(b=>{
+    if(b.st==='fall'){b.v+=12*dt;let r=b.g.position.length()-b.v*dt;if(r<=RE+BR){r=RE+BR;b.g.position.copy(b.dir).multiplyScalar(r);b.st='land';sndClick(300);onLand(b);}else b.g.position.copy(b.dir).multiplyScalar(r);}
+    if(b.st==='fall'||b.st==='land'){b.ar.set(b.g.position,b.dir.clone().negate(),ARL);const L=b.from.length()-b.g.position.length();b.tr.visible=L>.05;if(b.tr.visible){b.tr.scale.y=L;b.tr.position.copy(b.dir).multiplyScalar(b.from.length()-L/2);b.tr.quaternion.setFromUnitVectors(YUP,b.dir);}}
+    const L=b.k*LMAX;b.ln.visible=b.st==='land'&&L>.05;if(b.ln.visible){b.ln.scale.y=L;b.ln.position.copy(b.dir).multiplyScalar(tipR-L/2);b.ln.quaternion.setFromUnitVectors(YUP,b.dir);}
+    b.hd.visible=b.st==='land'&&need&&b.k<1&&!AS.center;b.hd.position.copy(b.dir).multiplyScalar(tipR-L-(b.k>0?0:.75));if(b.hd.visible){b.hd.scale.setScalar(1+.14*Math.sin(t*5));if(!hx&&b.k===0&&!hidden(b.g.position))hx=b;}
+    b.lab.visible=!hidden(b.head);if(!hint&&b.st==='hand'&&!hidden(b.home))hint=b;});
+  AS.lines=full>=3;cenP.enabled=AS.lines&&!AS.center;cenDot.visible=AS.center||AS.lines;if(cenDot.visible)cenDot.scale.setScalar(AS.center?1:1+.2*Math.sin(t*5));
+  LA.cen.visible=AS.center;LA.hc.visible=cenP.enabled;const q=AS.last&&AS.last.st==='land'?AS.last:null;LA.g.visible=!!q&&!hidden(q.g.position);if(q){const s=new V3().crossVectors(q.dir,camera.getWorldDirection(new V3())).normalize();LA.g.anchor.copy(q.g.position).addScaledVector(q.dir,-1.4).addScaledVector(s,-2.2);}
+  LA.h.visible=!!hint&&!need;if(LA.h.visible)LA.h.anchor.copy(hint.home).addScaledVector(hint.home.clone().normalize(),1.6).add(_v2.set(2.2,0,0));
+  LA.hx.visible=!!hx&&!AS.lines;if(hx)LA.hx.anchor.copy(hx.hd.position).add(_v2.set(0,innerWidth<innerHeight?-2.5:-1.5,0));
+}
+const _v2=new V3();
+function onLand(b){const s=b.dir.y<-.8;if(s&&!AS.south){AS.south=true;say('남극에서도 공은 지구 밖이 아니라 <b>땅 쪽으로</b> 떨어져요. 남극에 있는 사람에게는 이쪽이 ‘아래’예요.',5600);}
+  else{const n=distinct(landed()).length;if(n===3&&!AS.center)say('이제 화살표 끝의 <b>노란 점</b>을 지구 안쪽으로 끌어 연장선을 그어 봐요.',4600);else if(n===1)say('공이 <b>땅 쪽으로</b> 떨어졌어요. 다른 곳에서도 놓아 봐요.',3600);}
+  refreshA();checkA();}
+function checkA(){if(!AS.done&&AS.south&&AS.center){AS.done=true;refreshA();finish('A');}}
+function refreshA(){if(tab!=='A')return;const l=landed(),n=distinct(l).length;AS.max=Math.max(AS.max||0,n);const ln=distinct(l.filter(b=>b.k>=1)).length;AS.ml=Math.max(AS.ml||0,ln);
+  mark('mA1',AS.max>=3);mark('mA2',AS.south);mark('mA3',AS.ml>=3);mark('mA4',AS.center);txt('vAn',l.length+'곳');txt('vAl',ln+'개');const c=$('#cA');if(c)c.hidden=!AS.center;}
+function resetA(){killTweens();BA.forEach(b=>{clearBall(b);b.busy=false;b.st='hand';b.g.position.copy(b.home);});Object.assign(AS,{south:false,lines:false,center:false,done:false,last:null,max:0,ml:0});refreshA();}
+
+/* ================= B. 무게와 질량 ================= */
+const GB=ST.B;
+const G0=9.8;const BS={loc:'e',a:-1.4,g:G0,go:false,s:0,v:0,th:0,w:0,W:{e:0,m:0},M:{e:0,m:0},t1:0,t2:0,done:false};
+/* 둘레 풍경: 화면을 세로로 쓸듯이 바뀌며, 기구와 물체는 그대로 있음 */
+const envE=new THREE.Group(),envM=new THREE.Group();GB.add(envE,envM);const clE=new THREE.Plane(),clM=new THREE.Plane();
+{const dome=(par,draw)=>{const t=canvasTex(2048,1024,draw);const m=addM(par,new THREE.SphereGeometry(430,48,32),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false,toneMapped:false,depthWrite:false}));m.renderOrder=-10;return m;};
+ dome(envE,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h*.53);q.addColorStop(0,'#2f73c4');q.addColorStop(.6,'#6fb0e6');q.addColorStop(1,'#d5ebf7');g.fillStyle=q;g.fillRect(0,0,w,h);
+   for(let i=0;i<46;i++){const x=Math.random()*w,y=h*(.28+Math.random()*.17),s=.5+Math.random()*.7;for(let j=0;j<12;j++){const a=x+(Math.random()-.5)*150*s,b=y+(Math.random()-.5)*16*s,r=(14+Math.random()*24)*s;const c=g.createRadialGradient(a,b,0,a,b,r);c.addColorStop(0,'rgba(255,255,255,.34)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;g.fillRect(a-r,b-r,2*r,2*r);}}});
+ dome(envM,(g,w,h)=>{g.fillStyle='#04050a';g.fillRect(0,0,w,h);});makeStars(envM,1500,415,1.8);
+ const gr=noiseTex(96,140,62,80,16,3,46,46);const gd=addM(envE,new THREE.CircleGeometry(428,64),new THREE.MeshStandardMaterial({map:gr,roughness:1,envMapIntensity:.25}),0,-15,0);gd.rotation.x=-PI/2;gd.receiveShadow=true;
+ const hill=(par,m,x,z,a,b,c)=>{const q=addM(par,new THREE.SphereGeometry(1,40,20),m,x,-17,z);q.scale.set(a,b,c);return q;};
+ const h1=new THREE.MeshStandardMaterial({map:noiseTex(82,128,72,60,16,5,9,5),roughness:1,envMapIntensity:.25}),h2=new THREE.MeshStandardMaterial({color:C3('#6d9a86'),roughness:1,envMapIntensity:.3});
+ hill(envE,h2,-170,-310,150,46,60);hill(envE,h2,60,-330,190,38,60);hill(envE,h2,240,-290,120,52,60);hill(envE,h1,-190,-210,120,24,60);hill(envE,h1,150,-220,150,20,60);
+ const tk=new THREE.MeshStandardMaterial({color:C3('#6b4a2c'),roughness:1}),lv=['#3f7d33','#4c8f3a','#336b2d'].map(c=>new THREE.MeshStandardMaterial({color:C3(c),roughness:1,envMapIntensity:.3}));
+ [[-92,-110,1.1],[-70,-150,1.3],[-120,-160,1.2],[-34,-190,1.2],[8,-175,1],[46,-150,1.2],[74,-120,1],[98,-160,1.4],[130,-130,1.2]].forEach(([x,z,s],i)=>{const g=new THREE.Group();g.position.set(x,-15,z);g.scale.setScalar(s);envE.add(g);rod(g,new V3(0,0,0),new V3(0,9,0),1.1,tk);[[0,14,0,6.4],[-4,11.5,1,4.4],[4,11.8,-1,4.7],[1,18,0,4.2]].forEach(q=>{const m=addM(g,SPH,lv[i%3],q[0],q[1],q[2]);m.scale.setScalar(q[3]);});});
+ // 달 표면: 충돌 구덩이가 있는 회색 땅
+ const ct=canvasTex(1024,1024,(g,w,h)=>{const N=makeNoise(9),im=g.createImageData(w,h),d=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=N(x/64,y/64,16,16)*.5+N(x/14,y/14,73,73)*.25+Math.random()*.25;const v=92+n*62;const i=(y*w+x)*4;d[i]=v;d[i+1]=v*.985;d[i+2]=v*.95;d[i+3]=255;}g.putImageData(im,0,0);
+   for(let i=0;i<70;i++){const r=6+Math.pow(Math.random(),3)*88,x=r+8+Math.random()*(w-2*r-16),y=r+8+Math.random()*(h-2*r-16);const q=g.createRadialGradient(x+r*.16,y+r*.1,r*.1,x,y,r);q.addColorStop(0,'rgba(46,45,43,.55)');q.addColorStop(.72,'rgba(60,58,55,.42)');q.addColorStop(.86,'rgba(226,222,212,.55)');q.addColorStop(1,'rgba(200,196,186,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();}});ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set(7,7);
+ const mg=new THREE.MeshStandardMaterial({map:ct,roughness:1,envMapIntensity:.15});const md=addM(envM,new THREE.CircleGeometry(428,64),mg,0,-15,0);md.rotation.x=-PI/2;md.receiveShadow=true;
+ const c2=ct.clone();c2.needsUpdate=true;c2.repeat.set(3,1.5);const mh=new THREE.MeshStandardMaterial({map:c2,roughness:1,envMapIntensity:.12});
+ hill(envM,mh,-200,-280,150,34,60);hill(envM,mh,40,-330,190,26,60);hill(envM,mh,230,-270,130,42,60);
+ const rk=new THREE.DodecahedronGeometry(1,1);[[-52,-60,4],[60,-70,5],[80,-40,2.6],[-80,-90,6],[24,-120,5],[-24,-90,3]].forEach(([x,z,s])=>{const m=addM(envM,rk,mh,x,-15,z);m.scale.set(s*1.3,s*.8,s);m.rotation.y=x;});}
+const skyM=addM(envE,new THREE.SphereGeometry(1,40,28),photoMat('moon',new THREE.MeshBasicMaterial({color:0xcfd2d6,fog:false,toneMapped:false}))),skyE=addM(envM,new THREE.SphereGeometry(1,56,40),photoMat('day',new THREE.MeshPhongMaterial({color:0x1d4f8c,fog:false,shininess:8})));skyE.rotation.y=eg.rotation.y+.3;skyM.rotation.y=-1.9;
+[[envE,clE],[envM,clM]].forEach(([e,c])=>e.traverse(m=>{if(m.material)m.material.clippingPlanes=[c];}));
+function placeSky(cam){const P=new V3(SX.B+10.5,innerWidth<innerHeight?36:29.5,0),d=P.distanceTo(cam),k=Math.min(3.4,(d+290)/d);const w=cam.clone().add(P.sub(cam).multiplyScalar(k));w.x-=SX.B;const u=d*k/75;skyM.position.copy(w);skyE.position.copy(w);skyM.scale.setScalar(2.5*u);skyE.scale.setScalar(4.6*u);}
+const tbB=new THREE.Group();GB.add(tbB);
+{const t=woodMap.clone();t.needsUpdate=true;t.repeat.set(.8,.8);const m=new THREE.MeshStandardMaterial({map:t,roughness:.6,envMapIntensity:.45,color:0xb09c8c});addM(tbB,new THREE.BoxGeometry(46,1.5,23),m,0,-.75,1.5);[[-21,-8],[21,-8],[-21,11],[21,11]].forEach(([x,z])=>addM(tbB,new THREE.BoxGeometry(1.8,14,1.8),m,x,-8.2,z));shadowAll(tbB);}
+/* 용수철저울: 마찰력 실험의 저울과 같은 모양을 세워서 매닮 */
+const STX=-13.5,MK0=28.2,KF_=2,HK0=16;
+{const g=new THREE.Group();GB.add(g);addM(g,roundBox(11,1.1,9,.4),M.dark,STX,.55,-3.5);rod(g,new V3(STX,1,-5.6),new V3(STX,35,-5.6),.42,M.steel);rod(g,new V3(STX,34,-6.6),new V3(STX,34,.7),.28,M.steel);addM(g,roundBox(1.8,1.8,1.8,.3),M.black,STX,34,-5.6);
+ const c=new THREE.Group();c.position.x=STX;g.add(c);const r=addM(c,new THREE.TorusGeometry(1.25,.2,12,36),redPl,0,32.5,0);addM(c,new THREE.CylinderGeometry(.18,.18,1,14),M.steel,0,31,0);addM(c,new THREE.CylinderGeometry(1.55,1.55,.9,36),redPl,0,30.1,0);addM(c,new THREE.CylinderGeometry(1.55,1.55,.7,36),redPl,0,17.7,0);
+ const st=canvasTex(512,2048,(q,w,h)=>{q.fillStyle='#fbfbf8';q.fillRect(0,0,w,h);const Y=v=>h*(.45+v*KF_)/9.4;q.fillStyle='#17181a';q.textAlign='center';q.textBaseline='middle';
+   for(let i=0;i<=40;i++){const y=Y(i/10),l=i%10===0?215:i%5===0?160:100;q.fillRect(0,y-(i%10===0?4:2.5),l,i%10===0?8:5);if(i%10===0){q.font='600 210px "Share Tech Mono",monospace';q.fillText(String(i/10),370,y+(i?0:46));}}
+   q.font='600 130px "Share Tech Mono",monospace';q.fillText('N',370,Y(4)+150);});
+ const p=addM(c,new THREE.PlaneGeometry(1.75,9.4),new THREE.MeshBasicMaterial({map:st,color:0xdedede}),.42,MK0+.45-4.7,.72);p.renderOrder=1;
+ shadowAll(g);const tb=addM(c,new THREE.CylinderGeometry(1.42,1.42,12.2,40,1,true),M.plastic,0,23.9,0);tb.renderOrder=2;}
+const mvB=new THREE.Group();mvB.position.x=STX;GB.add(mvB);
+{addM(mvB,new THREE.CylinderGeometry(.62,.62,.2,24),redPl,-.35,0,0);addM(mvB,new THREE.BoxGeometry(2.1,.1,.06),new THREE.MeshBasicMaterial({color:C3('#ff1f2f'),toneMapped:false}),.27,0,.86);rod(mvB,new V3(-.35,0,0),new V3(-.35,-9.9,0),.11,M.steel);rod(mvB,new V3(-.35,-9.9,0),new V3(0,-10.6,0),.11,M.steel);rod(mvB,new V3(0,-10.6,0),new V3(0,-11.5,0),.11,M.steel);const h=addM(mvB,new THREE.TorusGeometry(.42,.1,8,24,5),M.steel,0,-11.95,0);h.rotation.z=1.9;shadowAll(mvB,true,false);}
+const spB=new THREE.Group();spB.position.set(STX-.35,29.7,0);spB.rotation.z=-PI/2;GB.add(spB);const sprB=makeSpring(spB,14,.42,.06,springM);
+/* 윗접시저울 */
+const BLX=9.5,BLY=8.4,BLL=7.3,PNH=1.9;
+const beamB=[8.4,4.3].map(y=>{const g=new THREE.Group();g.position.set(BLX,y,0);GB.add(g);addM(g,roundBox(BLL*2+1,.75,.7,.16),brass);[-1,0,1].forEach(s=>{const q=addM(g,new THREE.CylinderGeometry(.3,.3,1.15,20),M.steel,s*BLL,0,0);q.rotation.x=PI/2;});shadowAll(g);return g;});
+const ptr=new THREE.Group();ptr.position.set(BLX,BLY,.95);GB.add(ptr);{const c=addM(ptr,new THREE.ConeGeometry(.17,6.1,14),pm('#d8262a'),0,-3.05,0);c.rotation.z=PI;}
+{const g=new THREE.Group();GB.add(g);addM(g,roundBox(13,1.3,7,.4),pm('#23577a',{roughness:.35}),BLX,.65,0);addM(g,lathe([[1.5,1.2],[1.1,1.7],[.7,2.4],[.6,8],[.85,8.6],[.6,9.4],[0,9.5]],36),pm('#23577a',{roughness:.35}),BLX,0,-.5);
+ const t=canvasTex(512,200,(c,w,h)=>{c.fillStyle='#f6f5ee';c.fillRect(0,0,w,h);c.fillStyle='#1b1c1e';for(let i=-8;i<=8;i++){const L=i===0?110:i%4===0?80:52;c.fillRect(w/2+i*26-(i?2.5:4),14,i?5:8,L);}});addM(g,new THREE.BoxGeometry(4.6,1.7,.25),M.black,BLX,2.3,.6);addM(g,new THREE.PlaneGeometry(4.3,1.5),new THREE.MeshBasicMaterial({map:t,color:0xe2e2e2}),BLX,2.3,.74);shadowAll(g);}
+const panB=[-1,1].map(s=>{const g=new THREE.Group();GB.add(g);addM(g,lathe([[0,0],[2.6,.05],[3.6,.45],[3.9,.75],[4.05,.72],[3.75,.32],[2.7,-.12],[0,-.2]],56),new THREE.MeshStandardMaterial({color:C3('#e7c169'),metalness:.9,roughness:.25,side:THREE.DoubleSide}));rod(g,new V3(0,-.1,0),new V3(0,-PNH-BLY+4.3,0),.24,M.steel);addM(g,new THREE.CylinderGeometry(.7,.5,.5,20),brass,0,-.35,0);shadowAll(g);return g;});
+/* 물체와 분동 */
+const appB={g:makeApple(GB),at:'home',m:300,home:new V3(-3.6,APR*.92,8.6)};
+const MASS=[[200,1.35],[100,1.07],[100,1.07],[50,.85]];
+{const m=woodM;const b=addM(GB,roundBox(14.5,.9,4,.25),m,11.6,.45,9.2);b.receiveShadow=b.castShadow=true;}
+const wtB=MASS.map(([m,r],i)=>({g:makeMass(GB,m+' g',r,r*2),at:'home',m,r,slot:-1,home:new V3([6.7,10.4,13.7,16.8][i],.9,9.2)}));
+const SLOT=[[-1.25,.75],[1.35,.7],[.1,-1.3],[-.2,2.1]];const OBJB=[appB,...wtB];OBJB.forEach(o=>o.g.position.copy(o.home));
+function posB(o,w){if(w==='home')return o.home;if(w==='hook')return new V3(STX,HK0-BS.s-3.25,0);if(w==='L')return panB[0].position.clone().add(new V3(0,APR*.86+.05,0));const s=SLOT[o.slot];return panB[1].position.clone().add(new V3(s[0],.12,s[1]));}
+const arB=forceArrow(GB,FC.blue,.34);const dB=yDot(GB,0,0,0,.24);
+const LB={v:addLabel('',new V3(STX+5.4,24,0),'B','cnt'),n:addLabel('용수철저울',new V3(STX,36.6,0),'B','dim'),p:addLabel('윗접시저울',new V3(BLX+8.6,3.4,2),'B','dim'),g:addLabel('무게',arB.tip,'B','blu'),
+  a:addLabel('사과를 저울로 끌기',anchor(appB.g,0,-3.4,0),'B','hint'),w:addLabel('분동',new V3(11.6,-1.6,12.6),'B','dim'),b:addLabel('',new V3(BLX,17.8,0),'B','cnt'),sm:addLabel('달 · 눌러서 가기',anchor(skyM,0,-1.35,0),'B','hint'),se:addLabel('지구 · 눌러서 가기',anchor(skyE,0,-1.22,0),'B','hint')};
+const sumR=()=>wtB.reduce((a,o)=>a+(o.at==='R'?o.m:0),0);
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function poseB(){
+  mvB.position.y=MK0-BS.s;sprB.set(1.5+BS.s);
+  beamB.forEach(b=>{b.rotation.z=BS.th;});ptr.rotation.z=BS.th*1.6;[-1,1].forEach((s,i)=>panB[i].position.set(BLX+s*BLL*Math.cos(BS.th),BLY+s*BLL*Math.sin(BS.th)+PNH,0));
+  OBJB.forEach(o=>{if(o.at==='hook'||o.at==='L'||o.at==='R')o.g.position.copy(posB(o,o.at));});
+  const hk=appB.at==='hook',W=.3*BS.g;dB.visible=hk;LB.g.visible=hk;if(hk){dB.position.copy(appB.g.position);dB.position.z=APR+.3;arB.set(dB.position,DOWN,W*2.2);setLabel(LB.g,`무게 ${W.toFixed(2)} N`);}else arB.hide();
+  setLabel(LB.v,(Math.abs(BS.s/KF_)).toFixed(2)+' N');LB.v.visible=hk||Math.abs(BS.s)>.05;
+  const L=appB.at==='L',r=sumR();LB.b.visible=L||r>0;if(LB.b.visible)setLabel(LB.b,L&&r===300&&Math.abs(BS.th)<.02?'수평 · 300 g':`분동 ${r} g`);
+  LB.a.visible=appB.at==='home'&&!BS.go;LB.w.visible=wtB.some(o=>o.at==='home');LB.sm.visible=BS.loc==='e'&&!BS.go;LB.se.visible=BS.loc==='m'&&!BS.go;
+}
+const _r=new V3(),_f=new V3();
+function envB(){
+  const sw=BS.a>-1.39&&BS.a<1.39;envE.visible=BS.a<1.39;envM.visible=BS.a>-1.39;camera.updateMatrixWorld();_r.setFromMatrixColumn(camera.matrixWorld,0);camera.getWorldDirection(_f);
+  if(sw){_r.multiplyScalar(Math.cos(BS.a)).addScaledVector(_f,-Math.sin(BS.a)).normalize();const c=-_r.dot(camera.position);clE.normal.copy(_r);clE.constant=c;clM.normal.copy(_r).negate();clM.constant=-c;}
+  else{clE.normal.set(0,1,0);clE.constant=1e5;clM.normal.set(0,1,0);clM.constant=1e5;}
+}
+function stepB(dt){
+  const hk=appB.at==='hook',tg=hk?.3*BS.g*KF_:0,n=Math.max(1,Math.ceil(dt/.008)),d=(appB.at==='L'?300:0)-sumR(),tt=Math.abs(d)<1?0:Math.sign(d)*Math.min(.16,.045+Math.abs(d)/300*.115),gr=BS.g/G0;
+  for(let i=0;i<n;i++){const h=dt/n;BS.v+=((tg-BS.s)*62-BS.v*5.2)*h;BS.s=Math.max(-.1,BS.s+BS.v*h);BS.w+=((tt-BS.th)*34*gr-BS.w*4.6*Math.sqrt(gr))*h;BS.th+=BS.w*h;}
+  if(!hk&&Math.abs(BS.s)<.004&&Math.abs(BS.v)<.02)BS.s=BS.v=0;
+  envB();lightB();poseB();if(BS.go)return;
+  BS.t1=hk&&Math.abs(tg-BS.s)<.012&&Math.abs(BS.v)<.05?BS.t1+dt:0;BS.t2=appB.at==='L'&&d===0&&Math.abs(BS.th)<.003&&Math.abs(BS.w)<.01?BS.t2+dt:0;const k=BS.loc,P=k==='e'?'지구':'달';
+  if(BS.t1>.25&&!BS.W[k]){BS.W[k]=k==='e'?2.94:.49;sndIn();say(`${P}에서 잰 사과의 <b>무게</b>는 <b>${BS.W[k].toFixed(2)} N</b>이에요.`,4200);refreshB();checkB();}
+  if(BS.t2>.25&&!BS.M[k]){BS.M[k]=300;sndIn();say(`저울이 수평이에요. ${P}에서 잰 사과의 <b>질량</b>은 <b>300 g</b>이에요.`,4200);refreshB();checkB();}
+}
+function goLoc(l){if(BS.go||BS.loc===l||camAnim)return;if(OBJB.some(o=>o.at==='held'))return;BS.go=true;const f=l==='m'?1:-1;tone(220,1.4,.12,'sine',l==='m'?660:140);buildBar();
+  const g1=l==='m'?G0/6:G0,g0=BS.g;tween(2,k=>{BS.a=f*(-1.4+2.8*k);BS.g=lerp(g0,g1,smooth(.4,.75,k));},()=>{BS.a=f*1.4;BS.g=g1;BS.loc=l;BS.go=false;buildBar();refreshB();const hk=appB.at==='hook',L=appB.at==='L'&&sumR()===300;
+    if(hk)say(l==='m'?'같은 사과인데 용수철이 <b>덜 늘어나고</b> 눈금이 줄었어요.':'지구로 돌아오니 용수철이 다시 늘어났어요.',4200);else if(L)say('장소가 바뀌어도 윗접시저울은 <b>수평 그대로</b>예요.',4200);else say(l==='m'?'달에 왔어요. 달에서 중력의 크기는 지구에서의 약 1/6이에요.':'지구로 돌아왔어요.',3400);});}
+addPick(skyM,'B',()=>({up(){goLoc('m');}}),1.5);addPick(skyE,'B',()=>({up(){goLoc('e');}}),1.3);
+const zHook=zone(GB,STX,11,0,9,17,6),zBal=zone(GB,BLX-BLL,12,0,8.6,9,7),zBalR=zone(GB,BLX+BLL,12,0,8.6,9,7);
+function sendB(o,w){if(w==='R'){const u=wtB.filter(q=>q!==o&&q.slot>=0).map(q=>q.slot);o.slot=[0,1,2,3].find(i=>!u.includes(i));}else o.slot=-1;carry(o,w,()=>posB(o,w),()=>{sndClick(w==='hook'?900:480);poseB();});}
+addPick(appB.g,'B',e=>{if(BS.go||appB.at==='move')return null;const was=appB.at;const D=dragFree(appB.g,e,{minY:APR*.92,onUp(ev,tap,e0){if(appB.at!=='held'&&!tap)return;
+    if(ev.type==='pointercancel'){sendB(appB,was);return;}if(tap){sendB(appB,was==='home'?(BS.W[BS.loc]&&!BS.M[BS.loc]?'L':'hook'):'home');return;}
+    const t=chooseDrop(ev,e0,[{w:'hook',rect:zHook},{w:'L',rect:zBal}].filter(q=>q.w!==was));sendB(appB,t?t.w:was==='home'?'home':dropBack(ev,was==='hook'?zHook:zBal)?was:'home');}});
+  return {move(ev,m){if(m&&appB.at!=='held')appB.at='held';D.move(ev,m);},up:D.up};},1,new V3(0,.3,0),new THREE.SphereGeometry(3.1,12,10));
+function dropBack(ev,z){return rectDist(ev.clientX,ev.clientY,z())<8;}
+wtB.forEach(o=>addPick(o.g,'B',e=>{if(BS.go||o.at==='move')return null;const was=o.at;const D=dragFree(o.g,e,{minY:0,onUp(ev,tap,e0){
+    if(ev.type==='pointercancel'){sendB(o,was);return;}if(tap){sendB(o,was==='home'?'R':'home');return;}
+    if(was==='R'){sendB(o,dropBack(ev,zBalR)?'R':'home');return;}const t=chooseDrop(ev,e0,[{w:'R',rect:zBalR},{w:'x',rect:zBal},{w:'x',rect:zHook}]);if(t&&t.w==='x')say('분동은 <b>오른쪽 접시</b>에 올려요. 사과는 왼쪽 접시에 올려요.');sendB(o,t&&t.w==='R'?'R':'home');}});
+  return {move(ev,m){if(m&&o.at!=='held')o.at='held';D.move(ev,m);},up:D.up};},1,new V3(0,o.r*1.3,0),new THREE.CylinderGeometry(o.r+.55,o.r+.55,o.r*3.6,12)));
+function checkB(){if(!BS.done&&BS.W.e&&BS.W.m&&BS.M.e&&BS.M.m){BS.done=true;refreshB();tween(.9,()=>{},()=>finish('B'));}}
+function refreshB(){if(tab!=='B')return;mark('mB1',BS.W.e);mark('mB2',BS.M.e);mark('mB3',BS.W.m);mark('mB4',BS.M.m);const el=$('#vB');if(el)el.innerHTML='<tr><th>장소</th><th>무게</th><th>질량</th></tr>'+[['e','지구'],['m','달']].map(([k,n])=>`<tr${k===BS.loc?' class="cur"':''}><td>${n}</td><td class="v">${BS.W[k]?BS.W[k].toFixed(2)+' N':'?'}</td><td class="v">${BS.M[k]?'300 g':'?'}</td></tr>`).join('');const c=$('#cB');if(c)c.hidden=!BS.done;}
+function resetB(){killTweens();OBJB.forEach(o=>{o.at='home';o.slot=-1;o.g.position.copy(o.home);});Object.assign(BS,{loc:'e',a:-1.4,g:G0,go:false,s:0,v:0,th:0,w:0,W:{e:0,m:0},M:{e:0,m:0},done:false});buildBar();refreshB();}
+
+/* ================= C. 탄성력의 방향 ================= */
+const GC=ST.C,CXS=-15.4,CY=5.4,CK=.6,CMAX=14,CMIN=-6;
+const CS={x:0,v:0,goal:0,hold:false,rel:false,ht:0,small:false,big:false,push:false,done:false};
+{const g=new THREE.Group();GC.add(g);addM(g,roundBox(3,15,9,.3),beamM,-19,7.5,0);const b=addM(g,roundBox(46,3.2,7,.3),woodM,3.5,1.6,0);
+ rod(g,new V3(-17.5,CY,0),new V3(-16.3,CY,0),.28,brass);const h=addM(g,new THREE.TorusGeometry(.55,.16,10,26),M.steel,-15.9,CY,0);shadowAll(g);}
+const spC=new THREE.Group();spC.position.set(CXS,CY,0);GC.add(spC);const sprC=makeSpring(spC,15,1.75,.27,springM);
+const hdC=new THREE.Group();GC.add(hdC);
+{rod(hdC,new V3(-.2,0,0),new V3(1.3,0,0),.2,M.steel);const r=addM(hdC,new THREE.TorusGeometry(1.5,.34,14,40),redPl,3,0,0);r.rotation.x=.25;shadowAll(hdC,true,false);}
+// 원래 길이를 나타내는 기준선
+const refM=basic(0xffffff,1);addM(GC,new THREE.BoxGeometry(.24,9.4,.1),refM,0,3.2+4.7,-2.1);addM(GC,new THREE.BoxGeometry(.24,.06,7),refM,0,3.24,0);
+const arE=forceArrow(GC,FC.red,.36),arH=forceArrow(GC,FC.blue,.36),arD=forceArrow(GC,FC.green,.34),dC=yDot(GC,0,0,0,.36);
+const lE=anchor(GC,0,0,0),lH=anchor(GC,0,0,0),lD=anchor(GC,0,0,0);
+const LC={e:addLabel('탄성력',lE,'C','red'),h:addLabel('잡아당기는 힘',lH,'C','blu'),d:addLabel('변형된 방향',lD,'C','grn'),o:addLabel('원래 길이',new V3(0,14.2,-2),'C','dim'),k:addLabel('고리를 잡고 당기거나 밀기',anchor(hdC,3,-3.6,2),'C','hint')};
+function poseC(){
+  const x=CS.x;sprC.set(-CXS-.3+x);hdC.position.set(x,CY,0);const on=Math.abs(x)>.25,s=Math.sign(x),L=Math.abs(x)*CK,z=2.2;dC.visible=on;dC.position.set(x,CY,z);
+  if(on)arE.set(dC.position,s>0?LEFT:RIGHT,L);else arE.hide();const h=on&&CS.hold;if(h)arH.set(dC.position,s>0?RIGHT:LEFT,L);else arH.hide();
+  lE.position.set(x-s*(L*.5+.6),CY-3.4,z);lH.position.set(x+s*(L*.5+1.2),CY-3.4,z);if(s<0){lE.position.x=x+Math.max(L*.5,2.6);lH.position.x=x-Math.max(L*.5,2.6);}
+  LC.e.visible=on&&L>.4;LC.h.visible=h&&L>.4;setLabel(LC.h,s>0?'잡아당기는 힘':'누르는 힘');
+  const d=h&&Math.abs(x)>1;if(d){arD.set(new V3(0,CY+4.6,0),s>0?RIGHT:LEFT,Math.abs(x));lD.position.set(x/2,CY+(innerWidth<innerHeight?8.2:6.2),0);}else arD.hide();LC.d.visible=d;LC.k.visible=!CS.hold&&!on;
+}
+function stepC(dt){
+  if(CS.hold){const o=CS.x;CS.x+=clamp(CS.goal-CS.x,-70*dt,70*dt);CS.v=0;
+    if(Math.abs(CS.x-CS.goal)<.05&&Math.abs(CS.x-o)<.03){CS.ht+=dt;if(CS.ht>.3&&!CS.seen){CS.seen=true;noteC();}}else{CS.ht=0;CS.seen=false;}
+    // 빠르게 끌었다 놓아도 끝까지 변형된 모습을 잠깐 보여 준 뒤 놓음
+    if(CS.rel&&CS.ht>.55){CS.hold=CS.rel=false;tone(420,.16,.16,'triangle',240);}
+  }else{const n=Math.max(1,Math.ceil(dt/.006));for(let i=0;i<n;i++){CS.v+=(-CS.x*150-CS.v*9)*dt/n;CS.x+=CS.v*dt/n;}if(Math.abs(CS.x)<.02&&Math.abs(CS.v)<.1)CS.x=CS.v=0;}
+  poseC();
+}
+function noteC(){const x=CS.x;let c=false;
+  if(x>=2&&x<=8&&!CS.small){CS.small=c=true;say('오른쪽으로 늘어난 용수철의 탄성력은 <b>왼쪽</b>, 원래 모양으로 되돌아가려는 방향이에요.',4600);}
+  else if(x>=10&&!CS.big){CS.big=c=true;say('많이 늘일수록 <b>탄성력도 커져서</b> 두 화살표가 함께 길어져요.',4200);}
+  else if(x<=-2&&!CS.push){CS.push=c=true;say('눌러서 줄어든 용수철의 탄성력은 <b>바깥쪽</b>, 역시 되돌아가려는 방향이에요.',4600);}
+  if(c){sndIn();refreshC();if(CS.small&&CS.big&&CS.push&&!CS.done){CS.done=true;refreshC();tween(1.4,()=>{},()=>finish('C'));}}}
+addPick(hdC,'C',e=>{const pl=new THREE.Plane(new V3(0,0,1),0);const p=rayPlane(e,pl);if(!p)return null;const off=p.x-CS.x;CS.hold=true;CS.rel=false;CS.ht=0;CS.seen=false;CS.goal=CS.x;
+  return {move(ev,m){if(!m)return;const q=rayPlane(ev,pl);if(q)CS.goal=clamp(q.x-off,CMIN,CMAX);},up(ev,tap){if(tap||ev.type==='pointercancel'||Math.abs(CS.goal)<.6){CS.hold=false;if(tap)say('고리를 잡은 채 <b>오른쪽으로 당기거나 왼쪽으로 밀어요</b>.');}else CS.rel=true;}};
+},1,new V3(2.6,0,0),new THREE.BoxGeometry(7.2,6,6));
+function refreshC(){if(tab!=='C')return;mark('mC1',CS.small);mark('mC2',CS.big);mark('mC3',CS.push);const c=$('#cC');if(c)c.hidden=!CS.done;}
+function resetC(){killTweens();Object.assign(CS,{x:0,v:0,goal:0,hold:false,rel:false,ht:0,seen:false,small:false,big:false,push:false,done:false});refreshC();}
+
+/* ================= D. 용수철의 탄성력 측정하기 (교과서 탐구) ================= */
+const GD=ST.D,DE0=-12,DXF=-20.4,DZ=3,DY=2.7;
+// 지도서 337쪽의 측정 예시(3회)
+const DT=[[0,.3,.5,1.0,1.2,1.4],[0,.3,.6,.8,1.2,1.5],[0,.3,.7,.9,1.2,1.6]],DAV=[0,.3,.6,.9,1.2,1.5];
+const DS={x:0,goal:0,hold:false,snap:false,zero:false,rul:DXF,tr:0,rec:[{},{},{}],auto:false,line:0,drawing:false,t:0,done:false,warn:0};
+const aligned=()=>Math.abs(DS.rul-DE0)<.05,full=i=>[1,2,3,4,5].every(k=>DS.rec[i][k]!=null),allD=()=>[0,1,2].every(full);
+function forceD(x){const T=DT[Math.min(2,DS.tr)],q=clamp(x/5,0,5),i=Math.min(4,Math.floor(q));return lerp(T[i],T[i+1],q-i);}
+{const g=new THREE.Group();GD.add(g);addM(g,roundBox(50,1.2,9.4,.25),woodM,1,.6,DZ);addM(g,new THREE.CylinderGeometry(.55,.55,1.9,24),brass,DXF-.9,2.1,DZ);const h=addM(g,new THREE.TorusGeometry(.6,.15,10,26),M.steel,DXF-.35,DY,DZ);h.rotation.x=PI/2;shadowAll(g);
+ addM(GD,new THREE.BoxGeometry(.16,.05,9.2),basic(0x15171a,1),DE0,1.24,DZ);}
+const spD=new THREE.Group();spD.position.set(DXF,DY,DZ);GD.add(spD);const sprD=makeSpring(spD,20,1.02,.15,springM);
+const senD=new THREE.Group();GD.add(senD);const lcCv=document.createElement('canvas');lcCv.width=384;lcCv.height=176;const lcTx=new THREE.CanvasTexture(lcCv);lcTx.encoding=THREE.sRGBEncoding;
+{const f=(o,x,y,z)=>{o.rotation.x=-PI/2;o.position.set(x,y,z);return o;};rod(senD,new V3(-.1,0,0),new V3(1.6,0,0),.16,M.steel);const hk=addM(senD,new THREE.TorusGeometry(.42,.12,8,22),M.steel,-.05,0,0);hk.rotation.x=PI/2;
+ f(addM(senD,roundBox(9.6,7.4,2.5,.9),M.sensW),6.2,0,0);f(addM(senD,roundBox(6,6.2,.4,.6),pm('#19b4dc',{roughness:.3})),4.9,1.3,0);f(addM(senD,roundBox(4.7,2.3,.3,.2),M.black),4.9,1.5,-1.65);f(addM(senD,new THREE.PlaneGeometry(4.35,2),new THREE.MeshBasicMaterial({map:lcTx,toneMapped:false})),4.9,1.67,-1.65);
+ [-1.9,1.9].forEach(z=>{const t=addM(senD,new THREE.TorusGeometry(1.05,.36,12,30),M.dark,9.2,1.2,z);t.rotation.x=PI/2;const c=addM(senD,new THREE.CylinderGeometry(1,1,.1,28),M.black,9.2,1.23,z);});shadowAll(senD,true,false);}
+const zbD=new THREE.Group();zbD.position.set(4.9,1.6,1.75);senD.add(zbD);{addM(zbD,new THREE.CylinderGeometry(.85,.95,.4,28),pm('#ffb52e',{roughness:.35}));const t=canvasTex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#2a1a00';g.font='700 84px "Share Tech Mono",monospace';g.textAlign='center';g.textBaseline='middle';g.fillText('0',64,68);});const p=addM(zbD,new THREE.PlaneGeometry(1.5,1.5),new THREE.MeshBasicMaterial({map:t,transparent:true}),0,.22,0);p.rotation.x=-PI/2;}
+let lcS='';function drawLc(v){const t=v.toFixed(1);if(t===lcS)return;lcS=t;const c=lcCv.getContext('2d');c.fillStyle='#14181c';c.fillRect(0,0,384,176);c.fillStyle='#f3fbff';c.textAlign='right';c.textBaseline='middle';c.font='150px "Share Tech Mono",monospace';c.fillText(t,286,94);c.font='76px "Share Tech Mono",monospace';c.fillStyle='#8fdcf0';c.fillText('N',356,118);lcTx.needsUpdate=true;}
+// 투명한 자: 0에서 30 cm
+const rulD=new THREE.Group();GD.add(rulD);
+{const b=addM(rulD,new THREE.BoxGeometry(32,.3,3.6),new THREE.MeshPhysicalMaterial({color:0xdff4ff,transparent:true,opacity:.62,roughness:.1,clearcoat:1,envMapIntensity:1}),15,.2,0);
+ const t=canvasTex(4096,460,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(236,248,255,.78)';g.fillRect(0,0,w,h);g.fillStyle='#0d1c28';g.textAlign='center';g.textBaseline='middle';for(let i=0;i<=300;i++){const x=(i/10+1)*w/32,L=i%10===0?170:i%5===0?125:78;g.fillRect(x-(i%50===0?5:2.5),0,i%50===0?10:5,L);if(i%10===0){const B=i%50===0;g.font=`${B?'700 150':'600 92'}px "Share Tech Mono",monospace`;g.fillText(String(i/10),x,B?290:246);}}g.font='600 80px "Share Tech Mono",monospace';g.fillText('cm',w*31.45/32,400);});
+ const p=addM(rulD,new THREE.PlaneGeometry(32,3.6),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,color:0xf2f2f2}),15,.37,0);p.rotation.x=-PI/2;p.renderOrder=3;}
+const RZ=10.3;const ptD=addM(GD,new THREE.BoxGeometry(.16,.12,1),basic(C3('#ff1f2f'),1));ptD.renderOrder=5;const exD=addM(GD,new THREE.BoxGeometry(1,.1,.42),basic(C3('#ffd84d'),1));exD.renderOrder=4;
+const tbD=makeTablet(GD,5,-9,0);tbD.g.scale.setScalar(1.12);
+const arD1=forceArrow(GD,FC.red,.3),arD2=forceArrow(GD,FC.blue,.3),dD=yDot(GD,0,0,0,.34),lD1=anchor(GD,0,0,0),lD2=anchor(GD,0,0,0);const DKA=5.4;
+const LD={f:addLabel('탄성력',lD1,'D','red'),p:addLabel('당기는 힘',lD2,'D','blu'),e:addLabel('',new V3(0,0,RZ+3),'D','cnt'),o:addLabel('용수철의 원래 끝',new V3(DE0-4.4,1.2,-4),'D','dim'),
+  z:addLabel('① 0 단추를 눌러 영점 맞추기',anchor(zbD,0,0,4.6),'D','hint'),r:addLabel('② 자를 끌어 0을 용수철 끝에 맞추기',anchor(rulD,15,0,3.2),'D','hint'),s:addLabel('힘 센서를 오른쪽으로 당기기',anchor(senD,6,0,4.6),'D','hint'),g:addLabel('점들을 따라 그래프에 직선 긋기',anchor(tbD.body,0,9.6,0),'D','hint')};
+function poseD(){
+  const xe=DE0+DS.x;sprD.set(xe-DXF-.1);senD.position.set(xe,DY,DZ);rulD.position.set(DS.rul,0,RZ);const F=forceD(DS.x);DS.F=F;drawLc(DS.zero?F:F+.1);
+  const z0=DZ+.5,z1=RZ+.4;ptD.scale.z=z1-z0;ptD.position.set(xe,1.36,(z0+z1)/2);const ok=aligned();exD.visible=ok&&DS.x>.2;if(exD.visible){exD.scale.x=DS.x;exD.position.set(DE0+DS.x/2,1.3,RZ-2.2);}
+  const on=F>.04&&DS.zero,L=F*DKA,y=DY+.3;dD.visible=on;if(on){dD.position.set(xe,y,DZ);arD1.set(dD.position,LEFT,L);arD2.set(dD.position,RIGHT,L);}else{arD1.hide();arD2.hide();}
+  lD1.position.set(xe-L*.5-.6,y+3.4,DZ-1.4);lD2.position.set(xe+Math.max(3.2,L*.5),y+3.4,DZ-3.6);LD.f.visible=LD.p.visible=on&&L>1;
+  LD.e.visible=ok&&DS.x>.2;if(LD.e.visible){setLabel(LD.e,`늘어난 길이 ${DS.x.toFixed(1)} cm`);LD.e.anchor.x=DE0+DS.x/2;}
+  LD.z.visible=!DS.zero;LD.r.visible=!ok;LD.s.visible=DS.zero&&ok&&DS.x<.2&&!DS.hold&&!DS.auto&&!allD();LD.o.visible=!ok||DS.x>3;LD.g.visible=allD()&&!DS.line&&!DS.drawing&&!DS.auto;
+}
+const stopOf=x=>{const k=Math.round(x/5);return Math.abs(x-k*5)<.02?k:-1;};
+function stepD(dt){
+  if(DS.hold)DS.x+=clamp(DS.goal-DS.x,-60*dt,60*dt);poseD();
+  const k=stopOf(DS.x);if(k===DS.k&&!DS.snap&&!(DS.hold&&Math.abs(DS.goal-DS.x)>.02))DS.t+=dt;else DS.t=0;DS.k=k;
+  if(k>0&&DS.t>.3&&DS.tr<3&&DS.rec[DS.tr][k]==null){const v=DT[DS.tr][k];DS.rec[DS.tr][k]=v;sndIn();if(!DS.auto)say(`${k*5} cm 늘어났을 때 힘 센서의 값은 <b>${v.toFixed(1)} N</b>이에요.`,2600);refreshD();
+    if(full(DS.tr)&&!DS.auto)tween(1.6,()=>{},()=>{if(tab==='D')say(DS.tr<2?'힘 센서를 <b>처음 자리로 되돌리고</b> 다시 재요. 「남은 횟수 이어서 재기」를 눌러도 돼요.':'3회를 모두 쟀어요. 평균값이 그래프에 점으로 찍혔어요.',5200);});}
+  if(k===0&&DS.tr<2&&full(DS.tr)&&!DS.hold){DS.tr++;refreshD();}
+  const key=Math.round(DS.x*10)+'|'+DS.line;if(key!==DS.pk||DS.dirty){DS.pk=key;DS.dirty=false;drawPadD();}
+}
+function drawPadD(){
+  const a=allD(),se=[];const S=(c,pts,o)=>se.push(Object.assign({name:'탄성력 (N)',c,y0:0,y1:1.75,yt:[0,.3,.6,.9,1.2,1.5],fmt:v=>v.toFixed(1),pts,dots:true},o||{}));
+  if(DS.line||DS.drawing){const s=DS.line||DS.sl||0;S('#ffd84d',[[0,0],[27,s*27]],{dots:false,yt:[],name:''});}
+  if(a){S('#e8eef2',[],{});for(let k=0;k<=5;k++)S('#ff6d88',[[k*5,DAV[k]]],{yt:[],name:''});}
+  else{S('#e8eef2',[],{});for(let i=0;i<=DS.tr&&i<3;i++)for(let k=0;k<=5;k++)if(k===0||DS.rec[i][k]!=null)S(['#ff6d88','#7fd0ff','#9be07f'][i],[[k*5,DT[i][k]]],{yt:[],name:''});}
+  const n=Object.keys(DS.rec[0]).length;
+  drawGraph(tbD,{title:a?'늘어난 길이와 탄성력 (3회 평균)':`늘어난 길이와 탄성력 (${Math.min(3,DS.tr+1)}회)`,x0:0,x1:27,xt:[[0,'0'],[5,'5'],[10,'10'],[15,'15'],[20,'20'],[25,'25']],xl:'용수철이 늘어난 길이 (cm)',series:se,cursor:DS.x>.2&&!a?DS.x:null,msg:!n&&DS.x<.2?'힘 센서를 당기면 측정값이 점으로 나타나요':null});
+}
+function moveD(x,d,done){DS.snap=true;const a=DS.x;tween(d,k=>{DS.x=lerp(a,x,k);},()=>{DS.x=x;DS.snap=false;if(done)done();});}
+addPick(zbD,'D',()=>({up(){if(DS.zero){say('영점은 이미 맞췄어요.');return;}if(DS.x>.05)return;DS.zero=true;lcS='';sndClick(1500);say(aligned()?'영점을 맞췄어요. 힘 센서를 천천히 당겨 봐요.':'힘 센서의 값이 <b>0.0 N</b>이 되었어요. 이제 자의 0을 용수철의 끝에 맞춰요.',3800);refreshD();}}),1.5,new V3(0,.2,0)).pr=2;
+addPick(rulD,'D',e=>{const pl=new THREE.Plane(YUP,-.2);const p=rayPlane(e,pl);if(!p||DS.auto)return null;const off=p.x-DS.rul;
+  return {move(ev,m){if(!m)return;const q=rayPlane(ev,pl);if(q)DS.rul=clamp(q.x-off,-24,-4);},up(ev,tap){if(tap){say('자를 옆으로 끌어 <b>0 눈금</b>을 용수철의 끝(빨간 선)에 맞춰요.');return;}
+    if(Math.abs(DS.rul-DE0)<1.6){const a=DS.rul;tween(.18,k=>{DS.rul=lerp(a,DE0,k);},()=>{DS.rul=DE0;sndClick(900);say('자의 0이 <b>원래 용수철의 끝</b>에 맞았어요. 이제 눈금이 바로 <b>늘어난 길이</b>예요.',4400);refreshD();});}
+    else say(Math.abs(DS.rul-DXF)<1.6?'여기에 맞추면 늘어난 길이가 아니라 <b>용수철 전체의 길이</b>를 재게 돼요. 용수철의 <b>끝</b>에 맞춰요.':'자의 <b>0 눈금</b>을 용수철의 끝(빨간 선)에 맞춰요.',4600);refreshD();}};
+},1,new V3(15,.3,0),new THREE.BoxGeometry(32,1,4.4));
+addPick(senD,'D',e=>{if(DS.auto||DS.snap)return null;if(!DS.zero||!aligned())return {up(){sndNo();say(!DS.zero?'먼저 <b>0 단추</b>를 눌러 힘 센서의 값을 0으로 맞춰요.':'먼저 자의 <b>0 눈금</b>을 용수철의 끝에 맞춰요. 그래야 늘어난 길이를 잴 수 있어요.',4200);}};
+  const pl=new THREE.Plane(YUP,-DY);const p=rayPlane(e,pl);if(!p)return null;const off=p.x-DS.x;DS.hold=true;DS.goal=DS.x;
+  return {move(ev,m){if(!m)return;const q=rayPlane(ev,pl);if(q){let g=clamp(q.x-off,0,25);const k=Math.round(g/5)*5;if(Math.abs(g-k)<.45)g=k;DS.goal=g;}},up(ev,tap){DS.hold=false;const n=stopOf(DS.x);
+    // 빠르게 끌었다 놓아도 가장 가까운 5 cm 눈금까지 가서 재어짐
+    const k=tap?(n>=0?(n+1)%6:Math.ceil(DS.x/5)):Math.round(DS.goal/5);moveD(k*5,.3+Math.abs(k*5-DS.x)*.03);}};
+},1,new V3(5.4,.4,0),new THREE.BoxGeometry(12,4,8));
+function autoD(){if(DS.auto||DS.hold||DS.snap||!full(0)||allD())return;DS.auto=true;buildBar();const run=()=>{if(allD()){moveD(0,.6,()=>{DS.auto=false;buildBar();refreshD();say('3회의 <b>평균값</b>이 그래프에 점으로 찍혔어요. 점들을 따라 직선을 그어 봐요.',4800);});return;}
+    const k=[1,2,3,4,5].find(i=>DS.rec[DS.tr][i]==null);if(!k){moveD(0,.6,()=>tween(.35,()=>{},run));return;}moveD(k*5,.4,()=>tween(.45,()=>{},run));};run();}
+// 그래프 화면에서 원점부터 끌어 직선 긋기
+addPick(tbD.body,'D',e=>{if(!allD()||DS.auto)return {up(){say('먼저 힘 센서를 당겨 <b>3회</b> 모두 재어요. 그다음 그래프에 직선을 그어요.');}};if(DS.line)return null;
+  const val=ev=>{const n=new V3(0,0,1).transformDirection(tbD.scr.matrixWorld),o=tbD.scr.getWorldPosition(new V3());const p=rayPlane(ev,new THREE.Plane().setFromNormalAndCoplanarPoint(n,o));if(!p)return null;tbD.scr.worldToLocal(p);return [((p.x/23.6+.5)*1024-150)/830*27,(536-(.5-p.y/14.75)*640)/432*1.75];};
+  return {move(ev,m){if(!m)return;const q=val(ev);if(!q||q[0]<.8)return;DS.drawing=true;DS.sl=clamp(q[1]/q[0],0,.4);DS.dirty=true;},up(ev,tap){const s=DS.sl,d=DS.drawing;DS.drawing=false;DS.dirty=true;if(ev.type==='pointercancel')return;if(tap||!d){say('그래프의 <b>0</b>에서 시작해 점들을 따라 오른쪽 위로 끌어요.');return;}
+    if(Math.abs(s-.06)<.0068){DS.line=.06;sndIn();say('점들이 <b>원점을 지나는 직선</b> 위에 놓여요. 탄성력은 늘어난 길이에 <b>비례</b>해요.',5200);refreshD();if(!DS.done){DS.done=true;refreshD();tween(1.2,()=>{},()=>finish('D'));}}
+    else{sndNo();say(s>.06?'직선이 점들보다 위쪽이에요. 점들에 더 가깝게 그어 봐요.':'직선이 점들보다 아래쪽이에요. 점들에 더 가깝게 그어 봐요.',3600);}}};
+},1,new V3(0,0,.3),new THREE.BoxGeometry(25,16,1.4));
+function refreshD(){
+  DS.dirty=true;if(tab!=='D')return;mark('mD1',DS.zero&&aligned());mark('mD2',full(0));mark('mD3',allD());mark('mD4',DS.line);
+  const el=$('#vD');if(el){const c=(i,k)=>DS.rec[i][k]!=null?DS.rec[i][k].toFixed(1):'?';el.innerHTML='<tr><th>늘어난 길이(cm)</th>'+[5,10,15,20,25].map(v=>`<th>${v}</th>`).join('')+'</tr>'+[0,1,2].map(i=>`<tr${i===DS.tr&&!allD()?' class="cur"':''}><td>${i+1}회 (N)</td>${[1,2,3,4,5].map(k=>`<td class="v">${c(i,k)}</td>`).join('')}</tr>`).join('')+`<tr><td>평균 (N)</td>${[1,2,3,4,5].map(k=>`<td class="dv">${allD()?DAV[k].toFixed(1):'?'}</td>`).join('')}</tr>`;}
+  const c=$('#cD');if(c)c.hidden=!DS.line;const s=full(0)&&!allD();if(DS.bar!==s){DS.bar=s;buildBar();}
+}
+function resetD(){killTweens();Object.assign(DS,{x:0,goal:0,hold:false,snap:false,zero:false,rul:DXF,tr:0,rec:[{},{},{}],auto:false,line:0,drawing:false,sl:0,t:0,done:false});lcS='';refreshD();buildBar();}
+
+/* ================= E. 추 매달기: 용수철저울의 원리 ================= */
+const GE=ST.E,EX=-8,EY0=25.7,ETOP=34.5,EU=2;// 화면의 2칸 = 1 cm
+const ES={e:0,v:0,list:[],rec:{0:0},app:false,done:false,t:0,key:''};
+{const g=new THREE.Group();GE.add(g);addM(g,roundBox(13,1.1,7.4,.4),M.dark,EX,.55,-5.6);rod(g,new V3(EX,1,-5.6),new V3(EX,37.3,-5.6),.42,M.steel);rod(g,new V3(EX,35.7,-6.6),new V3(EX,35.7,.7),.28,M.steel);addM(g,roundBox(1.8,1.8,1.8,.3),M.black,EX,35.7,-5.6);addM(g,new THREE.TorusGeometry(.5,.14,10,24),M.steel,EX,35,0).rotation.y=PI/2;
+ // 자: 0을 원래 용수철의 끝에 맞춤
+ rod(g,new V3(EX,14,-5.6),new V3(EX+5,14,-1.6),.2,M.steel);const t=canvasTex(300,1700,(c,w,h)=>{c.fillStyle='#fbfbf4';c.fillRect(0,0,w,h);c.fillStyle='#17181a';c.textAlign='center';c.textBaseline='middle';for(let i=0;i<=80;i++){const y=50+i*20,L=i%10===0?120:i%5===0?90:56;c.fillRect(0,y-(i%10===0?4:2),L,i%10===0?8:4);if(i%10===0){c.font='600 108px "Share Tech Mono",monospace';c.fillText(String(i/10),195,y);}}c.font='600 62px "Share Tech Mono",monospace';c.fillText('cm',250,1672);});
+ addM(g,new THREE.BoxGeometry(3,17,.3),M.white,EX+5,EY0+.5-8.5,-1);addM(g,new THREE.PlaneGeometry(3,17),new THREE.MeshBasicMaterial({map:t,color:0xe4e4e4}),EX+5,EY0+.5-8.5,-.83);shadowAll(g);
+ const b=addM(GE,roundBox(20,.9,4,.25),woodM,9,.45,9.4);b.castShadow=b.receiveShadow=true;}
+const spE=new THREE.Group();spE.position.set(EX,ETOP,0);spE.rotation.z=-PI/2;GE.add(spE);const sprE=makeSpring(spE,14,1.25,.19,springM);
+const hkE=new THREE.Group();GE.add(hkE);{rod(hkE,new V3(0,.2,0),new V3(0,-.5,0),.14,M.steel);const h=addM(hkE,new THREE.TorusGeometry(.42,.12,8,24,5),M.steel,0,-.9,0);h.rotation.z=1.9;const p=addM(hkE,new THREE.BoxGeometry(3.9,.13,.13),new THREE.MeshBasicMaterial({color:C3('#ff1f2f'),toneMapped:false}),2.3,0,-.6);}
+const EPIT=3.5;const wtE=[0,1,2].map(i=>({g:makeMass(GE,'1 N',1.15,2.3),at:'home',N:1,home:new V3(2.6+i*3.6,.9,9.4)}));wtE.forEach(o=>addM(o.g,new THREE.TorusGeometry(.24,.08,8,18),brass,0,-.2,0));
+const apE={g:makeApple(GE),at:'home',N:2.94,home:new V3(15.2,.9+APR*.92,9.4)};const OBJE=[...wtE,apE];OBJE.forEach(o=>o.g.position.copy(o.home));
+const tbE=makeTablet(GE,11.5,-6,-.08);tbE.g.scale.setScalar(.92);tbE.g.position.y=6.2;const bxE=addM(GE,roundBox(14,6.2,8,.4),M.dark,11.5,3.1,-6);bxE.castShadow=bxE.receiveShadow=true;
+const arU=forceArrow(GE,FC.red,.32),arG=forceArrow(GE,FC.blue,.32),dE=yDot(GE,0,0,0,.34);const EKA=2.8;
+const LE={u:addLabel('탄성력',arU.tip,'E','red'),g:addLabel('추에 작용하는 중력',arG.tip,'E','blu'),e:addLabel('',new V3(EX-8.4,0,0),'E','cnt'),w:addLabel('추를 용수철에 매달기',new V3(6.2,-.8,12.6),'E','hint'),a:addLabel('사과',anchor(apE.g,0,-3.6,1),'E','dim'),o:addLabel('원래 길이 (0 cm)',new V3(EX+12,EY0,0),'E','dim')};
+const endE=()=>EY0-ES.e*EU;const FE=()=>ES.list.reduce((a,o)=>a+(o.at==='hook'?o.N:0),0);
+function posE(o,w){if(w==='home')return o.home;const y=endE();if(o===apE)return new V3(EX,y-1.2-2.95,0);const i=Math.max(0,ES.list.indexOf(o));return new V3(EX,y-1.25-3.25-i*EPIT,0);}
+function poseE(){
+  const y=endE();sprE.set(ETOP-y);hkE.position.set(EX,y,0);OBJE.forEach(o=>{if(o.at==='hook')o.g.position.copy(posE(o,'hook'));});
+  const W=FE(),T=ES.e*.5,on=W>0||T>.06;dE.visible=on;dE.position.set(EX,y,1.8);if(on&&T>.06)arU.set(dE.position,UP,T*EKA);else arU.hide();if(W>0)arG.set(dE.position,DOWN,W*EKA);else arG.hide();
+  LE.u.visible=on&&T>.2;LE.g.visible=W>0;setLabel(LE.g,apE.at==='hook'?'사과에 작용하는 중력':'추에 작용하는 중력');LE.e.visible=ES.e>.06;if(LE.e.visible){setLabel(LE.e,`늘어난 길이 ${ES.e.toFixed(1)} cm`);LE.e.anchor.y=y;LE.e.anchor.x=innerWidth<innerHeight?EX+17:EX-8.4;}LE.o.visible=ES.e<.06||y<EY0-3;
+  LE.w.visible=wtE.every(o=>o.at==='home')&&apE.at==='home'&&!ES.rec[3];LE.a.visible=apE.at==='home';
+}
+function stepE(dt){
+  const tg=FE()*2,n=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<n;i++){ES.v+=((tg-ES.e)*46-ES.v*4.6)*dt/n;ES.e=Math.max(-.15,ES.e+ES.v*dt/n);}if(tg===0&&Math.abs(ES.e)<.01&&Math.abs(ES.v)<.05)ES.e=ES.v=0;poseE();
+  ES.t=tg>0&&Math.abs(tg-ES.e)<.03&&Math.abs(ES.v)<.08&&OBJE.every(o=>o.at!=='move')?ES.t+dt:0;
+  if(ES.t>.2){if(apE.at==='hook'){if(!ES.app){ES.app=true;sndIn();say('사과를 매달면 <b>5.9 cm</b> 늘어나요. 그래프에서 읽으면 사과의 무게는 <b>약 2.9 N</b>이에요.',5600);refreshE();chkE();}}
+    else{const k=ES.list.length;if(k&&ES.rec[k]==null){ES.rec[k]=k*2;sndIn();say(`1 N 추 ${k}개를 매달면 <b>${k*2}.0 cm</b> 늘어나요.`+(k===3?' 이제 추를 모두 떼고 사과를 매달아 봐요.':''),4200);refreshE();chkE();}}}
+  const key=Math.round(ES.e*10)+'|'+Object.keys(ES.rec).length+ES.app;if(key!==ES.key){ES.key=key;drawPadE();}
+}
+function drawPadE(){const ks=Object.keys(ES.rec).map(Number),se=[{name:'탄성력 (N)',c:'#ff6d88',y0:0,y1:4,yt:[0,1,2,3,4],pts:ks.map(k=>[k*2,k]),dots:true}];if(ks.length<4)se[0].pts=[];if(ks.length>=4)se[0].pts=[[0,0],[2,1],[4,2],[6,3]];
+  else ks.forEach(k=>se.push({name:'',c:'#ff6d88',y0:0,y1:4,yt:[],pts:[[k*2,k]],dots:true}));if(ks.length>=4&&apE.at==='hook'&&ES.e>.1)se.push({name:'',c:'#ffd84d',y0:0,y1:4,yt:[],pts:[[0,ES.e/2],[ES.e,ES.e/2]],dots:false,dash:true});
+  drawGraph(tbE,{title:'늘어난 길이와 탄성력',x0:0,x1:8,xt:[[0,'0'],[2,'2'],[4,'4'],[6,'6'],[8,'8']],xl:'용수철이 늘어난 길이 (cm)',series:se,cursor:ES.e>.1?ES.e:null});}
+function chkE(){if(!ES.done&&ES.rec[1]&&ES.rec[2]&&ES.rec[3]&&ES.app){ES.done=true;refreshE();tween(1.2,()=>{},()=>finish('E'));}}
+function hangE(o){ES.list.push(o);carry(o,'hook',()=>posE(o,'hook'),()=>sndClick(800),.6);}
+function homeE(o){const i=ES.list.indexOf(o);if(i>=0)ES.list.splice(i,1);carry(o,'home',()=>o.home,()=>sndClick(420));}
+const zE=zone(GE,EX,13,0,9,26,6);
+OBJE.forEach(o=>addPick(o.g,'E',e=>{
+  if(OBJE.some(q=>q.at==='move'))return null;const was=o.at;
+  if(was==='hook'&&o!==apE&&ES.list[ES.list.length-1]!==o)return {up(){say('맨 아래에 있는 추부터 떼어요.');}};
+  if(was==='home'&&(o===apE?ES.list.length:apE.at==='hook'))return {up(){say(o===apE?'추를 모두 떼고 <b>사과만</b> 매달아요.':'먼저 사과를 떼어요.');}};
+  const D=dragFree(o.g,e,{minY:o===apE?APR*.92:0,onUp(ev,tap,e0){if(ev.type==='pointercancel'){was==='hook'?hangE(o):homeE(o);return;}if(tap){was==='hook'?homeE(o):hangE(o);return;}
+    if(was==='hook')dropBack(ev,zE)?hangE(o):homeE(o);else chooseDrop(ev,e0,[{rect:zE}])?hangE(o):homeE(o);}});
+  return {move(ev,m){if(m&&o.at!=='held'){o.at='held';const i=ES.list.indexOf(o);if(i>=0)ES.list.splice(i,1);}D.move(ev,m);},up:D.up};
+},1,new V3(0,o===apE?.2:1.6,0),o===apE?new THREE.SphereGeometry(3,12,10):new THREE.CylinderGeometry(1.75,1.75,4,12)));
+function refreshE(){if(tab!=='E')return;[1,2,3].forEach(k=>mark('mE'+k,ES.rec[k]!=null));mark('mE4',ES.app);const el=$('#vE');if(el)el.innerHTML='<tr><th>매단 것</th><th>늘어난 길이</th><th>탄성력</th></tr>'+[1,2,3].map(k=>`<tr><td>1 N 추 ${k}개</td><td class="v">${ES.rec[k]!=null?k*2+'.0 cm':'?'}</td><td class="v">${ES.rec[k]!=null?k+' N':'?'}</td></tr>`).join('')+`<tr><td>사과</td><td class="v">${ES.app?'5.9 cm':'?'}</td><td class="dv">${ES.app?'약 2.9 N':'?'}</td></tr>`;const c=$('#cE');if(c)c.hidden=!ES.done;}
+function resetE(){killTweens();OBJE.forEach(o=>{o.at='home';o.g.position.copy(o.home);});Object.assign(ES,{e:0,v:0,list:[],rec:{0:0},app:false,done:false,t:0,key:''});refreshE();}
+
+/* ---------- 확대 화면: 용수철저울 눈금 ---------- */
+const insetEl=$('#inset');const insCam=new THREE.PerspectiveCamera(17,.8,.5,1500);insCam.layers.enable(0);
+function insetOn(){return tab==='B'&&!(isMobile()&&document.body.classList.contains('po'));}
+function setInset(){insetEl.hidden=!insetOn();}
+function renderInset(){
+  if(!insetOn()||fadeOn)return;const r=insetEl.getBoundingClientRect();if(r.width<4)return;insCam.aspect=r.width/r.height;const x=SX.B+STX+.2,y=MK0-BS.s-.4;insCam.position.set(x,y,18);insCam.lookAt(x,y,0);insCam.updateProjectionMatrix();insCam.updateMatrixWorld();
+  const b=innerHeight-r.bottom,va=[envE.visible,envM.visible];envE.visible=envM.visible=false;scene.background.set(BS.a<0?0xa9cfe8:0x15171c);
+  renderer.setScissorTest(true);renderer.setScissor(r.left,b,r.width,r.height);renderer.setViewport(r.left,b,r.width,r.height);
+  renderer.shadowMap.autoUpdate=false;renderer.render(scene,insCam);renderer.shadowMap.autoUpdate=true;renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);
+  [envE.visible,envM.visible]=va;scene.background.set(0x141517);
+}
+
+/* ---------- 빛 ---------- */
+function lightFor(id){
+  roomLight();hemi.color.set(0xf1efe9);hemi.groundColor.set(0x2f241a);scene.background.set(0x141517);
+  if(id==='A'){sun.position.set(SX.A-55,60,95);sun.intensity=1.05;hemi.intensity=.62;hemi.groundColor.set(0x8f9bb0);fill.intensity=.5;scene.background.set(0x05070d);}
+  if(id==='B')lightB();
+}
+function lightB(){const k=clamp((BS.a+1.4)/2.8,0,1);hemi.intensity=lerp(.62,.24,k);hemi.groundColor.setRGB(lerp(.3,.16,k),lerp(.34,.16,k),lerp(.24,.17,k));sun.intensity=lerp(1,1.25,k);fill.intensity=lerp(.3,.16,k);}
+
+/* ---------- 시점 ---------- */
+const VIEWS={
+  A:{t:[0,0,0],d:[0,.12,1],w:46,h:18.6,mw:34},
+  B:{t:[-3.4,17.4,0],d:[0,.16,1],w:58,h:23.6,mw:44,mt:[-1,15.5,0]},
+  C:{t:[1.6,7.2,0],d:[0,.2,1],w:52,h:14,mw:51},
+  D:{t:[1,7.4,0],d:[0,.62,1],w:57,h:17.4,mw:54,mt:[1,12,0]},
+  E:{t:[1.4,17.2,0],d:[0,.16,1],w:47,h:25.6,mw:46,mt:[1.4,27.4,0]}
+};
+const WORLD={A:'space',B:'field',C:'room',D:'room',E:'room'};
+// 세로 화면: 그래프 화면을 크게(③ 추 매달기에서는 벽에 걸어 둠)
+function layoutPads(){const p=innerWidth<innerHeight;tbD.g.scale.setScalar(p?1.85:1.12);tbD.g.position.set(p?1:5,0,p?-15:-9);
+  tbE.g.scale.setScalar(p?1.5:.92);tbE.g.position.set(p?2:11.5,p?34.4:6.2,p?-14:-6);tbE.g.rotation.y=p?0:-.08;tbE.g.children[1].visible=bxE.visible=!p;}
+function viewFor(id){
+  const v=VIEWS[id],pt=innerWidth<innerHeight,vt=pt&&v.mt||v.t;const target=new V3(SX[id]+vt[0],vt[1],vt[2]);
+  const dir=new V3(...v.d);if(pt&&id!=='A')dir.y+=id==='D'?.25:.08;dir.normalize();
+  const W=innerWidth,H=innerHeight,eff=(W-panelUsed())/H,tv=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const d=Math.max(v.h/tv,(pt?v.mw:v.w)*.5/(tv*eff)*1.08);
+  return {target,pos:target.clone().addScaledVector(dir,d)};
+}
+function showOnly(...ids){IDS.forEach(k=>{ST[k].visible=ids.includes(k);});}
+function limits(id){const a=id==='A';controls.minAzimuthAngle=a?-Infinity:-1.1;controls.maxAzimuthAngle=a?Infinity:1.1;controls.minPolarAngle=a?.12:.3;controls.maxPolarAngle=a?PI-.12:1.5;controls.minDistance=a?20:12;}
+let fadeOn=false;const fadeEl=$('#fade');
+function stopCam(){if(camAnim){const i=tweens.indexOf(camAnim);if(i>=0)tweens.splice(i,1);camAnim=null;}}
+function goView(id,instant,from){
+  const v=viewFor(id);if(id==='B')placeSky(v.pos);
+  controls.enableDamping=false;controls.update();controls.enableDamping=true; // 회전 여운을 없애고 출발
+  stopCam();limits(id);
+  if(instant){showOnly(id);camera.position.copy(v.pos);controls.target.copy(v.target);controls.enabled=true;controls.update();return;}
+  showOnly(id,from||id);const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;const end=()=>{camAnim=null;controls.enabled=true;camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();showOnly(id);};
+  if(!from||from===id){ // 같은 장면: 물체 둘레를 돌아 제자리로
+    const a=new THREE.Spherical().setFromVector3(p0.clone().sub(t0)),b=new THREE.Spherical().setFromVector3(v.pos.clone().sub(v.target));let dt=(b.theta-a.theta)%TAU;if(dt>PI)dt-=TAU;if(dt<-PI)dt+=TAU;const s=new THREE.Spherical();
+    camAnim=tween(.9,k=>{controls.target.lerpVectors(t0,v.target,k);s.set(lerp(a.radius,b.radius,k),lerp(a.phi,b.phi,k),a.theta+dt*k);camera.position.setFromSpherical(s).add(controls.target);camera.lookAt(controls.target);},end);return;}
+  camAnim=tween(1.1,k=>{camera.position.lerpVectors(p0,v.pos,k);camera.position.y+=Math.sin(k*PI)*12;controls.target.lerpVectors(t0,v.target,k);camera.lookAt(controls.target);},end);
+}
+function panelUsed(){return (!isMobile()&&!$('#panel').classList.contains('closed'))?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pw'))+28:0;}
+function resize(){layoutPads();
+  const W=innerWidth,H=innerHeight;renderer.setSize(W,H);camera.aspect=W/H;const off=panelUsed()/2;
+  if(off>0)camera.setViewOffset(W,H,off,0,W,H);else camera.setViewOffset(W,H,0,isMobile()?($('#panel').classList.contains('closed')?-14:Math.round(H*.24)):8,W,H);
+  camera.updateProjectionMatrix();
+}
+
+const SUBS={A:[['A','중력의 방향']],B:[['B','무게와 질량']],C:[['C','탄성력의 방향'],['D','탄성력 측정하기'],['E','추 매달기']]};
+const RESET={A:resetA,B:resetB,C:resetC,D:resetD,E:resetE};
+const REFR={A:refreshA,B:refreshB,C:refreshC,D:refreshD,E:refreshE};
+const STEP={A:stepA,B:stepB,C:stepC,D:stepD,E:stepE};
+const pbody=$('#pbody');
+function mark(id,on){const el=document.getElementById(id);if(el)el.classList.toggle('done',!!on);}
+function txt(id,v){const el=document.getElementById(id);if(el&&el.textContent!==v)el.textContent=v;}
+function setTab(id,instant){
+  const from=tab;if(!instant)$('#toast').classList.remove('show');
+  tab=id;const nav=NAV[id];document.body.dataset.tab=id;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===nav?'true':'false'));
+  const tb=document.querySelector('.tab[aria-selected="true"]');if(tb)$('#tabs').scrollLeft=tb.offsetLeft-20;
+  buildPanel();buildBar();setInset();
+  const apply=now=>{placeSun(SX[id]);lightFor(id);goView(id,now,from);};
+  if(instant||(WORLD[from]===WORLD[id]&&!fadeOn)){apply(!!instant);return;}
+  // 우주·들판·실험실 사이는 어두워졌다 밝아지며 이어짐
+  stopCam();controls.enabled=false;fadeOn=true;const o0=+fadeEl.style.opacity||0;
+  camAnim=tween(.28,k=>{fadeEl.style.opacity=lerp(o0,1,k);},()=>{camAnim=null;apply(true);fadeOn=false;camAnim=tween(.4,k=>{fadeEl.style.opacity=1-k;},()=>{camAnim=null;fadeEl.style.opacity=0;controls.enabled=true;});});
+}
+function buildTabs(){
+  const nav=$('#tabs');
+  TABS.forEach(t=>{const b=document.createElement('button');b.className='tab';b.type='button';b.setAttribute('role','tab');b.dataset.id=t.id;b.textContent=t.name;b.onclick=()=>{if(NAV[tab]!==t.id)setTab(t.id);};nav.appendChild(b);});
+}
+function markChips(){
+  document.querySelectorAll('[data-v]').forEach(b=>{b.classList.toggle('ok',ALL[b.dataset.v]);});
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('ok',SUBS[b.dataset.id].every(s=>ALL[s[0]])));
+}
+function buildBar(){
+  const bar=$('#bar');bar.innerHTML='';
+  const add=(t,fn,on,v)=>{const b=document.createElement('button');b.className='btn'+(on?' on':'');b.type='button';b.textContent=t;b.onclick=fn;if(v)b.dataset.v=v;bar.appendChild(b);return b;};const brk=()=>{const br=document.createElement('i');br.className='br';bar.appendChild(br);};
+  const s=SUBS[NAV[tab]];if(s.length>1){s.forEach(([k,n])=>add(n,()=>{if(tab!==k)setTab(k);},k===tab,k));brk();}
+  if(tab==='B'){add('지구에서 재기',()=>goLoc('e'),BS.go?false:BS.loc==='e').disabled=BS.go;add('달에서 재기',()=>goLoc('m'),BS.go?false:BS.loc==='m').disabled=BS.go;brk();}
+  if(tab==='D'&&full(0)&&!allD())add(DS.auto?'재는 중…':'남은 횟수 이어서 재기',autoD).disabled=DS.auto;
+  add('시점 처음으로',()=>{if(!fadeOn)goView(tab);});add('처음부터 다시',()=>RESET[tab]());markChips();
+}
+const TXT={
+A:['중력의 방향',`
+  <p>지구의 여러 곳에 선 사람이 <b>공</b>을 들고 있어요. 공을 <b>누르면</b> 놓아지고, <b>끌면</b> 원하는 곳에서 놓을 수 있어요. 빈 곳을 끌면 지구 둘레를 돌아볼 수 있어요.</p>
+  <div class="mission"><h3>해 보기</h3><ol><li id="mA1">서로 다른 세 곳에서 공 놓기</li><li id="mA2">남극에서 공 놓기</li><li id="mA3">중력 화살표 세 개의 연장선 긋기</li><li id="mA4">연장선이 만나는 점 찾기</li></ol></div>
+  <div class="box"><div class="read"><span>공이 떨어진 곳</span><span id="vAn" class="txt"></span><span>연장선</span><span id="vAl" class="txt"></span></div></div>
+  <div class="box"><b>생각해 볼 점</b><br>남극에 있는 사람에게 ‘아래’는 어느 쪽일까요? 우리나라에 있는 사람의 ‘아래’와 같은 방향일까요?</div>
+  <div class="box concl" id="cA" hidden>물체를 떨어지게 하는 힘은 지구가 물체를 끌어당기는 힘인 <b>중력</b>이에요.<br><br>공은 어디에서나 땅 쪽으로 떨어지고, 중력 화살표를 연장한 선은 모두 <b>지구 중심</b>에서 만나요. 그래서 중력의 방향은 <b>지구 중심 방향</b>이에요. 비와 눈이 아래로 내리는 것도 중력 때문이에요.</div>
+  <p class="note">사람과 공은 실제보다 훨씬 크게 나타냈어요. 중력은 공을 들고 있을 때에도 작용하지만, 여기서는 공을 놓은 다음 화살표로 나타내요. 같은 공이므로 화살표의 길이도 모두 같게 그렸어요.</p>`],
+B:['무게와 질량',`
+  <p>질량이 300 g인 <b>사과</b>를 용수철저울의 고리와 윗접시저울의 왼쪽 접시로 끌어요. 윗접시저울은 오른쪽 접시에 <b>분동</b>을 올려 수평을 맞춰요. 달로 가서 같은 사과를 다시 재요.</p>
+  <div class="mission"><h3>해 보기</h3><ol><li id="mB1">지구에서 용수철저울로 무게 재기</li><li id="mB2">지구에서 윗접시저울로 질량 재기</li><li id="mB3">달에서 용수철저울로 무게 재기</li><li id="mB4">달에서 윗접시저울로 질량 재기</li></ol></div>
+  <div class="box"><table class="rt num" id="vB"></table></div>
+  <div class="box"><b>생각해 볼 점</b><br>사과를 용수철저울에 매단 채 달로 가면 용수철은 어떻게 될까요? 윗접시저울의 수평은 어떻게 될까요?</div>
+  <div class="box concl" id="cB" hidden><b>무게</b>는 물체에 작용하는 중력의 크기예요. 달에서 중력의 크기는 지구에서의 약 1/6이어서 무게도 약 1/6로 줄어요. 단위는 N(뉴턴)이에요.<br><br><b>질량</b>은 장소가 달라져도 변하지 않는 물체의 고유한 양이에요. 단위는 kg, g이에요.</div>
+  <p class="note">사과의 무게와 질량은 <b>교과서 그림 4의 값</b>이에요. 교과서에는 질량을 재는 장면이 없어서 윗접시저울과 분동은 수업용으로 넣었어요. 달에서는 분동에 작용하는 중력도 똑같이 줄어서 저울이 그대로 수평이에요. 하늘의 달과 지구는 실제보다 크게 나타냈어요. 지구에서 질량이 1 kg인 물체의 무게는 약 9.8 N이에요.</p>`],
+C:['탄성력의 방향',`
+  <p>용수철 끝의 <b>빨간 고리</b>를 잡고 오른쪽으로 당기거나 왼쪽으로 밀어요. 흰 선은 용수철의 <b>원래 길이</b>예요. 손을 놓으면 어떻게 되는지도 봐요.</p>
+  <div class="mission"><h3>해 보기</h3><ol><li id="mC1">용수철을 조금 늘이기</li><li id="mC2">용수철을 많이 늘여 화살표 길이 비교하기</li><li id="mC3">용수철을 눌러서 줄이기</li></ol></div>
+  <div class="legend"><span><i style="background:#ff2350"></i>탄성력</span><span><i style="background:#0fa3f0"></i>당기거나 누르는 힘</span><span><i style="background:#35c759"></i>변형된 방향</span></div>
+  <div class="box"><b>생각해 볼 점</b><br>초록 화살표(변형된 방향)와 빨간 화살표(탄성력)는 서로 어떤 방향인가요?</div>
+  <div class="box concl" id="cC" hidden>변형된 물체가 원래 모양으로 되돌아가려는 힘을 <b>탄성력</b>이라고 해요.<br><br>· 방향: <b>변형된 방향과 반대</b>, 원래 모양으로 되돌아가려는 방향이에요.<br>· 크기: 많이 변형될수록 커져요. 잡아당긴 채로 정지해 있을 때는 당기는 힘과 크기가 같고 방향이 반대예요.</div>
+  <p class="note">화살표의 길이는 힘의 크기에 비례해요. 초록 화살표는 힘이 아니라 용수철 끝이 움직인 방향이에요. 용수철을 너무 크게 늘이면 원래 모양으로 되돌아오지 않을 수 있어서, 되돌아오는 범위 안에서만 움직이게 했어요.</p>`],
+D:['용수철의 탄성력 측정하기',`
+  <p>고정대에 건 용수철에 <b>힘 센서</b>를 연결했어요. 힘 센서의 영점을 맞추고 <b>자의 0</b>을 용수철의 끝에 맞춘 다음, 5 cm씩 늘어나게 당겨 값을 읽어요.</p>
+  <div class="mission"><h3>해 보기</h3><ol><li id="mD1">힘 센서의 영점과 자의 0 맞추기</li><li id="mD2">5, 10, 15, 20, 25 cm로 늘여 재기 (1회)</li><li id="mD3">되풀이하여 3회 재고 평균 구하기</li><li id="mD4">그래프에 직선 긋기</li></ol></div>
+  <div class="box"><table class="rt num" id="vD"></table></div>
+  <div class="box"><b>생각해 볼 점</b><br>늘어난 길이가 5 cm에서 10 cm, 15 cm로 2배, 3배가 되면 탄성력은 몇 배가 되나요?</div>
+  <div class="box concl" id="cD" hidden>용수철이 늘어난 길이가 길수록 탄성력이 커져요. 그래프는 원점을 지나는 직선이에요.<br><br>용수철의 탄성력은 용수철이 <b>늘어난 길이에 비례</b>해요.</div>
+  <p class="note">측정값은 <b>지도서의 예시 결과</b>예요. 같은 길이에서도 값이 조금씩 다른 것은 실험에서 생길 수 있는 오차예요. 자는 용수철의 전체 길이가 아니라 <b>늘어난 길이</b>를 재도록 맞춰요. 힘 센서에 나타나는 값은 용수철이 힘 센서에 작용하는 탄성력의 크기예요. 손을 놓아도 그 자리에 멈춰 있게 했어요.</p>`],
+E:['추를 매달아 늘어난 길이 재기',`
+  <p>무게가 <b>1 N인 추</b>를 하나씩 끌어 용수철에 매달고 늘어난 길이를 읽어요. 그다음 추를 모두 떼고 <b>사과</b>를 매달아, 늘어난 길이로 사과의 무게를 알아내요.</p>
+  <div class="mission"><h3>해 보기</h3><ol><li id="mE1">1 N 추 1개 매달기</li><li id="mE2">1 N 추 2개 매달기</li><li id="mE3">1 N 추 3개 매달기</li><li id="mE4">사과만 매달아 무게 알아내기</li></ol></div>
+  <div class="box"><table class="rt num" id="vE"></table></div>
+  <div class="box"><b>생각해 볼 점</b><br>용수철이 멈춰 있을 때 빨간 화살표와 파란 화살표의 길이는 어떤가요?</div>
+  <div class="box concl" id="cE" hidden>매단 물체가 멈춰 있을 때 용수철의 <b>탄성력</b>과 물체에 작용하는 <b>중력</b>은 크기가 같고 방향이 반대예요.<br><br>탄성력은 늘어난 길이에 비례하므로, 늘어난 길이를 재면 물체의 <b>무게</b>를 알 수 있어요. 용수철저울이 이 성질을 이용해요.</div>
+  <p class="note">용수철은 <b>교과서 그림 9</b>와 같이 1 N마다 2 cm씩 늘어나요. 교과서 그림에서는 힘 센서를 당기지만 여기서는 추를 매달았어요. 용수철과 고리의 무게는 생각하지 않아요. 눈금은 잘 보이도록 실제보다 2배 크게 그렸어요.</p>`]
+};
+function buildPanel(){
+  const [h,b]=TXT[tab];$('#ptitle').textContent=h;const s=SUBS[NAV[tab]];
+  pbody.innerHTML=(s.length>1?`<div class="sub">${s.map(([k,n])=>`<button class="chip${k===tab?' on':''}" type="button" data-v="${k}">${n}</button>`).join('')}</div>`:'')+b;pbody.scrollTop=0;
+  pbody.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(tab!==c.dataset.v)setTab(c.dataset.v);});
+  REFR[tab]();markChips();
+}
+
+/* ---------- 확인 문제·QR ---------- */
+const QUIZ=[
+  {q:'남극에서 들고 있던 공을 가만히 놓았어요. 공이 떨어지는 방향은?',o:['북극에서 멀어지는 우주 쪽','지구 중심 쪽','적도 쪽'],a:1,e:'공은 지구 위 어디에서나 지구 중심 방향으로 떨어져요.'},
+  {q:'지구가 물체를 끌어당기는 힘은?',o:['중력','탄성력','마찰력'],a:0,e:'중력은 지구 중심 방향으로 작용해요.'},
+  {q:'물체에 작용하는 중력의 크기를 무엇이라고 할까요?',o:['질량','부피','무게'],a:2,e:'무게의 단위는 힘의 단위와 같은 N(뉴턴)이에요.'},
+  {q:'지구에서 몸무게가 600 N인 사람이 달에서 몸무게를 재면 약 얼마일까요?',o:['100 N','600 N','3600 N'],a:0,e:'달에서 중력의 크기는 지구에서의 약 1/6이므로 600 N의 1/6인 약 100 N이에요.'},
+  {q:'지구에서 질량이 300 g인 사과를 달에 가져가면 질량은?',o:['50 g','300 g','1800 g'],a:1,e:'질량은 장소가 달라져도 변하지 않는 물체의 고유한 양이에요.'},
+  {q:'오른쪽으로 잡아당겨 늘어난 용수철에서 탄성력이 작용하는 방향은?',o:['오른쪽','왼쪽','위쪽'],a:1,e:'탄성력은 변형된 방향과 반대, 원래 모양으로 되돌아가려는 방향으로 작용해요.'},
+  {q:'원래 길이가 10 cm인 용수철을 당겼더니 전체 길이가 16 cm가 되었어요. 늘어난 길이는?',o:['26 cm','16 cm','6 cm'],a:2,e:'늘어난 길이는 전체 길이에서 원래 길이를 뺀 16 cm − 10 cm = 6 cm예요.'},
+  {q:'용수철이 5 cm 늘어났을 때 탄성력이 5 N이었어요. 탄성력이 15 N일 때 늘어난 길이는?',o:['15 cm','10 cm','5 cm'],a:0,e:'탄성력이 3배이면 늘어난 길이도 3배예요.'},
+  {q:'늘어난 길이에 따른 탄성력을 나타낸 그래프의 모양은?',o:['가로축과 나란한 직선','원점을 지나는 기울어진 직선','아래로 내려가는 곡선'],a:1,e:'탄성력은 늘어난 길이에 비례하므로 원점을 지나는 직선이 돼요.'},
+  {q:'용수철저울이 물체의 무게를 재는 데 이용하는 성질은?',o:['용수철의 질량이 장소에 따라 달라지는 성질','용수철이 늘어난 길이가 힘의 크기에 비례하는 성질','용수철이 항상 같은 길이를 유지하는 성질'],a:1,e:'무거운 물체를 매달수록 용수철이 많이 늘어나요.'}
+];
+const solved=new Set();
+function qScore(){$('#qscore').textContent=`맞힌 문제 ${solved.size} / ${QUIZ.length}`;}
+function buildQuiz(){
+  const box=$('#quiz');
+  box.innerHTML=QUIZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q.q}</p><div class="opts">${q.o.map((o,j)=>`<button class="opt" type="button" data-q="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="exp" id="exp${i}" hidden></div></div>`).join('');
+  box.onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;const q=QUIZ[i];ensureAudio();
+    b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));const ok=j===q.a;
+    b.classList.add(ok?'right':'wrong');const ex=$('#exp'+i);ex.hidden=false;ex.innerHTML=ok?'<b style="color:var(--ok)">정답!</b> '+q.e.replace(/</g,'&lt;'):'<b style="color:var(--warn)">다시 생각해 보세요.</b>';
+    const n=solved.size;if(ok)solved.add(i);else solved.delete(i);qScore();if(ok&&n<QUIZ.length&&solved.size===QUIZ.length)celebrate();else ok?sndIn():sndNo();};
+  qScore();
+}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))m.hidden=true;}));
+$('#bQuiz').onclick=()=>{$('#mQuiz').hidden=false;};
+$('#bQR').onclick=()=>{
+  const u=new URL(location.href);u.searchParams.delete('embed');u.searchParams.set('sc',tab);
+  const s=u.toString();$('#qrurl').textContent=s;$('#qrbox').innerHTML='';
+  try{new QRCode($('#qrbox'),{text:s,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(e){$('#qrbox').textContent='QR을 만들 수 없어요.';}
+  $('#mQR').hidden=false;
+};
+$('#pclose').onclick=()=>{$('#panel').classList.add('closed');$('#popen').classList.add('show');document.body.classList.remove('po');resize();setInset();goView(tab);};
+$('#popen').onclick=()=>{$('#panel').classList.remove('closed');$('#popen').classList.remove('show');document.body.classList.add('po');resize();setInset();goView(tab);};
+
+
+
+
+
+
+/* ---------- 못 잡는 기구 위를 끌어도 화면이 돌지 않게(두 손가락 확대는 그대로) ---------- */
+const BACK=new Set([envE,envM,tbB]);
+stage.addEventListener('pointerdown',e=>{
+  if(tab==='A'||!controls.enabled||camAnim||e.button>0)return;
+  setNDC(e);ray.setFromCamera(ndc,camera);const seen=m=>{for(let o=m;o;o=o.parent)if(!o.visible||BACK.has(o))return false;return true;};
+  if(!ray.intersectObjects(ST[tab].children.filter(c=>c.visible&&!BACK.has(c)),true).some(q=>seen(q.object)))return;
+  controls.enableRotate=false;const up=()=>{controls.enableRotate=true;removeEventListener('pointerup',up);removeEventListener('pointercancel',up);};
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+},true);
+/* ---------- 반복 ---------- */
+const clock=new THREE.Clock();let time=0;
+function frame(){step1(Math.min(.05,clock.getDelta()));requestAnimationFrame(frame);}
+function step1(dt){
+  time+=dt;updTweens(dt);STEP[tab](dt,time);
+  if(!camAnim)controls.update();
+  renderer.render(scene,camera);renderInset();updateLabels();
+}
+buildTabs();buildQuiz();poseB();poseC();poseD();poseE();
+if(isMobile()){const pn=$('#panel');pn.style.transition='none';pn.classList.add('closed');$('#popen').classList.add('show');setTimeout(()=>{pn.style.transition='';},400);}
+resize();
+addEventListener('resize',()=>{resize();buildBar();setInset();if(!camAnim)goView(tab,true);});
+setTab(tab,true);
+if(document.fonts&&document.fonts.load)Promise.all(['100px "Share Tech Mono"','600 27px "IBM Plex Sans KR"'].map(f=>document.fonts.load(f,'0탄성력'))).then(()=>{lcS='';DS.dirty=true;ES.key='';labels.forEach(L=>L.key=null);},()=>{});
+frame();
+window.__app={AS,BA,BS,CS,DS,ES,PH,ALL,solved,QUIZ,scene,camera,controls,renderer,labels,setTab,goView,goLoc,SX,ST,appB,wtB,panB,beamB,hdC,senD,rulD,zbD,tbD,tbE,wtE,apE,skyM,skyE,cenG,eg,arE,arH,arB,arU,arG,arD1,arD2,forceD,endE,viewFor,tweens,
+  scr(o,dx,dy,dz){const p=o.getWorldPosition(new V3());p.add(new V3(dx||0,dy||0,dz||0));return toScreen(p);},toScreen(x,y,z){return toScreen(new V3(x,y,z));},
+  tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;},get cam(){return !!camAnim;}};
+})();
+</script>
+</body>
+</html>
