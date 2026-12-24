@@ -12,6 +12,7 @@ let H = null, S1 = null, demo = null;
 function home(msg = '') {
   only('home'); document.body.style.background = ''; const sv = store.get('host'), again = sv && Date.now() - sv.at < 6 * 3600e3;
   const cast = ['0-0-5-1-0-5-0', '4-0-10-9-0-3-0', '7-0-0-3-4-8-0', '6-0-7-6-1-0-0', '2-0-3-8-5-6-0', '5-0-6-4-0-2-0', '3-0-2-2-0-1-0', '9-0-8-10-4-5-0', '8-0-9-7-2-7-0', '10-0-11-11-0-4-0', '11-0-12-5-0-0-0', '1-0-4-1-1-3-0'];
+  cast.splice(3, 0, '13-0-0-2-0-3-0'); cast.splice(7, 0, '12-0-10-8-0-8-0'); cast.splice(10, 0, '14-0-0-6-0-6-0'); cast.push('15-0-12-7-0-1-0');
   $('#home').innerHTML = `<div class="hero"><h1>캐치 사이언스</h1><p>한 명이 과학 용어를 그리면, 가장 먼저 맞힌 사람이 점수를 가져가요!</p><div class="pad"><canvas width="1000" height="500" aria-hidden="true"></canvas></div></div>
    <div class="card join"><h2>학생 입장</h2><form id="jf" style="display:grid;gap:10px"><input class="code" type="text" id="cd" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="방 번호 6자리" autocomplete="off"><button class="btn p big">들어가기</button></form><p class="msg" id="hm" role="status">${esc(msg)}</p>
    <div class="or">${again ? '<button class="btn b" id="rs">하던 방 이어서 하기</button>' : ''}<button class="btn ${again ? '' : 'b'}" id="mk">선생님 방 만들기</button><button class="btn" id="dm">혼자 체험하기</button></div></div>

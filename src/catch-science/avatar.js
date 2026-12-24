@@ -1,6 +1,6 @@
 // 동물 캐릭터 — 모두 직접 그린 SVG. 코드는 숫자 7개: 동물-털색-모자-옷-얼굴-소품-배경
 const AV = {
-  animal:['고양이','강아지','토끼','곰','판다','여우','펭귄','개구리','병아리','햄스터','코알라','수달'],
+  animal:['고양이','강아지','토끼','곰','판다','여우','펭귄','개구리','병아리','햄스터','코알라','수달','오리','호랑이','사자','독수리'],
   fur:['원래 색','치즈','초코','크림','회색','하늘','분홍','민트','보라'],
   hat:['없음','학사모','비니','왕관','밀짚모자','마법사 모자','안전모','베레모','꽃 화관','고깔모자','리본','헤드폰','물안경','과학자 머리','번개 머리띠','불꽃 모자','황금 월계관','우주 헬멧'],
   top:['없음','실험 가운','후드티','줄무늬 티','멜빵바지','우주복','교복','망토','원피스','한복','화가 앞치마','패딩','마법사 로브','황금 가운'],
@@ -11,11 +11,11 @@ const AV = {
 const AV_KEYS = ['animal','fur','hat','top','face','item','bg'];
 const AV_BG = ['#ffd23f','#8fd8ff','#ffb3cd','#b9e769','#c9b6ff','#ff9d5c','#34407a','#ffffff','#1c1b4b','#ff8f8f'];
 const avParse = s => { const a=String(s||'').split('-').map(n=>parseInt(n,10)||0); return AV_KEYS.map((k,i)=>Math.max(0,Math.min(AV[k].length-1,a[i]||0))); };
-const avRandom = () => { const r=n=>Math.floor(Math.random()*n); return [r(12),Math.random()<.6?0:r(9),r(13),1+r(11),Math.random()<.5?0:r(8),r(9),r(8)].join('-'); };
+const avRandom = () => { const r=n=>Math.floor(Math.random()*n); return [r(16),Math.random()<.6?0:r(9),r(13),1+r(11),Math.random()<.5?0:r(8),r(9),r(8)].join('-'); };
 let avId = 0;
 function avatar(code, opt={}) {
   const [an,fu,hat,top,face,item,bg] = avParse(code), O='#2a2036', id='av'+(++avId);
-  const base = [['#9aa3b5','#e6e9f0'],['#e0a866','#fff0d9'],['#ffffff','#ffe9ef'],['#a9713f','#ecd0ab'],['#ffffff','#ffffff'],['#f0813a','#fff4e8'],['#3a4560','#ffffff'],['#7cc653','#d9f3b4'],['#ffd84d','#fff1ae'],['#f2bd7c','#fffaf0'],['#a4acba','#e8ebf1'],['#8a5f45','#ecd3b6']][an];
+  const base = [['#9aa3b5','#e6e9f0'],['#e0a866','#fff0d9'],['#ffffff','#ffe9ef'],['#a9713f','#ecd0ab'],['#ffffff','#ffffff'],['#f0813a','#fff4e8'],['#3a4560','#ffffff'],['#7cc653','#d9f3b4'],['#ffd84d','#fff1ae'],['#f2bd7c','#fffaf0'],['#a4acba','#e8ebf1'],['#8a5f45','#ecd3b6'],['#ffffff','#fffdf5'],['#ffa23a','#fff6e8'],['#f6bd55','#fff1d2'],['#6d4a36','#ffffff']][an];
   const pal = [null,['#ffc266','#fff2d6'],['#7a4e35','#dcb795'],['#fff1d6','#ffffff'],['#8d93a3','#dfe3ea'],['#8ccdf2','#e4f6ff'],['#ffaac4','#ffe8ef'],['#86dcc0','#e2faf1'],['#b9a1f0','#efe8ff']][fu];
   const [F,L] = pal || base, dark = an===4 ? (pal?'#4a3b58':'#33303d') : F;
   const st = `stroke="${O}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`, sn=`stroke="${O}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`;
@@ -25,6 +25,9 @@ function avatar(code, opt={}) {
   if(top===7) o+=p('M72 138 Q44 176 42 208 Q70 216 100 212 Q130 216 158 208 Q156 176 128 138Z','#d8343f');
   if(top!==7){
     if(an===0) o+=p('M132 196 Q166 200 164 172 Q162 158 152 162','none',`stroke="${O}" stroke-width="17" stroke-linecap="round"`)+p('M132 196 Q166 200 164 172 Q162 158 152 162','none',`stroke="${F}" stroke-width="8" stroke-linecap="round"`);
+    if(an===13||an===14) o+=p('M132 196 Q164 200 166 170','none',`stroke="${O}" stroke-width="15" stroke-linecap="round"`)+p('M132 196 Q164 200 166 170','none',`stroke="${F}" stroke-width="6" stroke-linecap="round"`)+(an===14?el(166,166,10,12,'#a8562a'):p('M157 190 L163 197 M163 180 L172 182','none',`stroke="${O}" stroke-width="4" stroke-linecap="round"`));
+    if(an===12) o+=p('M128 196 Q152 200 160 178 Q146 176 130 182Z',F);
+    if(an===15) o+=p('M126 194 L152 212 L158 200 L168 204 L160 184 Q144 176 128 180Z',F);
     if(an===5) o+=p('M126 200 Q176 206 172 160 Q150 160 142 182Z',F)+p('M172 160 Q158 160 152 171 Q162 176 172 176Z',L);
     if(an===1) o+=p('M130 192 Q156 190 154 170 Q142 168 130 180Z',F);
     if(an===11) o+=p('M128 204 Q166 214 172 190 Q152 186 130 190Z',F);
@@ -38,9 +41,12 @@ function avatar(code, opt={}) {
   if(an===9) o+=ear(el(58,46,15,15,F)+el(59,48,8,8,'#ffb9c4',no));
   if(an===10) o+=ear(el(46,66,28,27,F)+el(48,68,16,15,'#ffc6d2',no));
   if(an===11) o+=ear(el(50,60,12,12,F));
+  if(an===13||an===14) o+=ear(el(56,50,16,16,F)+el(57,52,8,8,an===13?L:'#ffb9a0',no));
+  if(an===12) o+=p('M94 42 Q84 16 100 24 Q104 6 114 20 Q126 18 108 42Z',F);
+  if(an===15) o+=p('M82 44 Q72 20 90 28 Q94 8 104 24 Q118 12 116 42Z',L);
   if(an===8) o+=p('M92 42 Q82 18 96 24 Q100 8 108 24 Q120 20 108 42Z',F);
   // ── 발과 몸
-  const foot = an===6||an===8 ? '#ff9f2e' : an===4?dark : top===5?'#cfd6e6' : F;
+  const foot = an===6||an===8||an===12||an===15 ? '#ff9f2e' : an===4?dark : top===5?'#cfd6e6' : F;
   o+=el(82,210,17,9,foot)+el(118,210,17,9,foot);
   const B = top===8||top===12 ? 'M74 134 Q58 176 50 200 Q100 214 150 200 Q142 176 126 134Z' : top===9 ? 'M74 134 Q52 172 48 202 Q100 216 152 202 Q148 172 126 134Z' : top===11 ? 'M70 134 Q54 158 60 198 Q100 212 140 198 Q146 158 130 134Z' : 'M74 134 Q60 166 66 200 Q100 212 134 200 Q140 166 126 134Z';
   o+=`<clipPath id="${id}"><path d="${B}"/></clipPath>`;
@@ -77,7 +83,8 @@ function avatar(code, opt={}) {
   const arm=(x,r)=>`<g transform="rotate(${r} ${x} 150)">${el(x,162,11,20,sl)}${el(x,180,9,8,top===5?'#ff8a3d':hand)}</g>`;
   o+=arm(70,28)+IT+(item?arm(131,-46):arm(130,-28));
   // ── 머리
-  o+=an===2||an===7||an===9?el(100,90,62,49,F):el(100,88,59,50,F);
+  if(an===14) o+=`<path d="${[...Array(14)].map((_,i)=>{const t=i*Math.PI/7-Math.PI/2,u=t+Math.PI/7,m=t+Math.PI/14,P=(a,x,y)=>`${(100+Math.cos(a)*x).toFixed(1)} ${(89+Math.sin(a)*y).toFixed(1)}`;return (i?'':'M'+P(t,70,60))+` Q${P(m,92,80)} ${P(u,70,60)}`}).join('')}Z" fill="#a8562a" ${st}/>`+ear(el(54,48,13,13,F));
+  o+=an===2||an===7||an===9?el(100,90,62,49,F):el(100,88,59,50,an===15?L:F);
   const clipH=`<clipPath id="${id}h"><ellipse cx="100" cy="88" rx="57" ry="48"/></clipPath>`;
   let f='';
   if(an===0) f=p('M88 42 L91 56 M100 40 V56 M112 42 L109 56','none',`stroke="${O}" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"`)+el(100,109,22,15,L,no);
@@ -88,17 +95,21 @@ function avatar(code, opt={}) {
   if(an===6) f=p('M100 72 Q88 54 70 62 Q46 74 54 102 Q66 132 100 132 Q134 132 146 102 Q154 74 130 62 Q112 54 100 72Z',L,no);
   if(an===9) f=el(68,110,21,17,L,no)+el(132,110,21,17,L,no)+el(100,108,16,14,L,no);
   if(an===11) f=el(100,109,28,18,L,no);
+  if(an===13) f=el(100,109,25,17,L,no)+p('M100 42 V60 M84 44 L88 58 M116 44 L112 58 M45 82 L58 86 M44 97 L56 98 M155 82 L142 86 M156 97 L144 98','none',`stroke="${O}" stroke-width="6" stroke-linecap="round"`);
+  if(an===14) f=el(100,109,25,17,L,no);
   o+=f;
   const eye=(x,y)=>an===4?el(x,y,7,8,'#fff',no)+el(x,y+1,5,6,O,no)+el(x+2,y-1,2,2,'#fff',no):el(x,y,6.5,8,O,no)+el(x+2.2,y-3,2.4,2.6,'#fff',no);
   if(an!==7) o+=eye(76,90)+eye(124,90);
   o+=el(61,107,9,6,'#ff8f9f',no,'opacity=".6"')+el(139,107,9,6,'#ff8f9f',no,'opacity=".6"');
   const mouth=p('M90 108 Q95 116 100 109 Q105 116 110 108','none',sn);
-  if([0,2,5,9].includes(an)) o+=p('M95 100 H105 L100 106Z',an===5?O:'#ff7d95',`stroke="${an===5?O:'#ff7d95'}" stroke-width="3" stroke-linejoin="round"`)+mouth;
+  if([0,2,5,9,13,14].includes(an)) o+=p('M95 100 H105 L100 106Z',an===5?O:'#ff7d95',`stroke="${an===5?O:'#ff7d95'}" stroke-width="3" stroke-linejoin="round"`)+mouth;
   if([1,3,4,11].includes(an)) o+=el(100,100,8,5.5,O,no)+p('M100 105 V109','none',sn)+mouth;
   if(an===10) o+=el(100,99,10,15,'#3b3548')+p('M92 121 Q100 126 108 121','none',sn);
   if(an===6||an===8) o+=p('M88 100 Q100 92 112 100 Q106 113 100 113 Q94 113 88 100Z','#ff9f2e',sn);
+  if(an===12) o+=p('M76 104 Q82 95 100 97 Q118 95 124 104 Q130 112 118 114 Q100 120 82 114 Q70 112 76 104Z','#ff9f2e',st)+p('M78 107 Q100 112 122 107','none',sn)+el(94,101,1.8,1.8,O,no)+el(106,101,1.8,1.8,O,no);
+  if(an===15) o+=p('M84 98 Q100 86 116 98 Q114 106 106 108 Q106 118 98 122 Q94 114 90 108 Q84 104 84 98Z','#ffc62e',st)+p('M90 107 Q98 104 106 108','none',sn)+p('M62 76 L86 82 M138 76 L114 82','none',`stroke="${O}" stroke-width="6" stroke-linecap="round"`);
   if(an===7) o+=p('M72 104 Q100 124 128 104','none',st);
-  if(an===0||an===11||an===9) o+=p('M50 98 L32 94 M50 106 L33 109 M150 98 L168 94 M150 106 L167 109','none',`stroke="${O}" stroke-width="3" stroke-linecap="round"`);
+  if([0,9,11,13,14].includes(an)) o+=p('M50 98 L32 94 M50 106 L33 109 M150 98 L168 94 M150 106 L167 109','none',`stroke="${O}" stroke-width="3" stroke-linecap="round"`);
   if(an===2) o+=p('M96 113 H104 V120 H96Z','#fff','stroke="#2a2036" stroke-width="2.5" stroke-linejoin="round"');
   // ── 얼굴 꾸미기 (개구리는 눈이 위에 있어요)
   const ey=an===7?50:90, ex=an===7?[64,136]:[76,124];
