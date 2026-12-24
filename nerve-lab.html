@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자극과 반응 3D 실험실 — 뉴런과 신경계, 반응 경로</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#2b3a8f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --ui:#f3f6ee; --ui-2:#ffffff; --ink:#1b2a17; --muted:#56654f; --line:#d5dfcb;
+  --leaf:#3d7a2a; --leaf-ink:#ffffff; --pod:#c98f00;
+  --stage:#0a140d; --stage-2:#1b3522; --glass:rgba(12,26,16,.74);
+  --font:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --display:'Black Han Sans','IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--ui:#131b11;--ui-2:#1b2618;--ink:#e6efdf;--muted:#9fb096;--line:#2c3a28;--leaf:#7fc462;--leaf-ink:#0e1a0b;--pod:#f0b92b}
+}
+:root[data-theme="dark"]{--ui:#131b11;--ui-2:#1b2618;--ink:#e6efdf;--muted:#9fb096;--line:#2c3a28;--leaf:#7fc462;--leaf-ink:#0e1a0b;--pod:#f0b92b}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;display:flex;flex-direction:column;background:var(--ui);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--pod);outline-offset:2px}
+
+.top{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--display);font-size:20px;margin-right:auto;white-space:nowrap}
+.brand small{font-family:var(--font);font-size:12px;color:var(--muted);margin-left:8px;font-weight:500}
+.tbtn{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.tbtn.primary{background:var(--ink);color:var(--ui);border-color:var(--ink)}
+.tbtn.go{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,var(--stage-2) 0%,var(--stage) 68%);color:#eef6e8;touch-action:none}
+#gl{display:block;width:100%;height:100%}
+.big{position:absolute;left:16px;top:10px;font-family:var(--display);font-size:clamp(40px,7vw,80px);line-height:1;color:#fff;opacity:.9;pointer-events:none;text-shadow:0 2px 22px rgba(80,160,60,.55)}
+.info{position:absolute;right:12px;top:12px;width:min(370px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;font-size:14px}
+.info h2{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.info .toggle{margin-left:auto;flex:none;white-space:nowrap;border:0;background:rgba(255,255,255,.12);border-radius:8px;padding:3px 9px;font-size:13px;color:inherit}
+.info ul{margin:8px 0 0;padding-left:18px}
+.info li{margin:4px 0}
+.info li b{color:#ffe38a}
+.info.collapsed ul{display:none}
+.data{margin-top:10px}
+.data:empty{display:none}
+.card{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.card+.card{margin-top:8px}
+.rowp{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:1px solid transparent;width:100%;background:transparent;text-align:left;color:inherit}
+button.rowp:hover{background:rgba(255,255,255,.06)}
+.rowp[aria-pressed="true"]{border-color:#ffe38a;background:rgba(255,227,138,.12)}
+.rowp .nm{flex:1}
+.rowp .n{font-weight:700;font-size:15px;min-width:2.2em;text-align:right}
+.ico{width:18px;height:18px;flex:none;display:inline-block;border-radius:50%;box-shadow:inset -2px -3px 0 rgba(0,0,0,.18)}
+.ico.y{background:#f0c233}.ico.g{background:#5f9b35}.ico.n{background:#c9bfa6}
+.ico.w{border-radius:0;box-shadow:none;clip-path:polygon(50% 0,62% 14%,80% 8%,82% 28%,100% 36%,88% 52%,98% 70%,78% 76%,72% 96%,54% 86%,36% 100%,28% 80%,6% 78%,14% 58%,0 42%,18% 30%,16% 10%,36% 14%)}
+.ratio{margin-top:6px;font-weight:700;color:#ffe38a}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:#8fd46b}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{padding:3px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.1)}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{font-weight:500;color:#c9d8bf}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:#d5e4cb;margin-top:6px}
+.legend2 i{display:inline-block;width:14px;height:8px;border-radius:4px;margin-right:5px;vertical-align:1px}
+
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.5);padding:6px 14px;border-radius:999px;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .6s}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:min(520px,calc(100% - 24px));background:#fff;color:#1b2a17;padding:10px 14px;border-radius:14px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none;z-index:5}
+.toast.show{display:block}
+.toast b{display:block;margin-bottom:2px}
+.predict{position:absolute;z-index:6;background:#fff;color:#1b2a17;border-radius:14px;padding:10px;box-shadow:0 10px 36px rgba(0,0,0,.5);width:230px;display:none}
+.predict.show{display:block}
+.predict p{margin:0 0 6px;font-weight:700;font-size:14px}
+.predict button{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #d5dfcb;background:#f6f9f2;border-radius:10px;padding:7px 9px;margin-top:5px;font-size:14px;text-align:left}
+.predict .skip{justify-content:center;background:transparent;border-style:dashed;color:#56654f}
+.glfail[hidden]{display:none}
+.glfail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:16px}
+
+.dock{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--ui)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 4px;font-weight:700;font-size:14px;line-height:1.25;min-width:0}
+.tabs button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.tabs button[aria-current="step"]{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+.tabs button[aria-current="step"] small{color:inherit;opacity:.85}
+.ctrl{display:none;flex-wrap:wrap;gap:6px;align-items:center}
+.ctrl.on{display:flex}
+.ctrl label{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;margin-right:4px}
+.ctrl input[type=checkbox]{width:18px;height:18px;accent-color:var(--leaf)}
+.seg{display:inline-flex;background:var(--ui-2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:999px;font-weight:700;font-size:13.5px}
+.seg button[aria-pressed="true"]{background:var(--leaf);color:var(--leaf-ink)}
+.ctrl .sp{flex:1}
+
+.modal{position:fixed;inset:0;background:rgba(5,12,6,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.sheet{background:var(--ui-2);color:var(--ink);border-radius:18px;width:min(560px,100%);max-height:100%;overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.sheet h3{margin:0 0 4px;font-family:var(--display);font-weight:400;font-size:26px}
+.sheet p{margin:6px 0;color:var(--muted);font-size:14px}
+.sheet .close{float:right;border:0;background:transparent;font-size:24px;line-height:1;padding:2px 6px}
+.urlrow{display:flex;gap:6px;margin:10px 0}
+.urlrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--ui)}
+.qrbox{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:14px;margin:8px auto;width:fit-content}
+.qrbox img,.qrbox canvas{display:block;width:min(300px,70vw)!important;height:auto!important;image-rendering:pixelated}
+.qr-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.note{font-size:13px;background:var(--ui);border-radius:10px;padding:8px 10px;color:var(--muted)}
+.bigqr{position:fixed;inset:0;background:#fff;color:#1b2a17;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.bigqr.open{display:flex}
+.bigqr h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,56px);margin:0}
+.bigqr img{width:min(70vh,80vw);height:auto;image-rendering:pixelated}
+.bigqr p{margin:0;font-size:clamp(15px,2.2vw,22px)}
+.bigqr button{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top,0px));border:1px solid #d5dfcb;background:#fff;border-radius:10px;padding:8px 14px;font-weight:700;color:#1b2a17}
+.quiz-q{margin:14px 0 6px;font-weight:700}
+.quiz-opts{display:grid;gap:6px}
+.quiz-opts button{text-align:left;border:1px solid var(--line);background:var(--ui);border-radius:10px;padding:9px 12px}
+.quiz-opts button.ok{background:#d3f9d8;border-color:#2b8a3e;color:#123}
+.quiz-opts button.no{background:#ffe3e3;border-color:#c92a2a;color:#123}
+.quiz-why{font-size:13.5px;color:var(--muted);margin-top:6px;min-height:1em}
+.quiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+#printSheet{display:none}
+@media print{
+  body{background:#fff;height:auto;overflow:visible}
+  body>*:not(#printSheet){display:none!important}
+  #printSheet{display:block;text-align:center;color:#000;font-family:var(--font);padding-top:20mm}
+  #printSheet h1{font-family:var(--display);font-weight:400;font-size:34pt;margin:0 0 4mm}
+  #printSheet img{width:110mm;height:110mm;image-rendering:pixelated;margin:6mm auto;display:block}
+  #printSheet ol{text-align:left;display:inline-block;font-size:14pt;line-height:1.8}
+  #printSheet .u{font-size:10pt;word-break:break-all;color:#333}
+}
+@media (max-width:720px){
+  .brand small{display:none}
+  .big{font-size:40px;top:8px;left:12px}
+  .info{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:44%;font-size:13.5px}
+  .hint{bottom:auto;top:58px;white-space:normal;text-align:center;width:calc(100% - 24px);border-radius:14px}
+  .toast{bottom:auto;top:58px}
+  .tabs button{font-size:13px;padding:6px 2px}
+  .tabs button small{display:none}
+  .info.collapsed .data{display:none}
+  .dock{padding:8px 10px 10px}
+  .tbtn{padding:6px 9px;font-size:13px}
+}
+@media (max-width:420px){.brand{font-size:17px}}
+@media (prefers-reduced-motion:reduce){.hint{transition:none}}
+
+.credit{margin:10px 0 0;font-size:11.5px;letter-spacing:.02em;color:rgba(230,240,225,.6);text-align:right}
+.info.collapsed .credit{display:none}
+.toast b{display:inline}.toast>b:first-child{display:block;margin-bottom:2px}
+.big{font-size:clamp(30px,4.6vw,52px)!important}
+@media (min-width:721px){.toast{left:12px;transform:none;bottom:12px;max-width:330px}}
+
+.card.mission{background:rgba(255,227,138,.16);border:1px solid rgba(255,227,138,.5);margin-bottom:8px}
+@media (max-width:720px){.toast{top:auto!important;bottom:78px!important;left:10px!important;right:10px!important;transform:none!important;max-width:none!important;font-size:13.5px}}
+ol.steps{margin:6px 0 0;padding-left:20px;font-size:13px}
+ol.steps li{color:#9fb096;margin:2px 0}
+ol.steps li.done{color:#d5e4cb}
+ol.steps li.now{color:#ffe38a;font-weight:700}
+.note2{margin-top:8px;font-size:12.5px;color:#c9d8bf}
+.chips{display:inline-flex;gap:3px}
+.chips button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--ui-2);font-weight:700;font-size:13px;padding:0}
+.chips button[aria-pressed="true"]{background:var(--leaf);color:var(--leaf-ink);border-color:var(--leaf)}
+/* 잡종 2대 개수비 메인 표시 */
+.tally{position:absolute;top:14px;left:150px;right:calc(min(390px,34vw) + 16px);display:none;justify-content:center;pointer-events:none;z-index:3}
+.tally.show{display:flex}
+.tally .in{display:flex;align-items:center;gap:6px;background:rgba(10,20,8,.72);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 14px;backdrop-filter:blur(4px)}
+.tally .in{pointer-events:auto}
+.tally .it{display:flex;flex-direction:column;align-items:center;min-width:64px;background:transparent;border:1px solid transparent;border-radius:12px;padding:4px 6px;color:inherit;font:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.tally .it:hover{background:rgba(255,255,255,.08)}
+.tally .it[aria-pressed=true]{background:rgba(255,227,107,.18);border-color:#ffe36b;box-shadow:0 0 14px rgba(255,227,107,.45)}
+.tally .it[aria-pressed=true] span{color:#ffe36b}
+.tally .it .tp{display:flex;align-items:center;gap:6px}
+.tally .it .ico{width:22px;height:22px}
+.tally .it b{font-size:30px;line-height:1;color:#fff;font-variant-numeric:tabular-nums;transition:transform .25s}
+.tally .it b.bump{transform:scale(1.25);color:#ffe36b}
+.tally .it span{font-size:12px;color:#cfe0c4;margin-top:3px;white-space:nowrap}
+.tally .co{font-size:26px;font-weight:700;color:#9fb796;margin:0 2px 16px}
+.tally .rt{margin-left:10px;padding-left:12px;border-left:1px solid rgba(255,255,255,.2);font-size:13px;color:#cfe0c4;line-height:1.35}
+.tally .rt b{display:block;font-size:17px;color:#ffe36b;white-space:nowrap}
+@media (min-width:721px) and (max-width:1180px){.stage:has(#cTally.show) .big{display:none}#cTally{left:16px}}
+.stage:has(.info.collapsed) .tally{right:16px}
+@media (max-width:720px){
+  .tally{left:8px;right:8px;top:58px}
+  .stage:has(.tally.show) .hint{display:none}
+  .tally .in{padding:6px 8px;gap:2px;border-radius:12px}
+  .tally .it{min-width:46px;padding:3px 3px}.tally .it b{font-size:22px}.tally .it span{font-size:10.5px}.tally .it .ico{width:16px;height:16px}
+  .tally .co{font-size:18px;margin-bottom:12px}
+  .tally .rt{margin-left:4px;padding-left:6px;font-size:11px}.tally .rt b{font-size:13px}
+}
+
+.tally .grp{display:flex;align-items:center;gap:4px}
+.tally .gl{font-size:11px;color:#9fb796;margin-right:4px;line-height:1.2;text-align:center}
+.tally .grp.gt .it b{font-size:20px}.tally .grp.gt .it{min-width:46px}
+.tally .grp.gt .co{font-size:18px;margin-bottom:12px}
+.tally .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.2);margin:0 8px}
+.tally .rt small{display:block;font-size:11.5px;color:#cfe0c4}
+@media (max-width:720px){.tally .grp.gt .it b{font-size:15px}.tally .grp.gt .it{min-width:30px}.tally .grp.gt .co{font-size:13px}.tally .gl{display:none}.tally .sep{margin:0 3px}}
+
+/* ===== 전선과 날씨 실험실 ===== */
+.tabs{grid-template-columns:repeat(5,1fr)}
+.sel{border:1px solid var(--line);background:var(--ui-2);border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;max-width:210px}
+.steps2{display:inline-flex;gap:6px;flex-wrap:wrap}
+.stp{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--ui-2);border-radius:10px;overflow:hidden}
+.stp button{border:0;background:transparent;width:32px;height:34px;font-size:19px;font-weight:700;line-height:1}
+.stp button:hover:not(:disabled){background:var(--line)}
+.stp span{min-width:62px;text-align:center;font-weight:700;font-size:14px;white-space:nowrap}
+.stp i{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;box-shadow:inset -2px -2px 0 rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.15)}
+.cnt.tally{top:74px;left:16px;right:auto!important;justify-content:flex-start}
+.big{padding-top:8px}
+.info{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+.cnt .in{flex-direction:column;align-items:flex-start;gap:5px;padding:9px 14px}
+.cnt .eq{font-size:25px;font-weight:700;color:#fff;white-space:nowrap;line-height:1.3}
+.cnt .eq em{font-style:normal;color:#ffe36b}
+.cnt .eq.sm{font-size:19px}
+.cnt .ln{font-size:13px;color:#cfe0c4;white-space:nowrap}
+.cnt .ln b{color:#fff;font-size:17px}.cnt .ln b.hot{color:#ffe36b}
+.cnt .ok{color:#9be8a0;font-weight:700}.cnt .bad{color:#ffc48a;font-weight:700}
+sub{font-size:.68em;line-height:0}
+table.at{width:100%;border-collapse:collapse;font-size:13.5px}
+table.at th{font-weight:500;color:#c9d8bf;padding:3px 4px;text-align:center}
+table.at td{padding:4px;text-align:center;border-top:1px solid rgba(255,255,255,.1);font-weight:700}
+table.at td:first-child,table.at th:first-child{text-align:left;white-space:nowrap}
+table.at tr.eqv td:last-child{color:#9be8a0}table.at tr.dif td:last-child{color:#ffb27a}
+table.at tr.now td{background:rgba(255,227,138,.13)}
+.at i{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:inset -2px -3px 0 rgba(0,0,0,.22)}
+.pick{display:inline-flex;gap:3px;justify-content:center}
+.pick button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:inherit;border-radius:8px;padding:4px 8px;font-size:12.5px;line-height:1.3;white-space:nowrap}
+.pick button.ok{background:#d3f9d8;border-color:#8ce99a;color:#12331a;font-weight:700}
+.pick button.off{opacity:.3}
+canvas.gr{display:block;width:100%;height:auto;margin-top:6px;border-radius:8px;background:rgba(0,0,0,.22)}
+.win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:8}
+.win.show{display:flex;animation:winFlash 2.8s ease-out both}
+.win>div{background:linear-gradient(180deg,#fff7cf,#ffe07a);color:#3a2c00;border-radius:22px;padding:16px 30px;text-align:center;box-shadow:0 0 70px rgba(255,227,107,.75),0 14px 40px rgba(0,0,0,.45);animation:winPop .5s cubic-bezier(.2,1.6,.4,1) both;max-width:min(420px,calc(100% - 40px))}
+.win b{display:block;font-family:var(--display);font-weight:400;font-size:46px;line-height:1.1}
+.win span{font-weight:700;font-size:15px}
+@keyframes winFlash{0%{background:rgba(255,243,170,.85)}22%{background:rgba(255,243,170,.1)}36%{background:rgba(255,243,170,.5)}60%{background:transparent;opacity:1}88%{opacity:1}100%{opacity:0}}
+@keyframes winPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+body.embed .top{display:none}
+@media (max-width:720px){
+  .cnt.tally{top:52px;left:10px}
+  .cnt .in{padding:5px 10px;gap:1px}
+  .cnt .eq{font-size:18px}.cnt .eq.sm{font-size:15px}
+  .cnt .ln{font-size:11.5px}.cnt .ln b{font-size:14px}
+  .ctrl .sp{display:none}
+  .ctrl{gap:5px}.ctrl .tbtn{padding:6px 8px}
+  .tabs{gap:3px}
+  .tabs button{font-size:11.5px;letter-spacing:-.05em;padding:6px 1px;word-break:keep-all}
+  .sel{max-width:158px;padding:6px 6px;font-size:13px}
+  .stp button{width:28px;height:32px}.stp span{min-width:50px;font-size:12.5px}
+  .ctrl label{font-size:13px;gap:4px;margin:0}
+  .toast{bottom:62px!important}
+}
+@media (prefers-reduced-motion:reduce){.win.show{animation:none}.win>div{animation:none}}
+@media (min-width:721px){.win{align-items:flex-start;padding:14px 390px 0 0}.win>div{padding:8px 26px 10px}.win b{font-size:36px}}
+@media (max-width:720px){.win{align-items:flex-start;padding-top:62px}.win>div{padding:8px 22px 10px}.win b{font-size:34px}.win span{font-size:14px}}
+.gz{display:flex;align-items:center;gap:10px;padding:3px 0;font-weight:700;font-size:13.5px}.gz span{width:34px}.gz i{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.13);overflow:hidden}.gz b{display:block;height:100%;border-radius:6px}
+.lg{display:flex;align-items:center;gap:4px;font-size:12.5px}.lg i{flex:1;height:12px;border-radius:3px}
+.rng{gap:8px}.rng input{width:190px;accent-color:var(--leaf);height:28px}
+table.sm3 td{font-size:12.5px}
+@media (max-width:720px){.rng input{width:118px}.ctrl .seg button{padding:5px 8px;font-size:12.5px;letter-spacing:-.03em}.cnt .eq.sm{font-size:14px}}/* ===== 자극과 반응 ===== */
+.stage{background:radial-gradient(120% 90% at 40% 40%,#4a7a86 0%,#26505f 50%,#0f2732 100%)!important}
+.toast b{display:inline!important}
+table.at.pt{table-layout:auto;width:100%}
+table.at.pt th{white-space:nowrap;vertical-align:top;text-align:left;padding:5px 8px 5px 2px;width:1%}
+table.at.pt td{white-space:normal;text-align:left;font-weight:400;line-height:1.4;padding:5px 2px}
+table.at.pt tr.now{background:rgba(255,214,64,.28)}
+.way{line-height:2.1}.way span{display:inline-block;border-radius:999px;padding:0 9px;background:rgba(128,140,150,.22);font-weight:700;line-height:1.7}
+.way span.on{background:#ffe36b;color:#3a2c00}.way span.sg{background:#ffb14a}.way span.pu{background:#a05be0;color:#fff}.way span.bu{background:#1f94d2;color:#fff}.way i{font-style:normal;opacity:.6;margin:0 3px}
+@media (max-width:720px){.nchip{padding:5px 9px;font-size:13px;letter-spacing:-.04em}.nchips{gap:4px}.tabs button small{display:none}}
+@media (max-height:480px){.real ol{font-size:13px;line-height:1.35}.real p{display:none}}
+.nchips{display:inline-flex;gap:6px;flex-wrap:wrap}
+.nchip{border:2px solid #e0b400;background:linear-gradient(180deg,#fff6cc,#ffe27a);color:#3a2c00;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14.5px;white-space:nowrap;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;line-height:1.3}
+.nchip.on{outline:3px solid #2f86ff;outline-offset:2px}
+.nchip.ok{opacity:.35;cursor:default}
+.nchip.fly{position:fixed;z-index:60;transform:translate(-50%,-120%) scale(1.12);pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+@media (max-width:720px){.stage .hint{display:block!important;top:auto!important;bottom:84px!important;white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 24px)}.stage:has(.toast.show) .hint,.stage:has(.info:not(.collapsed)) .hint{display:none!important}}
+.dark{position:absolute;inset:0;background:rgba(4,8,14,.96);opacity:0;pointer-events:none;transition:opacity .15s;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;z-index:2}.dark.on{opacity:1}.dark b{display:block;font-size:26px;margin-bottom:8px}.dark span{font-size:17px;opacity:.85}
+#cGo{touch-action:none;min-width:92px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">자극과 반응 3D 실험실<small>뉴런과 신경계 · 자극에서 반응까지의 과정</small></div>
+  <button class="tbtn" id="btnQuiz">확인 문제</button>
+  <button class="tbtn primary" id="btnQR">QR 코드</button>
+</header>
+
+<main class="stage" id="stage">
+  <canvas id="gl" aria-label="뉴런과 신경계 3D 모형. 드래그하여 돌리고 두 손가락으로 확대할 수 있습니다."></canvas>
+  <div class="dark" id="dark" aria-hidden="true"><div><b>눈을 감았어요</b><span>소리가 들리면 바로 화면을 누르세요</span></div></div>
+  <div class="big" id="big"></div>
+  <div class="tally cnt" id="cnt" aria-live="polite"></div>
+  <section class="info" id="info" aria-live="polite">
+    <h2><span id="infoTitle"></span><button class="toggle" id="infoToggle" aria-expanded="true">접기</button></h2>
+    <ul id="infoList"></ul>
+    <div class="data" id="infoData"></div>
+    <p class="credit">made by 한광여중 이상민</p>
+  </section>
+  <div class="hint" id="hint"></div>
+  <div class="toast" id="toast"></div>
+  <div class="win" id="win" role="status"><div><b>성공!</b><span id="winTxt"></span></div></div>
+  <div class="glfail" id="glFail" hidden>이 기기에서는 3D 화면(WebGL)을 표시할 수 없어요.<br>다른 브라우저(크롬, 사파리)로 다시 열어 주세요.</div>
+</main>
+
+<footer class="dock">
+  <nav class="tabs" id="tabs" aria-label="실험 단계">
+    <button data-sc="A">① 뉴런<small>구조와 종류</small></button>
+    <button data-sc="B">② 신경계<small>뇌와 척수</small></button>
+    <button data-sc="C">③ 반응 시간<small>떨어지는 자 잡기</small></button>
+    <button data-sc="D">④ 반응 경로<small>무릎 아래 치기</small></button>
+    <button data-sc="E">⑤ 반응의 중추<small>어디에서 조절할까</small></button>
+  </nav>
+  <div class="ctrl" data-for="A">
+    <span class="seg" id="aSeg" role="group" aria-label="활동"><button aria-pressed="true">뉴런의 구조</button><button aria-pressed="false">뉴런 잇기</button></span>
+    <span class="nchips" id="aChips" role="group" aria-label="이름표"></span>
+    <button class="tbtn" id="aReset">처음부터</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="B">
+    <span class="nchips" id="bChips" role="group" aria-label="이름표"></span>
+    <button class="tbtn" id="bReset">다시 붙이기</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="C">
+    <span class="seg" id="cSeg" role="group" aria-label="자극의 종류"><button aria-pressed="true">보고 잡기</button><button aria-pressed="false">듣고 잡기</button></span>
+    <button class="tbtn go" id="cGo">준비</button>
+    <button class="tbtn" id="cReset">기록 지우기</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="D">
+    <span class="seg" id="dSpd" role="group" aria-label="빠르기"><button aria-pressed="true">느리게</button><button aria-pressed="false">실제 빠르기</button></span>
+    <span class="seg" id="dSeg" role="group" aria-label="경로 찾기"><button aria-pressed="true">다리가 들리는 반응</button><button aria-pressed="false">팔을 드는 반응</button></span>
+    <button class="tbtn" id="dReset">처음부터</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+  <div class="ctrl" data-for="E">
+    <span class="nchips" id="eChips" role="group" aria-label="반응 카드"></span>
+    <button class="tbtn" id="eReset">처음부터</button>
+    <span class="sp"></span>
+    <button class="tbtn" data-reset-view>시점 처음으로</button>
+  </div>
+</footer>
+<div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <div class="sheet">
+    <button class="close" data-close aria-label="닫기">×</button>
+    <h3 id="qrTitle">학생 접속 QR 코드</h3>
+    <p>학생들이 휴대폰·태블릿 카메라로 찍으면 이 실험실이 열려요.</p>
+    <div class="urlrow">
+      <input id="qrUrl" type="url" inputmode="url" aria-label="접속 주소">
+      <button class="tbtn primary" id="qrMake">QR 만들기</button>
+    </div>
+    <div class="note">칸에 들어 있는 주소가 학생들이 열 수 있는 공개 주소(예: github.io 주소)인지 확인하세요. 다르면 공개 주소를 붙여 넣고 ‘QR 만들기’를 누르세요.</div>
+    <div class="qrbox" id="qrBox"></div>
+    <div class="qr-actions">
+      <button class="tbtn" id="qrBig">화면 가득 띄우기</button>
+      <button class="tbtn" id="qrPrint">인쇄하기</button>
+    </div>
+    <p style="text-align:center;font-size:12.5px">인쇄 창이 뜨지 않으면 ‘화면 가득 띄우기’를 누른 뒤 브라우저 메뉴의 인쇄(Ctrl+P)를 사용하세요.</p>
+  </div>
+</div>
+<div class="bigqr" id="bigQR">
+  <button id="bigClose">닫기</button>
+  <h2>카메라로 찍고 입장하세요</h2>
+  <img id="bigImg" alt="실험실 접속 QR 코드">
+  <p>자극과 반응 3D 실험실 · 자극과 반응</p>
+</div>
+<div class="modal" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+  <div class="sheet">
+    <button class="close" data-close aria-label="닫기">×</button>
+    <h3 id="quizTitle">확인 문제</h3>
+    <p id="quizProg"></p>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <div class="quiz-why" id="quizWhy"></div>
+    <div class="quiz-nav">
+      <button class="tbtn" id="quizPrev">이전</button>
+      <span id="quizScore" style="font-weight:700"></span>
+      <button class="tbtn primary" id="quizNext">다음</button>
+    </div>
+  </div>
+</div>
+<div id="printSheet"><h1>자극과 반응 3D 실험실</h1><p style="font-size:14pt;margin:0">휴대폰·태블릿 카메라로 QR 코드를 찍어 입장하세요</p><img id="printImg" alt=""><ol><li>① 뉴런: 구조에 이름표를 붙이고 세 가지 뉴런을 이어요.</li><li>② 신경계: 뇌와 척수의 여러 부분을 찾아요.</li><li>③ 반응 시간: 떨어지는 자를 잡아 내 반응 시간을 재요.</li><li>④ 반응 경로: 무릎 아래를 치고 신호가 지나가는 길을 찾아요.</li><li>⑤ 반응의 중추: 여러 가지 반응을 조절하는 곳을 찾아요.</li></ol><p class="u" id="printUrl"></p></div>
+<!-- 준비 화면과 오류 안내: 3D 도구를 못 불러왔을 때도 빈 화면 대신 까닭과 해결 방법을 보여 줘요 -->
+<style>
+#bootScr{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:#12161f;color:#f2f4f8;font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;transition:opacity .35s}
+#bootScr.off{opacity:0;pointer-events:none}
+#bootScr .ring{width:46px;height:46px;margin:0 auto 18px;box-sizing:border-box;border-radius:50%;border:4px solid rgba(255,255,255,.18);border-top-color:#8fd3ff;will-change:transform;animation:bootSpin 1s linear infinite}
+#bootScr b{display:block;font-size:19px;font-weight:700;line-height:1.45}
+#bootScr p{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:#b9c2d2}
+#bootScr button{display:none;margin:18px auto 0;min-height:44px;padding:0 22px;border:0;border-radius:12px;background:#8fd3ff;color:#10202c;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#bootScr.fail .ring{display:none}
+#bootScr.fail button{display:block}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bootScr .ring{animation:none}}
+@media print{#bootScr{display:none}}
+</style>
+<div id="bootScr" role="status"><div><div class="ring"></div><b>실험실을 준비하고 있어요</b><p>처음 열 때는 몇 초 걸릴 수 있어요.</p><button type="button" onclick="location.reload()">다시 불러오기</button></div></div>
+<script>
+function bootApp(run){
+  var scr=document.getElementById('bootScr'),started=false,hidden=false;
+  function fail(title,text){scr.className='fail';scr.setAttribute('role','alert');scr.querySelector('b').textContent=title;scr.querySelector('p').textContent=text;}
+  function hide(){if(hidden)return;hidden=true;scr.className='off';setTimeout(function(){scr.remove();},450);}
+  function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){return false;}}
+  var NET=['3D 도구를 불러오지 못했어요','인터넷 연결을 확인한 뒤 다시 불러와 주세요.'];
+  function go(){
+    if(started)return;started=true;
+    if(!window.THREE||!THREE.OrbitControls){
+      // 3D 없이도 확인 문제를 풀 수 있는 앱은 3D 자리에만 안내를 띄워요
+      var g=document.getElementById('glFail');
+      if(!g){fail(NET[0],NET[1]);return;}
+      g.innerHTML='<div>'+NET[0]+'.<br>'+NET[1]+'<br><button type="button" onclick="location.reload()" style="margin-top:12px;min-height:44px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer">다시 불러오기</button></div>';
+    }
+    try{run();}catch(e){
+      console.error(e);
+      if(!webgl())fail('이 기기에서는 3D 화면을 표시할 수 없어요','다른 브라우저(크롬, 사파리)로 다시 열어 주세요.');
+      else fail('실험실을 여는 중에 문제가 생겼어요','다시 불러오기를 눌러 주세요. 계속 안 되면 선생님께 알려 주세요.');
+      return;
+    }
+    requestAnimationFrame(function(){requestAnimationFrame(hide);});setTimeout(hide,1500);
+  }
+  // 준비 화면이 먼저 그려진 다음에 무거운 작업을 시작해요
+  requestAnimationFrame(function(){setTimeout(go,0);});setTimeout(go,300);
+}
+</script>
+<script src="lib/three/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/three/OrbitControls.js"></script>
+<script>window.THREE&&THREE.OrbitControls||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="lib/three/qrcode.min.js"></script>
+<script>window.QRCode||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>')</script>
+<script>
+bootApp(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+/* ================= 공통: QR · 퀴즈 ================= */
+function bindCommon(){
+  $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('open'));
+  $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.modal.open').forEach(m=>m.classList.remove('open'));$('#bigQR').classList.remove('open')}});
+  let saved='';try{saved=localStorage.getItem('nerve-lab-qr-url')||''}catch(e){}
+  const onPublic=/github\.io$|netlify\.app$|pages\.dev$/.test(location.hostname);
+  $('#qrUrl').value=onPublic?location.href.split('#')[0]:(saved||location.href);
+  let dataURL='';
+  function makeQR(){
+    const url=$('#qrUrl').value.trim(), box=$('#qrBox'); box.innerHTML='';
+    if(!url){box.textContent='주소를 먼저 넣어 주세요.';return}
+    if(typeof QRCode==='undefined'){box.textContent='QR 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침 해 주세요.';return}
+    try{localStorage.setItem('nerve-lab-qr-url',url)}catch(e){}
+    new QRCode(box,{text:url,width:512,height:512,colorDark:'#1b2a17',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    const cv=box.querySelector('canvas'); dataURL=cv?cv.toDataURL('image/png'):'';
+    const img=box.querySelector('img'); if(cv&&img){img.style.display='none';cv.style.display='block'}
+    $('#bigImg').src=dataURL; $('#printImg').src=dataURL; $('#printUrl').textContent=url;
+  }
+  $('#btnQR').onclick=()=>{$('#qrModal').classList.add('open');makeQR()};
+  $('#qrMake').onclick=makeQR;
+  $('#qrUrl').addEventListener('keydown',e=>{if(e.key==='Enter')makeQR()});
+  $('#qrBig').onclick=()=>{if(!dataURL)makeQR();$('#qrModal').classList.remove('open');$('#bigQR').classList.add('open')};
+  $('#bigClose').onclick=()=>$('#bigQR').classList.remove('open');
+  $('#qrPrint').onclick=()=>{if(!dataURL)makeQR();try{window.print()}catch(e){}};
+
+  const QZ=[
+    {q:'뉴런에서 다른 뉴런이나 감각세포로부터 신호를 받는 부분은?',o:['신경세포체','가지돌기','축삭돌기','축삭돌기 말단'],a:1,w:'가지돌기는 신호를 받고, 축삭돌기는 다른 뉴런이나 기관으로 신호를 전달해요.'},
+    {q:'신경세포체가 축삭돌기 중간에 있는 뉴런은?',o:['감각뉴런','연합뉴런','운동뉴런','세 뉴런 모두'],a:0,w:'감각뉴런은 신경세포체가 축삭돌기 중간에 있고, 감각기관에서 받은 신호를 연합뉴런에 전달해요.'},
+    {q:'중추신경계를 이루는 것끼리 짝 지은 것은?',o:['감각신경과 운동신경','뇌와 척수','뇌와 감각신경','척수와 운동신경'],a:1,w:'중추신경계는 뇌와 척수로, 말초신경계는 감각신경과 운동신경으로 이루어져 있어요.'},
+    {q:'심장박동과 소화, 호흡운동을 조절하는 곳은?',o:['대뇌','소뇌','숨골','사이뇌'],a:2,w:'숨골은 심장박동과 소화, 호흡운동을 조절하고 재채기, 딸꾹질 같은 무조건반사의 중추이기도 해요.'},
+    {q:'떨어지는 자를 보고 잡을 때 신호가 전달되는 순서로 옳은 것은?',o:['눈 → 시각신경 → 대뇌 → 척수 → 운동신경 → 손의 근육','눈 → 운동신경 → 대뇌 → 척수 → 시각신경 → 손의 근육','눈 → 시각신경 → 척수 → 운동신경 → 손의 근육','눈 → 시각신경 → 대뇌 → 감각신경 → 손의 근육'],a:0,w:'눈의 신호는 시각신경을 통해 대뇌로 바로 전달되고, 대뇌의 명령은 척수와 운동신경을 거쳐 손의 근육으로 가요.'},
+    {q:'고무망치로 무릎 아래를 쳤을 때 다리가 들리는 반응의 중추는?',o:['대뇌','중간뇌','숨골','척수'],a:3,w:'무릎반사는 척수가 중추인 무조건반사예요.'},
+    {q:'팔을 드는 반응보다 다리가 들리는 반응이 더 빠른 까닭으로 옳은 것은?',o:['다리 근육이 팔 근육보다 커서','신호가 전달되는 경로가 짧고 단순해서','감각신경을 거치지 않아서','대뇌가 다리에 먼저 명령을 내려서'],a:1,w:'무조건반사는 대뇌의 판단 과정을 거치지 않아 신호가 전달되는 경로가 짧고 단순해요.'},
+    {q:'무릎반사가 일어날 때 대뇌에 대한 설명으로 옳은 것은?',o:['자극이 대뇌로 전혀 전달되지 않는다','대뇌가 다리를 들라고 명령한다','자극은 대뇌로도 전달되어 맞은 것을 느낄 수 있다','대뇌가 척수보다 먼저 자극을 받는다'],a:2,w:'척수로 전달된 자극은 운동신경으로 전달되는 동시에 대뇌로도 전달돼요. 그래서 맞았다는 것을 느껴요.'}
+  ];
+  let qi=0; const ans=QZ.map(()=>-1);
+  function renderQ(){
+    const q=QZ[qi]; $('#quizProg').textContent=(qi+1)+' / '+QZ.length; $('#quizQ').textContent=q.q;
+    const box=$('#quizOpts'); box.innerHTML='';
+    q.o.forEach((txt,j)=>{const b=document.createElement('button');b.textContent=txt;
+      if(ans[qi]>=0){if(j===q.a)b.classList.add('ok');else if(j===ans[qi])b.classList.add('no')}
+      b.onclick=()=>{if(ans[qi]>=0)return;ans[qi]=j;renderQ()};box.appendChild(b)});
+    $('#quizWhy').textContent=ans[qi]>=0?(ans[qi]===q.a?'정답이에요! ':'아쉬워요. ')+q.w:'';
+    const done=ans.filter(v=>v>=0).length,right=ans.filter((v,j)=>v===QZ[j].a).length;
+    $('#quizScore').textContent=done?right+' / '+done+' 정답':'';
+    $('#quizPrev').disabled=qi===0; $('#quizNext').textContent=qi===QZ.length-1?'처음부터':'다음';
+  }
+  $('#quizPrev').onclick=()=>{qi=Math.max(0,qi-1);renderQ()};
+  $('#quizNext').onclick=()=>{if(qi===QZ.length-1){qi=0;ans.fill(-1)}else qi++;renderQ()};
+  $('#btnQuiz').onclick=()=>{$('#quizModal').classList.add('open');renderQ()};
+}
+bindCommon();
+
+function webglOK(){try{const c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl')||c.getContext('experimental-webgl')))}catch(e){return false}}
+if(!window.THREE||!THREE.OrbitControls||!webglOK()){$('#glFail').hidden=false;$('#hint').style.display='none';return}
+
+/* ================= 3D 기본 ================= */
+const V=THREE.Vector3;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const sm=(t,a,b)=>ease(clamp((t-a)/(b-a),0,1));
+const stage=$('#stage'), canvas=$('#gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,.1,200);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;controls.maxDistance=40;controls.rotateSpeed=.8;
+scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
+const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
+
+const tweens=[];
+function tween(from,to,dur,set,done){const tw={from,to,dur,set,done,e:0};tweens.push(tw);return tw}
+function tweenA(a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner='A';return t}
+function runTweens(dt){for(const tw of tweens.slice()){tw.e+=dt;const p=Math.min(1,tw.e/tw.dur);tw.set(lerp(tw.from,tw.to,ease(p)));if(p>=1){tweens.splice(tweens.indexOf(tw),1);if(tw.done)tw.done()}}}
+
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath()}
+const FONT="'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+function drawLabel(c,text,o){
+  const g=c.getContext('2d'), fs=64, pad=o.bg?22:6;
+  g.font='700 '+fs+'px '+FONT; const w=Math.ceil(g.measureText(text).width)+pad*2, h=Math.round(fs*1.45);
+  c.width=w;c.height=h; g.font='700 '+fs+'px '+FONT; g.textAlign='center'; g.textBaseline='middle';
+  if(o.bg){g.fillStyle=o.bg;rr(g,2,2,w-4,h-4,h/2-2);g.fill()}
+  if(o.stroke){g.lineWidth=10;g.strokeStyle=o.stroke;g.strokeText(text,w/2,h/2+3)}
+  g.fillStyle=o.fg||'#1b2a17'; g.fillText(text,w/2,h/2+3);
+  return w/h;
+}
+function label(text,o={}){
+  const c=document.createElement('canvas'); const ar=drawLabel(c,text,o);
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding; tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
+  const s=o.size||.4; sp.scale.set(s*ar,s,1); sp.renderOrder=20;
+  sp.userData.set=(t)=>{const a=drawLabel(c,t,o);tex.needsUpdate=true;sp.scale.set(s*a,s,1)};
+  return sp;
+}
+const LB={bg:'rgba(255,255,255,.93)',fg:'#1b2a17'};
+const LT={fg:'#eef6e8',stroke:'rgba(0,0,0,.55)'};
+/* ---------- 알림 ---------- */
+function say(html,ms){$('#toast').innerHTML=html;$('#toast').classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>$('#toast').classList.remove('show'),ms||5200)}
+function hideSay(){$('#toast').classList.remove('show')}
+function tweenOwn(owner,a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner=owner;return t}
+function killTw(owner){for(let i=tweens.length-1;i>=0;i--)if(tweens[i].owner===owner)tweens.splice(i,1)}
+function delay(owner,sec,f){return tweenOwn(owner,0,1,sec,()=>{},f)}
+
+/* =====================================================
+   원자와 물질 모형
+   ===================================================== */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+renderer.outputEncoding=THREE.sRGBEncoding;scene.traverse(o=>{if(o.isLight)o.intensity*=.5});
+/* 반사에 비칠 밝은 실험실(조명판 몇 개) */
+(function(){
+  const s=new THREE.Scene();s.background=new THREE.Color(0x2b3037);
+  const pl=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  pl(7,3,0,8,3,0xffffff);pl(3,6,-8,2,3,0xe8f4ff);pl(2.4,5,8,1,4,0xfff3dd);pl(12,5,0,-8,0,0x3c3226);pl(4,3,2,3,-9,0xb6bec8);
+  const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromScene(s,.03).texture;p.dispose();
+})();
+
+const sphere=new THREE.SphereGeometry(1,28,20);
+/* ---------- 재질과 기구 ---------- */
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const woodTex=(function(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),R=rng(11);
+  for(let p=0;p<4;p++){const y=p*128,h=24+R()*7,l=40+R()*7;g.fillStyle='hsl('+h+',48%,'+l+'%)';g.fillRect(0,y,1024,128);
+    for(let i=0;i<150;i++){const yy=y+R()*128,a=.04+R()*.13;g.strokeStyle='rgba('+(R()<.7?'62,34,14':'232,182,120')+','+a+')';g.lineWidth=.6+R()*2;g.beginPath();const f=R()*6,am=2+R()*5;for(let x=0;x<=1024;x+=32)g.lineTo(x,yy+Math.sin(x*.006+f)*am);g.stroke()}
+    for(let k=0;k<2;k++){const x=R()*1024,yy=y+30+R()*70;for(let r=16;r>1;r-=2.4){g.strokeStyle='rgba(66,36,14,.3)';g.lineWidth=1.3;g.beginPath();g.ellipse(x,yy,r*1.9,r*.8,0,0,7);g.stroke()}}
+    g.fillStyle='rgba(30,14,4,.6)';g.fillRect(0,y,1024,2.5)}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t})();
+function roundBox(w,h,d,r,bv){const s=new THREE.Shape(),x=w/2-bv,y=h/2-bv;r=Math.min(r,x,y);s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:d-bv*2,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:8});g.translate(0,0,-(d/2-bv));return g}
+const glass=(o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xdff3f6,transparent:true,opacity:.2,roughness:.04,metalness:0,clearcoat:1,envMapIntensity:1.6,side:THREE.DoubleSide,depthWrite:false},o||{}));
+const steel=new THREE.MeshStandardMaterial({color:0xc3cad0,metalness:.92,roughness:.26});
+const liquid=(c,op)=>new THREE.MeshPhysicalMaterial({color:lin(c),transparent:true,opacity:op,roughness:.08,clearcoat:.6,depthWrite:false,envMapIntensity:.7});
+const lathe=(p,m,seg)=>new THREE.Mesh(new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),seg||56),m);
+function table(w,d){const m=new THREE.Mesh(roundBox(w,.2,d,.06,.05),new THREE.MeshStandardMaterial({map:woodTex.clone(),roughness:.55}));m.material.map.needsUpdate=true;m.material.map.repeat.set(.26,.5);m.position.y=-.1;return m}
+const shTex=(function(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,8,64,64,64);r.addColorStop(0,'rgba(0,0,0,.62)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+function shadow(w,d,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x||0,.006,z||0);return m}
+const softTex=(c0,c1)=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,1,32,32,32);r.addColorStop(0,c0);r.addColorStop(.35,c1);r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)};
+const puffTex=softTex('rgba(255,255,255,.95)','rgba(255,255,255,.5)'), glowTex=softTex('rgba(255,255,255,1)','rgba(255,240,205,.45)');
+const flameTex=(function(){const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(32,92,2,32,84,40);r.addColorStop(0,'rgba(255,252,220,1)');r.addColorStop(.3,'rgba(255,200,70,.95)');r.addColorStop(.7,'rgba(255,110,20,.7)');r.addColorStop(1,'rgba(255,60,0,0)');
+  g.fillStyle=r;g.beginPath();g.moveTo(32,2);g.bezierCurveTo(40,44,60,62,58,92);g.bezierCurveTo(56,132,8,132,6,92);g.bezierCurveTo(4,62,24,44,32,2);g.fill();return new THREE.CanvasTexture(c)})();
+function flames(n,w,h){const g=new THREE.Group();for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));s.userData={x:n>1?(i/(n-1)-.5)*w:0,ph:i*2.1,h:h*(.75+.35*((i*7)%3)/2)};g.add(s)}
+  g.userData.tick=(tm,op)=>{g.visible=op>.02;g.children.forEach(s=>{const u=s.userData,f=1+.16*Math.sin(tm*13+u.ph)+.1*Math.sin(tm*23+u.ph*2);s.scale.set(u.h*.55,u.h*f,1);s.position.set(u.x+.03*Math.sin(tm*9+u.ph),u.h*f*.42,0);s.material.opacity=op})};return g}
+/* 액체 속에서 퍼지는 구름(잉크·앙금)과 거품 */
+function puffs(n,col,seed){const g=new THREE.Group(),R=rng(seed);const o=[];for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,color:col,transparent:true,opacity:0,depthWrite:false}));g.add(s);const a=R()*6.283,r=Math.sqrt(R());o.push({s,x:Math.cos(a)*r,z:Math.sin(a)*r,y:R(),ph:R()*6.28,k:.6+R()*.7})}g.userData.o=o;return g}
+function bubbles(n,seed){const g=new THREE.Group(),R=rng(seed),m=glass({opacity:.5,color:0xffffff});g.userData.o=[];for(let i=0;i<n;i++){const s=new THREE.Mesh(sphere,m);g.add(s);const a=R()*6.283,r=Math.sqrt(R());g.userData.o.push({s,x:Math.cos(a)*r,z:Math.sin(a)*r,y:R(),k:.6+R()*.8,r:.025+R()*.035})}
+  g.userData.tick=(tm,on,rad,y0,y1)=>{g.visible=on>.02;g.userData.o.forEach(o=>{const t=(o.y+tm*.45*o.k)%1;o.s.position.set(o.x*rad(t)*.85,lerp(y0,y1,t),o.z*rad(t)*.85);o.s.scale.setScalar(o.r*(.6+.6*t)*on)})};return g}
+const beaker=(r,h)=>{const g=new THREE.Group();g.add(lathe([[0,.02],[r-.06,.02],[r,.08],[r,h-.05],[r+.06,h],[r+.03,h+.01],[r-.03,h-.05],[r-.03,.1],[r-.09,.05],[0,.05]],glass()));for(let i=1;i<4;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(r+.004,.006,6,28,.6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));t.rotation.x=Math.PI/2;t.rotation.z=1.25;t.position.y=h*i*.22;g.add(t)}g.children[0].renderOrder=5;return g};
+const cyl=(r,h,m,r2)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r2===undefined?r:r2,r,h,48),m);q.position.y=h/2;return q};
+
+let winT=0;
+function celebrate(txt){const w=$('#win');$('#winTxt').textContent=txt;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>w.classList.remove('show'),2800)}
+const YL={bg:'rgba(255,227,138,.95)',fg:'#3a2c00'};
+let cur='A',portrait=false;
+const setSel=(id,list,f)=>{const s=$(id);s.innerHTML=list.map(o=>'<option value="'+o.id+'">'+o.n+'</option>').join('');s.onchange=()=>{$('#win').classList.remove('show');f(s.value)}};
+const stepper=(box,list,f)=>{$(box).innerHTML=list.map((o,i)=>'<span class="stp"><button data-i="'+i+'" data-d="-1" aria-label="'+o.t+' 줄이기"'+(o.min?' disabled':'')+'>−</button><span><i style="background:'+o.c+'"></i>'+o.h+'</span><button data-i="'+i+'" data-d="1" aria-label="'+o.t+' 늘리기"'+(o.max?' disabled':'')+'>+</button></span>').join('');$$(box+' button').forEach(b=>b.onclick=()=>f(+b.dataset.i,+b.dataset.d))};
+const noise2=(function(){const R=rng(77),T=new Float32Array(65536);for(let i=0;i<65536;i++)T[i]=R();const at=(x,y)=>T[((y&255)<<8)|(x&255)];return(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return lerp(lerp(at(i,j),at(i+1,j),a),lerp(at(i,j+1),at(i+1,j+1),a),b)}})();
+const fbm=(x,y,o)=>{let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*noise2(x,y);t+=a;x=x*2.03+17;y=y*2.03+9;a*=.5}return s/t};
+const cloudTex=(function(){return [0,1,2].map(k=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),R=rng(50+k);for(let i=0;i<46;i++){const a=R()*6.283,r=34*Math.sqrt(R()),x=64+Math.cos(a)*r,y=64+Math.sin(a)*r*.85,s=9+R()*17,q=g.createRadialGradient(x,y,0,x,y,s);q.addColorStop(0,'rgba(255,255,255,.4)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}return new THREE.CanvasTexture(c)})})();
+/* place(i,R) → {x,y,z,s,b} b:0(어두운 밑면)~1(밝은 윗면) */
+function Cloud(n,seed,place,dark){const g=new THREE.Group(),R=rng(seed),mats=[],o=[];
+  for(let t=0;t<3;t++)for(let b=0;b<5;b++){const k=b/4,c=new THREE.Color().setRGB(lerp(dark?.24:.5,1,k),lerp(dark?.27:.53,1,k),lerp(dark?.33:.58,1,k));mats.push(new THREE.SpriteMaterial({map:cloudTex[t],color:c.convertSRGBToLinear(),transparent:true,depthWrite:false}))}
+  for(let i=0;i<n;i++){const q=place(i,R),m=mats[(i%3)*5+Math.round(clamp(q.b,0,1)*4)],s=new THREE.Sprite(m);s.renderOrder=4;s.position.set(q.x||0,q.y||0,q.z||0);s.scale.setScalar(q.s);s.material=m;q.sp=s;q.ph=R()*6.28;o.push(q);g.add(s)}
+  g.userData.o=o;g.userData.op=v=>{g.visible=v>.01;mats.forEach(m=>m.opacity=v)};return g}
+const dropGeo=new THREE.BoxGeometry(1,1,1),dropMat=new THREE.MeshBasicMaterial({color:lin(0x9fd4ff),transparent:true,opacity:.8});
+/* 빗줄기: src(q) → {x,z,top,on} */
+function Rain(n,seed,w,len){const m=new THREE.InstancedMesh(dropGeo,dropMat,n),R=rng(seed),o=[],M=new THREE.Matrix4();m.frustumCulled=false;m.renderOrder=5;for(let i=0;i<n;i++)o.push({a:R(),b:R(),c:R(),v:.8+R()*.4});
+  m.userData.tick=(tm,sp,src)=>{for(let i=0;i<n;i++){const q=o[i],s=src(q);if(!s||s.top<=.05){M.makeScale(0,0,0)}else{const y=s.top*(1-((tm*sp*q.v/s.top+q.c)%1));M.makeScale(w,len,w);M.setPosition(s.x,(s.y0||0)+y,s.z)}m.setMatrixAt(i,M)}m.instanceMatrix.needsUpdate=true};return m}
+/* ---------- 휘어진 납작 화살표 ---------- */
+function Rib(w,c,o){o=o||{};const n=o.n||36,N=(n+1)*2+3,pos=new Float32Array(N*3),uv=new Float32Array(N*2),idx=[];for(let i=0;i<n;i++)idx.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);const e=(n+1)*2;idx.push(e,e+1,e+2);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(c)},o:{value:1},t:uTime,k:{value:4},v:{value:o.v===undefined?1:o.v},b:{value:o.tail===undefined?.35:o.tail}},transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform vec3 c;uniform float o,t,k,v,b;varying vec2 u;void main(){float s=fract(u.x*k-t*v);float g=smoothstep(.0,.55,s)*smoothstep(1.,.8,s);float e=smoothstep(.72,1.,abs(u.y));vec3 q=mix(c,vec3(1.),g*.42);q=mix(q,c*.45,e*.75);gl_FragColor=vec4(q,o*smoothstep(-.02,b,u.x)*.97);}'}));
+  m.frustumCulled=false;m.renderOrder=3;const hl=o.head||2.6,hw=o.hw||2.2,T=new V(),S=new V();
+  /* P: 점 배열, Nn: 면의 법선(함수 또는 벡터) */
+  m.userData.set=(P,nf)=>{let L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+P[i].distanceTo(P[i-1]));const len=L[L.length-1]||1e-4,hd=Math.min(w*hl,len*.55),body=len-hd,at=s=>{let j=0;while(j<P.length-2&&L[j+1]<s)j++;return P[j].clone().lerp(P[j+1],clamp((s-L[j])/Math.max(1e-6,L[j+1]-L[j]),0,1))};
+    m.material.uniforms.k.value=Math.max(1.2,len/(w*6));
+    const put=(i,p,x,y)=>{pos[i*3]=p.x;pos[i*3+1]=p.y;pos[i*3+2]=p.z;uv[i*2]=x;uv[i*2+1]=y};
+    const side=(s,p)=>{T.copy(at(Math.min(len,s+len*.02))).sub(at(Math.max(0,s-len*.02))).normalize();S.crossVectors(typeof nf==='function'?nf(p):nf,T).normalize();return S};
+    for(let i=0;i<=n;i++){const s=body*i/n,p=at(s),q=side(s,p),h=w*.5*(.35+.65*i/n);put(i*2,p.clone().addScaledVector(q,h),s/len,1);put(i*2+1,p.clone().addScaledVector(q,-h),s/len,-1)}
+    const p=at(body),q=side(body,p).clone(),h=w*.5*hw;put(e,p.clone().addScaledVector(q,h),body/len,.9);put(e+1,p.clone().addScaledVector(q,-h),body/len,-.9);put(e+2,at(len),1,0);
+    g.attributes.position.needsUpdate=g.attributes.uv.needsUpdate=true};
+  m.userData.op=v=>{m.visible=v>.01;m.material.uniforms.o.value=v};return m}
+const radial=p=>p.clone().normalize();
+const press=(id,i)=>$$(id+' button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+/* =====================================================
+   공통 도구
+   ===================================================== */
+const RAD=Math.PI/180,uTime={value:0},Z1=new V(0,0,1);
+scene.children.forEach(o=>{if(o.isHemisphereLight){o.color.set(0xffffff);o.groundColor.set(0x3a3434)}});
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:lin(c),roughness:.5,side:THREE.DoubleSide},o||{}));
+const box=(w,h,d,m,x,y,z,r)=>{const b=new THREE.Mesh(roundBox(w,h,d,r||.03,Math.min(.012,w/5,h/5,d/5)),m);b.position.set(x||0,y||0,z||0);return b};
+const LS=innerWidth<600&&innerHeight>innerWidth?1.35:1;
+const txt=(g,t,x,y,z,o)=>{o=Object.assign({},o,{size:(o&&o.size||.2)*LS});const s=label(t,Object.assign({fg:'#fff'},o.bg?{}:{stroke:'rgba(0,0,0,.65)'},o));s.position.set(x,y,z);g.add(s);return s};
+const px=p=>{const c=p.clone().project(camera);return {x:(c.x+1)/2*canvas.clientWidth,y:(1-c.y)/2*canvas.clientHeight}},rpx=r=>px(r.at(1,new V()));
+const dpx=(r,p)=>{const a=rpx(r),b=px(p);return Math.hypot(a.x-b.x,a.y-b.y)};
+const along=(r,f,lo,hi,now,n)=>{const m0=rpx(r),c0=px(f(now)),ox=c0.x-m0.x,oy=c0.y-m0.y;return q=>{const m=rpx(q);let b=lo,bd=1e9;for(let i=0;i<=n;i++){const a=lerp(lo,hi,i/n),c=px(f(a)),d=Math.hypot(c.x-m.x-ox,c.y-m.y-oy);if(d<bd){bd=d;b=a}}return b}};
+const flat=t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t};flat(woodTex);
+(function(){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(woodTex.image,0,0,512,256);woodTex.image=c;woodTex.needsUpdate=true})();
+const ctex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=flat(new THREE.CanvasTexture(c));t.encoding=THREE.sRGBEncoding;return t};
+const ringTex=ctex(128,128,g=>{g.strokeStyle='#fff';g.lineWidth=7;g.beginPath();g.arc(64,64,54,0,7);g.stroke()});
+const mkRing=(g,s)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex,transparent:true,depthTest:false,depthWrite:false,color:0xffe36b}));m.renderOrder=19;m.userData.s=s;g.add(m);return m};
+const pulse=(m,on,tm)=>{m.visible=on;if(on){m.scale.setScalar(m.userData.s*(1+.1*Math.sin(tm*4)));m.material.opacity=.5+.4*Math.sin(tm*4)}};
+const put=(id,t)=>{const e=$(id);if(e&&e.innerHTML!==t)e.innerHTML=t};
+const mission=(t,n,m)=>'<div class="card mission"><b>해 보기</b> · '+t+' ('+n+'/'+m+')</div>';
+const checks=(a,S)=>'<div class="card"><table class="at">'+a.map(q=>'<tr class="eqv"><td style="font-weight:500;white-space:normal">'+q[1]+'</td><td>'+(S.has(q[0])?'✓':'·')+'</td></tr>').join('')+'</table></div>';
+const rod=(a,b,r,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10),m);q.userData.set=(a,b,r)=>{const d=b.clone().sub(a),L=d.length();q.visible=L>1e-3;if(!q.visible)return;q.position.copy(a).addScaledVector(d,.5);q.scale.set(r,L,r);q.quaternion.setFromUnitVectors(new V(0,1,0),d.normalize())};q.userData.set(a,b,r);return q};
+
+const G2=(r,c,w)=>Math.exp(-Math.pow((r-c)/w,2));
+/* 화면과 나란한 면에서 자유롭게 끌기 */
+const dragP=(r,p0)=>{const n=camera.getWorldDirection(new V()),pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,p0),a=r.intersectPlane(pl,new V())||p0.clone(),off=p0.clone().sub(a);return q=>{const h=q.intersectPlane(pl,new V());return h?h.add(off):p0.clone()}};
+const spC=(P,n)=>new THREE.CatmullRomCurve3(P.map(q=>new V(q[0],q[1],0)),true,'catmullrom',.5).getPoints(n).map(p=>[p.x,p.y]);
+const crv=P=>new THREE.CatmullRomCurve3(P.map(q=>q.isVector3?q:new V(q[0],q[1],q[2]||0)));
+const shp=P=>{const s=new THREE.Shape();P.forEach((q,i)=>i?s.lineTo(q[0],q[1]):s.moveTo(q[0],q[1]));return s};
+const phy=(c,o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:lin(c),roughness:.35,clearcoat:.6,clearcoatRoughness:.25,side:THREE.DoubleSide},o||{}));
+/* 굵기가 달라지는 관. half: xy 평면에 놓인 곡선의 뒤쪽 절반만 */
+function Tube(cv,rf,n,rs,m,half,shear){const p=[],uv=[],ix=[],F=half?null:cv.computeFrenetFrames(n,false),Z=new V(0,0,1);
+  for(let i=0;i<=n;i++){const t=i/n,c=cv.getPointAt(t),r=typeof rf==='function'?rf(t):rf;let N,B;if(half){const d=cv.getTangentAt(t);N=new V(-d.y,d.x,0).normalize();B=Z}else{N=F.normals[i];B=F.binormals[i]}
+    for(let j=0;j<=rs;j++){const a=half?Math.PI+Math.PI*j/rs:j/rs*Math.PI*2,q=c.clone().addScaledVector(N,r*Math.cos(a)).addScaledVector(B,r*Math.sin(a));if(shear)q.x-=shear(t)*(q.y-c.y);p.push(q.x,q.y,q.z);uv.push(t*4,j/rs)}}
+  for(let i=0;i<n;i++)for(let j=0;j<rs;j++){const a=i*(rs+1)+j,b=a+rs+1;ix.push(a,b,a+1,a+1,b,b+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return new THREE.Mesh(g,m)}
+/* 앞면 없이 옆벽만 있는 두꺼운 테두리 */
+const NOFACE=new THREE.MeshBasicMaterial({visible:false});
+const wall=(P,d,m)=>{const g=new THREE.ExtrudeGeometry(shp(P),{depth:d,bevelEnabled:false});g.translate(0,0,-d);return new THREE.Mesh(g,[NOFACE,m])};
+const face=(P,z,m)=>{const q=new THREE.Mesh(new THREE.ShapeGeometry(shp(P)),m);q.position.z=z;return q};
+/* 이동하는 신호(빛 알갱이) */
+const Sig=(g,cv,n,r,c)=>{const a=Array.from({length:n},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c||0xfff2a0,transparent:true,depthTest:false,depthWrite:false}));s.renderOrder=11;s.scale.setScalar(r);s.userData.o=i/n;s.visible=false;g.add(s);return s});return (on,tm,sp)=>a.forEach(s=>{s.visible=on;if(on){const t=(tm*sp+s.userData.o)%1;s.position.copy(cv.getPointAt(t));s.material.opacity=Math.sin(t*Math.PI)}})};
+const Glow=(g,c,s)=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,depthTest:false,depthWrite:false}));q.renderOrder=12;q.scale.setScalar(s);q.visible=false;g.add(q);return q};
+const nerveM=()=>new THREE.MeshStandardMaterial({color:lin(0xffd84a),roughness:.4,emissive:0xffb400,emissiveIntensity:.12});
+
+/* ---------- 뇌 (왼쪽이 앞) ---------- */
+function Brain(){const H=new THREE.Group(),bg=new THREE.SphereGeometry(1,180,130),bp=bg.attributes.position,bc=new Float32Array(bp.count*3),c1=lin(0xf0b9a4),c2=lin(0xa65a4c),cc=new THREE.Color();
+  for(let i=0;i<bp.count;i++){let x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i);const n=fbm(x*1.7+z*1.1+9,y*1.9-z*.8+4,3)+.35*fbm(y*2.3+20,z*2.1+x*.6,2),k=Math.exp(-Math.pow(Math.sin(n*21)/.42,2)),lf=Math.exp(-Math.pow((y+.18-(x*.32))/.055,2))*(x<.45?1:0)*(z>0?1:0),g=Math.max(k,lf),r=1-.075*g;if(y<-.35)y=-.35+(y+.35)*.55;bp.setXYZ(i,x*r*1.42,y*r*1.02,z*r*.8);cc.copy(c1).lerp(c2,g*.85);bc.set([cc.r,cc.g,cc.b],i*3)}bg.setAttribute('color',new THREE.BufferAttribute(bc,3));bg.computeVertexNormals();
+  H.add(new THREE.Mesh(bg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5})));
+  const cbm=new THREE.Mesh(new THREE.SphereGeometry(.44,60,60),std(0xd98d78,{roughness:.6}));{const p=cbm.geometry.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),r=1-.05*Math.pow(Math.abs(Math.sin(y*38)),6);p.setXYZ(i,p.getX(i)*r*1.12,y*r*.8,p.getZ(i)*r)}cbm.geometry.computeVertexNormals()}cbm.position.set(.94,-.97,0);H.add(cbm);
+  H.add(H.userData.stem=rod(new V(.37,-.6,-.05),new V(.6,-1.75,-.05),.16,std(0xe3a48e)));return H}
+
+const capR=(r0,r1,e)=>t=>lerp(r0,r1,t)*Math.sqrt(Math.max(.0004,1-Math.pow(Math.max(0,(t-1+e)/e),2)-Math.pow(Math.max(0,(e-t)/e),2)));
+const Lens=(g,R,c,name,sz)=>{const z=new THREE.Group();g.add(z);const d=new THREE.Mesh(new THREE.CircleGeometry(R,80),new THREE.MeshBasicMaterial({color:c}));z.add(d);const r=new THREE.Mesh(new THREE.TorusGeometry(R,.04,10,100),new THREE.MeshBasicMaterial({color:0xffffff}));z.add(r);if(name)z.userData.l=txt(z,name,0,R+.27,.1,Object.assign({size:sz||.28},LB));return z};
+const Wedge=g=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xfff0c8,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));g.add(m);m.userData.set=(a,b,c)=>{const q=new THREE.BufferGeometry().setFromPoints([a,b,c]);q.setIndex([0,1,2]);m.geometry.dispose();m.geometry=q};return m};
+const HEAD=spC([[-.55,-2.35],[-.6,-1.82],[-1.05,-1.72],[-1.5,-1.66],[-1.68,-1.45],[-1.6,-1.24],[-1.74,-1.14],[-1.71,-1.01],[-1.5,-.97],[-1.5,-.87],[-1.75,-.84],[-1.82,-.72],[-1.72,-.6],[-1.76,-.54],[-1.96,-.52],[-2.1,-.42],[-2.06,-.27],[-1.9,0],[-1.73,.33],[-1.79,.62],[-1.72,1.05],[-1.36,1.58],[-.7,1.95],[.1,2.05],[1,1.84],[1.66,1.24],[1.86,.42],[1.68,-.4],[1.33,-1],[1.16,-1.6],[1.2,-2.35]],340);
+
+/* =====================================================
+   신호, 비치는 몸, 뇌의 단면
+   ===================================================== */
+const OR=0xff8a1e,PU=0xa05be0,BU=0x1fa8e6;
+/* 꼬리를 끌며 지나가는 신호: t 0~1 */
+const Comet=(g,c,r,n)=>{n=n||10;const a=Array.from({length:n},(_,i)=>{const s=Glow(g,i?c:0xffffff,r*(i?1-i/n*.55:.62));s.renderOrder=i?13:14;return s});a.unshift((()=>{const s=Glow(g,c,r*1.25);s.renderOrder=13;return s})());
+  return (cv,t,L)=>a.forEach((s,i)=>{const u=t-Math.max(0,i-1)*(L||.028);s.visible=!!cv&&t<=1&&u>=0&&t>=0;if(s.visible){s.position.copy(cv.getPointAt(clamp(u,0,1)));s.material.opacity=i<2?1:.8*(1-i/(n+1))}})};
+const tubeM=(c,e)=>new THREE.MeshStandardMaterial({color:lin(c),roughness:.4,emissive:c,emissiveIntensity:e===undefined?.18:e});
+/* 몸 표면: 깊이만 먼저 그려 두고 가장 앞의 면만 비치게 칠한다 */
+const PRE=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true,side:THREE.DoubleSide});
+function Ghost(al){const ms=[];return {ms,add:(p,geo,c,k)=>{const a=new THREE.Mesh(geo,PRE);a.renderOrder=1;const m=new THREE.MeshStandardMaterial({color:c===null?0xffffff:lin(c),vertexColors:c===null,roughness:.7,emissive:c===null?0x3a2014:lin(c),emissiveIntensity:c===null?.7:.38,transparent:true,opacity:al*(k||1),depthWrite:false,side:THREE.DoubleSide});ms.push(m);const b=new THREE.Mesh(geo,m);b.renderOrder=2;p.add(a,b);return b}}}
+/* 높이마다 앞끝, 뒤끝, 반너비를 주어 잇는 몸통 */
+function Loft(R,seg,egg,col){const p=[],c=[],ix=[],n=seg+1;R.forEach((q,i)=>{const cx=(q[1]+q[2])/2,a=(q[2]-q[1])/2;for(let j=0;j<=seg;j++){const t=j/seg*Math.PI*2,cs=Math.cos(t),x=cx-a*cs,z=q[3]*Math.sin(t)*(1-egg*Math.max(0,cs));p.push(x,q[0],z);if(col){const k=col(x,q[0],z);c.push(k.r,k.g,k.b)}}if(i)for(let j=0;j<seg;j++){const b=(i-1)*n+j,d=b+n;ix.push(b,b+1,d,d,b+1,d+1)}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));if(col)g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g}
+const rows=(K,n)=>{const f=K.map(q=>new V(q[1],q[2],q[3])),cv=new THREE.CatmullRomCurve3(f),o=[];for(let i=0;i<=n;i++){const t=i/n,s=t*(K.length-1),j=Math.min(K.length-2,Math.floor(s)),v=cv.getPoint(t);o.push([lerp(K[j][0],K[j+1][0],s-j),v.x,v.y,Math.max(.001,v.z)])}return o};
+const SKIN=0xf0b592,HAIR=0x33211a;
+const headGeo=(function(){const R=[],n=110;for(let i=0;i<=n;i++){const y=lerp(-2.34,2.045,i/n);let a=9,b=-9;for(let j=0;j<HEAD.length;j++){const p=HEAD[j],q=HEAD[(j+1)%HEAD.length];if((p[1]-y)*(q[1]-y)<=0&&p[1]!==q[1]){const x=lerp(p[0],q[0],(y-p[1])/(q[1]-p[1]));a=Math.min(a,x);b=Math.max(b,x)}}if(y>-.95&&y<.2)a=Math.max(a,-1.72);if(y<-1.55)a=lerp(-.62,-1.3,sm(y,-1.8,-1.5));const h=(b-a)/2;R.push([y,a,b,h*lerp(.62,.8,sm(y,-1.6,.4))])}for(let k=0;k<3;k++){const c=R.map(q=>q[1]);for(let i=0;i<=n;i++){let s=0,m=0;for(let j=Math.max(0,i-4);j<=Math.min(n,i+4);j++){s+=c[j];m++}if(R[i][0]<.6)R[i][1]=s/m}}while(R[0][0]<-1.86)R.shift();
+  const h=lin(HAIR),s=lin(SKIN);return Loft(R,56,.24,(x,y,z)=>{const e=y>1.12+.25*Math.sin(x*3)*.3||(x>.12+Math.max(0,.55-y)*.25&&y>-1.05);return e?h:s})})();
+const brainC=(()=>{let b;return ()=>{b=b||Brain();return b.clone()}})();
+/* 손: 손목이 원점, -y가 손끝. 엄지는 앞(z+), 나머지는 뒤(z-) */
+function Hand(G,p){const h=new THREE.Group();p.add(h);const e=(x,y,z,a,b,c)=>{const g=new THREE.SphereGeometry(1,24,18);g.scale(a,b,c);g.translate(x,y,z);return g};G.add(h,e(0,-.27,0,.2,.33,.115),SKIN);
+  const F=new THREE.Group(),T=new THREE.Group();F.position.y=-.46;T.position.set(-.04,-.2,.06);h.add(F,T);[-.135,-.045,.045,.135].forEach((x,i)=>G.add(F,Tube(crv([[x*.95,.05,0],[x*1.05,-.2,-.045],[x*1.02,-[.4,.47,.45,.36][i],.0]]),capR(.062,.05,.14),18,12).geometry,SKIN));
+  G.add(T,Tube(crv([[-.08,.02,0],[-.12,-.22,.05],[-.05,-.47,.0]]),capR(.075,.056,.16),18,12).geometry,SKIN);h.userData.grip=v=>{F.rotation.x=v*.34;T.rotation.x=-v*.38};h.userData.grip(0);return h}
+/* 의자에 앉은 사람(왼쪽을 봄). 1단위 ≈ 16 cm */
+const J={sh:new V(1.0,2.15,.98),U:1.75,F:1.6,kn:new V(-1.9,-.5,.42),head:new V(.95,3.95,0)},hp=(x,y,z)=>new V(J.head.x+x*.48,J.head.y+y*.48,(z||0)*.48);
+const CT={brain:hp(-.15,1.35,.9),mid:hp(.36,.38,.55),med:hp(.56,-.35,.5),cc:new V(1.36,2.35,.12),cl:new V(1.43,.62,.12)};
+const cordC=crv([hp(.5,-.2),hp(.66,-1.1),[1.3,2.9],[1.36,2.35],[1.5,1.6],[1.47,1],[1.41,.35]]);
+function Body(o){o=o||{};const g=new THREE.Group(),G=Ghost(o.al||.4),B={g,G};
+  const hd=new THREE.Group();hd.position.copy(J.head);hd.scale.setScalar(.48);g.add(hd);G.add(hd,headGeo,null,1.05);const el=(p,x,y,z,a,b,c,k,al)=>{const q=new THREE.SphereGeometry(1,28,20);q.scale(a,b,c);q.translate(x,y,z);return G.add(p,q,k,al)};
+  {const q=new THREE.SphereGeometry(1,30,22),p=q.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i);p.setXYZ(i,-1.68+x*.4*(.55-.45*y),-.3+y*.36,p.getZ(i)*.2*(.75-.35*y))}q.computeVertexNormals();G.add(hd,q,SKIN)}
+  el(hd,-1.62,-.93,0,.14,.1,.3,0xd97f74);el(hd,-1.6,-1.08,0,.13,.09,.26,0xd97f74);
+  [-1,1].forEach(s=>{const w=new THREE.Mesh(sphere,std(0xffffff,{roughness:.2,transparent:true}));w.renderOrder=3;w.scale.set(.1,.12,.19);w.position.set(-1.35,.24,s*.62);w.rotation.y=s*.5;hd.add(w);const i=new THREE.Mesh(sphere,std(0x2a1a12,{roughness:.15,transparent:true}));i.renderOrder=4;i.scale.set(.05,.1,.09);i.position.set(-1.45,.24,s*.63);hd.add(i);el(hd,-1.42,.58,s*.66,.09,.05,.26,HAIR);el(hd,.28,-.15,s*1.36,.26,.42,.12,SKIN);el(hd,.25,-.13,s*1.44,.14,.25,.07,0xd98c70)});
+  G.add(g,Tube(crv([[1.12,2.2,0],[1.13,2.8,0],[1.08,3.2,0],[1.1,3.62,0]]),t=>lerp(.46,.4,sm(t,0,.5)),24,30).geometry,SKIN);
+  const b=B.brain=brainC();b.scale.setScalar(.8);b.position.set(.1,.93,-.02);hd.add(b);b.children[b.children.length-1].visible=false;
+  /* 몸통 */
+  G.add(g,Loft(rows([[-.98,.35,1.72,.7],[-.8,.08,1.86,.9],[-.35,.12,1.84,.95],[.2,.3,1.68,.84],[.75,.32,1.62,.82],[1.3,.18,1.74,.94],[1.8,.14,1.8,1.02],[2.15,.26,1.74,1.0],[2.42,.48,1.62,.78],[2.6,.62,1.56,.54],[2.7,.66,1.52,.47]],60),52,.06),0xf3cf6b);G.add(g,Loft(rows([[-1.03,.5,1.6,.6],[-.98,.2,1.84,.9],[-.7,.02,1.92,.98],[-.3,.06,1.9,.99],[.0,.18,1.8,.93]],24),52,.06),0x4d6f9e);
+  /* 다리: 허벅지, 정강이 */
+  const leg=z=>{const s=z>0?1:-1;G.add(g,Tube(crv([[1.05,-.52,z*.95],[-.2,-.48,z],[-1.95,-.5,z]]),capR(.5,.33,.06),40,24).geometry,SKIN);G.add(g,Tube(crv([[1.1,-.52,z*.95],[.2,-.49,z],[-.75,-.49,z]]),t=>lerp(.54,.47,t),30,24).geometry,0x4d6f9e);const k=new THREE.Group();k.position.set(J.kn.x,J.kn.y,z);g.add(k);G.add(k,Tube(crv([[0,.1,0],[-.02,-.7,0],[.06,-1.6,0],[.08,-2.65,0]]),t=>(t<.35?lerp(.31,.33,t/.35):lerp(.33,.17,sm(t,.35,1)))*Math.sqrt(Math.max(.0004,1-Math.pow(Math.max(0,(.08-t)/.08),2))),40,24).geometry,SKIN);G.add(k,Tube(crv([[.08,-2.05,0],[.09,-2.7,0]]),.205,10,20).geometry,0xf6f4ee);
+    G.add(k,Tube(crv([[.26,-2.86,0],[-.1,-2.84,0],[-.75,-2.94,0]]),capR(.21,.15,.2),26,20).geometry,0xf6f4ee);return k};
+  B.kF=leg(-.42);B.kN=leg(.42);
+  /* 팔 */
+  const arm=s=>{const u=new THREE.Group(),f=new THREE.Group();u.position.set(J.sh.x,J.sh.y,J.sh.z*s);g.add(u);f.position.y=-J.U;u.add(f);G.add(u,Tube(crv([[0,.2,0],[0,-.8,0],[0,-J.U-.1,0]]),capR(.285,.2,.1),36,22).geometry,SKIN);G.add(u,Tube(crv([[0,.26,-.06*s],[0,-.3,0],[0,-.82,0]]),t=>lerp(.34,.31,t)*Math.sqrt(Math.max(.02,1-Math.pow(Math.max(0,(.2-t)/.2),2))),24,22).geometry,0xf3cf6b);G.add(f,Tube(crv([[0,.1,0],[0,-.6,0],[0,-J.F-.02,0]]),capR(.205,.125,.08),30,20).geometry,SKIN);const h=Hand(G,f);h.position.y=-J.F;if(s<0)h.scale.z=-1;
+    return {u,f,h,set:(a,b)=>{u.rotation.z=a;f.rotation.z=b-a}}};
+  B.aF=arm(-1);B.aN=arm(1);[B.aF,B.aN].forEach(a=>a.set(.12,-1.35));
+  /* 중추신경계 */
+  B.cm=tubeM(0xffb13d,.16);B.cord=Tube(cordC,t=>.075+.03*G2(t,.55,.08)+.03*G2(t,.93,.06)-.05*sm(t,.97,1),90,16,B.cm);g.add(B.cord);
+  const sk=(p)=>new V(p[0],p[1],p[2]);B.wr=(a,b,z)=>{const e=new V(J.sh.x+J.U*Math.sin(a),J.sh.y-J.U*Math.cos(a),z);return {e,w:new V(e.x+J.F*Math.sin(b),e.y-J.F*Math.cos(b),z)}};
+  /* 온몸에 퍼진 말초신경계 */
+  if(o.net){const m=B.nm=tubeM(0x9acb34,.22),add=(P,r)=>g.add(Tube(crv(P),t=>r*(1-.6*t),Math.max(16,P.length*9),8,m)),N=B.net=[];
+    [1,-1].forEach(s=>{const z=J.sh.z*s,q=B.wr(.12,-1.35,z);[-.05,.05].forEach((d,i)=>{const P=[[1.36,2.45-.35*i,0],[1.2,2.3-.2*i,.55*s],[1.0+d,1.7,z],[q.e.x+d,q.e.y+.1,z],[lerp(q.e.x,q.w.x,.5),lerp(q.e.y,q.w.y,.5)+d,z],[q.w.x,q.w.y+d,z]];add(P,.045);if(s>0)N.push(...crv(P).getSpacedPoints(18).map(v=>[v.x,v.y,v.z]))});
+      [-.1,0,.1].forEach(d=>add([[q.w.x,q.w.y,z],[q.w.x-.4,q.w.y+.0+d*.6,z],[q.w.x-.8,q.w.y-.12+d,z]],.022));
+      [-.07,.07].forEach((d,i)=>{const P=[[1.42,.6-.22*i,0],[1.3,-.2,.3*s],[.6,-.5+d,.42*s],[-.7,-.52+d,.42*s],[-1.75,-.55+d,.42*s],[-1.88+d,-1.2,.42*s],[-1.84+d,-2.2,.42*s],[-1.85,-3.2,.42*s]];add(P,.05);if(s>0)N.push(...crv(P.slice(2)).getSpacedPoints(26).map(v=>[v.x,v.y,v.z]))});
+      [-.06,.06].forEach(d=>add([[-1.85,-3.15,.42*s],[-2.2,-3.32,(.42+d)*s],[-2.55,-3.42,(.42+d*1.4)*s]],.02));
+      for(let i=0;i<9;i++){const c=cordC.getPointAt(.42+i*.058);add([[c.x,c.y,0],[c.x-.05,c.y-.08,.45*s],[c.x-.6,c.y-.22,.8*s],[.45,c.y-.32,.62*s]],.024)}
+      for(let i=0;i<4;i++)add([[1.15,3.85,.05*s],[.85-i*.1,3.7+i*.07,.4*s],[.25+.05*i,3.35+i*.27,.42*s]],.018)})}
+  /* 근육 */
+  const mus=(p,P,r)=>{const q=Tube(crv(P),t=>.03+r*Math.pow(Math.sin(Math.PI*clamp(t,0,1)),.8),36,18,new THREE.MeshStandardMaterial({color:lin(0xc6403a),roughness:.5,emissive:0xff3010,emissiveIntensity:0}));p.add(q);return q};
+  if(o.mus){B.mL=mus(g,[[.75,-.32,.42],[-.4,-.27,.44],[-1.75,-.28,.42]],.13);B.mA=mus(B.aN.u,[[-.05,-.1,.02],[-.12,-.8,.05],[-.05,-1.6,.02]],.115)}
+  return B}
+const desk=(g)=>{const t=new THREE.Mesh(roundBox(3.9,.22,3.1,.05,.04),new THREE.MeshStandardMaterial({map:woodTex.clone(),roughness:.55}));t.material.map.needsUpdate=true;t.material.map.repeat.set(.25,.5);t.position.set(1.05,-1.13,0);g.add(t);[-.6,2.7].forEach(x=>[-1.25,1.25].forEach(z=>g.add(rod(new V(x,-1.2,z),new V(x,-3.75,z),.07,steel))))};
+
+/* ---------- 머리의 단면(왼쪽이 앞) ---------- */
+/* 가운데 c에서 둘레 P로 부풀린 조각 */
+function Puff(P,c,h,m,o){o=o||{};const nr=o.nr||40,n=P.length,p=[],cl=[],ix=[],uv=[],k=new THREE.Color();for(let i=0;i<=nr;i++){const t=i/nr;for(let j=0;j<=n;j++){const q=P[j%n],x=lerp(c[0],q[0],t),y=lerp(c[1],q[1],t),b=h*Math.pow(Math.max(0,1-Math.pow(t,5)),.5);let z=b;if(o.f){const r=o.f(x,y,t,k);z=b-r}p.push(x,y,z);cl.push(k.r,k.g,k.b);uv.push((x-c[0]+1)/2,(y-c[1]+1)/2)}if(i)for(let j=0;j<n;j++){const a=(i-1)*(n+1)+j,d=a+n+1;ix.push(a,d,a+1,a+1,d,d+1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(o.f)g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.setIndex(ix);g.computeVertexNormals();return new THREE.Mesh(g,m)}
+const cutTex=ctex(1024,1024,g=>{const X=x=>(x+2.5)/4.8*1024,Y=y=>(2.4-y)/4.8*1024,U=1024/4.8,path=P=>{g.beginPath();P.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath()},R=rng(6);
+  g.lineCap=g.lineJoin='round';g.save();path(HEAD);g.clip();const s=g.createLinearGradient(0,0,1024,0);s.addColorStop(0,'#ffdcc0');s.addColorStop(.55,'#f3c09c');s.addColorStop(1,'#dda07c');g.fillStyle=s;g.fillRect(0,0,1024,1024);
+  const sh=g.createRadialGradient(X(-.7),Y(-1.3),10,X(-.7),Y(-1.3),260);sh.addColorStop(0,'rgba(214,132,104,.35)');sh.addColorStop(1,'rgba(214,132,104,0)');g.fillStyle=sh;g.fillRect(0,0,1024,1024);
+  const hair=HEAD.filter(q=>q[1]>.98||(q[0]>.2&&q[1]>-1.2)),st=(P,c,w)=>{g.beginPath();P.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.strokeStyle=c;g.lineWidth=w*U;g.stroke()};st(hair,'#33211a',.42);for(let i=0;i<420;i++){const a=Math.floor(R()*(hair.length-9)),q=hair[a],e=hair[a+7],k=R()*.13;g.strokeStyle=R()<.5?'rgba(134,92,62,.5)':'rgba(16,8,4,.5)';g.lineWidth=1.5+R()*1.5;g.beginPath();g.moveTo(X(q[0]*(1-k)),Y(q[1]*(1-k)));g.lineTo(X(e[0]*(1-k)),Y(e[1]*(1-k)));g.stroke()}
+  /* 머리뼈와 뇌가 든 공간 */
+  const sk=spC([[-1.52,.25],[-1.55,.75],[-1.34,1.25],[-.8,1.68],[.1,1.82],[.95,1.6],[1.5,1.08],[1.63,.42],[1.5,-.25],[1.25,-.85],[.75,-1.05],[.62,-1.35],[.86,-2.6],[.5,-2.6],[.32,-1.35],[-.08,-.75],[-.3,-.42],[-.95,-.3],[-1.2,.05]],220);path(sk);g.fillStyle='#8c5a4a';g.fill();g.strokeStyle='#f5e6c6';g.lineWidth=.15*U;g.stroke();g.strokeStyle='#d8b98a';g.lineWidth=.03*U;g.stroke();
+  /* 눈, 눈썹, 입, 귀 언저리의 옆얼굴 */
+  g.fillStyle='#fff';g.beginPath();g.moveTo(X(-1.66),Y(.2));g.quadraticCurveTo(X(-1.52),Y(.4),X(-1.3),Y(.24));g.quadraticCurveTo(X(-1.48),Y(.12),X(-1.66),Y(.2));g.fill();g.fillStyle='#3a2418';g.beginPath();g.ellipse(X(-1.55),Y(.24),.055*U,.085*U,0,0,7);g.fill();g.restore();g.save();path(HEAD);g.clip();
+  st([[-1.67,.22],[-1.52,.33],[-1.28,.25]],'#3a2418',.035);st([[-1.7,.58],[-1.48,.64],[-1.2,.53]],'#33211a',.065);st([[-1.72,-.99],[-1.5,-1.0],[-1.28,-1.06]],'#a4443c',.03);st([[-1.8,-.52],[-1.68,-.44],[-1.72,-.34]],'#c98a68',.025);
+  g.restore();path(HEAD);g.strokeStyle='#c98a68';g.lineWidth=.03*U;g.stroke()});
+const cblTex=ctex(512,512,g=>{const c=256,R=rng(3);g.fillStyle='#d9776a';g.fillRect(0,0,512,512);for(let r=250;r>40;r-=9){g.strokeStyle=r%2?'rgba(120,40,40,.32)':'rgba(255,190,170,.35)';g.lineWidth=2.5;g.beginPath();g.arc(c-30,c,r,0,7);g.stroke()}
+  g.lineCap='round';const br=(x,y,a,l,w,d)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;g.strokeStyle='#fff3e2';g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();if(d)for(let i=0;i<3;i++)br(lerp(x,X,.45+.27*i),lerp(y,Y,.45+.27*i),a+(i-1)*.62+(R()-.5)*.2,l*.56,w*.58,d-1)};for(let i=0;i<7;i++)br(96,256,-1.2+i*.4,190,26,3)});
+const HPART=[{n:'대뇌',f:'언어, 기억, 감정 등 다양한 정신 활동을 담당하고, 감각 정보를 처리하여 명령을 내려요.',a:[-.55,1.35,.3],l:[-1.55,2.35,0],r:.3,h:[[-1.15,.85,.2],[-.95,1.2,.2],[-.45,1.4,.2],[.1,1.45,.2],[.6,1.3,.2],[1,1.0,.2],[1.2,.55,.2],[.9,.5,.2],[-1.0,.5,.2],[-.8,.25,.2]]},
+  {n:'사이뇌',f:'체온, 혈당량 등 우리 몸의 상태를 일정하게 유지해요.',a:[-.12,.56,.4],l:[-2.45,1.35,0],r:.17,h:[[-.2,.56,.3],[0,.6,.3],[.2,.55,.3],[-.22,.32,.3]]},
+  {n:'중간뇌',f:'눈의 움직임, 홍채의 변화 등 눈의 조절과 관련된 역할을 해요.',a:[.2,.12,.4],l:[-2.55,.35,0],r:.15,h:[[.18,.22,.3],[.22,.08,.3],[.34,.16,.3]]},
+  {n:'소뇌',f:'몸의 운동을 정교하게 조절하고 몸의 균형을 유지해요.',a:[1.05,-.5,.35],l:[2.35,-.35,0],r:.24,h:[[.75,-.4,.3],[1.0,-.25,.3],[1.0,-.65,.3],[1.2,-.45,.3]]},
+  {n:'숨골',f:'심장박동과 소화, 호흡운동을 조절해요.',a:[.36,-.85,.3],l:[-2.45,-1.35,0],r:.15,h:[[.3,-.72,.2],[.37,-.88,.2],[.45,-1.05,.2]]},
+  {n:'척수',f:'감각기관에서 받아들인 자극을 뇌로, 뇌의 명령을 반응기관으로 전달하는 통로예요.',a:[.62,-1.75,.3],l:[2.2,-1.75,0],r:.17,h:[[.55,-1.4,.2],[.6,-1.65,.2],[.66,-1.9,.2],[.7,-2.15,.2]]}];
+function HeadCut(){const g=new THREE.Group(),P={g};
+  const f=new THREE.ShapeGeometry(shp([[-2.5,-2.4],[2.3,-2.4],[2.3,2.4],[-2.5,2.4]])),u=f.attributes.uv,q=f.attributes.position;for(let i=0;i<q.count;i++)u.setXY(i,(q.getX(i)+2.5)/4.8,(q.getY(i)+2.4)/4.8);g.add(new THREE.Mesh(f,new THREE.MeshStandardMaterial({map:cutTex,alphaTest:.5,roughness:.8,side:THREE.DoubleSide})));g.add(wall(HEAD.filter(q=>q[1]>-2.38),1.0,std(0xdfa27e,{roughness:.85})));
+  const c1=lin(0xf6c3ac),c2=lin(0xb0614f),gy=(x,y,t,k)=>{const n=fbm(x*1.5+4,y*1.5+7,3)+.3*fbm(y*2.6+20,x*2.2+3,2),d=Math.exp(-Math.pow(Math.sin(n*19)/.3,2));k.copy(c1).lerp(c2,d*.9);return d*.075};
+  const M=()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide,emissive:0xffa000,emissiveIntensity:0});
+  const cer=Puff(spC([[-1.42,.72],[-1.24,1.2],[-.75,1.58],[.1,1.72],[.9,1.5],[1.4,1.02],[1.52,.45],[1.32,.08],[.85,.08],[.3,.05],[-.2,.02],[-.7,-.02],[-1.15,.1],[-1.38,.38]],260),[0,.8],.24,M(),{f:gy,nr:110});g.add(cer);const tl=Puff(spC([[-.95,-.02],[-.6,.12],[-.1,.05],[0,-.12],[-.3,-.3],[-.75,-.28]],90),[-.48,-.08],.12,cer.material,{f:gy,nr:36});tl.position.z=.03;g.add(tl);
+  /* 뇌량 아래의 빈 곳과 뇌량 */
+  const vt=Puff(spC([[-.72,.62],[-.55,.88],[0,.95],[.5,.78],[.6,.52],[.35,.3],[-.1,.22],[-.5,.3]],80),[0,.6],.05,std(0xc9a24a,{roughness:.6}));vt.position.z=.22;g.add(vt);
+  const cc=Tube(crv([[-.5,.36],[-.78,.52],[-.82,.78],[-.5,.99],[.05,1.05],[.52,.9],[.72,.62],[.62,.47]]),t=>.055+.055*sm(t,0,.25)+.03*G2(t,.95,.08),60,14,phy(0xfdf1d8,{roughness:.45}));cc.scale.z=.6;cc.position.z=.25;g.add(cc);
+  const mk=(P2,c,h,col,z)=>{const m=Puff(P2,c,h,phy(col,{roughness:.4,emissive:0xffa000,emissiveIntensity:0}));m.position.z=z;g.add(m);return m};
+  const di=mk(spC([[-.42,.62],[-.2,.8],[.14,.8],[.4,.62],[.32,.44],[.05,.4],[-.12,.3],[-.28,.12],[-.4,.14],[-.36,.36]],100),[-.02,.58],.16,0xd99383,.24);const pi=new THREE.Mesh(sphere,di.material);pi.scale.set(.1,.12,.08);pi.position.set(-.4,-.02,.26);g.add(pi);
+  /* 중간뇌 · 다리뇌 · 숨골 · 척수: 이어진 관을 나누어 칠한다 */
+  const sc=crv([[.16,.4],[.21,.14],[.22,-.26],[.33,-.78],[.5,-1.22],[.62,-1.75],[.72,-2.36]]),ra=t=>.13+.07*G2(t,.08,.1)+.085*G2(t,.22,.07)+.045*G2(t,.42,.09)-.02*sm(t,.5,.7),part=(a,b,col)=>{const pc=crv(Array.from({length:12},(_,i)=>sc.getPointAt(lerp(a,b,i/11)))),m=Tube(pc,t=>ra(lerp(a,b,t)),30,20,phy(col,{roughness:.4,emissive:0xffa000,emissiveIntensity:0}));m.scale.z=.75;m.position.z=.24;g.add(m);return m};
+  const mid=part(0,.135,0xffd98a),po=part(.135,.31,0xf3b94e),md=part(.31,.52,0xffcf66),co=part(.52,1,0xffb13d);const pb=new THREE.Mesh(sphere,po.material);pb.scale.set(.25,.27,.15);pb.position.set(.1,-.27,.24);g.add(pb);const tc=new THREE.Mesh(sphere,mid.material);tc.scale.set(.1,.14,.1);tc.position.set(.38,.17,.25);g.add(tc);
+  [.135,.31,.52].forEach(t=>{const p=sc.getPointAt(t),d=sc.getTangentAt(t),r=new THREE.Mesh(new THREE.TorusGeometry(ra(t)*1.02,.011,8,40),std(0x9a5a1c));r.scale.z=1;r.quaternion.setFromUnitVectors(Z1,d);const w=new THREE.Group();w.add(r);w.scale.z=.75;w.position.set(p.x,p.y,.24);g.add(w)});
+  const cb=Puff(spC([[.52,-.3],[.72,-.02],[1.05,.02],[1.35,-.18],[1.38,-.52],[1.12,-.85],[.78,-.88],[.56,-.62]],140),[.92,-.42],.2,new THREE.MeshStandardMaterial({map:cblTex,roughness:.55,side:THREE.DoubleSide,emissive:0xffa000,emissiveIntensity:0}));{const uv=cb.geometry.attributes.uv,p=cb.geometry.attributes.position;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)-.5)/.92,(p.getY(i)+.9)/.95)}cb.position.z=.14;g.add(cb);
+  P.m=[cer.material,di.material,mid.material,cb.material,md.material,co.material];P.on=(i,tm)=>P.m.forEach((m,j)=>m.emissiveIntensity=j===i?.22+.14*Math.sin(tm*5):0);return P}
+/* ---------- 이름표 끌어다 붙이기 ---------- */
+function Chips(box,items,o){const el=$(box);let act=null;const S={done:new Set()};
+  const near=(x,y,rg)=>{const r=canvas.getBoundingClientRect();let b=-1,bd=rg;o.targets().forEach((t,i)=>{if(S.done.has(i)||!t.visible)return;const v=t.getWorldPosition(new V()).project(camera),d=Math.hypot(r.left+(v.x+1)/2*r.width-x,r.top+(1-v.y)/2*r.height-y);if(d<bd){bd=d;b=i}});return b};
+  const drop=(i,x,y,rg)=>{const own=items[i].t;let t=o.hit&&o.hit(own,x,y)?own:near(x,y,rg);if(t<0&&o.at)t=o.at(x,y);if(t<0)return false;if(t===items[i].t){S.done.add(t);o.ok(t);S.ui();if(S.done.size===items.length)o.all()}else o.no(i,t);return true};
+  const sel=i=>{act=i;el.querySelectorAll('.nchip').forEach((b,j)=>b.classList.toggle('on',j===i))};
+  S.tap=(x,y)=>{if(act===null)return false;const r=drop(act,x,y,60);if(r)sel(null);return r};
+  S.ui=()=>{el.querySelectorAll('.nchip').forEach((b,j)=>{b.classList.toggle('ok',S.done.has(items[j].t));b.disabled=S.done.has(items[j].t)})};
+  S.reset=()=>{S.done.clear();sel(null);S.ui()};
+  el.innerHTML=items.map(q=>'<button class="nchip">'+q.n+'</button>').join('');
+  el.querySelectorAll('.nchip').forEach((b,i)=>{let g=null,id=null,sx,sy;b.addEventListener('pointerdown',e=>{if(b.disabled)return;id=e.pointerId;sx=e.clientX;sy=e.clientY;try{b.setPointerCapture(id)}catch(_){}});
+    b.addEventListener('pointermove',e=>{if(id!==e.pointerId)return;if(!g){if(Math.hypot(e.clientX-sx,e.clientY-sy)<6)return;g=document.createElement('div');g.className='nchip fly';g.textContent=items[i].n;document.body.appendChild(g)}g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';if(o.over)o.over(e.clientX,e.clientY)});
+    const end=e=>{if(id!==e.pointerId)return;id=null;if(g){g.remove();g=null;if(o.over)o.over(null);if(e.type==='pointerup')drop(i,e.clientX,e.clientY,75);sel(null)}else if(e.type==='pointerup')sel(act===i?null:i)};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end)});
+  return S}
+const QM={bg:'rgba(255,227,107,.96)',fg:'#3a2c00'};
+const pop=s=>{const b=s.scale.clone(),k=s.userData.pk=(s.userData.pk||0)+1;tween(.3,1,.35,v=>{if(s.userData.pk===k)s.scale.set(b.x*v,b.y*v,1)})};
+function Tags(S,parts,W,box,order,o){const lab=new THREE.Group();S.g.add(lab);const T={lab,sel:null};
+  const tg=T.tg=parts.map(p=>{const ln=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthTest:false}));ln.renderOrder=17;const d=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({color:0xffe36b,depthTest:false,transparent:true}));d.scale.setScalar(.05);d.renderOrder=18;lab.add(ln,d);const s=txt(lab,' ? ',0,0,0,Object.assign({size:o.size||.32},QM));s.userData.d=d;s.userData.ln=ln;return s}),rg=mkRing(lab,.5);
+  T.layout=()=>parts.forEach((p,i)=>{const a=W(p.a),b=W(portrait&&p.lp||p.l),s=tg[i];s.position.copy(b);s.userData.d.position.copy(a);s.userData.ln.geometry.setFromPoints([a,b])});T.layout();
+  T.show=i=>{T.sel=i;say('<b>'+parts[i].n+'</b> · '+parts[i].f,6500);showInfo()};
+  T.hit=(i,x,y)=>{const b=canvas.getBoundingClientRect(),X=x-b.left,Y=y-b.top,q=W(parts[i].a),e=W([parts[i].a[0]+1,parts[i].a[1],parts[i].a[2]||0,parts[i].a[3]]),u=q.distanceTo(e),c0=px(q),c1=px(new V(1,0,0).applyQuaternion(camera.quaternion).multiplyScalar(u).add(q)),R=Math.max(14,parts[i].r*Math.abs(c1.x-c0.x));return parts[i].h.some(p=>{const c=px(W(p));return Math.hypot(c.x-X,c.y-Y)<R})};
+  const pr=o.pri||parts.map((_,i)=>i),ch=T.ch=Chips(box,order.map(t=>({n:parts[t].n,t})),{targets:()=>tg,hit:T.hit,at:(x,y)=>{const t=pr.find(i=>!ch.done.has(i)&&T.hit(i,x,y));return t===undefined?-1:t},ok:t=>{tg[t].userData.set(parts[t].n);pop(tg[t]);T.show(t);if(o.ok)o.ok(t)},no:(i,t)=>say('이곳은 다른 구조예요. 힌트: '+parts[t].f,5200),all:()=>setTimeout(()=>celebrate(o.win),900)});
+  T.reset=()=>{ch.reset();tg.forEach(s=>{s.userData.pk=(s.userData.pk||0)+1;s.userData.set(' ? ')});T.sel=null;hideSay();showInfo()};
+  T.tap=(r,e)=>{if(e&&ch.tap(e.clientX,e.clientY))return;let b=-1,bd=46;parts.forEach((p,i)=>{const d=Math.min(dpx(r,W(p.a)),dpx(r,tg[i].position));if(d<bd){bd=d;b=i}});if(b>=0){if(ch.done.has(b))T.show(b);else say('먼저 알맞은 이름표를 끌어다 붙여 보세요.',2600)}};
+  T.tick=tm=>{if(T.sel!==null)rg.position.copy(W(parts[T.sel].a));pulse(rg,T.sel!==null&&lab.visible,tm)};
+  T.table=()=>ch.done.size?'<div class="card"><table class="at pt">'+parts.map((p,i)=>ch.done.has(i)?'<tr'+(T.sel===i?' class="now"':'')+'><th>'+p.n+'</th><td>'+p.f+'</td></tr>':'').join('')+'</table></div>':'';
+  return T}
+
+/* 이어진 길을 따라 신호를 차례로 보내기: segs [{c:곡선,k:색,d:초,f:시작할 때}] */
+function Player(g,r){const cm={},P={i:-1,t:0,segs:null};const off=()=>Object.values(cm).forEach(c=>c(null,0));P.stop=()=>{P.segs=null;P.i=-1;off()};
+  P.play=(segs,done)=>{P.stop();P.segs=segs;P.done=done;P.i=0;P.t=0;if(segs[0].f)segs[0].f()};
+  P.tick=dt=>{if(!P.segs)return;const s=P.segs[P.i];P.t+=dt/s.d;off();if(P.t>=1){P.i++;P.t=0;if(P.i>=P.segs.length){const d=P.done;P.stop();if(d)d();return}const n=P.segs[P.i];if(n.f)n.f();return}if(s.c)(cm[s.k]=cm[s.k]||Comet(g,s.k,r))(s.c,P.t,.022)};return P}
+
+/* ---------- 뉴런 ---------- */
+const NM=()=>phy(0xffb52e,{roughness:.42,clearcoat:.35,emissive:0xff8a00,emissiveIntensity:.1}),MY=phy(0xffe3b0,{roughness:.4,clearcoat:.5}),NUC=std(0x7fc98a,{roughness:.35}),NU2=std(0xe58a86,{roughness:.4}),HALO=std(0xffe9a8,{roughness:.5});
+function branch(g,m,p,a,L,r,d,R,tips){const e=[p[0]+Math.cos(a)*L,p[1]+Math.sin(a)*L,(p[2]||0)+(R()-.5)*L*.5],b=(R()-.5)*.35*L,mid=[(p[0]+e[0])/2-Math.sin(a)*b,(p[1]+e[1])/2+Math.cos(a)*b,((p[2]||0)+e[2])/2];g.add(Tube(crv([p,mid,e]),t=>lerp(r,r*.42,Math.pow(t,.6)),14,9,m));if(d){branch(g,m,e,a+.35+R()*.3,L*.62,r*.45,d-1,R,tips);branch(g,m,e,a-.35-R()*.3,L*.58,r*.45,d-1,R,tips)}else if(tips)tips.push(e)}
+function Soma(g,x,y,s,m,ang,seed){const R=rng(seed),b=new THREE.Mesh(sphere,m);b.scale.set(s*.62,s*.6,s*.42);b.position.set(x,y,0);g.add(b);ang.forEach(a=>branch(g,m,[x+Math.cos(a)*s*.3,y+Math.sin(a)*s*.3,0],a,s*.95,s*.27,2,R));
+  const e=(mt,k,z)=>{const q=new THREE.Mesh(sphere,mt);q.scale.set(s*k,s*k,s*.06);q.position.set(x,y,s*z);g.add(q)};e(HALO,.34,.37);e(NUC,.23,.4);e(NU2,.09,.445);
+  for(let i=0;i<11;i++){const a=i/11*6.283,q=new THREE.Mesh(sphere,i%2?std(0xd97a5a):std(0xf6e08a));q.scale.set(s*.055,s*.025,s*.03);q.position.set(x+Math.cos(a)*s*.42,y+Math.sin(a)*s*.4,s*.3);q.rotation.z=a+1.2;g.add(q)}}
+function Axon(g,cv,m,r,n){g.add(Tube(cv,r,80,12,m));for(let i=0;i<n;i++){const a=(i+.1)/n,b=(i+.92)/n,s=crv([0,.33,.67,1].map(t=>cv.getPointAt(lerp(a,b,t))));g.add(Tube(s,t=>r*2.1*Math.sqrt(Math.max(.12,1-Math.pow(Math.abs(t*2-1),8))),22,16,MY));const p=s.getPointAt(.5),q=new THREE.Mesh(sphere,NU2);q.scale.set(r*.75,r*.42,r*.35);q.position.set(p.x,p.y+(i%2?1:-1)*r*1.15,p.z+r*1.75);g.add(q)}}
+function Term(g,m,p,a,L,seed,n){const R=rng(seed);n=n||5;for(let i=0;i<n;i++){const b=a+(i-(n-1)/2)*(1.9/n),t=[];branch(g,m,p,b,L*(.8+.3*R()),.045*L/.6,1,R,t);t.forEach(q=>{const k=new THREE.Mesh(sphere,m);k.scale.setScalar(.055*L/.6);k.position.set(...q);g.add(k)})}}
+
+/* =====================================================
+   ① 뉴런
+   ===================================================== */
+const NPART=[{n:'신경세포체',f:'핵과 주요 세포소기관이 모여 있으며, 뉴런의 생명활동을 조절해요.',a:[-3.5,1.7,.55],l:[-1.45,2.6,0],r:.42,h:[[-3.5,1.7,.4],[-3.75,1.6,.4],[-3.25,1.6,.4]]},
+ {n:'가지돌기',f:'가지 모양의 짧은 돌기로, 다른 뉴런이나 감각세포로부터 신호를 받아요.',a:[-4.55,2.35,.1],l:[-5.3,3.3,0],r:.34,h:[[-4.5,2.3,0],[-4.9,1.9,0],[-4.6,1.3,0],[-4.2,.75,0],[-3.7,2.95,0],[-2.95,2.85,0],[-2.5,2.3,0],[-5,2.6,0]]},
+ {n:'축삭돌기',f:'신경세포체에서 길게 뻗어 나온 돌기로, 신호를 다른 뉴런이나 기관으로 전달해요.',a:[-.35,-1.12,.15],l:[-.2,.35,0],r:.34,h:[[-3.15,.5,0],[-2.75,-.1,0],[-2.1,-.6,0],[-1.4,-.92,0],[-.6,-1.1,0],[.2,-1.15,0],[1,-1.2,0],[1.8,-1.35,0],[2.4,-1.6,0]]}];
+const NT=[{n:'감각뉴런',f:'감각기관에서 받은 신호를 연합뉴런에 전달해요.',s:'신경세포체가 축삭돌기 중간에 있어요.'},{n:'연합뉴런',f:'받은 신호를 종합하고 판단하여 운동뉴런에 신호를 전달해요.',s:'뇌와 척수에 있고, 축삭돌기가 비교적 짧아요.'},{n:'운동뉴런',f:'연합뉴런으로부터 받은 신호를 반응기관에 전달해요.',s:'신경세포체가 한쪽 끝에 있고, 긴 축삭돌기가 반응기관과 이어져요.'}];
+const A=(function(){
+  const S={g:new THREE.Group(),m:0,fired:false,fit:[0,0,0],hit:0};scene.add(S.g);const G0=new THREE.Group(),G1=new THREE.Group();S.g.add(G0,G1);
+  /* 구조 */
+  const m0=NM(),ax=crv([[-3.35,1.35,0],[-3.1,.4,0],[-2.3,-.5,.05],[-.9,-1.05,.1],[.6,-1.17,.05],[2.1,-1.42,0]]);Soma(G0,-3.5,1.7,1.12,m0,[.35,1.05,1.75,2.5,3.2,3.95],21);G0.add(Tube(crv([[-3.45,1.55,0],[-3.3,1.1,0],[-3.12,.45,0]]),t=>lerp(.36,.1,Math.pow(t,.55)),20,14,m0));
+  {const a=crv([0,.2,.4,.6,.8,1].map(t=>ax.getPointAt(lerp(.1,1,t))));Axon(G0,a,m0,.085,8)}Term(G0,m0,[2.1,-1.42,0],-.12,.85,5);Soma(G0,4.45,-1.75,.95,m0,[.7,1.5,2.35,3.0,3.75,4.5],33);G0.add(Tube(crv([[4.6,-1.95,0],[5,-2.5,0],[5.7,-2.95,0],[6.6,-3.1,0]]),t=>lerp(.28,.085,Math.pow(t,.4)),30,12,m0));Axon(G0,crv([[5.2,-2.7,0],[5.9,-3.0,0],[7.2,-3.15,0]]),m0,.085,3);
+  const W=p=>G0.localToWorld(new V(p[0],p[1],p[2]||0)),T=S.T=Tags(S,NPART,W,'#aChips',[2,0,1],{size:.36,pri:[0,2,1],ok:()=>{if(T.ch.done.size===3)setTimeout(()=>{if(!S.m){$('#hint').textContent='왼쪽 뉴런의 가지돌기를 눌러 신호를 보내 보세요';$('#hint').style.opacity=1}},3400)},win:'뉴런의 구조를 모두 찾았어요!'});
+  const P0=Player(G0,.75),rr0=mkRing(G0,1.5);rr0.position.set(-4.6,2.2,.2);const dn=crv([[-5.1,2.7,.1],[-4.4,2.2,.15],[-3.5,1.7,.5]]),ax2=crv([[-3.5,1.7,.5],[-3.1,.4,.2],[-2.3,-.5,.25],[-.9,-1.05,.3],[.6,-1.17,.25],[2.1,-1.42,.2],[3.0,-1.45,.2]]),nx=crv([[3.05,-1.45,.2],[3.7,-1.6,.3],[4.45,-1.75,.5],[5.2,-2.7,.2],[7.2,-3.15,.2]]);
+  S.fire=()=>{$('#hint').style.opacity=0;P0.play([{c:dn,k:OR,d:.8,f:()=>say('<b>가지돌기</b>에서 신호를 받아요.',2600)},{c:ax2,k:OR,d:2.6,f:()=>say('신호가 <b>신경세포체</b>를 거쳐 <b>축삭돌기</b>를 따라 이동해요.',2700)},{c:nx,k:OR,d:1.6,f:()=>say('축삭돌기의 끝부분을 통해 <b>다음 뉴런의 가지돌기</b>로 신호가 전달돼요.',5200)}],()=>{if(!S.fired){S.fired=true;showInfo()}})};
+  /* 잇기: 감각기관(눈) – 세 뉴런 – 반응기관(근육) */
+  const eye=new THREE.Group();G1.add(eye);{const e=new THREE.Mesh(sphere,phy(0xfffaf4,{roughness:.2,clearcoat:1}));e.scale.setScalar(.72);eye.add(e);const add=(r,x,c,s)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,40,24,0,6.284,0,s),phy(c,{roughness:.2,clearcoat:1}));q.rotation.z=Math.PI/2;q.position.x=x;eye.add(q)};add(.735,0,0x7a4a26,.5);add(.745,0,0x0c0806,.24);const lid=new THREE.Mesh(new THREE.SphereGeometry(.79,40,24,0,6.284,0,.98),std(SKIN));lid.rotation.z=-.28;eye.add(lid);const l2=new THREE.Mesh(new THREE.SphereGeometry(.79,40,24,0,6.284,0,.8),std(SKIN));l2.rotation.z=Math.PI+.3;eye.add(l2)}
+  const mus=new THREE.Group();G1.add(mus);const mm=new THREE.MeshStandardMaterial({color:lin(0xd0503f),roughness:.45,emissive:0xff3010,emissiveIntensity:0});{for(let i=0;i<9;i++){const a=i/8*6.283,r=i===8?0:.24;mus.add(Tube(crv([[-1.0,0,0],[-.45,Math.cos(a)*r,Math.sin(a)*r],[.45,Math.cos(a)*r,Math.sin(a)*r],[1.0,0,0]]),t=>.03+.15*Math.sin(Math.PI*t),30,12,mm))}[-1,1].forEach(s=>mus.add(Tube(crv([[s*.85,0,0],[s*1.35,0,0]]),.07,8,10,std(0xf4e6d4))))}
+  const sc=new THREE.Group();G1.add(sc);{sc.add(lathe([[0,-.3],[.12,-.27],[.16,-.12],[.14,0]],std(0xe6cfa0),24));for(let i=0;i<14;i++){const a=i/14*6.283,q=rod(new V(Math.cos(a)*.12,0,Math.sin(a)*.12),new V(Math.cos(a)*.34,.62,Math.sin(a)*.34),.018,std(0xffffff));sc.add(q)}const f=new THREE.Mesh(new THREE.CylinderGeometry(.36,.13,.62,28,1,true),std(0xffffff,{transparent:true,opacity:.8}));f.position.y=.31;sc.add(f);const r=new THREE.Mesh(new THREE.TorusGeometry(.2,.018,8,30),std(0xd84b3a));r.rotation.x=Math.PI/2;r.position.y=.2;sc.add(r)}
+  eye.position.set(-6.3,1.1,0);eye.rotation.y=.75;mus.position.set(6.45,1.1,0);const mk=[0,1,2].map(k=>{const g=new THREE.Group(),m=NM();G1.add(g);let c;
+    if(k===0){c=crv([[-1.25,0,0],[-.8,.12,0],[-.3,-.06,0],[.3,-.06,0],[.8,.1,0],[1.2,0,0]]);const R=rng(4);for(let i=0;i<5;i++)branch(g,m,[-1.22,0,0],Math.PI+(i-2)*.42,.36,.045,1,R);Axon(g,c,m,.05,7);g.add(Tube(crv([[0,-.06,0],[0,.18,0],[0,.32,0]]),.06,10,10,m));Soma(g,0,.45,.42,m,[],1);Term(g,m,[1.2,0,0],0,.36,7)}
+    if(k===1){Soma(g,-.45,0,.46,m,[.9,1.6,2.3,3.0,3.7,4.4,5.3],12);c=crv([[-.35,0,0],[.2,.03,0],[.75,-.03,0],[1.2,0,0]]);g.add(Tube(c,t=>lerp(.13,.05,Math.pow(t,.4)),30,12,m));Term(g,m,[1.2,0,0],0,.36,9)}
+    if(k===2){Soma(g,-.95,0,.45,m,[.9,1.6,2.3,3.0,3.7,4.4,5.3],17);c=crv([[-.9,0,0],[-.4,-.05,0],[.2,-.1,0],[.7,.08,0],[1.2,0,0]]);g.add(Tube(crv([[-.95,0,0],[-.6,-.03,0],[-.35,-.05,0]]),t=>lerp(.13,.05,t),12,12,m));Axon(g,crv([.2,.4,.6,.8,1].map(t=>c.getPointAt(t))),m,.05,5);Term(g,m,[1.2,0,0],0,.36,11)}
+    const l=txt(g,NT[k].n,0,-.92,.2,Object.assign({size:.34},LB));l.visible=false;return {g,m,l,k,c}});
+  const SX=[-3.55,0,3.55],slot=SX.map((x,i)=>{const g=new THREE.Group();G1.add(g);g.position.set(x,1.1,-.35);const P=[];for(let k=0;k<4;k++){const c=[[1.3,.45],[-1.3,.45],[-1.3,-.45],[1.3,-.45]][k];for(let j=0;j<=8;j++){const a=(k+j/8)*Math.PI/2;P.push(new V(c[0]+.42*Math.cos(a),c[1]+.42*Math.sin(a),0))}}const f=new THREE.Mesh(new THREE.ShapeGeometry(shp(P.map(p=>[p.x,p.y]))),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.1,depthWrite:false}));const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P),new THREE.LineDashedMaterial({color:0xffe36b,dashSize:.16,gapSize:.1,transparent:true}));l.computeLineDistances();g.add(f,l);const q=txt(g,'?',0,0,.1,{size:.6,fg:'#ffe36b',stroke:'rgba(0,0,0,.4)'});return {g,f,l,q}});
+  const cap=[['감각기관(눈)',-6.2],['뇌',0],['반응기관(근육)',6.35]].map(q=>txt(G1,q[0],q[1],2.55,0,Object.assign({size:.36},LB))),order=[2,0,1],home=k=>new V(SX[order.indexOf(k)],-2.0,.2),spot=k=>new V(SX[k],1.1,.1),ring1=mkRing(G1,1.2),P1=Player(G1,.62);
+  const SC0=new V(-6.6,3.7,.4),SC1=new V(-7.05,1.35,.3);let ms=0;
+  const run=()=>{$('#hint').style.opacity=0;S.busy=true;const w=k=>crv(Array.from({length:12},(_,i)=>mk[k].c.getPointAt(i/11).add(new V(SX[k],1.1,.3))));tweenOwn('sc',0,1,.9,v=>{sc.position.lerpVectors(SC0,SC1,v);sc.position.y+=.35*Math.sin(v*Math.PI)},()=>{const j=(a,b)=>crv([[a,1.1,.3],[(a+b)/2,1.12,.35],[b,1.1,.3]]);
+    P1.play([{c:j(-5.6,-4.85),k:OR,d:.35,f:()=>say('날아오는 셔틀콕을 <b>눈</b>이 자극으로 받아들여요.',2200)},{c:w(0),k:OR,d:1.7,f:()=>say('<b>감각뉴런</b>이 눈에서 받은 신호를 연합뉴런에 전달해요.',2300)},{c:w(1),k:PU,d:1.5,f:()=>say('<b>연합뉴런</b>이 신호를 종합하고 판단해요.',2100)},{c:w(2),k:BU,d:1.7,f:()=>say('<b>운동뉴런</b>이 근육에 신호를 전달해요.',2300)},{c:j(4.9,5.5),k:BU,d:.3}],()=>{say('근육이 움직여 셔틀콕을 쳐요!',3600);tweenOwn('ms',0,1,.25,v=>ms=v,()=>delay('ms',1,()=>tweenOwn('ms',1,0,.6,v=>ms=v)));tweenOwn('sc',0,1,1.1,v=>{sc.position.lerpVectors(SC1,new V(-9.5,4.6,.4),v)},()=>{sc.position.copy(SC0);S.busy=false});if(!S.hit){S.hit=1;setTimeout(()=>celebrate('세 가지 뉴런을 바르게 이었어요!'),900)}showInfo()})})};
+  S.reset=()=>{P0.stop();P1.stop();killTw('sc');killTw('ms');ms=0;S.busy=false;if(S.m){S.fit=[0,0,0];S.hit=0;mk.forEach(q=>{q.g.position.copy(home(q.k));q.l.visible=false});slot.forEach(s=>{s.q.visible=true})}else{S.fired=false;T.reset()}sc.position.copy(SC0);hideSay();showInfo()};$('#aReset').onclick=S.reset;
+  S.mode=m=>{S.m=m;press('#aSeg',m);G0.visible=T.lab.visible=!m;G1.visible=!!m;$('#aChips').style.display=m?'none':'';P0.stop();P1.stop();hideSay();S.hint=m?'아래의 뉴런을 끌어 알맞은 빈칸에 이어 보세요':'이름표를 끌어 뉴런의 알맞은 부분이나 ? 에 붙여 보세요';if(cur==='A'){$('#hint').textContent=S.hint;$('#hint').style.opacity=1;fit(true,true)}showInfo()};$$('#aSeg button').forEach((b,i)=>b.onclick=()=>S.mode(i));
+  mk.forEach(q=>q.g.position.copy(home(q.k)));sc.position.copy(SC0);S.dbg={mk,home,spot,run,sc,G1};
+  const near=(r,q)=>Math.min(...[-1.3,-.65,0,.65,1.3].map(x=>dpx(r,G1.localToWorld(q.g.position.clone().add(new V(x,0,0))))));
+  S.down=r=>{if(!S.m)return {orbit:true,move:()=>{},up:()=>{},tap:e=>{if(T.ch.done.size===3&&(dpx(r,W([-4.6,2.2,0]))<95||dpx(r,W([-3.7,2.8,0]))<50||dpx(r,W([-4.4,1,0]))<50)){S.fire();return}T.tap(r,e)}};
+    const all=S.fit.every(v=>v);if(all&&!S.busy&&dpx(r,G1.localToWorld(sc.position.clone()))<60)return {move:()=>{},up:run,tap:run};
+    let b=null,bd=44;mk.forEach(q=>{if(S.fit[q.k])return;const d=near(r,q);if(d<bd){bd=d;b=q}});if(!b)return {orbit:true,move:()=>{},up:()=>{},tap:()=>{let c=null,cd=44;mk.forEach(q=>{const d=near(r,q);if(d<cd){cd=d;c=q}});if(c)say('<b>'+NT[c.k].n+'</b> · '+NT[c.k].s,4500)}};
+    const w=G1.localToWorld(b.g.position.clone()),mv=dragP(r,w);killTw('h'+b.k);return {move:q=>{$('#hint').style.opacity=0;b.g.position.copy(G1.worldToLocal(mv(q)));b.g.position.z=.8},up:()=>{let j=-1,jd=95;SX.forEach((x,i)=>{const d=Math.hypot(px(G1.localToWorld(spot(i))).x-px(G1.localToWorld(b.g.position.clone())).x,px(G1.localToWorld(spot(i))).y-px(G1.localToWorld(b.g.position.clone())).y);if(d<jd){jd=d;j=i}});const from=b.g.position.clone(),to=j===b.k?spot(j):home(b.k);tweenOwn('h'+b.k,0,1,.35,v=>b.g.position.lerpVectors(from,to,v));
+      if(j===b.k){S.fit[j]=1;slot[j].q.visible=false;b.l.visible=true;pop(b.l);say('<b>'+NT[j].n+'</b> · '+NT[j].f,5200);if(S.fit.every(v=>v))setTimeout(()=>{$('#hint').textContent='셔틀콕을 눌러 눈으로 날려 보세요';$('#hint').style.opacity=1},2600);showInfo()}else if(j>=0)say('이 자리의 뉴런이 아니에요. 힌트: '+NT[j].s,5200)},tap:()=>say(['신경세포체가 <b>축삭돌기 중간</b>에 있어요.','신경세포체에 가지돌기가 많고 <b>축삭돌기가 비교적 짧아요</b>.','신경세포체가 <b>한쪽 끝</b>에 있고 축삭돌기가 길어요.'][b.k]+' 알맞은 빈칸으로 끌어다 놓으세요.',4200)}};
+  S.tick=(dt,tm)=>{T.tick(tm);if(!S.m)P0.tick(dt);else P1.tick(dt);pulse(rr0,!S.m&&T.ch.done.size===3&&!S.fired&&P0.i<0,tm);const all=S.fit.every(v=>v);pulse(ring1,!!S.m&&all&&!S.busy,tm);ring1.position.copy(sc.position);sc.rotation.set(.25,tm*.7,S.busy?-1.1:-.5+.1*Math.sin(tm*2));sc.visible=!!S.m;mus.scale.set(1-.26*ms,1+.5*ms,1+.5*ms);mm.emissiveIntensity=.35*ms;mk.forEach(q=>q.m.emissiveIntensity=P1.segs&&P1.i===q.k+1?.4:.1);slot.forEach((s,i)=>{s.l.material.opacity=S.fit[i]?.25:.6+.35*Math.sin(tm*3+i)})};
+  S.live=()=>{};S.look=()=>{if(!S.on){S.on=true;S.mode(0)}};S.hint='이름표를 끌어 뉴런의 알맞은 부분이나 ? 에 붙여 보세요';
+  S.layout=()=>{S.g.updateMatrixWorld(true);T.layout()};
+  S.view=()=>S.m?(portrait?{dir:new V(-.05,.1,1),hw:7.9,hh:4,back:.2,ty:.8}:{dir:new V(-.08,.12,1),hw:8.3,hh:3.7,back:.2,ty:.75}):(portrait?{dir:new V(-.1,.08,1),hw:6.4,hh:4,back:.2,tx:.4}:{dir:new V(-.16,.1,1),hw:6.9,hh:4,back:.3,tx:.55,ty:.1});
+  S.info=()=>S.m?{title:'뉴런의 종류',items:['뉴런은 기능에 따라 <b>감각뉴런, 연합뉴런, 운동뉴런</b>으로 구분해요.','신호는 감각기관에서 뉴런을 거쳐 반응기관으로 전달돼요.'],cnt:'',data:mission('뉴런 세 개를 알맞은 곳에 이어 보세요',S.fit.filter(v=>v).length,3)+(S.fit.some(v=>v)?'<div class="card"><table class="at pt">'+NT.map((q,i)=>S.fit[i]?'<tr><th>'+q.n+'</th><td>'+q.f+'<br>'+q.s+'</td></tr>':'').join('')+'</table></div>':'')+(S.fit.every(v=>v)?mission('셔틀콕을 눌러 신호를 보내 보세요',S.hit,1):'')+(S.hit?'<div class="card way"><span class="on">눈</span><i>▸</i><span class="on sg">감각뉴런</span><i>▸</i><span class="on pu">연합뉴런</span><i>▸</i><span class="on bu">운동뉴런</span><i>▸</i><span class="on">근육</span></div>':'')+'<div class="note2">실제로는 아주 많은 뉴런이 이어져 있어요. 여기에서는 종류마다 하나씩만 나타내고, 눈·근육과 뉴런의 크기도 실제와 다르게 나타냈어요. 신호의 색은 구분하기 쉽게 정한 색이에요.</div>'}
+    :{title:'뉴런의 구조와 기능',items:['자극에 의해 반응이 나타나는 과정에서 신호를 전달하는 세포를 <b>뉴런</b> 또는 <b>신경세포</b>라고 해요.','다른 세포와 달리 길게 뻗어 있어서 신호를 전달하기에 적합해요.'],cnt:'',data:mission('이름표 세 개를 알맞은 곳에 붙여 보세요',T.ch.done.size,3)+T.table()+(T.ch.done.size===3?mission('가지돌기를 눌러 신호를 보내 보세요',S.fired?1:0,1):'')+(S.fired?'<div class="card way"><span class="on">가지돌기</span><i>▸</i><span class="on">신경세포체</span><i>▸</i><span class="on">축삭돌기</span><i>▸</i><span class="on sg">다음 뉴런</span></div>':'')+'<div class="note2">축삭돌기의 끝부분은 축삭돌기 말단이라고 해요. 축삭돌기를 마디마디 감싼 옅은 색 부분은 말이집이에요. 실제 축삭돌기는 신경세포체에 비해 훨씬 더 길고, 신호도 훨씬 빠르게 이동해요.</div>'};
+  return S})();
+
+/* =====================================================
+   ② 신경계
+   ===================================================== */
+const B=(function(){
+  const S={g:new THREE.Group()};scene.add(S.g);const BD=S.BD=Body({net:true,al:.52}),H=S.H=HeadCut(),wd=Wedge(S.g);S.g.add(BD.g,H.g);desk(BD.g);BD.cm.color.copy(lin(0xff9a1f));
+  const W=p=>(p[3]?BD.g:H.g).localToWorld(new V(p[0],p[1],p[2]||0)),PT=HPART.concat([{n:'말초신경계',f:'감각신경과 운동신경으로 이루어져 있고, 중추신경계와 감각기관 및 반응기관을 연결해요.',a:[-1.0,-.5,.42,1],l:[-1.9,1.0,.42,1],r:.3,h:BD.net.map(q=>[q[0],q[1],q[2],1])}]);
+  const T=S.T=Tags(S,PT,W,'#bChips',[4,0,6,2,3,1,5],{size:.33,pri:[1,2,4,5,3,0,6],win:'중추신경계와 말초신경계를 모두 찾았어요!'});$('#bReset').onclick=T.reset;
+  S.down=r=>({orbit:true,move:()=>{},up:()=>{},tap:e=>T.tap(r,e)});
+  S.tick=(dt,tm)=>{T.tick(tm);const s=T.sel;H.on(s!==null&&s<6?s:-1,tm);BD.cm.emissiveIntensity=s!==null&&s<6?.3+.2*Math.sin(tm*5):.16;BD.nm.emissiveIntensity=s===6?.45+.3*Math.sin(tm*5):.22};S.live=()=>{};S.look=()=>{};S.hint='이름표를 끌어 알맞은 부분이나 ? 에 붙여 보세요';
+  S.layout=()=>{const p=portrait;BD.g.scale.setScalar(p?.56:.86);BD.g.position.set(p?.5:-3.95,p?-3.25:-.55,0);H.g.scale.setScalar(p?1.1:1.5);H.g.position.set(p?.05:2.55,p?2.65:.05,0);S.g.updateMatrixWorld(true);const c=BD.g.localToWorld(new V(.95,4.4,.5)),h=H.g.position,k=H.g.scale.x;wd.userData.set(c.setZ(-.6),p?new V(h.x-1.6*k,h.y-1.7*k,-.6):new V(h.x-1.3*k,h.y+1.75*k,-.6),p?new V(h.x+1.5*k,h.y-1.2*k,-.6):new V(h.x-.7*k,h.y-2.2*k,-.6));T.layout()};
+  S.view=()=>portrait?{dir:new V(-.1,.06,1),hw:4.1,hh:5.7,back:.2,tx:0,ty:-.05}:{dir:new V(-.14,.07,1),hw:6.9,hh:4.05,back:.3,tx:-.1,ty:.05};
+  S.info=()=>({title:'신경계의 구조와 기능',items:['뇌와 척수를 중심으로 감각기관과 반응기관을 연결하는 기관계를 <b>신경계</b>라고 해요.','<b>중추신경계</b>(주황색)는 뇌와 척수, <b>말초신경계</b>(연두색)는 감각신경과 운동신경으로 이루어져 있어요.'],cnt:'',data:mission('이름표 일곱 개를 알맞은 곳에 붙여 보세요',T.ch.done.size,7)+T.table()+'<div class="note2">오른쪽은 머리를 가운데에서 세로로 자른 모습이에요. 중간뇌와 숨골 사이의 불룩한 부분은 다리뇌예요. 신경은 잘 보이도록 실제보다 굵게, 가짓수는 적게 나타냈어요.</div>'});
+  return S})();
+
+/* =====================================================
+   ③ 반응 시간: 떨어지는 자 잡기
+   ===================================================== */
+const CM=.0625,FALL=t=>490*t*t;   /* 자유 낙하 거리(cm) */
+const rulerTex=ctex(160,2048,g=>{const U=2048/106,Y=c=>2048-(c+3)*U;const q=g.createLinearGradient(0,0,160,0);q.addColorStop(0,'#ffe07a');q.addColorStop(.5,'#fff0b0');q.addColorStop(1,'#f3c955');g.fillStyle=q;g.fillRect(0,0,160,2048);g.fillStyle='#2b2118';g.textAlign='left';g.textBaseline='middle';for(let c=0;c<=100;c++){const L=c%10?c%5?26:42:60;g.fillRect(0,Y(c)-(c%10?1:2.5),L,c%10?2:5);if(c%10===0){g.font='700 50px sans-serif';g.fillText(c,68,Y(c)+(c===100?16:0))}}});
+const C=(function(){
+  const S={g:new THREE.Group(),m:0,st:'idle',d:0,rec:[[],[]],open:1,won:false};scene.add(S.g);const BD=S.BD=Body({al:.6}),b=BD.g;S.g.add(b);desk(b);const AA=-.38,AB=-1.56;BD.aN.set(AA,AB);b.updateMatrixWorld(true);
+  const Z=J.sh.z,q=BD.wr(AA,AB,Z),PX=q.w.x-.93,PY=q.w.y+.03,Y0=PY+.09;
+  const ru=new THREE.Group();b.add(ru);{const L=106*CM,m=new THREE.Mesh(new THREE.BoxGeometry(.52,L,.045),[0,1,2,3].map(()=>std(0xe8bd4a)).concat([0,1].map(()=>new THREE.MeshStandardMaterial({map:rulerTex,roughness:.35}))));m.position.y=L/2-3*CM;ru.add(m)}ru.position.set(PX,Y0,Z);
+  /* 자를 놓는 사람의 손 */
+  const G2h=Ghost(1),dh=new THREE.Group();b.add(dh);G2h.add(dh,Tube(crv([[0,3.4,0],[0,1.5,0],[0,-.05,0]]),t=>lerp(.24,.135,t),20,20).geometry,SKIN);G2h.add(dh,Tube(crv([[0,3.4,0],[0,2.2,0],[0,1.0,0]]),t=>lerp(.34,.27,t),16,20).geometry,0x6fb07a);const HU=Hand(G2h,dh);dh.rotation.z=Math.PI/2-.25;dh.position.set(PX-.95,Y0+92*CM+.25,Z);
+  /* 신호의 길 */
+  const eye=hp(-1.5,.24,1.3),ear=hp(.28,-.15,2.6),br=CT.brain,arm=[CT.cc.clone(),new V(1.15,2.3,.6),new V(1.0,2.0,Z),q.e.clone().add(new V(-.02,.1,0)),q.w.clone()],c1=crv([eye,hp(-.9,.35,1.0),hp(.1,.4,.9),hp(.9,.75,.9)]),c1b=crv([ear,hp(.1,.1,1.4),hp(-.05,.5,1.1)]),c2=crv([c1.getPoint(1),br,hp(-.05,1.2,1)]),c2b=crv([c1b.getPoint(1),hp(.2,.9,1.1),hp(-.05,1.2,1)]),c3=crv([hp(-.05,1.2,1),hp(.3,.4,.6),hp(.56,-.35,.4),hp(.68,-1.2,.2),CT.cc]),c4=crv(arm);
+  const nO=tubeM(OR,.2),nB=tubeM(BU,.2),t1=Tube(c1,.026,40,8,nO),t1b=Tube(c1b,.026,30,8,nO);b.add(t1,t1b,Tube(c4,.03,60,8,nB));const PL=Player(b,.55),bg=Glow(b,0xff7a4a,1.4);bg.position.copy(br);
+  const lab=txt(b,'눈금 0 cm',PX-1.0,PY,Z+.2,Object.assign({size:.36},LB));
+  let ac=null;const beep=()=>{if(!ac)return 0;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+.002;o.frequency.value=880;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.5,t+.004);v.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+.25);return ((ac.outputLatency||ac.baseLatency||0)+.002)*1000};
+  const dark=v=>$('#dark').classList.toggle('on',v),btn=t=>$('#cGo').textContent=t,W2=['눈으로 보고','소리를 듣고'];
+  S.ready=()=>{if(S.st==='wait'||S.st==='fall')return;PL.stop();hideSay();$('#hint').style.opacity=0;const go=()=>{S.st='wait';S.at=performance.now()+1500+Math.random()*2500;btn('잡기!');dark(S.m===1);say(S.m?'눈을 감았다고 생각하고, <b>소리가 들리면</b> 바로 화면을 누르세요.':'자를 잘 보세요. <b>떨어지기 시작하면</b> 바로 화면을 누르세요.',4200)};S.st='set';if(S.m){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(_){ac=null}if(!ac){S.st='idle';say('이 기기에서는 소리를 낼 수 없어요. 「보고 잡기」로 해 보세요.',4500);return}}
+    const d0=S.d,o0=S.open;killTw('ru');tweenOwn('ru',0,1,d0>.5?.55:.2,v=>{S.d=lerp(d0,0,v);S.open=lerp(o0,1,v)},go);showInfo()};
+  S.drop=now=>{S.st='fall';S.t0=now;S.up=1;if(S.m)S.t0+=beep()};
+  S.grab=ts=>{const now=performance.now(),t=((ts&&Math.abs(now-ts)<400?ts:now)-S.t0)/1000;S.last=now;dark(false);
+    if(S.st==='wait'||t<.1){S.st='idle';S.d=S.st==='wait'?0:clamp(FALL(Math.max(0,t)),0,100);S.open=0;S.d=0;btn('다시 준비');say('자가 떨어지기 전에 미리 눌렀어요. 예측하지 말고, 자극을 받은 뒤에 잡아 보세요.',4500);showInfo();return}
+    const d=FALL(t);btn('다시 준비');if(d>95){S.miss();return}S.st='done';S.d=d;tweenOwn('gr',S.open,0,.05,v=>S.open=v);const R=S.rec[S.m];if(R.length>=5)R.shift();R.push({d,t});
+    say('<b>'+d.toFixed(1)+' cm</b>에서 잡았어요. 자가 떨어진 시간은 약 <b>'+t.toFixed(2)+'초</b>예요.',5200);showInfo();S.replay();
+    if(!S.won&&S.rec.every(r=>r.length>=5)){S.won=true;setTimeout(()=>celebrate('보고 잡을 때와 듣고 잡을 때를 모두 측정했어요!'),1300)}};
+  S.miss=()=>{S.st='idle';dark(false);S.d=100;btn('다시 준비');say('자를 놓쳤어요. 다시 해 볼까요?',3200);showInfo()};
+  S.replay=()=>{PL.play([{c:S.m?c1b:c1,k:OR,d:.9},{c:S.m?c2b:c2,k:PU,d:.7},{c:c3,k:PU,d:1.1},{c:c4,k:BU,d:1.2}])};
+  $('#cGo').addEventListener('pointerdown',e=>{if(S.st==='wait'||S.st==='fall'){e.preventDefault();S.grab(e.timeStamp)}});$('#cGo').onclick=()=>{if(performance.now()-(S.last||-1e4)<600)return;S.ready()};
+  window.addEventListener('keydown',e=>{if(cur!=='C'||e.code!=='Space'||e.repeat)return;if(S.st==='wait'||S.st==='fall'){e.preventDefault();S.grab(e.timeStamp)}});
+  S.mode=m=>{if(S.st==='wait'||S.st==='fall'||S.st==='set'){killTw('ru');S.st='idle'}S.m=m;press('#cSeg',m);dark(false);PL.stop();S.d=0;S.open=1;S.st='idle';btn('준비');t1.visible=!m;t1b.visible=!!m;hideSay();S.hint=m?'「준비」를 누르고, 소리가 들리면 바로 화면을 누르세요':'「준비」를 누르고, 자가 떨어지면 바로 화면을 누르세요';if(cur==='C'){$('#hint').textContent=S.hint;$('#hint').style.opacity=1}showInfo()};$$('#cSeg button').forEach((x,i)=>x.onclick=()=>S.mode(i));
+  $('#cReset').onclick=()=>{S.rec=[[],[]];S.won=false;S.mode(S.m)};S.leave=()=>{if(S.on)S.mode(S.m)};S.dbg={ru,PX,Y0,PL};
+  S.tick=(dt,tm)=>{const now=performance.now();if(S.st==='wait'&&now>=S.at)S.drop(now);if(S.st==='fall'){const t=Math.max(0,(now-S.t0)/1000);S.d=Math.min(100,FALL(t));if(t>.95)S.miss()}ru.position.y=Y0-S.d*CM;BD.aN.h.userData.grip(.16+.5*S.open);HU.userData.grip(S.st==='idle'&&S.d<.1&&S.open===1||S.st==='wait'||S.st==='set'?.12:.7);PL.tick(dt);bg.visible=PL.i===1||PL.i===2&&PL.t<.2;bg.material.opacity=.6+.3*Math.sin(tm*14);const v='눈금 '+(S.st==='done'?S.d.toFixed(1):S.st==='idle'&&S.d<.1||S.st==='wait'||S.st==='set'?'0':'?')+' cm';if(v!==S.lv){S.lv=v;lab.userData.set(v)}};
+  S.down=(r,e)=>{if(S.st==='wait'||S.st==='fall'){S.grab(e&&e.timeStamp);return {move:()=>{},up:()=>{},tap:()=>{}}}return {orbit:true,move:()=>{},up:()=>{},tap:()=>{if(performance.now()-(S.last||-1e4)>900&&S.st!=='set')say('「준비」를 누르면 잠시 뒤에 자가 떨어져요.',2600)}}};
+  S.live=()=>{};S.look=()=>{if(!S.on){S.on=true;S.mode(0)}};S.hint='「준비」를 누르고, 자가 떨어지면 바로 화면을 누르세요';
+  S.layout=()=>{const p=portrait;b.scale.setScalar(p?.98:.8);b.position.set(p?.3:.45,p?-1.6:-1.95,0);S.g.updateMatrixWorld(true)};
+  S.view=()=>portrait?{dir:new V(-.3,.08,1),hw:4,hh:5.3,back:.2,tx:-.15,ty:-.1}:{dir:new V(-.34,.08,1),hw:4.8,hh:3.95,back:.3,tx:-.15,ty:.25};
+  const av=(r,k)=>r.length?r.reduce((a,x)=>a+x[k],0)/r.length:null,F=(v,n)=>v===null||v===undefined?'–':v.toFixed(n);
+  S.info=()=>{const [a,c]=S.rec,ta=av(a,'t'),tc=av(c,'t'),L=S.rec[S.m],l=L[L.length-1],full=a.length>=5&&c.length>=5;return {title:'자극에 대한 반응 시간',items:['자극을 받아 반응이 일어나기까지는 <b>일정한 시간</b>이 필요해요.','떨어지는 자를 빨리 잡을수록 엄지손가락이 가리키는 눈금이 <b>작아요</b>.'],cnt:S.st==='done'&&l?'<div class="in"><div class="ln"><b>'+l.d.toFixed(1)+' cm</b> · 약 '+l.t.toFixed(2)+'초</div></div>':'',
+    data:mission('보고 잡기와 듣고 잡기를 다섯 번씩 해 보세요',a.length+c.length,10)+'<div class="card"><table class="at"><tr><th>횟수</th><th>보고(cm)</th><th>듣고(cm)</th></tr>'+[0,1,2,3,4].map(i=>'<tr><td>'+(i+1)+'회</td><td>'+F(a[i]&&a[i].d,1)+'</td><td>'+F(c[i]&&c[i].d,1)+'</td></tr>').join('')+'<tr class="eqv"><td>평균</td><td><b>'+F(av(a,'d'),1)+'</b></td><td><b>'+F(av(c,'d'),1)+'</b></td></tr><tr><td>평균 시간</td><td>'+(ta?ta.toFixed(2)+'초':'–')+'</td><td>'+(tc?tc.toFixed(2)+'초':'–')+'</td></tr></table></div>'+
+      (full?'<div class="card">'+(Math.abs(ta-tc)<.01?'두 자극에 대한 반응 시간이 거의 같게 나왔어요.':'나는 <b>'+W2[ta<tc?0:1]+'</b> 잡을 때 더 빨랐어요.')+' 자극의 종류에 따라 반응이 일어나기까지 걸리는 시간이 달라요. 보통은 소리에 대한 반응이 조금 더 빨라요.</div>':'')+
+      (L.length?'<div class="card way"><span class="on">'+(S.m?'소리':'빛')+'</span><i>▸</i><span class="on">'+(S.m?'귀':'눈')+'</span><i>▸</i><span class="on sg">'+(S.m?'청각신경':'시각신경')+'</span><i>▸</i><span class="on pu">대뇌</span><i>▸</i><span class="on pu">척수</span><i>▸</i><span class="on bu">운동신경</span><i>▸</i><span class="on">손의 근육</span></div>':'')+
+      '<div class="note2">자가 떨어진 거리로 시간을 계산해요. 화면과 터치, 소리에도 조금씩 시간이 걸려서 실제 자로 잴 때보다 값이 크게 나올 수 있어요. 무선 이어폰은 소리가 늦게 들리니 쓰지 마세요.</div>'}};
+  return S})();
+
+/* =====================================================
+   ④ 같은 자극에 대한 다른 반응 경로
+   ===================================================== */
+const TL=.12,TA=.28;
+const D=(function(){
+  const S={g:new THREE.Group(),T:-1,slow:true,hits:0,p:0,n:[0,0],kick:0,lift:0};scene.add(S.g);const BD=S.BD=Body({al:.56,mus:true}),b=BD.g;S.g.add(b);desk(b);const R0=[.12,-1.35],R1=[-1.25,-3.0],Z=J.sh.z,q=BD.wr(R0[0],R0[1],Z);
+  const hitP=new V(-2.2,-.86,.5),L0=new V(1.42,.62,.12),bp=CT.brain;
+  const s1=crv([[-2.1,-.8,.5],[-1.7,-.72,.5],[-.6,-.68,.5],[.6,-.6,.45],[1.25,-.1,.35],[1.5,.4,.2],[1.5,.64,.14]]),s2=crv([[1.5,.64,.14],[1.52,.78,.16],[1.42,.84,.18],[1.33,.74,.16],[1.36,.6,.14]]),s3=crv([[1.36,.6,.14],[1.2,.1,.35],[.7,-.32,.45],[.1,-.38,.47],[-.5,-.32,.5]]),s4=crv([[1.5,.64,.14],[1.55,1.6,.14],[1.42,2.4,.14],[1.36,2.9,.14],hp(.76,-1.1,.35),hp(.66,-.3,.5),hp(.55,.4,.8),hp(.3,1.1,1.1)]),s5=crv([hp(.3,1.1,1.1),hp(.1,1.5,1.1),hp(-.35,1.45,1.15),hp(-.45,1.0,1.15)]),s6=crv([hp(-.45,1.0,1.15),hp(.2,.35,.8),hp(.45,-.35,.5),hp(.55,-1.1,.3),[1.22,2.85,.14],[1.3,2.4,.14]]),s7=crv([[1.3,2.4,.14],[1.2,2.32,.5],[1.05,2.15,Z-.08],[1.02,1.7,Z],[1.08,1.35,Z+.02]]);
+  const thin=(c,k)=>{const m=tubeM(k,.15);const t=Tube(c,.032,60,10,m);b.add(t);return m};const nm=[thin(s1,OR),thin(s3,BU),thin(s7,BU)];
+  const cmS=[s1,s2,s3,s4,s5,s6,s7].map((c,i)=>Comet(b,[OR,PU,BU,PU,PU,PU,BU][i],.62)),WHEN=[[0,.05],[.05,.06],[.06,.115],[.05,.1],[.1,.21],[.21,.24],[.24,.275]];
+  /* 찾은 길을 굵게 남긴다 */
+  const path=[s1,s2,s3,s4,s5,s6,s7].map((c,i)=>{const m=new THREE.MeshBasicMaterial({color:lin([OR,PU,BU,PU,PU,PU,BU][i]),depthTest:false,transparent:true});const t=Tube(c,.055,70,10,m);t.renderOrder=8;t.visible=false;b.add(t);return t});
+  const bg=Glow(b,0xff7a4a,1.5);bg.position.copy(bp);const think=txt(b,'맞았다! 팔을 들자',.2,5.5,.3,Object.assign({size:.42},LB));think.visible=false;const spark=Glow(b,0xffe36b,1.6);spark.position.copy(hitP);
+  /* 무릎 속: 무릎뼈, 힘줄, 뼈 */
+  const bone=std(0xf1e6cc,{roughness:.6}),ten=std(0xfaf3e6,{roughness:.4,emissive:0xffd36b,emissiveIntensity:0}),K=BD.kN,KZ=.42;b.add(Tube(crv([[.85,-.55,KZ],[-.6,-.53,KZ],[-1.72,-.53,KZ]]),t=>.085+.05*sm(t,.8,1),30,14,bone));const el3=(p,x,y,z,a,c,e,m)=>{const q=new THREE.Mesh(sphere,m);q.scale.set(a,c,e);q.position.set(x,y,z);p.add(q);return q};el3(b,-1.82,-.55,KZ,.17,.16,.2,bone);
+  K.add(Tube(crv([[.02,-.27,0],[.0,-.9,0],[.07,-2.5,0]]),t=>.075+.07*(1-sm(t,0,.16)),30,14,bone));el3(K,.02,-.24,0,.18,.09,.2,bone);const pat=el3(b,-2.13,-.47,KZ,.07,.14,.13,bone);BD.G.add(b,(()=>{const g=new THREE.SphereGeometry(1,28,20);g.scale(.15,.21,.2);g.translate(-2.1,-.47,KZ);return g})(),SKIN);
+  const quad=Tube(crv([[-1.68,-.28,KZ],[-1.98,-.29,KZ],[-2.12,-.38,KZ]]),t=>.055,16,10,ten);b.add(quad);
+  /* 무릎뼈와 정강이를 잇는 힘줄: 맞으면 눌린다 */
+  const tdN=17,td=new THREE.Mesh(new THREE.BufferGeometry(),ten);b.add(td);{const ix=[];for(let i=0;i<tdN-1;i++)for(let j=0;j<10;j++){const a=i*11+j;ix.push(a,a+11,a+1,a+1,a+11,a+12)}td.geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(tdN*33),3));td.geometry.setIndex(ix)}td.frustumCulled=false;
+  const shin=K.children[0].geometry,sb=shin.attributes.position.array.slice(),HY=-.36;let ld=-1,lk=-9;
+  const dent=(v,kr)=>{if(Math.abs(v-ld)>.002){const p=shin.attributes.position;for(let i=0;i<p.count;i++){const x=sb[i*3],y=sb[i*3+1],z=sb[i*3+2];if(x>-.12)continue;p.setX(i,x+.075*v*Math.exp(-Math.pow((y-HY)/.13,2)-Math.pow(z/.16,2)))}p.needsUpdate=true;shin.computeVertexNormals()}
+    if(Math.abs(v-ld)>.002||Math.abs(kr-lk)>.002){const A=new V(-2.14,-.58,KZ),c=Math.cos(kr),s=Math.sin(kr),B0=[-.11,-.72],Bt=new V(J.kn.x+B0[0]*c-B0[1]*s,J.kn.y+B0[0]*s+B0[1]*c,KZ),p=td.geometry.attributes.position,n=Bt.clone().sub(A).normalize(),m=new V(-n.y,n.x,0);for(let i=0;i<tdN;i++){const t=i/(tdN-1),q=A.clone().lerp(Bt,t);q.addScaledVector(m,(-.05*Math.sin(Math.PI*t)+.085*v*Math.exp(-Math.pow((t-.52)/.2,2))));for(let j=0;j<=10;j++){const a=j/10*Math.PI*2;p.setXYZ(i*11+j,q.x+m.x*Math.cos(a)*.035,q.y+m.y*Math.cos(a)*.035,q.z+Math.sin(a)*.085)}}p.needsUpdate=true;td.geometry.computeVertexNormals()}ld=v;lk=kr};
+  const kl=[txt(b,'무릎뼈',-2.62,-.2,1.0,Object.assign({size:.17},LB)),txt(b,'힘줄',-1.62,-1.12,1.0,Object.assign({size:.17},LB)),txt(b,'허벅지 근육',-1.2,.16,1.0,Object.assign({size:.17},LB))],kn=[[[-2.45,-.26],[-2.16,-.42]],[[-1.75,-1.07],[-2.12,-.95]],[[-1.2,.07],[-1.25,-.2]]].map(q=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(q.map(p=>new V(p[0],p[1],.95))),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,depthTest:false}));l.renderOrder=17;b.add(l);return l});
+  /* 고무망치: 원점은 손으로 쥔 곳, 자루가 아래로 내려가고 머리는 자루와 수직 */
+  const HL=2.0,NX=.43,hm=new THREE.Group();b.add(hm);const hd=new THREE.Group();hd.position.y=-HL;hm.add(hd);{const g=new THREE.ExtrudeGeometry(shp(spC([[-.3,.0],[-.29,.3],[-.2,.35],[.1,.2],[.33,.07],[.36,0],[.33,-.07],[.1,-.2],[-.2,-.35],[-.29,-.3]],70)),{depth:.14,bevelEnabled:true,bevelThickness:.07,bevelSize:.07,bevelSegments:6});g.translate(0,0,-.07);hd.add(new THREE.Mesh(g,phy(0xd9482f,{roughness:.55,clearcoat:.25})));
+    const st=(y,h,r,m)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,28),m);q.position.set(-.1,y,0);hm.add(q)};st(-HL,.96,.05,steel);st(-HL+.47,.07,.1,steel);st(-HL-.47,.06,.085,steel);st(-HL+1.15,1.4,.046,steel);hm.add((()=>{const r=lathe([[0,-.62],[.05,-.62],[.085,-.56],[.095,-.2],[.08,.1],[.095,.42],[.07,.52],[0,.53]],std(0x2b3542,{roughness:.65}),28);r.position.set(-.1,0,0);return r})())}
+  /* 고무망치를 쥔 손 */
+  const Gh=Ghost(1),ah=new THREE.Group();b.add(ah);const hg=new THREE.Group();ah.add(hg);const HN=Hand(Gh,hg);HN.position.set(0,.66,0);HN.userData.grip(1);Gh.add(hg,Tube(crv([[0,5.8,0],[0,2.4,0],[0,.62,0]]),t=>lerp(.27,.135,sm(t,.3,1)),30,22).geometry,SKIN);Gh.add(hg,Tube(crv([[0,6,0],[0,3,0],[0,1.75,0]]),t=>lerp(.42,.27,t),20,22).geometry,0xf7fafc);hg.position.x=-.1;hg.rotation.z=1.02;
+  const FC=.12,SX=-2.235,HY0=-.86,rot=(a,x,y)=>new V(x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),0),GC=new V(SX,HY0,KZ).sub(rot(FC,NX,-HL)),FR=-.32,HM=()=>portrait?new V(-3.55,1.5,KZ):new V(-4.0,1.5,KZ),nose=()=>hd.localToWorld(new V(NX,0,0)),tr=mkRing(b,.7),hr=mkRing(b,1.35);tr.position.set(SX,HY0,.6);spark.position.set(SX-.05,HY0,.5);const seat=()=>{hm.position.copy(HM());hm.rotation.z=FR};seat();
+  const ha=txt(b,'고무망치',0,0,0,Object.assign({size:.34},LB));
+  /* 치는 순간 무릎으로 다가갔다가 돌아온다 */
+  const zoom=on=>{if(on){if(!S.slow)return;S.zs={p:camera.position.clone(),t:controls.target.clone()}}const z=S.zs;if(!z)return;const w=b.localToWorld(new V(-2.0,-.55,KZ)),n=w.clone().add(z.p.clone().sub(z.t).multiplyScalar(portrait?.42:.36)),a=camera.position.clone(),c=controls.target.clone(),k=on?.55:.95;tweenOwn('zc',0,1,k,v=>{camera.position.lerpVectors(a,on?n:z.p,v);controls.target.lerpVectors(c,on?w:z.t,v)},()=>{if(!on)S.zs=null})};
+  S.leave=()=>{killTw('zc');S.zs=null};  /* 척수 단면 확대 */
+  const Zm=Lens(S.g,1.5,0xf4d9c8,'척수의 단면',.32);{const t=ctex(512,512,g=>{g.fillStyle='#f6dccb';g.fillRect(0,0,512,512);g.save();g.translate(256,226);g.fillStyle='#ffe9b4';g.strokeStyle='#d8a34a';g.lineWidth=7;g.beginPath();g.ellipse(0,0,176,140,0,0,7);g.fill();g.stroke();g.fillStyle='#e8a58c';g.strokeStyle='#b8705a';g.lineWidth=4;g.beginPath();g.moveTo(-18,0);[[-10,-22],[-70,-44],[-112,-96],[-84,-104],[-20,-60],[26,-50],[96,-92],[116,-76],[60,-22],[36,0],[60,22],[116,76],[96,92],[26,50],[-20,60],[-84,104],[-112,96],[-70,44],[-10,22]].forEach(p=>g.lineTo(p[0],p[1]));g.closePath();g.fill();g.stroke();g.restore()}),m=new THREE.Mesh(new THREE.CircleGeometry(1.48,60),new THREE.MeshBasicMaterial({map:t}));m.position.z=.01;Zm.add(m)}
+  const z1=crv([[.12,-1.42,.12],[.72,-1.18,.12],[1.06,-.72,.12],[.72,-.36,.12],[.32,-.12,.12]]),z2=crv([[.32,-.12,.12],[.05,-.02,.12],[-.25,-.12,.12]]),z3=crv([[-.25,-.12,.12],[-.7,-.4,.12],[-1.02,-.78,.12],[-.66,-1.2,.12],[-.1,-1.42,.12]]);[[z1,OR],[z3,BU]].forEach(p=>Zm.add(Tube(p[0],.062,50,10,tubeM(p[1],.2))));{const g=new THREE.Mesh(sphere,phy(OR));g.scale.set(.15,.15,.1);g.position.set(1.0,-.78,.14);Zm.add(g)}const zc=[Comet(Zm,OR,.6),Comet(Zm,PU,.6),Comet(Zm,BU,.6)],zu=Glow(Zm,PU,.9);zu.position.set(.42,.12,.2);
+  [['감각신경',1.02,-.28],['운동신경',-1.0,-.28],['등 쪽',.95,.95],['배 쪽',-.95,.95]].forEach((p,i)=>txt(Zm,p[0],p[1],p[2],.3,i<2?Object.assign({size:.25},LB):{size:.22,fg:'#6b3a24',stroke:'rgba(255,255,255,.85)'}));const wd=Wedge(S.g);
+  /* 경로 찾기 */
+  const ST=[{n:'감각기관',p:new V(-2.05,-.8,.6)},{n:'감각신경',p:s1.getPointAt(.42)},{n:'척수',p:new V(1.5,.62,.2)},{n:'대뇌',p:hp(-.1,1.4,1.3)},{n:'운동신경',p:s3.getPointAt(.5)},{n:'다리의 근육',p:new V(-1.2,-.22,.6)},{n:'운동신경',p:s7.getPointAt(.1)},{n:'팔의 근육',p:new V(.88,1.2,1.1)}];
+  const RT=[[0,1,2,4,5],[0,1,2,3,2,6,7]],PS=[[null,0,1,2,null],[null,0,3,4,5,6,null]],LO=[[-.75,-.45],[.1,-.48],[.72,.0],[1.15,.2],[.55,.45],[-.45,.5],[.75,.3],[-.95,.1]];
+  const mk=ST.map((s,i)=>{const d=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true}));d.renderOrder=18;d.scale.setScalar(.085);d.position.copy(s.p);b.add(d);const r=mkRing(b,.42);r.position.copy(s.p);const l=txt(b,s.n,s.p.x+LO[i][0],s.p.y+LO[i][1],s.p.z+.1,Object.assign({size:.34},LB));l.visible=false;return {d,r,l}});
+  const ph=()=>S.hits>0&&S.T<0,done=()=>S.n[0]>=5&&S.n[1]>=7,PL=Player(b,.62);
+  const show=()=>{const n=S.n[S.p],f=ph();path.forEach((t,i)=>t.visible=f&&PS[S.p].slice(0,n).includes(i));mk.forEach((m,i)=>{m.l.visible=f&&RT[S.p].slice(0,n).includes(i)});$('#dSeg').style.display=S.hits?'':'none';showInfo()};S.show=show;
+  const loopRun=()=>{const r=S.p?[0,3,4,5,6]:[0,1,2],C=[s1,s2,s3,s4,s5,s6,s7],K=[OR,PU,BU,PU,PU,PU,BU],Dd=[1,.35,.9,1.1,.8,1.0,.7];PL.play(r.map(i=>({c:C[i],k:K[i],d:Dd[i]})),()=>{if(S.n[S.p]>=RT[S.p].length&&ph())delay('lp',.5,loopRun)})};
+  const pick=i=>{const R=RT[S.p],n=S.n[S.p];if(n>=R.length){say('<b>'+ST[i].n+'</b>'+(i===2?' · 신호가 지나가는 통로이면서 무릎반사의 중추예요.':i===3?' · 자극을 느끼고 판단하여 명령을 내려요.':''),3500);return}if(R[n]===i){S.n[S.p]=n+1;const k=PS[S.p][n];$('#hint').style.opacity=0;const tx=S.p?['무릎 아래에서 자극을 받아들여요.','감각신경이 신호를 척수로 전달해요.','신호가 척수를 따라 대뇌로 올라가요.','대뇌가 자극을 느끼고 판단하여 명령을 내려요.','대뇌의 명령이 척수를 따라 내려와요.','운동신경이 팔로 신호를 전달해요.','팔의 근육이 움직여 팔이 들려요.']:['무릎 아래에서 자극을 받아들여요.','감각신경이 신호를 척수로 전달해요.','척수에서 곧바로 운동신경으로 신호가 전달돼요.','운동신경이 다리로 신호를 전달해요.','다리의 근육이 움직여 다리가 들려요.'];say('<b>'+ST[i].n+'</b> · '+tx[n],4800);if(k!==null){const c=[s1,s2,s3,s4,s5,s6,s7][k],u=[OR,PU,BU,PU,PU,PU,BU][k];PL.play([{c,k:u,d:.9}])}show();if(R.indexOf(i)===n)pop(mk[i].l);
+      if(S.n[S.p]>=R.length){delay('lp',.9,loopRun);if(done()&&!S.won){S.won=true;setTimeout(()=>{if(S.won&&cur==='D')celebrate('두 가지 반응 경로를 모두 찾았어요!')},1200)}else if(!done()){const o=1-S.p;setTimeout(()=>{if(cur==='D'&&ph()&&!done()&&S.n[S.p]>=RT[S.p].length){$('#hint').textContent='이번에는 「'+(o?'팔을 드는 반응':'다리가 들리는 반응')+'」을 골라 경로를 찾아보세요';$('#hint').style.opacity=1}},2600)}}}
+    else{const w=R[n];say(i===3&&!S.p?'무릎반사는 <b>대뇌의 판단 과정을 거치지 않아요</b>. 척수에서 바로 이어지는 곳을 찾아보세요.':(i===4&&S.p)||(i===6&&!S.p)?'그 운동신경은 다른 반응기관으로 이어져요. 어느 쪽이 움직이는지 살펴보세요.':S.p&&n===3?'팔을 드는 것은 내가 판단해서 하는 반응이에요. 신호가 어디까지 올라가야 할까요?':S.p&&n===4?'대뇌의 명령은 다시 <b>어디를 지나</b> 내려올까요?':'신호가 그곳에는 아직 닿지 않았어요. 바로 다음 곳을 찾아보세요.',4600)}};
+  S.strike=()=>{if(S.T>=0||S.hold)return;S.hold=true;PL.stop();killTw('lp');hideSay();$('#hint').style.opacity=0;const sl=S.slow,f=hm.position.clone(),r0=hm.rotation.z,G1=GC.clone().add(new V(-.3,.14,0)),R1=-.72;zoom(true);
+    const mv=(a,b0,ra,rb)=>v=>{hm.position.lerpVectors(a,b0,v);hm.rotation.z=lerp(ra,rb,v)},push=v=>{S.dent=v;hm.rotation.z=FC+.037*v};
+    tweenOwn('hm',0,1,sl?.55:.3,mv(f,G1,r0,R1),()=>tweenOwn('hm',0,1,sl?.26:.13,v=>{const k=v*v;hm.position.lerpVectors(G1,GC,k);hm.rotation.z=lerp(R1,FC,k)},()=>{S.T=0;S.fr=sl?1.5:0;S.ev=0;show();if(sl)say('고무망치가 무릎뼈 바로 아래의 <b>힘줄</b>을 쳤어요. 힘줄이 눌리면서 허벅지 근육이 살짝 늘어나요.',4200);
+      tweenOwn('hm',0,1,sl?.22:.03,push,()=>delay('hm',sl?.4:.01,()=>{const d=sl?.45:.12;tweenOwn('dn',1,0,d*.6,v=>S.dent=v);tweenOwn('hm',0,1,d,v=>{hm.rotation.z=lerp(FC+.037,-.5,v);hm.position.lerpVectors(GC,G1,v)},()=>{S.hold=false;zoom(false);tweenOwn('hm',0,1,.8,mv(G1.clone(),HM(),-.5,FR))})}))}))};  const EV=[[.0,'무릎 아래의 자극이 <b>감각신경</b>을 통해 척수로 전달돼요.'],[.052,'척수에서 신호가 두 갈래로 나뉘어요. 하나는 곧바로 <b>운동신경</b>으로, 하나는 <b>대뇌</b>로 가요.'],[.115,'다리는 벌써 들렸어요. 대뇌는 이제 자극을 느끼고 <b>판단</b>하고 있어요.'],[.213,'대뇌의 명령이 척수와 <b>운동신경</b>을 거쳐 팔로 전달돼요.'],[TA+.005,'이제 <b>팔</b>이 들려요. 다리보다 늦게 움직였어요.']];
+  const bump=t=>t<TL?0:t<.24?sm(t,TL,.24):t<.34?1:Math.exp(-(t-.34)*7)*Math.cos((t-.34)*13);
+  S.tick=(dt,tm)=>{S.fr=Math.max(0,(S.fr||0)-dt);if(S.T>=0&&!S.fr){const r=S.slow?(S.T<.34?1/20:1/5):1;S.T+=dt*r;while(S.slow&&S.ev<EV.length&&S.T>=EV[S.ev][0]){say(EV[S.ev][1],3800);S.ev++}if(S.T>1.15){S.T=-1;S.hits++;if(!S.slow)say('다리가 들린 다음에 팔이 들렸어요. 두 반응의 시간 차이는 <b>0.16초</b>였어요.',4500);tweenOwn('ar',1,0,.7,v=>S.lift=v);if(S.hits===1){$('#hint').textContent='신호가 지나간 순서대로 반짝이는 점을 눌러 보세요';$('#hint').style.opacity=1}show()}}
+    const T=S.T,on=T>=0;S.kick=on?bump(T):S.kick*Math.exp(-dt*6);if(on)S.lift=sm(T,TA,TA+.22);BD.kN.rotation.z=-.78*S.kick;{const v=S.dent||0;dent(v,-.78*S.kick);hd.scale.x=1-.07*v;pat.position.y=-.47-.03*v;ten.emissiveIntensity=.55*v;ah.position.copy(hm.position);ah.rotation.z=hm.rotation.z*.45;const zv=S.zs?sm(camera.position.distanceTo(controls.target)/S.zs.p.distanceTo(S.zs.t),.75,.45):0;kl.concat(kn).forEach(o=>{o.visible=zv>.03;o.material.opacity=zv})}BD.aN.set(lerp(R0[0],R1[0],S.lift),lerp(R0[1],R1[1],S.lift));BD.aN.h.userData.grip(0);
+    cmS.forEach((c,i)=>{const w=WHEN[i],u=(T-w[0])/(w[1]-w[0]);c(on&&S.slow&&u>=0&&u<=1?[s1,s2,s3,s4,s5,s6,s7][i]:null,clamp(u,0,1),.03)});zc.forEach((c,i)=>{const w=[[.028,.05],[.05,.06],[.06,.082]][i],u=(T-w[0])/(w[1]-w[0]);c(on&&S.slow&&u>=0&&u<=1?[z1,z2,z3][i]:null,clamp(u,0,1),.03)});zu.visible=on&&S.slow&&T>.05&&T<.075;
+    spark.visible=on&&T<.03&&!(S.slow&&S.hold);spark.scale.setScalar(1.2*(1-T/.04));bg.visible=on&&T>.1&&T<.215;bg.scale.setScalar(1.5+.25*Math.sin(tm*12));think.visible=on&&T>.125&&T<.3;
+    const mL=on?Math.max(.25*(S.dent||0),sm(T,.112,.15)*(1-sm(T,.3,.45))):0,mA=on?sm(T,.272,.31):S.lift;BD.mL.material.emissiveIntensity=.5*mL;BD.mL.scale.set(1,1+.0*mL,1+.5*mL);BD.mA.material.emissiveIntensity=.5*mA;BD.mA.scale.set(1+.45*mA,1,1+.45*mA);
+    PL.tick(dt);const f=ph(),full=S.n[S.p]>=RT[S.p].length;mk.forEach((m,i)=>{const fnd=RT[S.p].slice(0,S.n[S.p]).includes(i),v=f&&(!full||fnd);m.d.visible=v;m.r.visible=f&&!full&&(!fnd||i===2&&S.p===1&&S.n[1]===4);if(m.r.visible){m.r.scale.setScalar(m.r.userData.s*(1+.1*Math.sin(tm*4+i)));m.r.material.opacity=.6+.3*Math.sin(tm*4+i)}});
+    pulse(tr,!on&&!S.hold&&!S.hits,tm);{const h=rot(hm.rotation.z,-.05,-HL).add(hm.position);hr.position.copy(h);ha.position.set(h.x,h.y-.78,h.z+.3)}pulse(hr,!on&&!S.hold&&!S.hits&&!S.mv,tm);ha.visible=!on&&!S.hold&&!S.mv};
+  S.down=r=>{const at=(x,y)=>hm.localToWorld(new V(x,y,0)),w=b.localToWorld(new V(SX,HY0,KZ)),nr=()=>{hm.updateMatrixWorld();const a=px(nose()),c=px(w);return Math.hypot(a.x-c.x,a.y-c.y)};
+    if(S.T<0&&!S.hold&&(dpx(r,at(0,-HL))<46||[-1.5,-1,-.5].some(y=>dpx(r,at(-.1,y))<26)||dpx(r,at(0,0))<44)){killTw('hm');const mv=dragP(r,hm.getWorldPosition(new V()));let hit=false;const back=()=>{const f=hm.position.clone(),z=hm.rotation.z;tweenOwn('hm',0,1,.4,v=>{hm.position.lerpVectors(f,HM(),v);hm.rotation.z=lerp(z,FR,v)});say('고무망치를 <b>무릎뼈 바로 아래</b>로 끌어 보세요.',3000)};
+      return {move:q=>{if(hit)return;S.mv=true;$('#hint').style.opacity=0;hm.position.copy(b.worldToLocal(mv(q)));if(nr()<34||nose().x>w.x-.02&&nr()<130){hit=true;S.mv=false;S.strike()}},up:()=>{if(hit)return;S.mv=false;if(nr()<(portrait?48:80))S.strike();else back()},tap:()=>say('고무망치를 <b>무릎뼈 바로 아래</b>로 끌어 보세요.',3000)}}    return {orbit:true,move:()=>{},up:()=>{},tap:()=>{if(!ph())return;/* 아직 찾지 않은 점이 먼저, 다음 차례의 점은 조금 비껴 눌러도 알아듣는다 */const R=RT[S.p],n=S.n[S.p],nx=R[n],fd=R.slice(0,n),D=mk.map((m,i)=>Math.min(dpx(r,b.localToWorld(ST[i].p.clone())),m.l.visible?dpx(r,m.l.getWorldPosition(new V()))+14:1e9)),best=f=>{let k=-1,kd=42;D.forEach((d,i)=>{if(f(i)&&d<kd){kd=d;k=i}});return k};let k=best(i=>i===nx||!fd.includes(i));if(k>=0&&nx!==undefined&&D[nx]<Math.min(42,D[k]+9))k=nx;if(k<0)k=best(()=>true);if(k>=0)pick(k)}}};
+  $$('#dSpd button').forEach((x,i)=>x.onclick=()=>{S.slow=!i;press('#dSpd',i)});$$('#dSeg button').forEach((x,i)=>x.onclick=()=>{S.p=i;press('#dSeg',i);PL.stop();killTw('lp');hideSay();$('#hint').textContent='신호가 지나간 순서대로 반짝이는 점을 눌러 보세요';$('#hint').style.opacity=S.n[i]>=RT[i].length?0:1;show();if(S.n[i]>=RT[i].length&&ph())loopRun()});
+  S.reset=()=>{['hm','lp','ar','dn','zc'].forEach(killTw);if(S.zs){camera.position.copy(S.zs.p);controls.target.copy(S.zs.t);S.zs=null}S.dent=0;S.fr=0;PL.stop();Object.assign(S,{T:-1,hits:0,p:0,n:[0,0],lift:0,kick:0,hold:false,won:false,mv:false});press('#dSeg',0);seat();hideSay();show()};$('#dReset').onclick=S.reset;S.dbg={hm,hd,ST,b,hitP,pick,RT,mk,GC,NX,HL,SX,HY0};
+  S.live=()=>{const T=S.T;put('#dT',T>=0?Math.min(T,.4).toFixed(2)+'초':S.hits?'끝':'0.00초');put('#dL',S.hits&&T<0||T>=TL?TL.toFixed(2)+'초':'–');put('#dA',S.hits&&T<0||T>=TA?TA.toFixed(2)+'초':'–')};S.look=()=>{if(!S.on){S.on=true;S.reset()}};S.hint='고무망치를 무릎뼈 바로 아래로 끌어 보세요';
+  S.layout=()=>{const p=portrait;think.position.set(p?.2:3.1,p?4.95:4.55,.3);b.scale.setScalar(p?.82:.88);b.position.set(p?.45:-.75,p?1.25:-.55,0);Zm.position.set(p?1.85:4.25,p?-2.35:-.35,p?1.5:.3);Zm.scale.setScalar(p?.98:1.12);Zm.quaternion.setFromUnitVectors(Z1,S.view().dir.normalize());if(!S.hold&&S.T<0){killTw('hm');seat()}S.g.updateMatrixWorld(true);const c=b.localToWorld(new V(1.44,.62,.2)),z=Zm.position,s=Zm.scale.x*1.5;wd.userData.set(c,p?new V(z.x-s*.75,z.y+s*.66,.1):new V(z.x-s*.35,z.y+s*.93,.1),p?new V(z.x+s*.85,z.y+s*.5,.1):new V(z.x-s*.5,z.y-s*.86,.1))};
+  S.view=()=>portrait?{dir:new V(-.14,.06,1),hw:3.95,hh:5.7,back:.2,tx:-.05,ty:-.15}:{dir:new V(-.16,.06,1),hw:6.35,hh:4.1,back:.3,tx:.05,ty:.0};
+  S.info=()=>{const c=ph(),n=S.n,way=(R,k)=>R.map((i,j)=>(j?'<i>▸</i>':'')+'<span class="'+(j<k?'on'+(i===1?' sg':i===2||i===3?' pu':i===4||i===6?' bu':''):'')+'">'+(j<k?ST[i].n:'?')+'</span>').join('');return {title:'같은 자극에 대한 다른 반응 경로',items:['대뇌의 판단 과정을 거쳐 자신의 의지에 따라 일어나는 반응을 <b>의식적 반응</b>이라고 해요.','대뇌의 판단 과정을 거치지 않고 자신의 의지와 관계없이 일어나는 반응을 <b>무조건반사</b>라고 해요.'],cnt:'<div class="in"><div class="ln"><b id="dT"></b></div><div class="ln">다리 <b id="dL"></b> · 팔 <b id="dA"></b></div></div>',
+    data:mission('고무망치로 무릎뼈 아래를 치고, 맞은 것을 느끼는 즉시 팔을 들어요',Math.min(1,S.hits),1)+(S.hits?mission('신호가 지나간 순서를 찾아보세요',n[0]+n[1],12)+'<div class="card way"><b>다리가 들리는 반응</b>'+(n[0]>=5?' · 무조건반사':'')+'<br>'+way(RT[0],n[0])+'</div><div class="card way"><b>팔을 드는 반응</b>'+(n[1]>=7?' · 의식적 반응':'')+'<br>'+way(RT[1],n[1])+'</div>':'')+(done()?'<div class="card">무조건반사는 신호가 전달되는 경로가 <b>짧고 단순</b>해서 더 빠르게 일어나요. 위험한 순간에 몸을 보호하는 데 유리해요.</div>':'')+
+      '<div class="note2">시간은 실험에서 잰 값의 한 예(다리 0.12초, 팔 0.28초)이고 사람마다 달라요. 느리게 볼 때는 약 20배 느리고, 고무망치가 닿는 순간은 더 오래 보여 줘요. 척수의 자극은 대뇌로도 전달되어 맞은 것을 느낄 수 있어요. 무릎반사에서 실제로 자극을 받아들이는 곳은 늘어난 허벅지 근육이에요.</div>'}};
+  return S})();
+
+/* =====================================================
+   ⑤ 여러 가지 반응의 중추
+   ===================================================== */
+const RE=[{n:'날아오는 공 잡기',c:0,w:'눈으로 본 공의 위치를 <b>대뇌</b>가 판단해 잡으라고 명령해요.',r:['눈','감각신경','대뇌','척수','운동신경','팔의 근육']},{n:'컵 집어 들기',c:0,w:'물을 마시려고 <b>대뇌</b>가 판단해 명령을 내려요.',r:['눈','감각신경','대뇌','척수','운동신경','팔의 근육']},{n:'동공반사',c:1,w:'밝은 빛을 받으면 <b>중간뇌</b>가 동공의 크기를 조절해요.',r:['눈','감각신경','중간뇌','운동신경','홍채']},{n:'재채기',c:2,w:'콧속이 자극을 받으면 <b>숨골</b>이 중추가 되어 재채기가 나와요.',r:['코','감각신경','숨골','운동신경','호흡에 쓰이는 근육']},{n:'딸꾹질',c:2,w:'딸꾹질도 <b>숨골</b>이 중추인 무조건반사예요.',r:['가로막 주변','감각신경','숨골','운동신경','가로막']},{n:'뜨거운 주전자에서 손 떼기',c:3,w:'<b>척수</b>에서 곧바로 명령을 내려 손을 급히 떼요.',r:['손의 피부','감각신경','척수','운동신경','팔의 근육']},{n:'무릎반사',c:3,w:'<b>척수</b>에서 곧바로 운동신경으로 신호가 전달돼요.',r:['감각기관','감각신경','척수','운동신경','다리의 근육']}];
+const E=(function(){
+  const S={g:new THREE.Group(),sel:null};scene.add(S.g);const BD=S.BD=Body({al:.56,mus:true}),H=S.H=HeadCut(),b=BD.g,wd=Wedge(S.g);S.g.add(b,H.g);desk(b);const HI=[0,2,4,5,1,3],CN=['대뇌','중간뇌','숨골','척수','사이뇌','소뇌'],Z=J.sh.z,q=BD.wr(.12,-1.35,Z);
+  const pts=[[-.45,1.35,.3],[.24,.12,.4],[.36,-.85,.35],[.62,-1.75,.3]],LP=[[-1.5,2.35],[-2.75,.2],[-2.55,-1.55],[2.1,-1.75]],lb=pts.map((p,i)=>{const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V(...p),new V(LP[i][0],LP[i][1],.3)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthTest:false}));ln.renderOrder=17;H.g.add(ln);const d=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({color:0xffe36b,depthTest:false,transparent:true}));d.scale.setScalar(.045);d.position.set(...p);d.renderOrder=18;H.g.add(d);return txt(H.g,CN[i],LP[i][0],LP[i][1],.3,Object.assign({size:.3},LB))});
+  const eye=hp(-1.5,.24,1.3),br=CT.brain,cc=CT.cc,cl=CT.cl,down=(a)=>[a,hp(.3,.4,.6),hp(.56,-.35,.4),hp(.68,-1.2,.2),cc],armM=[cc,[1.2,2.32,.5],[1.05,2.15,Z-.05],[1.02,1.7,Z],[1.08,1.35,Z]],k=(c,u,d)=>({c:crv(c),k:u,d});
+  const see=[k([eye,hp(-.6,.35,1),hp(.3,.5,.9),hp(.9,.8,.9)],OR,.8),k([hp(.9,.8,.9),br,hp(-.4,1.0,1)],PU,.9),k(down(hp(-.4,1,1)),PU,.9),k(armM,BU,.8)],mid=hp(.3,.3,.6),med=hp(.56,-.4,.5),chest=new V(.4,.9,.75);
+  const RO=[see,see,[k([eye,hp(-.7,.35,1),mid],OR,.9),k([mid,hp(.4,.15,.7),mid],PU,.5),k([mid,hp(-.6,.05,1.1),eye],BU,.9)],[k([hp(-1.85,-.2,.2),hp(-1,-.2,.6),med],OR,.9),k([med,hp(.62,-.6,.5),med],PU,.5),k([med,hp(.68,-1.3,.3),[1.35,2.3,.15],[1.2,1.6,.6],chest],BU,1.1)],[k([chest,[1.2,1.5,.6],[1.42,2.3,.2],med],OR,1.1),k([med,hp(.62,-.6,.5),med],PU,.5),k([med,hp(.68,-1.3,.3),[1.35,2.3,.15],[1.0,1.5,.6],[.7,.55,.6]],BU,1.1)],[k([q.w.clone().add(new V(-.6,-.1,0)),q.w,q.e,[1.05,2.0,Z],[1.2,2.35,.5],cc],OR,1.4),k([cc,[1.5,2.42,.2],[1.42,2.2,.2],cc],PU,.5),k(armM,BU,.8)],[k([[-2.1,-.8,.5],[-.6,-.62,.5],[.8,-.52,.42],[1.45,.2,.3],cl],OR,1.2),k([cl,[1.55,.78,.2],[1.4,.8,.2],cl],PU,.4),k([cl,[1.2,.05,.35],[.4,-.36,.45],[-.5,-.32,.5]],BU,.9)]];
+  const PL=Player(b,.6);let mz=0;const play=i=>{PL.stop();S.sel=i;mz=0;killTw('rp');const go=()=>PL.play(RO[i],()=>{tweenOwn('rp',0,1,.3,v=>mz=v,()=>delay('rp',.9,()=>tweenOwn('rp',1,0,.3,v=>mz=v,()=>{if(S.sel===i&&cur==='E')go()})))});go();showInfo()};
+  /* 화면의 한 점이 어느 부분 위인가: 이름표 → 뇌 그림의 실제 모양 → 가까운 곳 → 왼쪽 사람의 뇌와 척수. 4는 사이뇌, 5는 소뇌 */
+  const rc=new THREE.Raycaster(),OW=[0,4,1,5,2,3],scr=(x,y)=>{const R=canvas.getBoundingClientRect(),X=x-R.left,Y=y-R.top;return {X,Y,D:p=>{const c=px(p);return Math.hypot(c.x-X,c.y-Y)},n:new THREE.Vector2(X/R.width*2-1,1-Y/R.height*2)}},near=(i,q,lo)=>{const u=Math.abs(px(H.g.localToWorld(new V(1,0,.2))).x-px(H.g.localToWorld(new V(0,0,.2))).x);return HPART[HI[i]].h.some(p=>q.D(H.g.localToWorld(new V(...p)))<Math.max(lo,HPART[HI[i]].r*u))};
+  const zone=(x,y)=>{const q=scr(x,y);let z=-1,bd=40;lb.forEach((l,i)=>{const d=q.D(H.g.localToWorld(l.position.clone()));if(d<bd){bd=d;z=i}});if(z>=0)return z;rc.setFromCamera(q.n,camera);const h=rc.intersectObject(H.g,true).find(o=>o.object.isMesh&&o.object.material.type!=='MeshBasicMaterial'),k=h?H.m.indexOf(h.object.material):-1;if(k>=0)return OW[k];for(const i of [1,2,3,0])if(near(i,q,18))return i;if(q.D(b.localToWorld(br.clone()))<30*b.scale.x/.86)return 0;for(let t=.2;t<1;t+=.08)if(q.D(b.localToWorld(cordC.getPointAt(t)))<22)return 3;return -1};
+  /* 카드는 손끝보다 조금 위에 보이므로 손끝과 카드 가운데를 모두 살핀다 */
+  const onOwn=(c,x,y)=>[0,-26].some(d=>zone(x,y+d)===c||near(c,scr(x,y+d),20));S.ov=-1;  const ch=S.ch=Chips('#eChips',RE.map((x,i)=>({n:x.n,t:i})),{targets:()=>[],over:(x,y)=>S.ov=x===null?-1:zone(x,y),hit:(o,x,y)=>onOwn(RE[o].c,x,y),at:(x,y)=>{const z=zone(x,y);return z<0?-1:100+z},ok:t=>{say('<b>'+RE[t].n+'</b> · '+RE[t].w,6000);play(t);pop(lb[RE[t].c])},no:(i,t)=>say(t>=104?'이곳은 <b>'+CN[t-100]+'</b>예요. '+HPART[HI[t-100]].f:t===100&&RE[i].c?'이 반응은 생각하고 판단하기 전에 저절로 일어나요. 대뇌의 판단 과정을 거치지 않는 중추를 찾아보세요.':RE[i].c===0?'이 반응은 내가 판단해서 일어나요. 판단하고 명령을 내리는 곳은 어디일까요?':RE[i].c===1?'눈의 조절과 관련된 역할을 하는 곳을 찾아보세요.':RE[i].c===2?'호흡운동을 조절하는 곳을 찾아보세요.':'팔이나 다리의 감각신경이 가장 먼저 이어지는 곳을 찾아보세요.',5000),all:()=>setTimeout(()=>celebrate('여러 가지 반응의 중추를 모두 찾았어요!'),1500)});
+  S.reset=()=>{PL.stop();killTw('rp');mz=0;S.sel=null;ch.reset();hideSay();showInfo()};$('#eReset').onclick=S.reset;S.dbg={zone,lb,play,H,HI};
+  S.down=r=>({orbit:true,move:()=>{},up:()=>{},tap:e=>{if(ch.tap(e.clientX,e.clientY))return;const z=zone(e.clientX,e.clientY);if(z>=0)say('<b>'+CN[z]+'</b> · '+HPART[HI[z]].f,4200)}});
+  S.tick=(dt,tm)=>{PL.tick(dt);const s=S.sel;H.on(S.ov>=0?HI[S.ov]:s===null?-1:HI[RE[s].c],tm);lb.forEach((l,i)=>l.material.color.setHex(S.ov===i?0xffe36b:0xffffff));BD.cm.emissiveIntensity=s!==null&&RE[s].c===3?.3+.2*Math.sin(tm*5):.16;const A=s!==null&&[0,1,5].includes(s)?mz:0,L=s===6?mz:0;BD.mA.scale.set(1+.45*A,1,1+.45*A);BD.mA.material.emissiveIntensity=.5*A;BD.mL.scale.z=1+.5*L;BD.mL.material.emissiveIntensity=.5*L;BD.kN.rotation.z=-.7*L;const o=s===0||s===1?[-.75,-1.75]:s===5?[.45,-1.9]:[.12,-1.35];BD.aN.set(lerp(.12,o[0],A),lerp(-1.35,o[1],A))};
+  S.live=()=>{};S.look=()=>{};S.hint='반응 카드를 끌어 그 반응을 조절하는 뇌나 척수 위에 놓아 보세요';
+  S.layout=()=>{const p=portrait;b.scale.setScalar(p?.56:.86);b.position.set(p?.5:-3.95,p?-3.25:-.55,0);H.g.scale.setScalar(p?1.1:1.5);H.g.position.set(p?.05:2.55,p?2.65:.05,0);S.g.updateMatrixWorld(true);const c=b.localToWorld(new V(.95,4.4,.5)),h=H.g.position,s=H.g.scale.x;wd.userData.set(c.setZ(-.6),p?new V(h.x-1.6*s,h.y-1.7*s,-.6):new V(h.x-1.3*s,h.y+1.75*s,-.6),p?new V(h.x+1.5*s,h.y-1.2*s,-.6):new V(h.x-.7*s,h.y-2.2*s,-.6))};
+  S.view=()=>portrait?{dir:new V(-.1,.06,1),hw:4.1,hh:5.7,back:.2,tx:0,ty:-.05}:{dir:new V(-.14,.07,1),hw:6.9,hh:4.05,back:.3,tx:-.1,ty:.05};
+  S.info=()=>({title:'반응의 중추',items:['의식적 반응의 중추는 <b>대뇌</b>예요.','무조건반사의 중추는 <b>중간뇌, 숨골, 척수</b>예요.'],cnt:'',data:mission('반응 카드를 알맞은 중추에 놓아 보세요',ch.done.size,RE.length)+(S.sel!==null?'<div class="card way"><b>'+RE[S.sel].n+'</b> · '+(RE[S.sel].c?'무조건반사':'의식적 반응')+'<br>'+RE[S.sel].r.map((x,j,a)=>(j?'<i>▸</i>':'')+'<span class="on'+(x==='감각신경'?' sg':x==='운동신경'?' bu':CN.includes(x)?' pu':'')+'">'+x+'</span>').join('')+'</div>':'')+(ch.done.size?'<div class="card"><table class="at pt">'+CN.map((c,i)=>{const l=RE.filter((x,j)=>x.c===i&&ch.done.has(j)).map(x=>x.n);return l.length?'<tr'+(S.sel!==null&&RE[S.sel].c===i?' class="now"':'')+'><th>'+c+'</th><td>'+l.join(', ')+'</td></tr>':''}).join('')+'</table></div>':'')+'<div class="note2">몸속에서 신호가 지나가는 길은 간단하게 나타냈어요. 무조건반사가 일어날 때도 자극은 대뇌로 전달되어 나중에 느낄 수 있어요.</div>'});
+  return S})();
+
+/* =====================================================
+   화면 전환 · 설명란 · 카메라 · 조작
+   ===================================================== */
+const SC={A,B,C,D,E};
+function showInfo(){if(typeof SC==='undefined')return;const s=SC[cur];if(!s)return;const q=s.info();$('#big').textContent='';$('#infoTitle').textContent=q.title;$('#infoList').innerHTML=q.items.map(t=>'<li>'+t+'</li>').join('');$('#infoData').innerHTML=q.data;$('#cnt').innerHTML=q.cnt;$('#cnt').classList.toggle('show',!!q.cnt);$('#cnt').style.top=window.innerWidth<=720?'8px':'14px';s.live()}
+let ready=false;
+function setScene(k){
+  if(!SC[k])k='A';const was=cur;cur=k;if(was==='C'&&k!=='C')C.leave();if(was==='D'&&k!=='D')D.leave();hideSay();$('#win').classList.remove('show');
+  Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);document.body.dataset.sc=k;SC[k].look();
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
+  $$('.ctrl').forEach(c=>c.classList.toggle('on',c.dataset.for===k));
+  $('#hint').textContent=SC[k].hint;$('#hint').style.opacity=1;clearTimeout(setScene.h);setScene.h=setTimeout(()=>$('#hint').style.opacity=0,8000);
+  $('#info').scrollTop=0;showInfo();fit(true,false);if(ready&&was!==k){const o=camera.position.clone().sub(controls.target);tweenOwn('cam',1.18,1,.9,v=>camera.position.copy(controls.target).addScaledVector(o,v))}
+}
+$$('#tabs button').forEach(b=>b.onclick=()=>setScene(b.dataset.sc));
+$$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true,true));
+$('#infoToggle').onclick=()=>{const c=$('#info').classList.toggle('collapsed');$('#infoToggle').textContent=c?(window.innerWidth<=720?'설명·결과 보기':'펼치기'):'접기';$('#infoToggle').setAttribute('aria-expanded',!c)};
+if(window.innerWidth<=720){$('#info').classList.add('collapsed');$('#infoToggle').textContent='설명·결과 보기';$('#infoToggle').setAttribute('aria-expanded','false')}
+let pState=null;controls.maxPolarAngle=1.54;controls.minPolarAngle=.35;controls.minAzimuthAngle=-1.15;controls.maxAzimuthAngle=1.15;controls.minDistance=3;controls.maxDistance=34;controls.enablePan=false;
+function fit(force,smooth){
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;if(p!==pState){pState=portrait=p;force=true;smooth=false;Object.values(SC).forEach(s=>s.layout())}
+  const off=(!portrait&&w>760)?Math.min(390,w*.34):0;if(off)camera.setViewOffset(w,h,off/2,0,w,h);else camera.clearViewOffset();if(!force)return;
+  const v=SC[cur].view(),asp=(w-off)/h,tf=Math.tan(20*RAD),d=Math.max(v.hw/(tf*asp),v.hh/tf)+v.back,dir=v.dir.clone().normalize(),tg=new V(v.tx||0,v.ty||0,0);killTw('cam');
+  if(!smooth){controls.target.copy(tg);camera.position.copy(tg).addScaledVector(dir,d);controls.update();return}
+  const t0=controls.target.clone(),s0=new THREE.Spherical().setFromVector3(camera.position.clone().sub(t0)),s1=new THREE.Spherical().setFromVector3(dir);
+  tweenOwn('cam',0,1,1.1,k=>{controls.target.lerpVectors(t0,tg,k);camera.position.setFromSpherical(new THREE.Spherical(lerp(s0.radius,d,k),lerp(s0.phi,s1.phi,k),lerp(s0.theta,s1.theta,k))).add(controls.target)});
+}
+new ResizeObserver(()=>fit(false)).observe(stage);
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null,drag=null;
+const aimRay=e=>{const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);return ray.ray.clone()};
+stage.addEventListener('pointerdown',e=>{if(e.target!==canvas||drag)return;killTw('cam');down={x:e.clientX,y:e.clientY,mv:false};const d=SC[cur].down(aimRay(e),e);if(!d)return;drag=Object.assign(d,{id:e.pointerId});if(d.orbit)return;controls.enabled=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}},true);
+canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!down.mv&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;down.mv=true;drag.move(aimRay(e))});
+const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag,mv=down&&down.mv;drag=null;controls.enabled=true;down=null;if(!mv&&e.type==='pointerup')d.tap(e);else d.up()};
+window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+
+let last=performance.now();
+function frame(dt,tm){uTime.value=tm;runTweens(dt);controls.update();SC[cur].tick(dt,tm);SC[cur].live();renderer.render(scene,camera)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;frame(dt,now/1000);requestAnimationFrame(loop)}
+const qs=new URLSearchParams(location.search);if(qs.get('embed')==='1')document.body.classList.add('embed');
+setScene((qs.get('sc')||'A').toUpperCase());fit(true);ready=true;
+window.__app={A,B,C,D,E,SC,setScene,camera,controls,frame,renderer,scene,V,get cur(){return cur}};
+requestAnimationFrame(loop);
+
+});
+</script>
+</body>
+</html>
