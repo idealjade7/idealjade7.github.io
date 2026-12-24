@@ -38,7 +38,7 @@ const RAYS = `<svg class="rays" viewBox="-100 -100 200 200" aria-hidden="true">$
 function cutscene(root, h, who, o = {}) {
   $$('.cut', root).forEach(x => x.remove()); const e = document.createElement('div'), tag = []; e.className = 'cut'; if (who.t !== undefined && o.team) e.style.setProperty('--cc', TEAMS[who.t][1]);
   if (o.mul === 3) tag.push('마지막 문제 3배'); else if (o.mul === 2) tag.push('황금 문제 2배'); if (h.combo >= 2) tag.push(`${h.combo}문제 연속! +1`); if (h.cut) tag.push(`${h.cut}연승 저지! +1`);
-  e.innerHTML = `${RAYS}<div class="cin"><div class="cav">${h.combo >= 2 ? FLAME : ''}${avatar(who.c, { nobg: 1 })}</div><b>${o.me ? '내가 맞혔다!' : esc(who.n) + ' 정답!'}</b><div class="ctg"><i>+${h.pt + h.bonus}점</i>${tag.map(x => `<span>${x}</span>`).join('')}</div><p>${h.sec}초 만에 「${esc(o.w)}」</p></div>`; root.append(e); setTimeout(() => e.remove(), 2600);
+  e.innerHTML = `${RAYS}<div class="cin"><div class="cav">${h.combo >= 2 ? FLAME : ''}${avatar(who.c, { nobg: 1 })}</div><b>${o.me ? '내가 맞혔다!' : esc(who.n) + ' 정답!'}</b>${who.tt ? chip(who.tt) : ''}<div class="ctg"><i>+${h.pt + h.bonus}점</i>${tag.map(x => `<span>${x}</span>`).join('')}</div><p>${h.sec}초 만에 「${esc(o.w)}」</p></div>`; root.append(e); setTimeout(() => e.remove(), 2600);
 }
 // 체험 화면과 첫 화면에서 쓰는 견본 그림
 const DOODLE = (() => {
