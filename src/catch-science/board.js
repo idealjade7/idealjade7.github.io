@@ -32,6 +32,14 @@ function Pen(board, push) {
   P.off = () => { flush(true); clearInterval(t); a = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; cv.style.cursor = ''; }; cv.style.cursor = 'crosshair';
   return P;
 }
+// 정답 순간 연출과 불꽃
+const FLAME = '<svg class="fl" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 4 Q58 30 78 44 Q98 62 90 88 Q82 116 50 116 Q18 116 10 88 Q4 64 24 48 Q26 62 36 64 Q30 32 50 4Z" fill="#ff6b2c" stroke="#2a2036" stroke-width="5" stroke-linejoin="round"/><path d="M52 48 Q58 66 70 78 Q76 104 50 108 Q26 104 32 82 Q38 86 44 84 Q42 64 52 48Z" fill="#ffd23f"/></svg>';
+const RAYS = `<svg class="rays" viewBox="-100 -100 200 200" aria-hidden="true">${[...Array(12)].map((_, i) => `<path d="M0 0L-14 -150H14Z" transform="rotate(${i * 30})"/>`).join('')}</svg>`;
+function cutscene(root, h, who, o = {}) {
+  $$('.cut', root).forEach(x => x.remove()); const e = document.createElement('div'), tag = []; e.className = 'cut'; if (who.t !== undefined && o.team) e.style.setProperty('--cc', TEAMS[who.t][1]);
+  if (o.mul === 3) tag.push('마지막 문제 3배'); else if (o.mul === 2) tag.push('황금 문제 2배'); if (h.combo >= 2) tag.push(`${h.combo}문제 연속! +1`); if (h.cut) tag.push(`${h.cut}연승 저지! +1`);
+  e.innerHTML = `${RAYS}<div class="cin"><div class="cav">${h.combo >= 2 ? FLAME : ''}${avatar(who.c, { nobg: 1 })}</div><b>${o.me ? '내가 맞혔다!' : esc(who.n) + ' 정답!'}</b><div class="ctg"><i>+${h.pt + h.bonus}점</i>${tag.map(x => `<span>${x}</span>`).join('')}</div><p>${h.sec}초 만에 「${esc(o.w)}」</p></div>`; root.append(e); setTimeout(() => e.remove(), 2600);
+}
 // 체험 화면과 첫 화면에서 쓰는 견본 그림
 const DOODLE = (() => {
   const arc = (x, y, rx, ry, a = 0, b = 360, rot = 0) => { const o = [], R = rot * Math.PI / 180; for (let d = a; d <= b + .1; d += Math.max(4, (b - a) / 60)) { const t = d * Math.PI / 180, u = Math.cos(t) * rx, v = Math.sin(t) * ry; o.push(Math.round(x + u * Math.cos(R) - v * Math.sin(R) + Math.sin(d * .05) * 3), Math.round(y + u * Math.sin(R) + v * Math.cos(R) + Math.cos(d * .04) * 3)); } return o; };

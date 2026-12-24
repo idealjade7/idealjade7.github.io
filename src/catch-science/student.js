@@ -1,6 +1,6 @@
 // 학생 화면
 function Student(root, db, code, me, opt = {}) {
-  const R = p => code + '/' + p, u = me.uid; let S = null, M = {}, ros = [], board = null, pen = null, key = '', offs = [], inkOff = null, feedOff = null, rid = '', inks = {}, dead = false, nearT = 0;
+  const R = p => code + '/' + p, u = me.uid; let S = null, M = {}, ros = [], board = null, pen = null, key = '', offs = [], inkOff = null, feedOff = null, rid = '', inks = {}, dead = false, nearT = 0, early = null, lockEnd = 0, lateT = 0;
   const P = x => ros.find(r => r.u === x) || { n: '…', c: '', k: 0, s: 0 };
   const send = m => db.push(R('in'), { u, rid: S.rid, ...m });
   const publish = () => db.set(R('pl/' + u), JSON.stringify({ n: me.n, c: me.c, no: me.no })).catch(() => {});
@@ -8,13 +8,17 @@ function Student(root, db, code, me, opt = {}) {
   root.className = 'game';
 
   const friends = () => `<div class="frs">${ros.filter(r => r.on).map(r => `<div>${avatar(r.c, { nobg: 1 })}${esc(r.n)}</div>`).join('')}</div>`;
-  const tiles = () => S.hint ? S.hint.map(c => c === ' ' ? '<b></b>' : `<i class="${c === '○' ? 'o' : isH(c) ? 'f' : 'c'}">${esc(c)}</i>`).join('') : '';
+  const tint = () => { root.classList.toggle('gold', S.mul === 2 && S.ph !== 'end' && S.ph !== 'vote' && S.ph !== 'lobby'); root.classList.toggle('last', S.mul === 3 && ['pick', 'draw', 'show'].includes(S.ph)); };
+  const mulTxt = () => S.mul === 3 ? '마지막 문제 3배!' : S.mul === 2 ? '황금 문제 2배!' : '';
+  const team = t => S.team ? `<span class="tm" style="--cc:${TEAMS[t || 0][1]}">${TEAMS[t || 0][0]}</span>` : '';
+  const curHint = () => early && early.rid === S.rid && early.lv > S.lv ? early.hint : S.hint;
+  const tiles = () => S.hint ? curHint().map(c => c === ' ' ? '<b></b>' : `<i class="${c === '○' ? 'o' : isH(c) ? 'f' : 'c'}">${esc(c)}</i>`).join('') : '';
   function ink(id) {
     if (inkOff) inkOff(); board = Board($('canvas', root)); rid = id; const b = board; inks[id] = b.M;
     inkOff = db.kids(R('draw/' + id), (k, v) => b.add(k, v), k => b.rem(k));
   }
   function render() {
-    if (dead || !S) return; const mine = S.dr === u;
+    if (dead || !S) return; tint(); const mine = S.dr === u;
     if (M.out) { root.innerHTML = '<div class="mid"><h1>방에서 나왔어요</h1><p>선생님께 말씀드려 주세요.</p></div>'; return stop(); }
     const k = S.ph + (S.ph === 'draw' ? S.rid + mine : S.ph === 'pick' ? S.rid + mine + !!M.pick : S.ph === 'show' ? S.rid : '');
     if (k !== key) {
@@ -24,21 +28,21 @@ function Student(root, db, code, me, opt = {}) {
     if (S.ph === 'draw') extra();
   }
   function lobby() {
-    root.innerHTML = `<div class="mid"><div class="av">${avatar(me.c, { nobg: 1 })}</div><h1>${esc(me.n)}, 어서 와요!</h1><p>모두 들어오면 선생님이 시작해요.</p><button class="btn" id="re">캐릭터 바꾸기</button><div id="fr"></div></div>`;
-    $('#re', root).onclick = () => opt.look && opt.look(me, v => { Object.assign(me, v); publish(); key = ''; render(); }); $('#fr', root).innerHTML = friends();
+    root.innerHTML = `<div class="mid"><div class="av">${avatar(me.c, { nobg: 1 })}</div><h1>${esc(me.n)}, 어서 와요!</h1><div id="mt"></div><p>모두 들어오면 선생님이 시작해요.</p><button class="btn" id="re">캐릭터 바꾸기</button><div id="fr"></div></div>`;
+    $('#re', root).onclick = () => opt.look && opt.look(me, v => { Object.assign(me, v); publish(); key = ''; render(); }); $('#fr', root).innerHTML = friends(); $('#mt', root).innerHTML = team(P(u).t);
   }
   function pick(mine) {
     if (mine && M.pick && M.rid === S.rid) {
       const nm = ['', '쉬움', '보통', '어려움'];
-      root.innerHTML = `<div class="mid"><h1>내가 그릴 차례예요!</h1><p>하나를 골라 주세요. <b data-t></b>초 남았어요.</p><div class="picks">${M.pick.map((x, i) => `<button data-i="${i}"><b>${esc(x.w)}<small>${nm[x.lv] || ''}</small></b><span>${esc(x.e)}</span></button>`).join('')}</div>${M.pass ? '<button class="btn" id="ps">패스 (한 번만 쓸 수 있어요)</button>' : ''}</div>`;
+      root.innerHTML = `<div class="mid">${mulTxt() ? `<div class="mulb">${mulTxt()}</div>` : ''}<h1>내가 그릴 차례예요!</h1><p>하나를 골라 주세요. <b data-t></b>초 남았어요.</p><div class="picks">${M.pick.map((x, i) => `<button data-i="${i}"><b>${esc(x.w)}<small>${nm[x.lv] || ''}</small></b><span>${esc(x.e)}</span></button>`).join('')}</div>${M.pass ? '<button class="btn" id="ps">패스 (한 번만 쓸 수 있어요)</button>' : ''}</div>`;
       $$('[data-i]', root).forEach(b => b.onclick = () => { send({ a: 'pick', v: +b.dataset.i }); $$('button', root).forEach(x => x.disabled = true); }); const p = $('#ps', root); if (p) p.onclick = () => { send({ a: 'pass' }); $$('button', root).forEach(x => x.disabled = true); };
       if (navigator.vibrate) try { navigator.vibrate(200); } catch (e) {}
-    } else root.innerHTML = `<div class="mid"><div class="av">${avatar(P(S.dr).c, { nobg: 1 })}</div><h1>${mine ? '잠깐만요!' : esc(P(S.dr).n) + '의 차례'}</h1><p>${mine ? '제시어를 가져오고 있어요.' : '무엇을 그릴지 고르고 있어요.'}</p></div>`;
+    } else root.innerHTML = `<div class="mid">${mulTxt() ? `<div class="mulb">${mulTxt()}</div>` : ''}<div class="av">${avatar(P(S.dr).c, { nobg: 1 })}</div><h1>${mine ? '잠깐만요!' : esc(P(S.dr).n) + '의 차례'}</h1><p>${mine ? '제시어를 가져오고 있어요.' : '무엇을 그릴지 고르고 있어요.'}</p></div>`;
   }
   function draw(mine) {
     root.innerHTML = `<div class="stop"><div class="rd">${S.r}/${S.R}</div>${mine ? `<div class="word">${esc(M.word || '')}<small>${esc(M.e || '')}</small></div>` : `<div class="tiles">${tiles()}</div>`}<div class="clock" data-t></div></div><div class="bar"><i></i></div>
-      <div class="sbody${mine ? ' draw' : ''}"><div class="cvb"><canvas aria-label="그림판"></canvas><div class="over" id="pz" hidden><div><h2>잠깐 멈춤</h2></div></div></div>${mine ? `<div class="near" style="background:#fff">글자나 숫자는 쓰지 않아요. 맞힌 친구 <b id="sc">0</b>명</div><div class="tools" id="tl"></div>` :
-        `<div class="chat"><div class="feed" id="fd" aria-live="polite"></div><div class="near" id="nr" hidden></div><form class="ans"><input type="text" id="an" maxlength="20" placeholder="정답을 써 보세요" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="정답"><button class="btn p">보내기</button></form></div>`}</div>`;
+      <div class="sbody${mine ? ' draw' : ''}"><div class="cvb"><canvas aria-label="그림판"></canvas><div class="over" id="pz" hidden><div><h2>잠깐 멈춤</h2></div></div></div>${mine ? `<div class="near" style="background:#fff">글자, 숫자 쓰기 금지! 지금 누가 맞히면 나도 <b id="sc"></b>점</div><div class="tools" id="tl"></div>` :
+        `<div class="chat"><div class="ptb">지금 맞히면 <b id="sc"></b>점<span id="ch" hidden>추격 찬스! 힌트를 먼저 봐요</span></div><div class="feed" id="fd" aria-live="polite"></div><div class="near" id="nr" hidden></div><form class="ans"><input type="text" id="an" maxlength="20" placeholder="정답을 써 보세요" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="정답"><button class="btn p">보내기</button></form></div>`}</div>`;
     ink(S.rid); if (feedOff) { feedOff(); feedOff = null; }
     if (mine) {
       const id = S.rid; pen = Pen(board, s => db.push(R('draw/' + id), s)); const W = [4, 9, 20], t = $('#tl', root), p = pen;
@@ -47,20 +51,19 @@ function Student(root, db, code, me, opt = {}) {
       t.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { col = b.dataset.c; er = false; } else if (b.dataset.w) { wd = +b.dataset.w; er = false; } else if ('e' in b.dataset) er = true; else if (b.id === 'ud') { const s = board.lastSid(); [...board.M].filter(([, v]) => v.split('|')[0] === s).forEach(([k]) => db.set(R(`draw/${id}/${k}`), null)); } else if (b.id === 'cl') db.set(R('draw/' + id), null); upd(); };
     } else {
       const f = $('#fd', root); feedOff = db.kids(R('feed/' + S.rid), (k, m) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = P(m.u).n; p.append(b, m.k === 'ok' ? '정답!' : m.t); if (m.k === 'ok') p.className = 'ok'; f.append(p); while (f.children.length > 40) f.firstChild.remove(); f.scrollTop = 1e6; });
-      let last = 0; $('form', root).onsubmit = e => { e.preventDefault(); const i = $('#an', root), v = i.value.trim(); if (!v || Date.now() - last < 400) return; last = Date.now(); send({ a: 'say', t: v.slice(0, 20) }); i.value = ''; i.focus(); };
+      let last = 0; $('form', root).onsubmit = e => { e.preventDefault(); const i = $('#an', root), v = i.value.trim(); if (!v || Date.now() - last < 400 || Date.now() < lockEnd) return; last = Date.now(); lockEnd = last + 2000; clock(); send({ a: 'say', t: v.slice(0, 20) }); i.value = ''; i.focus(); };
     }
     extra();
   }
   function extra() {
-    const z = $('#pz', root); if (z) z.hidden = !S.left; const c = $('#sc', root); if (c) c.textContent = S.solved.length;
-    const i = $('#an', root); if (i) { const done = S.solved.includes(u); if (done && !i.disabled) { i.disabled = true; i.blur(); $('form .btn', root).disabled = true; } if (done) i.placeholder = '맞혔어요!'; }
+    const z = $('#pz', root); if (z) z.hidden = !S.left; const c = $('#sc', root); if (c) c.textContent = S.pt; const h = $('#ch', root); if (h) h.hidden = curHint() === S.hint;
   }
   function show(mine) {
     if (!$('canvas', root) || rid !== S.rid) { root.innerHTML = `<div class="stop"><div class="rd">${S.r}/${S.R}</div><div></div><div class="clock" data-t></div></div><div class="sbody"><div class="cvb"><canvas></canvas></div></div>`; ink(S.rid); }
-    const d = P(S.dr), hit = S.solved.includes(u), o = document.createElement('div'); o.className = 'anc';
-    o.innerHTML = `<h2>${esc(S.ans.w)}</h2><p>${esc(S.ans.e)}</p><p><b>${mine ? `${S.solved.length}명이 내 그림을 알아봤어요!` : hit ? `${S.solved.indexOf(u) + 1}번째로 맞혔어요!` : `${esc(d.n)}의 그림이었어요`}</b></p>`;
-    $$('.tools,.near,.ans', root).forEach(x => x.hidden = true); $$('.anc', root).forEach(x => x.remove()); const ct = $('.chat', root); ct ? ct.prepend(o) : $('.sbody', root).append(o); const t = $('.tiles', root); if (t) t.innerHTML = [...S.ans.w].map(c => c === ' ' ? '<b></b>' : `<i class="f">${esc(c)}</i>`).join('');
-    if (S.ans.all) stamp('성공!', '모두 맞혔어요');
+    const d = P(S.dr), H = S.ans.hit, hit = !!H && H.u === u, o = document.createElement('div'); o.className = 'anc';
+    o.innerHTML = `<h2>${esc(S.ans.w)}</h2><p>${esc(S.ans.e)}</p><p><b>${!H ? '아무도 맞히지 못했어요' : mine ? `${iga(P(H.u).n)} 내 그림을 알아봤어요! 나도 +${H.pt}점` : hit ? `+${H.pt + H.bonus}점!` : `${iga(P(H.u).n)} ${H.sec}초 만에 맞혔어요`}</b></p>`;
+    $$('.tools,.near,.ans,.ptb', root).forEach(x => x.hidden = true); $$('.anc', root).forEach(x => x.remove()); const ct = $('.chat', root); ct ? ct.prepend(o) : $('.sbody', root).append(o); const t = $('.tiles', root); if (t) t.innerHTML = [...S.ans.w].map(c => c === ' ' ? '<b></b>' : `<i class="f">${esc(c)}</i>`).join('');
+    if (H && S.end - db.now() > 4000) cutscene(root, H, P(H.u), { me: hit, mul: S.mul, w: S.ans.w, team: S.team });
   }
   async function gallery(box, list, after) {
     for (const g of list) { const cv = $(`[data-r="${g.rid}"] canvas`, box); if (!cv) continue; let m = inks[g.rid]; if (!m || !m.size) { const v = await db.get(R('draw/' + g.rid)).catch(() => null); m = new Map(Object.entries(v || {})); inks[g.rid] = m; } paint(cv, [...m.values()]); } after && after();
@@ -70,24 +73,26 @@ function Student(root, db, code, me, opt = {}) {
     $$('.gal button', root).forEach(b => b.onclick = () => { $$('.gal button', root).forEach(x => x.setAttribute('aria-pressed', x === b)); send({ a: 'vote', v: b.dataset.r }); toast('투표했어요. 바꾸고 싶으면 다른 그림을 눌러요.'); }); gallery(root, S.gal);
   }
   function end() {
-    const l = rankOf(ros), i = l.findIndex(r => r.u === u), my = l[i] || { k: 0, s: 0 }, w = S.win;
-    root.innerHTML = `<div class="fin"><h1>${i + 1}등!</h1><p>${my.k}개 맞혔고 ${my.s}점을 받았어요.</p><div class="end"><div>${podium(l)}${w ? `<div class="card best" data-r="${esc(w.rid)}" style="margin-top:16px"><h2>오늘의 명화</h2><canvas></canvas><p>${esc(P(w.u).n)}의 「${esc(w.w)}」 (${w.n}표)</p></div>` : ''}</div><div class="card"><h2>오늘 나온 용어</h2><ul class="rv">${S.words.map(x => `<li><b>${esc(x.w)}</b><p>${esc(x.e)}</p></li>`).join('')}</ul></div></div></div>`;
-    if (w) gallery(root, [w]); if (i < 3 && i >= 0) stamp('축하해요!');
+    $('#toast').hidden = true;
+    const l = rankOf(ros), ts = S.team ? teamSum(ros, S.team).sort((a, b) => b.s - a.s) : null, tw = ts && ts.findIndex(t => t.i === P(u).t), i = l.findIndex(r => r.u === u), my = l[i] || { k: 0, s: 0 }, w = S.win;
+    root.innerHTML = `<div class="fin"><h1>${i + 1}등!</h1><p>${my.s}점을 받고 ${my.k}개를 맞혔어요.</p>${ts ? teamBar(ts) : ''}<div class="end"><div>${podium(l)}${w ? `<div class="card best" data-r="${esc(w.rid)}" style="margin-top:16px"><h2>오늘의 명화</h2><canvas></canvas><p>${esc(P(w.u).n)}의 「${esc(w.w)}」 (${w.n}표)</p></div>` : ''}</div><div class="card"><h2>오늘 나온 용어</h2><ul class="rv">${S.words.map(x => `<li><b>${esc(x.w)}</b><p>${esc(x.e)}</p></li>`).join('')}</ul></div></div></div>`;
+    if (w) gallery(root, [w]); if (ts && tw === 0 && ts[0].s > ts[1].s) stamp('성공!', ts[0].name + ' 승리!'); else if (i < 3 && i >= 0) stamp('성공!', `${i + 1}등을 했어요`);
   }
   function clock() {
     if (!S) return; const l = S.left || S.end - db.now(), s = Math.max(0, Math.ceil(l / 1000)); $$('[data-t]', root).forEach(e => { e.textContent = s; if (e.classList.contains('clock')) e.classList.toggle('hot', S.ph === 'draw' && s <= 10 && !S.left); });
-    const b = $('.bar i', root); if (b) b.style.width = S.ph === 'draw' ? Math.max(0, Math.min(100, l / S.sec / 10)) + '%' : '0';
+    const b = $('.bar i', root); if (b) b.style.width = S.ph === 'draw' ? Math.max(0, Math.min(100, l / S.sec / 10)) + '%' : '0'; const sb = $('.ans .btn', root); if (sb) { const w = Math.ceil((lockEnd - Date.now()) / 1000); sb.disabled = w > 0; sb.textContent = w > 0 ? w + '초' : '보내기'; }
   }
   function stop() { dead = true; clearInterval(iv); offs.forEach(f => f()); inkOff && inkOff(); feedOff && feedOff(); }
   const iv = setInterval(clock, 200);
-  offs.push(db.on(R('roster'), v => { ros = (v ? JSON.parse(v) : []).map(a => ({ u: a[0], n: a[1], c: a[2], k: a[3], s: a[4], on: a[5], ms: a[6] })); if (S && S.ph === 'lobby') { const f = $('#fr', root); if (f) f.innerHTML = friends(); } }));
+  offs.push(db.on(R('roster'), v => { ros = (v ? JSON.parse(v) : []).map(a => ({ u: a[0], n: a[1], c: a[2], k: a[3], s: a[4], on: a[5], ms: a[6], t: a[7] || 0 })); if (S && S.ph === 'lobby') { const f = $('#fr', root); if (f) f.innerHTML = friends(); const m = $('#mt', root); if (m) m.innerHTML = team(P(u).t); } }));
   offs.push(db.on(R('me/' + u), v => {
     if (dead) return; M = v ? JSON.parse(v) : {}; if (S && M.rid === S.rid && S.ph === 'draw' && M.word && $('.word', root)) $('.word', root).innerHTML = `${esc(M.word)}<small>${esc(M.e || '')}</small>`;
-    if (M.ok && S && S.rid === M.rid && !S['_' + M.rid]) { S['_' + M.rid] = 1; stamp('정답!', `${M.ok}번째 · +${M.pt}점`); }
-    if (M.near) { const n = $('#nr', root); if (n) { n.textContent = `「${M.near}」 아까워요! 거의 맞았어요.`; n.hidden = false; clearTimeout(nearT); nearT = setTimeout(() => n.hidden = true, 3000); } }
+    if (M.early) early = { rid: M.rid, lv: M.elv, hint: M.early }; if (M.late && Date.now() - lateT > 3000) { lateT = Date.now(); toast('아깝다! 간발의 차이로 늦었어요.'); }
+    if (M.near && S && S.ph === 'draw') { lockEnd = 0; clock(); const n = $('#nr', root); if (n) { n.textContent = `「${M.near}」 아까워요! 거의 맞았어요.`; n.hidden = false; clearTimeout(nearT); nearT = setTimeout(() => n.hidden = true, 3000); } }
     render(); }));
   offs.push(db.on(R('pub'), v => { if (dead) return; if (!v) { if (S) { root.innerHTML = '<div class="mid"><h1>수업이 끝났어요</h1><p>오늘도 잘했어요!</p></div>'; stop(); store.set('in', null); } return; } S = JSON.parse(v); render(); clock(); }));
   publish(); const bye = db.here(R('on/' + u));
   return { stop() { stop(); bye(); } };
 }
-const podium = r => { const l = r.filter(p => p.k || p.s); return `<div class="pod">${[1, 0, 2].map(i => l[i] ? `<div class="r${i + 1}">${avatar(l[i].c, { nobg: 1 })}<b>${esc(l[i].n)}</b><span>${l[i].k}개 · ${l[i].s}점</span><i>${i + 1}</i></div>` : '<div></div>').join('')}</div>`; };
+const teamBar = ts => `<div class="tbar">${ts.map(t => `<span style="--cc:${t.c}">${t.name} <b>${t.s}</b></span>`).join('')}</div>`;
+const podium = r => { const l = r.filter(p => p.k || p.s); return `<div class="pod">${[1, 0, 2].map(i => l[i] ? `<div class="r${i + 1}">${avatar(l[i].c, { nobg: 1 })}<b>${esc(l[i].n)}</b><span>${l[i].s}점 · ${l[i].k}개</span><i>${i + 1}</i></div>` : '<div></div>').join('')}</div>`; };

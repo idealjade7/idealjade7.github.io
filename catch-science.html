@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,interactive-widget=resizes-content">
 <title>캐치 사이언스</title>
-<meta name="claude:search" content="과학 용어를 그림으로 그리고 친구들이 맞히는 중학교 단원 정리 게임. 선생님이 단원을 골라 방을 만들고 학생은 동물 캐릭터와 닉네임을 꾸며 입장한다. 글자 수와 초성 힌트, 순위, 그림 갤러리 투표가 있는 스케치 퀴즈.">
+<meta name="claude:search" content="과학 용어를 그림으로 그리고 친구들이 맞히는 중학교 단원 정리 게임. 선생님이 단원을 골라 방을 만들고 학생은 동물 캐릭터와 닉네임을 꾸며 입장한다. 가장 먼저 맞힌 사람이 점수를 얻고, 황금 문제, 연속 정답, 팀전, 초성 힌트, 그림 투표가 있는 스케치 퀴즈.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
@@ -57,7 +57,7 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}.wl{display:flex;
 .feed{overflow:auto;display:flex;flex-direction:column;gap:5px;font-size:15px}.feed p{overflow-wrap:anywhere}.feed b{margin-right:7px}.feed .ok{background:#d6f6df;color:#125c30;border-radius:8px;padding:2px 9px;font-weight:700}
 /* 선생님 화면 */
 .htop{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:12px 20px}.htop .rd{font:400 26px/1.1 var(--d)}.htop .rd small{display:block;font-size:15px;opacity:.9}
-.hmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,25vw,370px);gap:16px;padding:14px 20px 0}.hside{display:grid;grid-template-rows:auto minmax(0,2.3fr) minmax(0,1fr);gap:10px;min-height:0}.hside .card{padding:7px 12px;min-height:0;display:flex;flex-direction:column}.hside h3{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.hmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,25vw,370px);gap:16px;padding:14px 20px 0}.hside{display:grid;grid-template-rows:auto minmax(0,3.2fr) minmax(0,1fr);gap:10px;min-height:0}.hside .card{padding:7px 12px;min-height:0;display:flex;flex-direction:column}.hside h3{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .dr{flex-direction:row!important;align-items:center;gap:10px}.dr svg{width:44px;flex:none}.dr b{font:400 21px/1.1 var(--d);display:block;overflow-wrap:anywhere}.dr span{font-size:14px}
 .rk{overflow:auto;display:grid;gap:3px;align-content:start}.rk div{display:grid;grid-template-columns:26px 27px 1fr auto;gap:7px;align-items:center;font-weight:700;border-radius:9px;padding:1px 6px}.rk svg{width:27px;display:block}.rk div.t{background:#fff1bd}.rk em{font-style:normal;font-family:var(--d);font-size:19px}.rk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk .off{opacity:.45}
 .mini{border:2px solid var(--ink);border-radius:9px;background:#fff;font:700 13px/1 inherit;font-size:13px;padding:6px 9px;min-height:30px}
@@ -74,6 +74,15 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}.wl{display:flex;
 .end{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;max-width:1240px;margin:auto}.pod{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:8px;text-align:center}.pod svg{width:min(100%,150px);display:block;margin:auto}.pod b{font:400 22px/1.2 var(--d);display:block;overflow-wrap:anywhere}.pod div>i{display:grid;place-items:center;font:400 40px/1 var(--d);background:var(--y);color:var(--ink);border:4px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;margin-top:6px}.pod .r1 i{height:120px}.pod .r2 i{height:84px;background:var(--sky)}.pod .r3 i{height:58px;background:#ffb78a}
 .end .card{padding:16px}.end h2{font-size:24px;margin-bottom:8px}.best canvas{width:100%;aspect-ratio:4/3;border:3px solid var(--ink);border-radius:10px;display:block}.best p{font-weight:700;margin-top:8px;text-align:center}.rv{display:grid;gap:8px}.rv li{list-style:none}.rv{margin:0;padding:0}.rv b{font-size:17px}.rv em{font-style:normal;font-size:14px;color:var(--mut);margin-left:6px}.rv .low em{color:#b3261e;font-weight:700}.rv p{font-size:15px}
 @media(max-width:820px){.end{grid-template-columns:minmax(0,1fr)}.fin{padding:14px}.gal{grid-template-columns:1fr 1fr;gap:10px}}
+/* 경쟁 연출 */
+.game.gold{background:#ffc21f;color:var(--ink);--b2:#d99a00}.gold .ptb b,.gold .ptb span,.gold .word{color:#a81f16}.gold .word small{color:var(--ink)}.gold .bar i{background:var(--r)}.set>.big{position:sticky;bottom:12px;z-index:2}.game.last{background:#a81f2d;--b2:#7a1220}.game{transition:background .4s}
+.mulb{font:400 clamp(24px,4vw,40px)/1.2 var(--d);background:var(--y);color:var(--ink);border:4px solid var(--ink);border-radius:16px;padding:6px 20px;animation:st .45s cubic-bezier(.2,1.6,.4,1);justify-self:center;display:inline-block}
+.ptb{font-weight:700;text-align:center;font-size:16px;margin-top:4px}.ptb b{font:400 26px/1 var(--d);color:var(--y)}.ptb span{display:block;color:var(--y)}
+.tm{display:inline-block;font:400 15px/1.3 var(--d);background:var(--cc);color:var(--ink);border:2px solid var(--ink);border-radius:9px;padding:1px 9px}.mid .tm{font-size:22px;padding:4px 16px}
+.tbar{display:flex;gap:6px;margin-bottom:8px}.tbar span{flex:1;background:var(--cc);color:var(--ink);border:2px solid var(--ink);border-radius:10px;text-align:center;font:400 15px/1.2 var(--d);padding:4px 2px}.tbar b{display:block;font-size:24px;font-weight:400}.hside .tbar{margin-bottom:5px}.hside .tbar b{display:inline;font-size:20px;margin-left:3px}.fin .tbar{max-width:720px;margin:0 auto 18px}.fin .tbar span{font-size:20px;padding:8px}.fin .tbar b{font-size:38px}
+.rk em small{font:500 12px/1 "Noto Sans KR",sans-serif;margin-left:5px;color:var(--mut)}.rk .fl{width:17px;display:inline-block;vertical-align:-3px;margin-left:4px}.aud .hot::before{content:"";position:absolute;inset:-6px 6px 0;background:radial-gradient(#ffd23f,#ff6b2c 45%,transparent 70%);z-index:0;animation:fk .3s infinite alternate}.aud .hot svg{position:relative}@keyframes fk{to{transform:scale(1.12)}}
+.cut{position:absolute;inset:0;z-index:40;display:grid;place-items:center;overflow:hidden;background:var(--cc,var(--y));color:var(--ink);animation:ci .22s ease-out,co .3s 2.3s forwards}.cut .rays{position:absolute;width:260vmax;height:260vmax;left:50%;top:50%;translate:-50% -50%;fill:#fff;opacity:.45;animation:rt 14s linear infinite}@keyframes rt{to{transform:rotate(360deg)}}@keyframes ci{from{clip-path:circle(0)}to{clip-path:circle(100%)}}@keyframes co{to{opacity:0}}
+.cin{position:relative;text-align:center;padding:10px;animation:st .5s cubic-bezier(.2,1.6,.4,1);transform:none}.cin .cav{position:relative;height:min(42vh,330px);display:grid;place-items:center}.cin .cav svg{height:min(42vh,330px);position:relative}.cin .cav .fl{position:absolute;height:118%;top:-22%;animation:fk .25s infinite alternate}.cin>b{display:block;font:400 clamp(38px,8vw,92px)/1.1 var(--d);overflow-wrap:anywhere}.ctg{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}.ctg>*{font:400 clamp(18px,2.6vw,30px)/1.2 var(--d);border:3px solid var(--ink);border-radius:12px;padding:5px 16px;background:#fff}.ctg i{background:var(--r);color:#fff}.cin p{font-size:clamp(17px,2vw,24px);font-weight:700}
 /* 학생 화면 */
 .stop{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 10px;flex:none}.stop .rd{font:400 18px/1.15 var(--d)}.stop .clock{font-size:24px;padding:8px 10px;min-width:56px}.stop .tiles i{font-size:clamp(17px,min(5.4vw,4.4vh),34px);border-width:2px}.stop .tiles{gap:4px}.word{font:400 clamp(24px,6vw,38px)/1.1 var(--d);text-align:center;color:var(--y)}.word small{display:block;font:500 14px/1.35 "Noto Sans KR","Malgun Gothic",sans-serif;color:#fff}
 .sbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 10px}.sbody .cvb{flex:1 1 75vw;max-height:76vw;min-height:90px}.sbody   .chat{flex:1 0 104px;display:flex;flex-direction:column;gap:8px}.sbody .feed{flex:1;background:#fff;color:var(--ink);border-radius:12px;padding:8px 12px;min-height:0}.ans{display:grid;grid-template-columns:1fr auto;gap:8px;flex:none}.ans .btn{box-shadow:none}.anc{flex:none;background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:16px;padding:10px 14px;text-align:center;animation:pop .3s}.anc h2{font-size:28px}.anc p{font-size:15px;margin-top:2px}.near{background:var(--y);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700;text-align:center;flex:none}
@@ -102,7 +111,16 @@ const WORD_SRC = {
 증강 현실|3|실제 모습 위에 가상의 정보를 겹쳐 보여 주는 기술|AR
 화석 연료|2|석탄, 석유, 천연가스처럼 오래전 생물에서 만들어진 연료
 태양광 발전|1|태양의 빛에너지를 전기 에너지로 바꾸는 발전
-분리배출|1|자원을 다시 쓰도록 쓰레기를 종류별로 나누어 버리는 일`,
+분리배출|1|자원을 다시 쓰도록 쓰레기를 종류별로 나누어 버리는 일
+문제 인식|3|관찰한 현상에서 의문을 갖고 탐구할 질문을 분명히 하는 단계
+결과 해석|3|탐구에서 얻은 자료를 표나 그래프로 정리하고 의미를 찾는 단계
+결론 도출|3|탐구 결과로부터 가설이 맞는지 판단하는 단계
+지속가능한 삶|3|미래 세대가 쓸 자원과 환경을 해치지 않으면서 현재의 필요를 채우는 삶|지속 가능한 삶
+3D 프린터|2|설계도에 따라 재료를 쌓아 입체 모양을 만드는 기계|3d프린터
+자율 주행 자동차|1|운전자가 조작하지 않아도 스스로 주변을 살피며 달리는 자동차|자율주행차
+미디어 아트|3|영상이나 디지털 기술로 표현하는 예술
+로봇|1|사람이 하는 일을 대신하거나 도와주는 기계
+스마트폰|1|인터넷과 여러 앱을 쓸 수 있는 휴대 전화`,
 "중1|Ⅱ 생물의 구성과 다양성": `
 세포|1|생물을 이루는 기본 단위
 세포막|2|세포를 둘러싸고 물질의 출입을 조절하는 얇은 막
@@ -117,7 +135,17 @@ const WORD_SRC = {
 고사리|1|꽃이 피지 않고 포자로 번식하는 식물
 버섯|1|균계에 속하며 몸이 균사로 이루어진 생물
 현미경|1|작은 물체를 크게 확대해 관찰하는 도구
-서식지 파괴|2|생물이 사는 곳이 망가지는 일로, 생물다양성이 줄어드는 가장 큰 원인`,
+서식지 파괴|2|생물이 사는 곳이 망가지는 일로, 생물다양성이 줄어드는 가장 큰 원인
+핵|2|유전 물질이 들어 있고 세포의 생명활동을 조절하는 곳
+조직|3|모양과 기능이 비슷한 세포가 모인 것
+기관|2|여러 조직이 모여 고유한 모양과 기능을 갖춘 것
+기관계|3|동물에서 관련된 기능을 하는 기관이 모인 단계
+조직계|3|식물에서 여러 조직이 모여 일정한 기능을 하는 단계
+균계|2|버섯과 곰팡이처럼 핵이 있고 몸이 대부분 균사로 이루어진 생물 무리
+식물계|2|광합성을 하고 세포벽이 있는 다세포 생물 무리
+동물계|1|다른 생물을 먹이로 삼고 세포벽이 없는 다세포 생물 무리
+원핵생물계|3|핵막으로 둘러싸인 뚜렷한 핵이 없는 생물 무리
+짚신벌레|2|원생생물계에 속하는 짚신 모양의 단세포 생물`,
 "중1|Ⅲ 열": `
 온도|1|물체의 차고 뜨거운 정도를 숫자로 나타낸 것
 온도계|1|온도를 재는 도구
@@ -130,7 +158,15 @@ const WORD_SRC = {
 단열|2|물체 사이에서 열이 이동하지 못하게 막는 것
 난로|1|주변을 따뜻하게 하며 복사와 대류로 열을 전하는 기구
 에어컨|1|찬 공기가 아래로 내려오므로 위쪽에 설치하는 냉방 기구
-보온병|1|열의 이동을 막아 온도를 오래 유지하는 병`,
+보온병|1|열의 이동을 막아 온도를 오래 유지하는 병
+바이메탈|3|열팽창 정도가 다른 두 금속을 붙여 온도에 따라 휘어지게 만든 장치
+열량|3|온도가 다른 물체 사이에서 이동하는 열의 양
+알코올 온도계|1|온도에 따라 액체의 부피가 변하는 성질로 온도를 재는 도구
+이중창|2|유리 사이의 공기층으로 열의 이동을 막는 창
+열화상 카메라|2|물체가 복사하는 열을 이용해 온도 분포를 색으로 보여 주는 장치
+다리 이음매|2|여름에 다리가 열팽창할 것을 대비해 만든 틈
+냄비|1|열이 잘 전도되도록 금속으로 만든 조리 도구
+주전자|1|물을 끓일 때 대류가 일어나는 모습을 떠올릴 수 있는 도구`,
 "중1|Ⅳ 물질의 상태 변화": `
 확산|2|입자가 스스로 운동해 퍼져 나가는 현상
 증발|2|액체 표면에서 액체가 기체로 변하는 현상
@@ -146,7 +182,15 @@ const WORD_SRC = {
 얼음|1|물이 응고하여 고체가 된 것
 촛농|2|초가 융해해 흘러내리다가 다시 응고한 것
 이슬|2|공기 중의 수증기가 액화해 맺힌 물방울
-향수|1|입자의 확산으로 멀리서도 냄새를 맡을 수 있는 물질`,
+향수|1|입자의 확산으로 멀리서도 냄새를 맡을 수 있는 물질
+부피|2|물질이 차지하는 공간의 크기로, 상태가 변하면 달라지는 양
+입자 배열|3|물질의 상태에 따라 규칙적이거나 불규칙하게 달라지는 입자의 늘어선 모습
+냉장고|1|냉매가 기화할 때 열을 흡수하는 것을 이용해 안을 차갑게 하는 기구
+냉매|3|기화와 액화를 되풀이하며 열을 옮기는 물질
+수증기|2|물이 기체 상태로 변한 것
+서리|2|공기 중의 수증기가 바로 얼음으로 승화해 물체에 붙은 것
+아이스크림|1|주위에서 열을 흡수해 녹으며 융해하는 간식
+이글루|1|물이 응고할 때 내놓는 열로 안을 따뜻하게 하기도 하는 얼음집`,
 "중1|Ⅴ 힘의 작용": `
 중력|1|지구가 물체를 당기는 힘
 무게|2|물체에 작용하는 중력의 크기
@@ -161,7 +205,15 @@ const WORD_SRC = {
 구명조끼|1|부력을 이용해 몸을 물에 뜨게 하는 옷
 잠수함|1|물을 넣고 빼면서 무게를 조절해 가라앉거나 떠오르는 배
 사과|1|떨어지는 모습으로 중력을 떠올리게 하는 과일
-미끄럼틀|1|마찰력이 작을수록 더 잘 내려오는 놀이 기구`,
+미끄럼틀|1|마찰력이 작을수록 더 잘 내려오는 놀이 기구
+힘|2|물체의 모양이나 운동 상태를 변하게 하는 원인
+작용점|3|힘이 물체에 작용하는 지점
+접촉면|2|두 물체가 서로 맞닿은 면
+뉴턴|3|힘의 단위 N에 이름이 쓰인 과학자
+장대높이뛰기|2|장대의 탄성력을 이용해 높이 뛰어넘는 운동
+트램펄린|1|탄성력으로 몸이 위로 튀어 오르는 기구
+활|1|휘어진 활대의 탄성력으로 화살을 쏘는 도구
+달|1|중력이 지구의 약 6분의 1인 곳`,
 "중1|Ⅵ 기체의 성질": `
 압력|2|일정한 넓이에 수직으로 작용하는 힘의 크기
 기압|2|공기가 누르는 압력
@@ -174,7 +226,12 @@ const WORD_SRC = {
 타이어|1|속에 든 공기의 압력으로 차의 무게를 버티는 바퀴
 하이힐|1|바닥에 닿는 넓이가 좁아 큰 압력을 주는 신발
 스키|1|닿는 넓이를 넓혀 눈에 가하는 압력을 줄인 도구
-비눗방울|1|안팎의 기체 압력이 균형을 이루며 떠다니는 얇은 막`,
+비눗방울|1|안팎의 기체 압력이 균형을 이루며 떠다니는 얇은 막
+기체 입자|2|끊임없이 스스로 움직이며 용기 벽에 충돌해 압력을 만드는 입자
+피스톤|2|실린더 안에서 움직이며 기체의 부피를 바꾸는 부품
+잠수부|1|내뿜은 공기 방울이 수면으로 올라갈수록 커지는 모습을 보는 사람
+과자 봉지|1|높은 산에 올라가면 바깥 기압이 낮아져 부풀어 오르는 물체
+빨대|1|안쪽 압력이 낮아지면 음료수가 올라오는 도구`,
 "중1|Ⅶ 태양계": `
 수성|2|태양에서 가장 가깝고 크기가 가장 작은 행성
 금성|2|두꺼운 이산화 탄소 대기가 있고 가장 밝게 보이는 행성
@@ -194,7 +251,14 @@ const WORD_SRC = {
 보름달|1|음력 15일 무렵 둥글게 보이는 달|망
 상현달|2|음력 7~8일 무렵 오른쪽 반원이 보이는 달
 지구의 자전|3|지구가 자전축을 중심으로 하루에 한 바퀴 도는 운동|자전
-지구의 공전|3|지구가 태양을 중심으로 일 년에 한 바퀴 도는 운동|공전`,
+지구의 공전|3|지구가 태양을 중심으로 일 년에 한 바퀴 도는 운동|공전
+광구|3|우리 눈에 둥글게 보이는 태양의 표면
+쌀알 무늬|2|광구 아래의 대류 때문에 나타나는 쌀알 모양의 무늬
+채층|3|광구 바로 위에 있는 얇고 붉은 대기층
+하현달|2|음력 22~23일 무렵 왼쪽 반원이 보이는 달
+일주 운동|3|천체가 지구의 자전 때문에 하루에 한 바퀴 도는 것처럼 보이는 운동
+왜소 행성|3|태양 주위를 돌고 둥글지만 자기 궤도 주변에서 지배적이지 않은 천체
+위성|2|행성 주위를 도는 천체`,
 "중2|Ⅰ 물질의 특성": `
 부피|2|물질이 차지하는 공간의 크기
 밀도|3|단위 부피에 해당하는 물질의 질량
@@ -211,7 +275,14 @@ const WORD_SRC = {
 거름|2|액체에 녹지 않는 고체를 거름종이로 걸러 내는 방법|거르기
 증류탑|3|끓는점 차를 이용해 원유를 여러 성분으로 나누는 장치
 바닷물|1|물에 소금 등 여러 물질이 섞인 혼합물
-압력솥|1|안의 압력을 높여 물의 끓는점을 높이는 솥`,
+압력솥|1|안의 압력을 높여 물의 끓는점을 높이는 솥
+용매|3|다른 물질을 녹이는 물질
+용질|3|다른 물질에 녹는 물질
+포화 용액|3|어떤 온도에서 용질이 최대로 녹아 더 이상 녹지 않는 용액
+원유|2|증류탑에서 끓는점 차로 분리하는, 땅속에서 뽑아낸 그대로의 석유
+식용유|1|물보다 밀도가 작아 물 위에 뜨는 액체
+소금|1|바닷물에서 물을 증발시켜 얻는 고체
+거름종이|1|액체에 녹지 않은 고체를 걸러 낼 때 쓰는 종이`,
 "중2|Ⅱ 지권의 변화": `
 지각|2|암석으로 이루어진 지구의 가장 바깥층
 맨틀|2|지각 아래에 있으며 지구 전체 부피의 대부분을 차지하는 층
@@ -231,7 +302,17 @@ const WORD_SRC = {
 대륙 이동설|3|하나였던 대륙이 갈라지고 이동해 지금의 분포가 되었다는 학설
 석회 동굴|2|지하수가 석회암을 녹여 만들어진 동굴
 조흔색|3|광물을 조흔판에 긁었을 때 나타나는 가루의 색
-자철석|2|자성이 있어 클립을 끌어당기는 광물`,
+자철석|2|자성이 있어 클립을 끌어당기는 광물
+광물|2|암석을 이루는 알갱이
+화성암|2|마그마가 식어서 굳은 암석
+사암|3|주로 모래가 쌓여 굳은 퇴적암
+석회암|3|석회질 물질이나 생물의 유해가 쌓여 굳은 퇴적암
+대리암|3|석회암이 열과 압력을 받아 변한 암석
+편마암|3|어둡고 밝은 줄무늬가 나타나는 변성암
+기권|2|지구를 둘러싸고 있는 대기
+수권|2|바닷물, 빙하, 지하수, 강물 등 지구에 있는 물
+빙하|1|눈이 쌓이고 다져져 만들어진 거대한 얼음덩어리
+베게너|3|대륙 이동설을 주장한 과학자`,
 "중2|Ⅲ 빛과 파동": `
 빛의 반사|2|빛이 물체의 표면에 부딪혀 되돌아 나오는 현상|반사
 빛의 굴절|2|빛이 서로 다른 물질의 경계면에서 꺾이는 현상|굴절
@@ -247,7 +328,14 @@ const WORD_SRC = {
 진동수|3|1초 동안 진동하는 횟수
 빛의 삼원색|1|빨간색, 초록색, 파란색 빛
 무지개|1|공기 중 물방울이 햇빛을 여러 색으로 나누어 생기는 것
-돋보기|1|볼록 렌즈로 가까운 물체를 크게 보는 도구`,
+돋보기|1|볼록 렌즈로 가까운 물체를 크게 보는 도구
+프리즘|1|햇빛을 여러 가지 색의 빛으로 나누는 삼각기둥 모양의 유리
+평면거울|1|물체와 크기가 같고 좌우가 바뀌어 보이는 상이 생기는 거울|평면 거울
+입사각|3|들어오는 빛과 법선이 이루는 각
+반사각|3|반사된 빛과 법선이 이루는 각
+파형|3|파동의 모양으로, 소리의 맵시를 결정하는 것
+골|3|파동에서 가장 낮은 곳
+소리|1|물체의 진동이 공기 등을 통해 전달되는 파동`,
 "중2|Ⅳ 물질의 구성": `
 원소|3|더 이상 다른 물질로 분해되지 않는, 물질을 이루는 기본 성분
 원자|2|물질을 이루는 기본 입자
@@ -262,7 +350,15 @@ const WORD_SRC = {
 물 분자|1|산소 원자 1개와 수소 원자 2개로 이루어진 분자
 이산화 탄소|2|탄소 원자 1개와 산소 원자 2개로 이루어진 물질
 염화 나트륨|2|나트륨 이온과 염화 이온으로 이루어진 소금의 주성분|소금
-불꽃 반응|2|금속 원소가 든 물질을 겉불꽃에 넣으면 특정한 색이 나타나는 반응|불꽃 반응색`,
+불꽃 반응|2|금속 원소가 든 물질을 겉불꽃에 넣으면 특정한 색이 나타나는 반응|불꽃 반응색
+수소|2|원소 기호가 H이고 가장 가벼운 원소
+산소|2|원소 기호가 O이고 호흡과 연소에 필요한 원소
+탄소|2|원소 기호가 C이고 숯과 다이아몬드를 이루는 원소
+나트륨|3|원소 기호가 Na이고 불꽃 반응색이 노란색인 원소
+중성자|3|원자핵 속에 있고 전하를 띠지 않는 입자
+화합물|3|두 가지 이상의 원소가 결합해 만들어진 순물질
+헬륨|1|원소 기호가 He이고 공기보다 가벼워 풍선에 넣는 기체
+금|1|원소 기호가 Au이고 노란 광택이 나는 금속 원소`,
 "중2|Ⅴ 식물과 에너지": `
 광합성|1|식물이 빛에너지로 물과 이산화 탄소를 이용해 양분을 만드는 과정
 엽록체|2|광합성이 일어나는 초록색 구조
@@ -277,7 +373,15 @@ const WORD_SRC = {
 호흡|2|양분을 분해해 생명활동에 필요한 에너지를 얻는 과정
 뿌리|1|흙 속의 물을 흡수하는 식물의 기관
 감자|1|광합성으로 만든 양분을 녹말로 저장한 줄기
-사과|1|광합성으로 만든 양분을 열매에 저장한 과일`,
+사과|1|광합성으로 만든 양분을 열매에 저장한 과일
+이산화 탄소|2|광합성에 필요하고 기공으로 흡수되는 기체
+포도당|3|광합성으로 처음 만들어지는 양분
+설탕|1|녹말이 바뀌어 체관을 통해 이동하는 양분
+공변세포|3|기공을 둘러싸고 기공을 열고 닫는 세포
+BTB 용액|3|이산화 탄소의 양에 따라 색이 변하는 용액|비티비 용액,BTB
+잎|1|광합성이 활발하게 일어나는 식물의 기관
+줄기|1|물관과 체관이 지나고 식물을 지탱하는 기관
+열매|1|식물이 만든 양분이 저장되는 기관`,
 "중2|Ⅵ 동물과 에너지": `
 소화|2|크기가 큰 영양소를 몸이 흡수할 수 있도록 작게 분해하는 과정
 아밀레이스|3|침 속에 들어 있으며 녹말을 분해하는 소화 효소
@@ -294,7 +398,18 @@ const WORD_SRC = {
 허파꽈리|2|폐를 이루는 작은 공기주머니로, 기체가 교환되는 곳|폐포
 콩팥|1|혈액 속 노폐물을 걸러 오줌을 만드는 강낭콩 모양 기관|신장
 방광|2|콩팥에서 만든 오줌을 모아 두는 곳
-탄수화물|1|밥, 빵, 국수에 많고 주로 에너지원으로 쓰이는 영양소`,
+탄수화물|1|밥, 빵, 국수에 많고 주로 에너지원으로 쓰이는 영양소
+단백질|2|몸을 구성하고 고기, 달걀, 콩에 많은 영양소
+지방|2|기름과 버터에 많고 같은 양일 때 에너지를 가장 많이 내는 영양소
+포도당|3|녹말이 최종적으로 분해되어 흡수되는 영양소
+좌심방|3|폐를 지나온 혈액이 폐정맥을 통해 들어오는 심장의 부분
+우심방|3|온몸을 돌고 온 혈액이 대정맥을 통해 들어오는 심장의 부분
+우심실|3|폐로 혈액을 내보내는 심장의 부분
+혈장|3|혈액의 액체 성분으로 영양소와 노폐물 등을 운반하는 것
+위|2|펩신이 단백질을 분해하는 주머니 모양의 소화 기관
+작은창자|1|융털이 있어 영양소를 흡수하는 긴 소화 기관
+폐|1|수많은 허파꽈리로 이루어져 기체를 교환하는 기관|허파
+갈비뼈|1|가로막과 함께 움직이며 숨쉬기를 돕는 뼈`,
 "중2|Ⅶ 전기와 자기": `
 마찰 전기|1|서로 다른 물체를 문지를 때 전자가 이동해 생기는 전기|정전기
 전류|2|전하의 흐름
@@ -311,7 +426,15 @@ const WORD_SRC = {
 전동기|2|자기장 속 코일이 받는 힘으로 회전하는 장치|모터
 선풍기|1|전동기를 이용해 날개를 돌려 바람을 만드는 기구
 전구|1|전기 에너지를 빛에너지로 바꾸는 기구
-번개|1|구름에 쌓인 전하가 한꺼번에 이동하며 생기는 현상`,
+번개|1|구름에 쌓인 전하가 한꺼번에 이동하며 생기는 현상
+전자|2|음전하를 띠고 도선 속을 이동해 전류를 흐르게 하는 입자
+대전|3|물체가 전기를 띠는 현상
+정전기 유도|3|대전체를 가까이 할 때 금속의 양 끝이 서로 다른 전하를 띠는 현상
+검전기|2|금속박이 벌어지는 정도로 물체의 대전 여부를 알아보는 기구
+코일|2|도선을 원통 모양으로 여러 번 감은 것
+옴의 법칙|3|전류의 세기는 전압에 비례하고 저항에 반비례한다는 법칙
+스피커|1|자기장 속 코일의 진동으로 소리를 내는 기구
+도선|1|전류가 흐르도록 금속으로 만든 줄|전선`,
 "중2|Ⅷ 별과 우주": `
 연주 시차|3|지구가 공전하면서 생기는 별의 시차의 절반
 겉보기 등급|3|맨눈으로 보이는 밝기를 나타낸 등급
@@ -328,7 +451,15 @@ const WORD_SRC = {
 인공위성|1|지구 주위를 돌도록 쏘아 올린 장치
 우주 정거장|2|사람이 머물며 실험할 수 있게 만든 우주 구조물|국제 우주 정거장
 로켓|1|연료를 태워 가스를 내뿜으며 우주로 날아가는 장치
-태양|1|태양계에서 스스로 빛을 내는 유일한 별`,
+태양|1|태양계에서 스스로 빛을 내는 유일한 별
+은하|2|수많은 별과 성단, 성운 등이 모인 거대한 천체 집단
+성단|2|많은 별이 무리 지어 모여 있는 집단
+방출 성운|3|주위의 별에서 에너지를 받아 스스로 빛을 내는 성운
+반사 성운|3|주위의 별빛을 반사해 밝게 보이는 성운
+나선팔|2|우리은하 중심에서 휘어져 뻗어 나온 팔 모양의 구조
+광년|3|빛이 1년 동안 이동하는 거리
+북극성|1|북쪽 하늘에서 거의 움직이지 않는 것처럼 보이는 별
+누리호|1|우리나라 기술로 만든 우주 발사체`,
 "중3|Ⅰ 화학 반응의 규칙과 에너지 변화": `
 물리 변화|3|물질의 성질은 변하지 않고 모양이나 상태가 변하는 현상
 화학 변화|3|어떤 물질이 성질이 다른 새로운 물질로 변하는 현상
@@ -343,7 +474,14 @@ const WORD_SRC = {
 앙금|3|두 수용액이 반응해 생기는 물에 녹지 않는 물질
 녹슨 못|1|철이 산소, 물과 반응해 성질이 달라진 물체
 달걀프라이|1|달걀이 익어 성질이 변한 화학 변화의 예|계란프라이,달걀 프라이
-잘게 자른 종이|1|모양만 변하고 성질은 그대로인 물리 변화의 예`,
+잘게 자른 종이|1|모양만 변하고 성질은 그대로인 물리 변화의 예
+기체 반응 법칙|3|온도와 압력이 일정할 때 반응하는 기체와 생성되는 기체의 부피 사이에 간단한 정수비가 있다는 법칙|기체 반응의 법칙
+반응물|3|화학 반응에 참여하는 물질
+생성물|3|화학 반응으로 새로 만들어지는 물질
+화합물|3|두 가지 이상의 원소가 결합해 만들어진 순물질
+앙금 생성 반응|2|두 수용액을 섞을 때 물에 녹지 않는 물질이 생기는 반응
+광합성|1|빛에너지를 흡수해 일어나는 화학 변화
+양초|1|타면서 빛과 열을 내는 연소의 예`,
 "중3|Ⅱ 기권과 날씨": `
 대류권|2|기상 현상이 나타나고 높이 올라갈수록 기온이 낮아지는 층
 성층권|2|오존층이 있고 높이 올라갈수록 기온이 높아지는 층
@@ -360,7 +498,18 @@ const WORD_SRC = {
 고기압|2|주위보다 기압이 높고 하강 기류가 있어 날씨가 맑은 곳
 저기압|2|주위보다 기압이 낮고 상승 기류가 있어 날씨가 흐린 곳
 태풍|1|열대 해상에서 생겨 강한 바람과 많은 비를 몰고 오는 저기압
-해풍|2|낮에 바다에서 육지로 부는 바람`,
+해풍|2|낮에 바다에서 육지로 부는 바람
+중간권|3|대류는 일어나지만 수증기가 거의 없어 기상 현상이 없는 층
+열권|3|높이 올라갈수록 기온이 높아지고 공기가 매우 희박한 층
+오존층|2|성층권에서 태양의 자외선을 흡수하는 층
+정체 전선|2|세력이 비슷한 두 기단이 한곳에 오래 머물러 생기는 전선
+시베리아 기단|3|우리나라 겨울 날씨에 영향을 주는 차고 건조한 기단
+북태평양 기단|3|우리나라 여름 날씨에 영향을 주는 덥고 습한 기단
+응결|3|공기 중의 수증기가 물방울로 변하는 현상
+육풍|2|밤에 육지에서 바다로 부는 바람
+상대 습도|3|포화 수증기량에 대한 실제 수증기량의 비율을 백분율로 나타낸 것
+비|1|구름 속 물방울이나 녹은 얼음 알갱이가 떨어지는 것
+눈|1|구름 속 얼음 알갱이가 녹지 않고 떨어지는 것`,
 "중3|Ⅲ 운동과 에너지": `
 등속 운동|2|시간에 따라 속력이 변하지 않는 운동|등속운동
 자유 낙하 운동|2|정지해 있던 물체가 중력만 받아 아래로 떨어지는 운동|자유 낙하,자유낙하
@@ -373,7 +522,15 @@ const WORD_SRC = {
 볼링공|1|핀을 쓰러뜨리는 일을 할 수 있는, 운동 에너지를 가진 물체
 스카이다이빙|1|비행기에서 뛰어내려 중력을 받아 떨어지는 운동
 말뚝박기|2|높은 곳의 추가 떨어지며 말뚝을 박는 일을 하는 것
-역도|1|바벨에 힘을 주어 위로 들어 올리며 일을 하는 운동`,
+역도|1|바벨에 힘을 주어 위로 들어 올리며 일을 하는 운동
+일|3|물체에 힘을 작용해 힘의 방향으로 물체를 이동시키는 것
+중력|2|지구가 물체를 당기는 힘
+질량|2|장소가 달라져도 변하지 않는 물체의 고유한 양
+평균 속력|3|전체 이동 거리를 걸린 시간으로 나눈 값
+진공|3|공기가 없어 깃털과 쇠구슬이 동시에 떨어지는 상태
+깃털|1|공기 중에서는 공기 저항 때문에 천천히 떨어지는 물체
+쇠구슬|1|진공에서 깃털과 동시에 떨어지는 무거운 물체
+수레|1|밀거나 끌어서 운동 에너지를 실험하는 바퀴 달린 도구`,
 "중3|Ⅳ 자극과 반응": `
 망막|2|상이 맺히고 시각 세포가 있는 눈의 막
 홍채|2|동공의 크기를 조절해 눈으로 들어오는 빛의 양을 조절하는 부분
@@ -390,7 +547,18 @@ const WORD_SRC = {
 무조건 반사|2|대뇌의 판단 없이 무의식적으로 빠르게 일어나는 반응
 호르몬|3|내분비샘에서 만들어져 혈액을 따라 이동하며 몸의 기능을 조절하는 물질
 인슐린|3|이자에서 분비되어 혈당량을 낮추는 호르몬
-항상성|3|환경이 변해도 몸의 상태를 일정하게 유지하려는 성질`,
+항상성|3|환경이 변해도 몸의 상태를 일정하게 유지하려는 성질
+각막|3|눈의 가장 앞을 덮고 있는 투명한 막
+동공|1|홍채 가운데에 있고 빛이 들어가는 구멍
+간뇌|3|체온과 체액의 농도 등을 일정하게 유지하는 뇌의 부분
+중간뇌|3|눈의 움직임과 동공의 크기를 조절하는 뇌의 부분
+연수|3|심장 박동, 호흡, 소화 운동 등을 조절하는 뇌의 부분
+감각 뉴런|3|감각 기관에서 받은 자극을 뇌와 척수로 전달하는 뉴런
+연합 뉴런|3|뇌와 척수를 이루고 자극을 판단해 명령을 내리는 뉴런
+운동 뉴런|3|뇌와 척수의 명령을 반응 기관으로 전달하는 뉴런
+귓속뼈|2|고막의 진동을 크게 만들어 달팽이관으로 전달하는 작은 뼈
+귀인두관|3|고막 안쪽과 바깥쪽의 압력을 같게 조절하는 관
+무릎 반사|1|무릎 아래를 치면 다리가 저절로 올라가는 반응`,
 "중3|Ⅴ 생식과 유전": `
 염색체|1|세포가 분열할 때 나타나는 막대 모양 구조로, DNA와 단백질로 이루어진 것
 DNA|1|유전 정보를 담고 있는 이중 나선 모양의 물질|디엔에이
@@ -408,7 +576,17 @@ DNA|1|유전 정보를 담고 있는 이중 나선 모양의 물질|디엔에이
 가계도|2|한 집안의 유전 형질을 그림으로 나타낸 것
 쌍꺼풀|1|사람에게서 나타나는 유전 형질의 하나
 혈액형|2|A형, B형, AB형, O형으로 나타나는 유전 형질|ABO식 혈액형
-색맹|2|유전자가 X 염색체에 있는 대표적인 반성유전 형질|적록 색맹`,
+색맹|2|유전자가 X 염색체에 있는 대표적인 반성유전 형질|적록 색맹
+유전자|2|DNA에서 유전 정보를 담고 있는 특정한 부분
+대립 형질|3|둥근 것과 주름진 것처럼 서로 뚜렷하게 구별되는 형질
+표현형|3|겉으로 드러나는 형질
+순종|3|한 형질을 나타내는 유전자의 구성이 같은 개체
+잡종|3|한 형질을 나타내는 유전자의 구성이 다른 개체
+열성|3|대립 형질이 다른 순종을 교배했을 때 자손 1대에 나타나지 않는 형질
+수란관|3|난자가 이동하고 수정이 일어나는 관
+난자|1|양분을 저장하고 있어 크기가 큰 여성의 생식세포
+정자|1|꼬리가 있어 스스로 움직이는 남성의 생식세포
+쌍둥이|1|유전과 환경의 영향을 비교하는 연구에 도움이 되는 형제자매`,
 "중3|Ⅵ 에너지 전환과 보존": `
 역학적 에너지|3|물체가 가진 위치 에너지와 운동 에너지의 합
 에너지 전환|3|에너지가 한 형태에서 다른 형태로 바뀌는 것
@@ -426,7 +604,13 @@ DNA|1|유전 정보를 담고 있는 이중 나선 모양의 물질|디엔에이
 수력 발전|1|높은 곳의 물이 가진 위치 에너지로 전기를 만드는 방법|수력 발전소
 풍력 발전|1|바람의 운동 에너지로 전기를 만드는 방법|풍력 발전기
 LED 전등|2|전기 에너지를 빛에너지로 효율 좋게 바꾸는 조명|LED
-세탁기|1|전기 에너지를 주로 운동 에너지로 바꾸는 가전제품`,
+세탁기|1|전기 에너지를 주로 운동 에너지로 바꾸는 가전제품
+운동 에너지|3|운동하는 물체가 가진 에너지
+전기 에너지|2|전류가 흐를 때 공급되는 에너지
+전력량|3|전기 기구가 일정 시간 동안 사용한 전기 에너지의 양
+진자|1|위치 에너지와 운동 에너지가 번갈아 전환되며 흔들리는 물체
+손발전기|2|손잡이를 돌려 전자기 유도로 전기를 만드는 기구
+선풍기|1|전기 에너지를 운동 에너지로 바꾸는 가전제품`,
 "중3|Ⅶ 별과 우주": `
 연주 시차|3|지구가 공전하면서 생기는 별의 시차의 절반
 겉보기 등급|3|맨눈으로 보이는 밝기를 나타낸 등급
@@ -444,7 +628,16 @@ LED 전등|2|전기 에너지를 빛에너지로 효율 좋게 바꾸는 조명|
 인공위성|1|지구 주위를 돌도록 쏘아 올린 장치
 우주 망원경|1|대기의 영향을 받지 않도록 우주에 띄운 망원경
 우주 쓰레기|2|우주에 버려져 지구 주위를 떠도는 인공 물체의 조각
-로켓|1|연료를 태워 가스를 내뿜으며 우주로 날아가는 장치`
+로켓|1|연료를 태워 가스를 내뿜으며 우주로 날아가는 장치
+은하|2|수많은 별과 성단, 성운 등이 모인 거대한 천체 집단
+성단|2|많은 별이 무리 지어 모여 있는 집단
+반사 성운|3|주위의 별빛을 반사해 밝게 보이는 성운
+나선팔|2|우리은하 중심에서 휘어져 뻗어 나온 팔 모양의 구조
+광년|3|빛이 1년 동안 이동하는 거리
+스핀오프|3|우주 탐사를 위해 개발한 기술을 일상생활에 활용하는 것
+스푸트니크 1호|3|1957년에 발사된 세계 최초의 인공위성|스푸트니크
+아폴로 11호|2|1969년에 사람을 처음으로 달에 착륙시킨 우주선|아폴로
+태양|1|우리은하의 나선팔에 있는, 지구에서 가장 가까운 별`
 };
 const UNITS = Object.keys(WORD_SRC).map(k=>({key:k, grade:k.split('|')[0], name:k.split('|')[1],
   words: WORD_SRC[k].trim().split('\n').map(l=>{const [w,lv,e,al]=l.split('|');return {w:w.trim(),lv:+lv,e:e.trim(),al:al?al.split(',').map(s=>s.trim()):[],unit:k}})}));
@@ -627,6 +820,7 @@ async function FireDB(url = DB_URL, node = DB_NODE) {
 // ───── game.js
 // 게임 진행 — 선생님 화면에서만 돌아요. 정답은 그리는 학생에게만 따로 보내고, 나머지에게는 힌트만 보내요.
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const iga = n => { const c = n.slice(-1); return esc(n) + (c >= '가' && c <= '힣' && (c.charCodeAt(0) - 0xAC00) % 28 ? '이' : '가'); };   // 하늘이, 바다가
 const isH = c => c >= '가' && c <= '힣';
 const choOf = c => isH(c) ? CHO[Math.floor((c.charCodeAt(0) - 0xAC00) / 588)] : c;
 const norm = s => String(s).normalize('NFC').toLowerCase().replace(/[\s\-_.,!?~'"·…()]/g, '');
@@ -644,7 +838,7 @@ const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replac
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
 const HINT_AT = [0, .375, .625, .8125];   // 80초면 30초, 50초, 65초
-const PICK_MS = 15000, SHOW_MS = 9000;
+const PICK_MS = 12000, LOCK_MS = 2000, EARLY_MS = 5000;
 
 function makeHint(word, lv, mask) {
   return [...word].map((c, i) => c === ' ' ? ' ' : lv >= 3 && i === mask.one ? c : lv >= 2 || (lv === 1 && mask.half.includes(i)) ? choOf(c) : '○');
@@ -652,24 +846,23 @@ function makeHint(word, lv, mask) {
 
 function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => true) {
   // P: 학생별 기록 {n 닉네임, c 캐릭터, no 번호, k 맞힌 개수, s 점수, ms 걸린 시간, d 그린 횟수, x 패스 사용}
-  const G = saved || { code, cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, end: 0, left: 0, solved: [], tries: 0, lv: 0, mask: null, used: [], P: {}, log: [], votes: {}, win: null, last: '', out: [], chat: true };
-  let on = {}, offs = [], timer = 0, rosterT = 0, botWords = null; const R = p => code + '/' + p;
+  const G = Object.assign({ code, cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, end: 0, left: 0, solved: [], tries: 0, lv: 0, mask: null, used: [], P: {}, log: [], votes: {}, win: null, last: '', out: [], chat: true, gold: [], stk: { u: '', n: 0 }, hit: null, eLv: 0 }, saved || {});
+  const TN = () => G.cfg.team || 0, lock = {}; let on = {}, offs = [], timer = 0, rosterT = 0, botWords = null; const R = p => code + '/' + p;
   const online = () => Object.keys(G.P).filter(u => on[u] && !G.out.includes(u));
   const guessers = () => online().filter(u => u !== G.dr);
   const emit = () => onChange(G);
   const pool = () => { const c = G.cfg, w = []; UNITS.forEach(u => { if (c.units.includes(u.key)) u.words.forEach(x => { if (c.lv.includes(x.lv)) w.push(x); }); }); const seen = new Set(); return [...(c.own || []), ...w].filter(x => !seen.has(norm(x.w)) && seen.add(norm(x.w))); };
 
   function pub() {
-    const s = { ph: G.ph, r: G.r, R: G.cfg.rounds, dr: G.dr, rid: G.rid, end: G.end, left: G.left, sec: G.cfg.sec, solved: G.solved.map(x => x.u), chat: G.chat };
-    if (G.ph === 'draw') { s.hint = makeHint(G.word.w, G.lv, G.mask); s.lv = G.lv; s.unit = G.word.unit || ''; }
-    if (G.ph === 'show') s.ans = { w: G.word.w, e: G.word.e, all: allIn(), last: G.log.length >= G.cfg.rounds };
+    const s = { ph: G.ph, r: G.r, R: G.cfg.rounds, dr: G.dr, rid: G.rid, end: G.end, left: G.left, sec: G.cfg.sec, solved: G.solved.map(x => x.u), chat: G.chat, mul: G.r ? mult() : 1, stk: G.stk.n >= 2 ? G.stk : null, team: TN() };
+    if (G.ph === 'draw') { s.hint = makeHint(G.word.w, G.lv, G.mask); s.lv = G.lv; s.pt = base() * mult(); s.unit = G.word.unit || ''; }
+    if (G.ph === 'show') s.ans = { w: G.word.w, e: G.word.e, hit: G.hit, last: G.log.length >= G.cfg.rounds };
     if (G.ph === 'vote') { s.gal = G.log.filter(l => l.drawn).map(l => ({ rid: l.rid, w: l.w, u: l.u })); s.voted = Object.keys(G.votes).length; }
     if (G.ph === 'end') { s.win = G.win; s.words = G.log.map(l => ({ w: l.w, e: l.e })); }
     db.set(R('pub'), JSON.stringify(s)).catch(() => {}); emit();
   }
-  const allIn = () => G.solved.length > 1 && G.solved.length >= G.tries;
   function roster(now) {
-    const go = () => { rosterT = 0; db.set(R('roster'), JSON.stringify(Object.keys(G.P).filter(u => !G.out.includes(u)).map(u => { const p = G.P[u]; return [u, p.n, p.c, p.k, p.s, on[u] ? 1 : 0, p.ms]; }))).catch(() => {}); emit(); };
+    const go = () => { rosterT = 0; db.set(R('roster'), JSON.stringify(Object.keys(G.P).filter(u => !G.out.includes(u)).map(u => { const p = G.P[u]; return [u, p.n, p.c, p.k, p.s, on[u] ? 1 : 0, p.ms, TN() ? p.t : 0]; }))).catch(() => {}); emit(); };
     if (now) { clearTimeout(rosterT); go(); } else if (!rosterT) rosterT = setTimeout(go, 400);
   }
   const say = (u, t, k) => { if (G.rid) db.push(R('feed/' + G.rid), { u, t, k }); };
@@ -686,7 +879,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
   function start() {
     let w = botWords && botWords(G.dr) || pool(), left = w.filter(x => !G.used.includes(norm(x.w))); if (left.length < 3) { G.used = G.used.slice(-3); left = w.filter(x => !G.used.includes(norm(x.w))); if (!left.length) left = w; }
     const s = shuffle(left), cand = []; [1, 2, 3].forEach(l => { const x = s.find(y => y.lv === l && !cand.includes(y)); if (x) cand.push(x); }); s.forEach(x => { if (cand.length < 3 && !cand.includes(x)) cand.push(x); });
-    G.cand = cand.sort((a, b) => a.lv - b.lv); G.word = null; G.solved = []; G.lv = 0; G.left = 0; G.rid = 'r' + G.r + '_' + Math.random().toString(36).slice(2, 7);
+    G.cand = cand.sort((a, b) => a.lv - b.lv); G.word = null; G.solved = []; G.hit = null; G.lv = 0; G.eLv = 0; G.left = 0; G.rid = 'r' + G.r + '_' + Math.random().toString(36).slice(2, 7);
     G.ph = 'pick'; G.end = db.now() + PICK_MS; pub();
     tell(G.dr, { pick: G.cand.map(x => ({ w: x.w, lv: x.lv, e: x.e })), pass: !G.P[G.dr].x && online().length > 2, rid: G.rid });
   }
@@ -696,32 +889,39 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
     G.ph = 'draw'; G.end = db.now() + G.cfg.sec * 1000; G.tries = guessers().length; pub();
     tell(G.dr, { word: G.word.w, e: G.word.e, rid: G.rid });
   }
-  function finish() {
-    if (G.ph !== 'draw') return; G.tries = Math.max(G.solved.length, guessers().length);
-    const gain = Math.min(10, G.solved.length); G.P[G.dr].s += gain; G.last = G.dr;
-    G.log.push({ rid: G.rid, w: G.word.w, e: G.word.e, u: G.dr, ok: G.solved.length, of: G.tries, drawn: inked(G.rid) });
-    G.ph = 'show'; G.left = 0; G.end = db.now() + SHOW_MS; tell(G.dr, { gain }); roster(true); pub();
+  // 지금 맞히면 받는 점수: 글자 수만 3점, 초성이 나오면 2점, 한 글자가 나오면 1점. 황금 문제 2배, 마지막 문제 3배
+  const mult = () => G.cfg.rounds >= 5 && G.r === G.cfg.rounds ? 3 : G.gold.includes(G.r) ? 2 : 1;
+  const base = () => G.lv >= 3 ? 1 : G.lv >= 1 ? 2 : 3;
+  function finish(u = '') {
+    if (G.ph !== 'draw') return; const ms = Math.max(0, G.cfg.sec * 1000 - (G.end - db.now())); G.hit = null;
+    if (u) {
+      const p = G.P[u], pt = base() * mult(); let bonus = 0, combo = 1, cut = 0; const k = G.stk;
+      if (k.u === u) { combo = k.n + 1; bonus = 1; } else if (k.n >= 2) { cut = k.n; bonus = 1; }
+      G.stk = { u, n: combo }; p.k++; p.ms += ms; p.s += pt + bonus; G.P[G.dr].s += pt; G.P[G.dr].h = (G.P[G.dr].h || 0) + 1;
+      G.hit = { u, pt, bonus, combo, cut, cutU: cut ? k.u : '', sec: Math.max(1, Math.round(ms / 1000)) }; G.solved = [{ u, ms }]; say(u, '', 'ok');
+    }
+    G.last = G.dr; G.log.push({ rid: G.rid, w: G.word.w, e: G.word.e, u: G.dr, by: u, sec: Math.round(ms / 1000), drawn: inked(G.rid) });
+    G.ph = 'show'; G.left = 0; G.end = db.now() + (u ? 8500 : 6500); G.shown = db.now(); tell(G.dr, {}); roster(true); pub();
   }
   function vote() { G.ph = 'vote'; G.left = 0; G.dr = ''; G.votes = {}; G.end = db.now() + 60000; if (!G.log.some(l => l.drawn)) return over(); pub(); }
   function over() {
     const n = {}; Object.values(G.votes).forEach(r => n[r] = (n[r] || 0) + 1); const best = Object.keys(n).sort((a, b) => n[b] - n[a]), l = best.length && G.log.find(x => x.rid === best[0]);
     G.win = l ? { rid: l.rid, w: l.w, u: l.u, n: n[l.rid] } : null; G.ph = 'end'; G.dr = ''; roster(true); pub();
   }
+  const smallTeam = () => { const n = TN(); if (!n) return 0; const c = Array(n).fill(0); Object.keys(G.P).forEach(u => { if (!G.out.includes(u)) c[G.P[u].t || 0]++; }); return c.indexOf(Math.min(...c)); };
+  const plan = () => { const g = [], R = G.cfg.rounds; for (let a = 1; a < R; a += 5) { const c = []; for (let i = Math.max(2, a); i < Math.min(R, a + 5); i++) if (!g.includes(i - 1)) c.push(i); if (c.length) g.push(pickOne(c)); } G.gold = g; G.stk = { u: '', n: 0 }; };
   function inbox(k, m) {
     db.set(R('in/' + k), null).catch(() => {}); if (!m || typeof m !== 'object') return; const p = G.P[m.u]; if (!p || G.out.includes(m.u)) return;
     if (m.a === 'vote') { if (G.ph === 'vote' && G.log.some(l => l.rid === m.v && l.u !== m.u)) { G.votes[m.u] = m.v; pub(); if (Object.keys(G.votes).length >= online().length) over(); } return; }
     if (m.rid !== G.rid) return;
     if (m.a === 'pick' && G.ph === 'pick' && m.u === G.dr) return begin(m.v | 0);
     if (m.a === 'pass' && G.ph === 'pick' && m.u === G.dr && !p.x) { p.x = 1; return choose(m.u); }
-    if (m.a === 'say' && G.ph === 'draw' && m.u !== G.dr && !G.left && !G.solved.some(s => s.u === m.u)) {
-      const t = clean(m.t, 20); if (!t) return; const j = judge(t, G.word);
-      if (j === 'ok') {
-        const ms = Math.max(0, G.cfg.sec * 1000 - (G.end - db.now())); G.solved.push({ u: m.u, ms }); p.k++; p.ms += ms; const pt = Math.max(5, 11 - G.solved.length); p.s += pt;
-        tell(m.u, { ok: G.solved.length, pt, word: G.word.w, rid: G.rid }); say(m.u, '', 'ok'); roster(); pub();
-        if (guessers().every(u => G.solved.some(s => s.u === u))) setTimeout(finish, 900);
-      } else if (j === 'near') tell(m.u, { near: t, rid: G.rid });
-      else if (G.chat) say(m.u, BAD.test(t) ? '♡♡♡' : t, 'no');
-    }
+    if (m.a === 'say' && G.ph === 'draw' && m.u !== G.dr && !G.left) {
+      const now = db.now(); if (now < (lock[m.u] || 0)) return; const t = clean(m.t, 20); if (!t) return; const j = judge(t, G.word);
+      if (j === 'ok') finish(m.u);
+      else if (j === 'near') tell(m.u, { near: t, rid: G.rid });
+      else { lock[m.u] = now + LOCK_MS - 400; if (G.chat) say(m.u, BAD.test(t) ? '♡♡♡' : t, 'no'); }
+    } else if (m.a === 'say' && G.ph === 'show' && G.hit && m.u !== G.dr && m.u !== G.hit.u && db.now() - G.shown < 1500 && judge(clean(m.t, 20), G.word) === 'ok') tell(m.u, { late: 1, rid: G.rid });
   }
   function tick() {
     if (G.left) return; const t = db.now();
@@ -729,6 +929,9 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
     if (G.ph === 'draw') {
       if (t > G.end) return finish(); if (!G.cfg.hint) return;
       const f = 1 - (G.end - t) / (G.cfg.sec * 1000); let lv = 0; HINT_AT.forEach((h, i) => { if (f >= h) lv = i; }); if (lv > G.lv) { G.lv = lv; pub(); }
+      // 추격 찬스: 4번째 문제부터, 아직 하나도 못 맞힌 학생에게는 힌트를 5초 먼저 보여 줘요
+      const f2 = 1 - (G.end - t - EARLY_MS) / (G.cfg.sec * 1000); let e = 0; HINT_AT.forEach((h, i) => { if (f2 >= h) e = i; });
+      if (e > G.eLv) { G.eLv = e; if (e > G.lv && G.r >= 4) guessers().forEach(u => { if (!G.P[u].k) tell(u, { early: makeHint(G.word.w, e, G.mask), elv: e, rid: G.rid }); }); }
     }
     if (G.ph === 'show' && t > G.end && G.cfg.auto) return nextRound();
     if (G.ph === 'vote' && t > G.end) return over();
@@ -736,7 +939,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
   offs.push(db.on(R('pl'), v => {
     v = v || {}; let ch = false; for (const u of Object.keys(v)) { let m; try { m = JSON.parse(v[u]); } catch (e) { continue; } if (!m) continue;
       let n = clean(m.n, 8) || '이름 없음'; if (BAD.test(n)) n = '착한 말 친구'; const c = avParse(m.c).join('-'), no = clean(m.no, 6), p = G.P[u];
-      if (!p) { G.P[u] = { n, c, no, k: 0, s: 0, ms: 0, d: Object.keys(G.P).length && G.log.length ? Math.min(...Object.values(G.P).map(q => q.d)) : 0, x: 0 }; ch = true; }
+      if (!p) { G.P[u] = { n, c, no, k: 0, s: 0, ms: 0, d: Object.keys(G.P).length && G.log.length ? Math.min(...Object.values(G.P).map(q => q.d)) : 0, x: 0, t: smallTeam() }; ch = true; }
       else if ((p.n !== n && !p.fix) || p.c !== c || p.no !== no) { if (!p.fix) p.n = n; p.c = c; p.no = no; ch = true; } }
     if (ch) roster(); }));
   offs.push(db.on(R('on'), v => { on = v || {}; roster(); }));
@@ -746,7 +949,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
   return {
     G, online, guessers, pool, isOn: u => !!on[u],
     setBotWords(f) { botWords = f; },
-    go() { if (G.ph === 'lobby' && online().length >= 2) { nextRound(); } },
+    go() { if (G.ph === 'lobby' && online().length >= 2) { if (!G.log.length) plan(); nextRound(); } },
     next() { if (G.ph === 'show') nextRound(); else if (G.ph === 'vote') over(); },
     skip() { if (G.ph === 'draw') finish(); else if (G.ph === 'pick') choose(G.dr); },
     swap() { if (G.ph === 'draw') { choose(G.dr); } else if (G.ph === 'pick') choose(G.dr); },
@@ -756,14 +959,17 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
     chat() { G.chat = !G.chat; pub(); },
     wrap() { if (G.ph === 'draw') finish(); vote(); },
     kick(u) { if (!G.out.includes(u)) G.out.push(u); tell(u, { out: 1 }); if (G.dr === u && ['pick', 'draw'].includes(G.ph)) choose(u); roster(true); },
+    mult, base, shift(u) { const p = G.P[u]; p.t = ((p.t || 0) + 1) % TN(); roster(true); pub(); },
     force(u) { G.force = u; },
     rename(u) { G.P[u].n = '학생 ' + (G.P[u].no || '?'); G.P[u].fix = 1; roster(true); },
-    again(cfg) { const keep = {}; online().forEach(u => { const p = G.P[u]; keep[u] = { ...p, k: 0, s: 0, ms: 0, d: 0, x: 0 }; }); Object.assign(G, { cfg: cfg || G.cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, solved: [], log: [], votes: {}, win: null, left: 0, P: keep }); ['draw', 'feed', 'me', 'in'].forEach(x => db.set(R(x), null).catch(() => {})); roster(true); pub(); },
+    again(cfg) { const keep = {}; online().forEach(u => { const p = G.P[u]; keep[u] = { ...p, k: 0, s: 0, ms: 0, d: 0, x: 0, h: 0 }; }); Object.assign(G, { cfg: cfg || G.cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, solved: [], log: [], votes: {}, win: null, left: 0, P: keep, gold: [], stk: { u: '', n: 0 }, hit: null }); shuffle(Object.keys(keep)).forEach((u, i) => { keep[u].t = TN() ? i % TN() : 0; }); ['draw', 'feed', 'me', 'in'].forEach(x => db.set(R(x), null).catch(() => {})); roster(true); pub(); },
     stop() { clearInterval(timer); clearTimeout(rosterT); offs.forEach(f => f()); }
   };
 }
 // 순위: 많이 맞힌 순서, 같으면 걸린 시간이 짧은 순서. by='s'면 점수 순서
-const rankOf = (list, by = 'k') => list.slice().sort((a, b) => by === 's' ? b.s - a.s || b.k - a.k || a.ms - b.ms : b.k - a.k || a.ms - b.ms || b.s - a.s);
+const TEAMS = [['빨강팀', '#ff6b5e'], ['파랑팀', '#5cc4ff'], ['초록팀', '#7fd66b'], ['노랑팀', '#ffd23f']];
+const teamSum = (list, n) => TEAMS.slice(0, n).map(([name, c], i) => ({ i, name, c, s: list.filter(p => (p.t || 0) === i).reduce((a, p) => a + p.s, 0) }));
+const rankOf = (list, by = 's') => list.slice().sort((a, b) => by === 's' ? b.s - a.s || b.k - a.k || a.ms - b.ms : b.k - a.k || a.ms - b.ms || b.s - a.s);
 
 // ───── board.js
 // 그림판 — 선 한 토막을 "선번호|색|굵기|x,y,x,y…" 글자로 주고받아요 (가로 1000, 세로 750 기준)
@@ -800,6 +1006,14 @@ function Pen(board, push) {
   P.off = () => { flush(true); clearInterval(t); a = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; cv.style.cursor = ''; }; cv.style.cursor = 'crosshair';
   return P;
 }
+// 정답 순간 연출과 불꽃
+const FLAME = '<svg class="fl" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 4 Q58 30 78 44 Q98 62 90 88 Q82 116 50 116 Q18 116 10 88 Q4 64 24 48 Q26 62 36 64 Q30 32 50 4Z" fill="#ff6b2c" stroke="#2a2036" stroke-width="5" stroke-linejoin="round"/><path d="M52 48 Q58 66 70 78 Q76 104 50 108 Q26 104 32 82 Q38 86 44 84 Q42 64 52 48Z" fill="#ffd23f"/></svg>';
+const RAYS = `<svg class="rays" viewBox="-100 -100 200 200" aria-hidden="true">${[...Array(12)].map((_, i) => `<path d="M0 0L-14 -150H14Z" transform="rotate(${i * 30})"/>`).join('')}</svg>`;
+function cutscene(root, h, who, o = {}) {
+  $$('.cut', root).forEach(x => x.remove()); const e = document.createElement('div'), tag = []; e.className = 'cut'; if (who.t !== undefined && o.team) e.style.setProperty('--cc', TEAMS[who.t][1]);
+  if (o.mul === 3) tag.push('마지막 문제 3배'); else if (o.mul === 2) tag.push('황금 문제 2배'); if (h.combo >= 2) tag.push(`${h.combo}문제 연속! +1`); if (h.cut) tag.push(`${h.cut}연승 저지! +1`);
+  e.innerHTML = `${RAYS}<div class="cin"><div class="cav">${h.combo >= 2 ? FLAME : ''}${avatar(who.c, { nobg: 1 })}</div><b>${o.me ? '내가 맞혔다!' : esc(who.n) + ' 정답!'}</b><div class="ctg"><i>+${h.pt + h.bonus}점</i>${tag.map(x => `<span>${x}</span>`).join('')}</div><p>${h.sec}초 만에 「${esc(o.w)}」</p></div>`; root.append(e); setTimeout(() => e.remove(), 2600);
+}
 // 체험 화면과 첫 화면에서 쓰는 견본 그림
 const DOODLE = (() => {
   const arc = (x, y, rx, ry, a = 0, b = 360, rot = 0) => { const o = [], R = rot * Math.PI / 180; for (let d = a; d <= b + .1; d += Math.max(4, (b - a) / 60)) { const t = d * Math.PI / 180, u = Math.cos(t) * rx, v = Math.sin(t) * ry; o.push(Math.round(x + u * Math.cos(R) - v * Math.sin(R) + Math.sin(d * .05) * 3), Math.round(y + u * Math.sin(R) + v * Math.cos(R) + Math.cos(d * .04) * 3)); } return o; };
@@ -819,7 +1033,7 @@ const DOODLE = (() => {
 // ───── student.js
 // 학생 화면
 function Student(root, db, code, me, opt = {}) {
-  const R = p => code + '/' + p, u = me.uid; let S = null, M = {}, ros = [], board = null, pen = null, key = '', offs = [], inkOff = null, feedOff = null, rid = '', inks = {}, dead = false, nearT = 0;
+  const R = p => code + '/' + p, u = me.uid; let S = null, M = {}, ros = [], board = null, pen = null, key = '', offs = [], inkOff = null, feedOff = null, rid = '', inks = {}, dead = false, nearT = 0, early = null, lockEnd = 0, lateT = 0;
   const P = x => ros.find(r => r.u === x) || { n: '…', c: '', k: 0, s: 0 };
   const send = m => db.push(R('in'), { u, rid: S.rid, ...m });
   const publish = () => db.set(R('pl/' + u), JSON.stringify({ n: me.n, c: me.c, no: me.no })).catch(() => {});
@@ -827,13 +1041,17 @@ function Student(root, db, code, me, opt = {}) {
   root.className = 'game';
 
   const friends = () => `<div class="frs">${ros.filter(r => r.on).map(r => `<div>${avatar(r.c, { nobg: 1 })}${esc(r.n)}</div>`).join('')}</div>`;
-  const tiles = () => S.hint ? S.hint.map(c => c === ' ' ? '<b></b>' : `<i class="${c === '○' ? 'o' : isH(c) ? 'f' : 'c'}">${esc(c)}</i>`).join('') : '';
+  const tint = () => { root.classList.toggle('gold', S.mul === 2 && S.ph !== 'end' && S.ph !== 'vote' && S.ph !== 'lobby'); root.classList.toggle('last', S.mul === 3 && ['pick', 'draw', 'show'].includes(S.ph)); };
+  const mulTxt = () => S.mul === 3 ? '마지막 문제 3배!' : S.mul === 2 ? '황금 문제 2배!' : '';
+  const team = t => S.team ? `<span class="tm" style="--cc:${TEAMS[t || 0][1]}">${TEAMS[t || 0][0]}</span>` : '';
+  const curHint = () => early && early.rid === S.rid && early.lv > S.lv ? early.hint : S.hint;
+  const tiles = () => S.hint ? curHint().map(c => c === ' ' ? '<b></b>' : `<i class="${c === '○' ? 'o' : isH(c) ? 'f' : 'c'}">${esc(c)}</i>`).join('') : '';
   function ink(id) {
     if (inkOff) inkOff(); board = Board($('canvas', root)); rid = id; const b = board; inks[id] = b.M;
     inkOff = db.kids(R('draw/' + id), (k, v) => b.add(k, v), k => b.rem(k));
   }
   function render() {
-    if (dead || !S) return; const mine = S.dr === u;
+    if (dead || !S) return; tint(); const mine = S.dr === u;
     if (M.out) { root.innerHTML = '<div class="mid"><h1>방에서 나왔어요</h1><p>선생님께 말씀드려 주세요.</p></div>'; return stop(); }
     const k = S.ph + (S.ph === 'draw' ? S.rid + mine : S.ph === 'pick' ? S.rid + mine + !!M.pick : S.ph === 'show' ? S.rid : '');
     if (k !== key) {
@@ -843,21 +1061,21 @@ function Student(root, db, code, me, opt = {}) {
     if (S.ph === 'draw') extra();
   }
   function lobby() {
-    root.innerHTML = `<div class="mid"><div class="av">${avatar(me.c, { nobg: 1 })}</div><h1>${esc(me.n)}, 어서 와요!</h1><p>모두 들어오면 선생님이 시작해요.</p><button class="btn" id="re">캐릭터 바꾸기</button><div id="fr"></div></div>`;
-    $('#re', root).onclick = () => opt.look && opt.look(me, v => { Object.assign(me, v); publish(); key = ''; render(); }); $('#fr', root).innerHTML = friends();
+    root.innerHTML = `<div class="mid"><div class="av">${avatar(me.c, { nobg: 1 })}</div><h1>${esc(me.n)}, 어서 와요!</h1><div id="mt"></div><p>모두 들어오면 선생님이 시작해요.</p><button class="btn" id="re">캐릭터 바꾸기</button><div id="fr"></div></div>`;
+    $('#re', root).onclick = () => opt.look && opt.look(me, v => { Object.assign(me, v); publish(); key = ''; render(); }); $('#fr', root).innerHTML = friends(); $('#mt', root).innerHTML = team(P(u).t);
   }
   function pick(mine) {
     if (mine && M.pick && M.rid === S.rid) {
       const nm = ['', '쉬움', '보통', '어려움'];
-      root.innerHTML = `<div class="mid"><h1>내가 그릴 차례예요!</h1><p>하나를 골라 주세요. <b data-t></b>초 남았어요.</p><div class="picks">${M.pick.map((x, i) => `<button data-i="${i}"><b>${esc(x.w)}<small>${nm[x.lv] || ''}</small></b><span>${esc(x.e)}</span></button>`).join('')}</div>${M.pass ? '<button class="btn" id="ps">패스 (한 번만 쓸 수 있어요)</button>' : ''}</div>`;
+      root.innerHTML = `<div class="mid">${mulTxt() ? `<div class="mulb">${mulTxt()}</div>` : ''}<h1>내가 그릴 차례예요!</h1><p>하나를 골라 주세요. <b data-t></b>초 남았어요.</p><div class="picks">${M.pick.map((x, i) => `<button data-i="${i}"><b>${esc(x.w)}<small>${nm[x.lv] || ''}</small></b><span>${esc(x.e)}</span></button>`).join('')}</div>${M.pass ? '<button class="btn" id="ps">패스 (한 번만 쓸 수 있어요)</button>' : ''}</div>`;
       $$('[data-i]', root).forEach(b => b.onclick = () => { send({ a: 'pick', v: +b.dataset.i }); $$('button', root).forEach(x => x.disabled = true); }); const p = $('#ps', root); if (p) p.onclick = () => { send({ a: 'pass' }); $$('button', root).forEach(x => x.disabled = true); };
       if (navigator.vibrate) try { navigator.vibrate(200); } catch (e) {}
-    } else root.innerHTML = `<div class="mid"><div class="av">${avatar(P(S.dr).c, { nobg: 1 })}</div><h1>${mine ? '잠깐만요!' : esc(P(S.dr).n) + '의 차례'}</h1><p>${mine ? '제시어를 가져오고 있어요.' : '무엇을 그릴지 고르고 있어요.'}</p></div>`;
+    } else root.innerHTML = `<div class="mid">${mulTxt() ? `<div class="mulb">${mulTxt()}</div>` : ''}<div class="av">${avatar(P(S.dr).c, { nobg: 1 })}</div><h1>${mine ? '잠깐만요!' : esc(P(S.dr).n) + '의 차례'}</h1><p>${mine ? '제시어를 가져오고 있어요.' : '무엇을 그릴지 고르고 있어요.'}</p></div>`;
   }
   function draw(mine) {
     root.innerHTML = `<div class="stop"><div class="rd">${S.r}/${S.R}</div>${mine ? `<div class="word">${esc(M.word || '')}<small>${esc(M.e || '')}</small></div>` : `<div class="tiles">${tiles()}</div>`}<div class="clock" data-t></div></div><div class="bar"><i></i></div>
-      <div class="sbody${mine ? ' draw' : ''}"><div class="cvb"><canvas aria-label="그림판"></canvas><div class="over" id="pz" hidden><div><h2>잠깐 멈춤</h2></div></div></div>${mine ? `<div class="near" style="background:#fff">글자나 숫자는 쓰지 않아요. 맞힌 친구 <b id="sc">0</b>명</div><div class="tools" id="tl"></div>` :
-        `<div class="chat"><div class="feed" id="fd" aria-live="polite"></div><div class="near" id="nr" hidden></div><form class="ans"><input type="text" id="an" maxlength="20" placeholder="정답을 써 보세요" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="정답"><button class="btn p">보내기</button></form></div>`}</div>`;
+      <div class="sbody${mine ? ' draw' : ''}"><div class="cvb"><canvas aria-label="그림판"></canvas><div class="over" id="pz" hidden><div><h2>잠깐 멈춤</h2></div></div></div>${mine ? `<div class="near" style="background:#fff">글자, 숫자 쓰기 금지! 지금 누가 맞히면 나도 <b id="sc"></b>점</div><div class="tools" id="tl"></div>` :
+        `<div class="chat"><div class="ptb">지금 맞히면 <b id="sc"></b>점<span id="ch" hidden>추격 찬스! 힌트를 먼저 봐요</span></div><div class="feed" id="fd" aria-live="polite"></div><div class="near" id="nr" hidden></div><form class="ans"><input type="text" id="an" maxlength="20" placeholder="정답을 써 보세요" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="정답"><button class="btn p">보내기</button></form></div>`}</div>`;
     ink(S.rid); if (feedOff) { feedOff(); feedOff = null; }
     if (mine) {
       const id = S.rid; pen = Pen(board, s => db.push(R('draw/' + id), s)); const W = [4, 9, 20], t = $('#tl', root), p = pen;
@@ -866,20 +1084,19 @@ function Student(root, db, code, me, opt = {}) {
       t.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c) { col = b.dataset.c; er = false; } else if (b.dataset.w) { wd = +b.dataset.w; er = false; } else if ('e' in b.dataset) er = true; else if (b.id === 'ud') { const s = board.lastSid(); [...board.M].filter(([, v]) => v.split('|')[0] === s).forEach(([k]) => db.set(R(`draw/${id}/${k}`), null)); } else if (b.id === 'cl') db.set(R('draw/' + id), null); upd(); };
     } else {
       const f = $('#fd', root); feedOff = db.kids(R('feed/' + S.rid), (k, m) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = P(m.u).n; p.append(b, m.k === 'ok' ? '정답!' : m.t); if (m.k === 'ok') p.className = 'ok'; f.append(p); while (f.children.length > 40) f.firstChild.remove(); f.scrollTop = 1e6; });
-      let last = 0; $('form', root).onsubmit = e => { e.preventDefault(); const i = $('#an', root), v = i.value.trim(); if (!v || Date.now() - last < 400) return; last = Date.now(); send({ a: 'say', t: v.slice(0, 20) }); i.value = ''; i.focus(); };
+      let last = 0; $('form', root).onsubmit = e => { e.preventDefault(); const i = $('#an', root), v = i.value.trim(); if (!v || Date.now() - last < 400 || Date.now() < lockEnd) return; last = Date.now(); lockEnd = last + 2000; clock(); send({ a: 'say', t: v.slice(0, 20) }); i.value = ''; i.focus(); };
     }
     extra();
   }
   function extra() {
-    const z = $('#pz', root); if (z) z.hidden = !S.left; const c = $('#sc', root); if (c) c.textContent = S.solved.length;
-    const i = $('#an', root); if (i) { const done = S.solved.includes(u); if (done && !i.disabled) { i.disabled = true; i.blur(); $('form .btn', root).disabled = true; } if (done) i.placeholder = '맞혔어요!'; }
+    const z = $('#pz', root); if (z) z.hidden = !S.left; const c = $('#sc', root); if (c) c.textContent = S.pt; const h = $('#ch', root); if (h) h.hidden = curHint() === S.hint;
   }
   function show(mine) {
     if (!$('canvas', root) || rid !== S.rid) { root.innerHTML = `<div class="stop"><div class="rd">${S.r}/${S.R}</div><div></div><div class="clock" data-t></div></div><div class="sbody"><div class="cvb"><canvas></canvas></div></div>`; ink(S.rid); }
-    const d = P(S.dr), hit = S.solved.includes(u), o = document.createElement('div'); o.className = 'anc';
-    o.innerHTML = `<h2>${esc(S.ans.w)}</h2><p>${esc(S.ans.e)}</p><p><b>${mine ? `${S.solved.length}명이 내 그림을 알아봤어요!` : hit ? `${S.solved.indexOf(u) + 1}번째로 맞혔어요!` : `${esc(d.n)}의 그림이었어요`}</b></p>`;
-    $$('.tools,.near,.ans', root).forEach(x => x.hidden = true); $$('.anc', root).forEach(x => x.remove()); const ct = $('.chat', root); ct ? ct.prepend(o) : $('.sbody', root).append(o); const t = $('.tiles', root); if (t) t.innerHTML = [...S.ans.w].map(c => c === ' ' ? '<b></b>' : `<i class="f">${esc(c)}</i>`).join('');
-    if (S.ans.all) stamp('성공!', '모두 맞혔어요');
+    const d = P(S.dr), H = S.ans.hit, hit = !!H && H.u === u, o = document.createElement('div'); o.className = 'anc';
+    o.innerHTML = `<h2>${esc(S.ans.w)}</h2><p>${esc(S.ans.e)}</p><p><b>${!H ? '아무도 맞히지 못했어요' : mine ? `${iga(P(H.u).n)} 내 그림을 알아봤어요! 나도 +${H.pt}점` : hit ? `+${H.pt + H.bonus}점!` : `${iga(P(H.u).n)} ${H.sec}초 만에 맞혔어요`}</b></p>`;
+    $$('.tools,.near,.ans,.ptb', root).forEach(x => x.hidden = true); $$('.anc', root).forEach(x => x.remove()); const ct = $('.chat', root); ct ? ct.prepend(o) : $('.sbody', root).append(o); const t = $('.tiles', root); if (t) t.innerHTML = [...S.ans.w].map(c => c === ' ' ? '<b></b>' : `<i class="f">${esc(c)}</i>`).join('');
+    if (H && S.end - db.now() > 4000) cutscene(root, H, P(H.u), { me: hit, mul: S.mul, w: S.ans.w, team: S.team });
   }
   async function gallery(box, list, after) {
     for (const g of list) { const cv = $(`[data-r="${g.rid}"] canvas`, box); if (!cv) continue; let m = inks[g.rid]; if (!m || !m.size) { const v = await db.get(R('draw/' + g.rid)).catch(() => null); m = new Map(Object.entries(v || {})); inks[g.rid] = m; } paint(cv, [...m.values()]); } after && after();
@@ -889,37 +1106,39 @@ function Student(root, db, code, me, opt = {}) {
     $$('.gal button', root).forEach(b => b.onclick = () => { $$('.gal button', root).forEach(x => x.setAttribute('aria-pressed', x === b)); send({ a: 'vote', v: b.dataset.r }); toast('투표했어요. 바꾸고 싶으면 다른 그림을 눌러요.'); }); gallery(root, S.gal);
   }
   function end() {
-    const l = rankOf(ros), i = l.findIndex(r => r.u === u), my = l[i] || { k: 0, s: 0 }, w = S.win;
-    root.innerHTML = `<div class="fin"><h1>${i + 1}등!</h1><p>${my.k}개 맞혔고 ${my.s}점을 받았어요.</p><div class="end"><div>${podium(l)}${w ? `<div class="card best" data-r="${esc(w.rid)}" style="margin-top:16px"><h2>오늘의 명화</h2><canvas></canvas><p>${esc(P(w.u).n)}의 「${esc(w.w)}」 (${w.n}표)</p></div>` : ''}</div><div class="card"><h2>오늘 나온 용어</h2><ul class="rv">${S.words.map(x => `<li><b>${esc(x.w)}</b><p>${esc(x.e)}</p></li>`).join('')}</ul></div></div></div>`;
-    if (w) gallery(root, [w]); if (i < 3 && i >= 0) stamp('축하해요!');
+    $('#toast').hidden = true;
+    const l = rankOf(ros), ts = S.team ? teamSum(ros, S.team).sort((a, b) => b.s - a.s) : null, tw = ts && ts.findIndex(t => t.i === P(u).t), i = l.findIndex(r => r.u === u), my = l[i] || { k: 0, s: 0 }, w = S.win;
+    root.innerHTML = `<div class="fin"><h1>${i + 1}등!</h1><p>${my.s}점을 받고 ${my.k}개를 맞혔어요.</p>${ts ? teamBar(ts) : ''}<div class="end"><div>${podium(l)}${w ? `<div class="card best" data-r="${esc(w.rid)}" style="margin-top:16px"><h2>오늘의 명화</h2><canvas></canvas><p>${esc(P(w.u).n)}의 「${esc(w.w)}」 (${w.n}표)</p></div>` : ''}</div><div class="card"><h2>오늘 나온 용어</h2><ul class="rv">${S.words.map(x => `<li><b>${esc(x.w)}</b><p>${esc(x.e)}</p></li>`).join('')}</ul></div></div></div>`;
+    if (w) gallery(root, [w]); if (ts && tw === 0 && ts[0].s > ts[1].s) stamp('성공!', ts[0].name + ' 승리!'); else if (i < 3 && i >= 0) stamp('성공!', `${i + 1}등을 했어요`);
   }
   function clock() {
     if (!S) return; const l = S.left || S.end - db.now(), s = Math.max(0, Math.ceil(l / 1000)); $$('[data-t]', root).forEach(e => { e.textContent = s; if (e.classList.contains('clock')) e.classList.toggle('hot', S.ph === 'draw' && s <= 10 && !S.left); });
-    const b = $('.bar i', root); if (b) b.style.width = S.ph === 'draw' ? Math.max(0, Math.min(100, l / S.sec / 10)) + '%' : '0';
+    const b = $('.bar i', root); if (b) b.style.width = S.ph === 'draw' ? Math.max(0, Math.min(100, l / S.sec / 10)) + '%' : '0'; const sb = $('.ans .btn', root); if (sb) { const w = Math.ceil((lockEnd - Date.now()) / 1000); sb.disabled = w > 0; sb.textContent = w > 0 ? w + '초' : '보내기'; }
   }
   function stop() { dead = true; clearInterval(iv); offs.forEach(f => f()); inkOff && inkOff(); feedOff && feedOff(); }
   const iv = setInterval(clock, 200);
-  offs.push(db.on(R('roster'), v => { ros = (v ? JSON.parse(v) : []).map(a => ({ u: a[0], n: a[1], c: a[2], k: a[3], s: a[4], on: a[5], ms: a[6] })); if (S && S.ph === 'lobby') { const f = $('#fr', root); if (f) f.innerHTML = friends(); } }));
+  offs.push(db.on(R('roster'), v => { ros = (v ? JSON.parse(v) : []).map(a => ({ u: a[0], n: a[1], c: a[2], k: a[3], s: a[4], on: a[5], ms: a[6], t: a[7] || 0 })); if (S && S.ph === 'lobby') { const f = $('#fr', root); if (f) f.innerHTML = friends(); const m = $('#mt', root); if (m) m.innerHTML = team(P(u).t); } }));
   offs.push(db.on(R('me/' + u), v => {
     if (dead) return; M = v ? JSON.parse(v) : {}; if (S && M.rid === S.rid && S.ph === 'draw' && M.word && $('.word', root)) $('.word', root).innerHTML = `${esc(M.word)}<small>${esc(M.e || '')}</small>`;
-    if (M.ok && S && S.rid === M.rid && !S['_' + M.rid]) { S['_' + M.rid] = 1; stamp('정답!', `${M.ok}번째 · +${M.pt}점`); }
-    if (M.near) { const n = $('#nr', root); if (n) { n.textContent = `「${M.near}」 아까워요! 거의 맞았어요.`; n.hidden = false; clearTimeout(nearT); nearT = setTimeout(() => n.hidden = true, 3000); } }
+    if (M.early) early = { rid: M.rid, lv: M.elv, hint: M.early }; if (M.late && Date.now() - lateT > 3000) { lateT = Date.now(); toast('아깝다! 간발의 차이로 늦었어요.'); }
+    if (M.near && S && S.ph === 'draw') { lockEnd = 0; clock(); const n = $('#nr', root); if (n) { n.textContent = `「${M.near}」 아까워요! 거의 맞았어요.`; n.hidden = false; clearTimeout(nearT); nearT = setTimeout(() => n.hidden = true, 3000); } }
     render(); }));
   offs.push(db.on(R('pub'), v => { if (dead) return; if (!v) { if (S) { root.innerHTML = '<div class="mid"><h1>수업이 끝났어요</h1><p>오늘도 잘했어요!</p></div>'; stop(); store.set('in', null); } return; } S = JSON.parse(v); render(); clock(); }));
   publish(); const bye = db.here(R('on/' + u));
   return { stop() { stop(); bye(); } };
 }
-const podium = r => { const l = r.filter(p => p.k || p.s); return `<div class="pod">${[1, 0, 2].map(i => l[i] ? `<div class="r${i + 1}">${avatar(l[i].c, { nobg: 1 })}<b>${esc(l[i].n)}</b><span>${l[i].k}개 · ${l[i].s}점</span><i>${i + 1}</i></div>` : '<div></div>').join('')}</div>`; };
+const teamBar = ts => `<div class="tbar">${ts.map(t => `<span style="--cc:${t.c}">${t.name} <b>${t.s}</b></span>`).join('')}</div>`;
+const podium = r => { const l = r.filter(p => p.k || p.s); return `<div class="pod">${[1, 0, 2].map(i => l[i] ? `<div class="r${i + 1}">${avatar(l[i].c, { nobg: 1 })}<b>${esc(l[i].n)}</b><span>${l[i].s}점 · ${l[i].k}개</span><i>${i + 1}</i></div>` : '<div></div>').join('')}</div>`; };
 
 // ───── host.js
 // 선생님 화면
 const Sfx = (() => { let ac = null, off = store.get('mute') === 1; const n = (f, t, d, v = .16, ty = 'triangle') => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.value = f; o.connect(g).connect(ac.destination); g.gain.setValueAtTime(v, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.0008, ac.currentTime + t + d); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + d); };
-  const S = { ok: [[784, 0, .15], [1175, .09, .3]], tick: [[660, 0, .07, .08, 'square']], start: [[523, 0, .15], [659, .12, .15], [784, .24, .3]], end: [[659, 0, .2], [523, .16, .4]], win: [[523, 0, .2], [659, .13, .2], [784, .26, .2], [1047, .4, .7]], hint: [[880, 0, .12, .1], [988, .1, .2, .1]] };
+  const S = { ok: [[784, 0, .15], [1175, .09, .3]], tick: [[660, 0, .07, .08, 'square']], start: [[523, 0, .15], [659, .12, .15], [784, .24, .3]], end: [[659, 0, .2], [523, .16, .4]], gold: [[988, 0, .12], [1319, .1, .12], [1568, .2, .12], [1976, .3, .5]], hit: [[784, 0, .1, .2, 'square'], [988, .09, .1, .2, 'square'], [1175, .18, .1, .2, 'square'], [1568, .27, .5, .22, 'square']], win: [[523, 0, .2], [659, .13, .2], [784, .26, .2], [1047, .4, .7]], hint: [[880, 0, .12, .1], [988, .1, .2, .1]] };
   return { play(k) { if (off) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); S[k].forEach(a => n(...a)); } catch (e) {} }, get off() { return off; }, toggle() { off = !off; store.set('mute', off ? 1 : 0); } }; })();
 
-const rankRow = (p, i, by) => { const v = by === 'k' ? p.k : p.s; return `<div data-u="${esc(p.u)}" class="${v && i < 3 ? 't ' : ''}${p.on ? '' : 'off'}"><em>${v ? i + 1 : '-'}</em>${avatar(p.c, { nobg: 1 })}<span>${esc(p.n)}</span><em>${v}${by === 'k' ? '개' : '점'}</em></div>`; };
+const rankRow = (p, i, by, fire, team) => { const v = by === 'k' ? p.k : p.s; return `<div data-u="${esc(p.u)}" class="${v && i < 3 ? 't ' : ''}${p.on ? '' : 'off'}"><em>${v ? i + 1 : '-'}</em>${avatar(p.c, { nobg: 1 })}<span${team ? ` style="box-shadow:inset 5px 0 ${TEAMS[p.t || 0][1]};padding-left:10px"` : ''}>${esc(p.n)}${fire === p.u ? FLAME : ''}</span><em>${by === 'k' ? `${p.k}개` : `${p.s}점`}<small>${by === 'k' ? `${p.s}점` : `${p.k}개`}</small></em></div>`; };
 function Host(root, db, code, cfg, opt = {}) {
-  const R = p => code + '/' + p, url = location.origin + location.pathname + '?r=' + code; let key = '', board = null, inkOff = null, feedOff = null, rid = '', inks = {}, by = 'k', lastTick = -1, seen = { solved: 0, lv: 0 }, saveT = 0, ready = false, G;
+  const R = p => code + '/' + p, url = location.origin + location.pathname + '?r=' + code; let key = '', board = null, inkOff = null, feedOff = null, rid = '', inks = {}, by = 's', lastTick = -1, seen = { solved: 0, lv: 0 }, saveT = 0, ready = false, G;
   root.className = 'game';
   const save = () => { if (db.local || saveT) return; saveT = setTimeout(() => { saveT = 0; store.set('host', { at: Date.now(), G }); }, 500); };
   const api = Game(db, code, cfg, g => { G = g; if (!ready) return; save(); render(); }, opt.saved, id => { const m = inks[id]; return !m || m.size > 0; }); G = api.G;
@@ -938,19 +1157,19 @@ function Host(root, db, code, cfg, opt = {}) {
   }
   function lobby() {
     root.innerHTML = `<div class="lob"><div class="card qr">${joinCard()}</div><div class="pls"><h1 id="ct"></h1><div class="grid" id="gr"></div></div></div><div class="dock"><button id="x">방 닫기</button><button id="snd"></button><button id="fs">전체 화면</button><span class="s"></span><span id="inf"></span><button class="p" id="go" style="min-height:56px;font:400 25px var(--d);padding:8px 34px">시작하기</button></div>`;
-    qrInto($('#qr', root)); $('#go', root).onclick = () => { Sfx.play('start'); api.go(); }; common(); $('#x', root).onclick = quit; $('#inf', root).textContent = `${G.cfg.rounds}문제 · ${G.cfg.sec}초`; $('#gr', root).onclick = e => { const b = e.target.closest('[data-u]'); if (b) person(b.dataset.u); };
+    qrInto($('#qr', root)); $('#go', root).onclick = () => { Sfx.play('start'); api.go(); }; common(); $('#x', root).onclick = quit; $('#inf', root).textContent = `${G.cfg.rounds}문제 · ${G.cfg.sec}초 · ${G.cfg.team ? G.cfg.team + '팀 대결' : '개인전'}`; $('#gr', root).onclick = e => { const b = e.target.closest('[data-u]'); if (b) person(b.dataset.u); };
   }
   function people() {
     const n = api.online().length, g = $('#gr', root); if (!g) return; $('#ct', root).textContent = n ? `${n}명 들어왔어요` : '친구들을 기다리고 있어요'; $('#go', root).disabled = n < 2;
-    g.classList.toggle('many', list().length > 20); const want = list(), have = new Map($$('[data-u]', g).map(b => [b.dataset.u, b])); want.forEach(p => { const sig = p.n + p.c + p.on; let b = have.get(p.u); if (!b) { b = document.createElement('button'); b.dataset.u = p.u; g.append(b); } have.delete(p.u); if (b._s !== sig) { b._s = sig; b.className = p.on ? '' : 'off'; b.innerHTML = avatar(p.c) + `<span>${esc(p.n)}</span>`; } }); have.forEach(b => b.remove());
+    g.classList.toggle('many', list().length > 20); const want = list(), have = new Map($$('[data-u]', g).map(b => [b.dataset.u, b])); want.forEach(p => { const sig = p.n + p.c + p.on + p.t; let b = have.get(p.u); if (!b) { b = document.createElement('button'); b.dataset.u = p.u; g.append(b); } have.delete(p.u); if (b._s !== sig) { b._s = sig; b.className = p.on ? '' : 'off'; b.innerHTML = avatar(p.c) + `<span>${esc(p.n)}</span>${G.cfg.team ? `<i class="tm" style="--cc:${TEAMS[p.t || 0][1]}">${TEAMS[p.t || 0][0]}</i>` : ''}`; } }); have.forEach(b => b.remove());
   }
   function person(u) {
-    const p = G.P[u]; if (!p) return; const m = modal(`<div class="av" style="text-align:center">${avatar(p.c)}</div><h2>${esc(p.n)}</h2><p>번호: ${esc(p.no || '적지 않음')} · ${p.k}개 맞힘 · ${p.d}번 그림</p><div class="acts"><button class="btn" id="a" data-x>다음에 그리게 하기</button><button class="btn" id="b" data-x>닉네임 가리기</button><button class="btn" id="c" data-x>내보내기</button><button class="btn b" data-x>닫기</button></div>`);
-    $('#a', m).addEventListener('click', () => { api.force(u); toast(p.n + ' 학생이 다음에 그려요.'); }); $('#b', m).addEventListener('click', () => api.rename(u)); $('#c', m).addEventListener('click', () => api.kick(u));
+    const p = G.P[u]; if (!p) return; const m = modal(`<div class="av" style="text-align:center">${avatar(p.c)}</div><h2>${esc(p.n)}</h2><p>번호: ${esc(p.no || '적지 않음')} · ${p.k}개 맞힘 · ${p.d}번 그림 · ${p.s}점</p><div class="acts"><button class="btn" id="a" data-x>다음에 그리게 하기</button>${G.cfg.team ? '<button class="btn" id="tt" data-x>팀 바꾸기</button>' : ''}<button class="btn" id="b" data-x>닉네임 가리기</button><button class="btn" id="c" data-x>내보내기</button><button class="btn b" data-x>닫기</button></div>`);
+    $('#a', m).addEventListener('click', () => { api.force(u); toast(p.n + ' 학생이 다음에 그려요.'); }); if (G.cfg.team) $('#tt', m).addEventListener('click', () => { api.shift(u); toast(`${p.n} 학생을 ${TEAMS[p.t][0]}으로 옮겼어요.`); }); $('#b', m).addEventListener('click', () => api.rename(u)); $('#c', m).addEventListener('click', () => api.kick(u));
   }
   function common() { const s = $('#snd', root), t = () => { s.textContent = Sfx.off ? '소리 켜기' : '소리 끄기'; }; t(); s.onclick = () => { Sfx.toggle(); t(); }; $('#fs', root).onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); }; }
   function stage() {
-    key = 'g'; root.innerHTML = `<div class="htop"><div class="rd" id="rd"></div><div class="tiles" id="ti"></div>${clockH}</div><div class="bar"><i></i></div><div class="hmain"><div class="cvb"><canvas aria-label="그림판"></canvas><div class="over" id="ov" hidden></div></div><div class="hside"><div class="card dr" id="dr"></div><div class="card"><h3><span id="rt"></span><button class="mini" id="by"></button></h3><div class="rk" id="rk"></div></div><div class="card fd"><h3>친구들의 답</h3><div class="feed" id="fd"></div></div></div></div><div class="aud" id="au" aria-hidden="true"></div>
+    key = 'g'; root.innerHTML = `<div class="htop"><div class="rd" id="rd"></div><div><div class="tiles" id="ti"></div><div class="ptb" id="pt"></div></div>${clockH}</div><div class="bar"><i></i></div><div class="hmain"><div class="cvb"><canvas aria-label="그림판"></canvas><div class="over" id="ov" hidden></div></div><div class="hside"><div class="card dr" id="dr"></div><div class="card"><div id="tb"></div><h3><span id="rt"></span><button class="mini" id="by"></button></h3><div class="rk" id="rk"></div></div><div class="card fd"><h3>친구들의 답</h3><div class="feed" id="fd"></div></div></div></div><div class="aud" id="au" aria-hidden="true"></div>
       <div class="dock"><button id="wp">그림 지우기</button><button id="sk">넘기기</button><button id="sw2">그리는 사람 바꾸기</button><button id="pl">+20초</button><button id="pa"></button><button id="ch"></button><button id="snd"></button><button id="fs">전체 화면</button><span class="s"></span><button id="jq">접속 QR</button><button id="nx" class="p" hidden>다음 문제</button><button id="wr">마무리하기</button></div>`;
     common(); const c = (i, f) => $('#' + i, root).onclick = f; c('wp', api.wipe); c('sk', api.skip); c('sw2', api.swap); c('pl', api.plus); c('pa', api.pause); c('ch', api.chat); c('nx', api.next); c('by', () => { by = by === 'k' ? 's' : 'k'; play(); });
     c('jq', () => { const m = modal(`<div class="qr" style="padding:0">${joinCard()}<button class="btn b" data-x>닫기</button></div>`); qrInto($('#qr', m)); }); c('wr', () => { const m = modal('<h2>여기서 마무리할까요?</h2><p>지금까지 그린 그림으로 명화를 뽑고 순위를 보여 줘요.</p><div class="acts"><button class="btn p" id="y" data-x>마무리하기</button><button class="btn" data-x>계속하기</button></div>'); $('#y', m).addEventListener('click', api.wrap); });
@@ -964,29 +1183,30 @@ function Host(root, db, code, cfg, opt = {}) {
     }
     el('rd').innerHTML = `${G.r} / ${G.cfg.rounds}<small>${G.ph === 'draw' && G.word.unit ? esc(G.word.unit.split('|')[1]) : ''}</small>`;
     const w = G.ph === 'draw' ? makeHint(G.word.w, G.lv, G.mask) : G.ph === 'show' ? [...G.word.w] : []; el('ti').innerHTML = w.map(c => c === ' ' ? '<b></b>' : `<i class="${c === '○' ? 'o' : isH(c) || G.ph === 'show' ? 'f' : 'c'}">${esc(c)}</i>`).join('');
-    const ds = G.dr + d.n + d.c + G.solved.length + G.ph; if (el('dr')._s !== ds) { el('dr')._s = ds; el('dr').innerHTML = avatar(d.c, { nobg: 1 }) + `<div><span>${G.ph === 'pick' ? '고르는 중' : '그리는 친구'}</span><b>${esc(d.n)}</b><span>맞힌 친구 ${G.solved.length}명</span></div>`; }
+    root.classList.toggle('gold', api.mult() === 2); root.classList.toggle('last', api.mult() === 3); const mt = api.mult() === 3 ? '마지막 문제 3배! ' : api.mult() === 2 ? '황금 문제 2배! ' : ''; el('pt').innerHTML = G.ph === 'draw' ? `${mt}지금 맞히면 <b>${api.base() * api.mult()}</b>점` : mt; el('tb').innerHTML = G.cfg.team ? teamBar(teamSum(list(), G.cfg.team)) : '';
+    const ds = G.dr + d.n + d.c + G.solved.length + G.ph; if (el('dr')._s !== ds) { el('dr')._s = ds; el('dr').innerHTML = avatar(d.c, { nobg: 1 }) + `<div><span>${G.ph === 'pick' ? '고르는 중' : '그리는 친구'}</span><b>${esc(d.n)}</b><span>${G.ph === 'draw' ? '누군가 맞히면 같이 득점' : G.hit ? `+${G.hit.pt}점` : ''}</span></div>`; }
     el('rt').textContent = by === 'k' ? '많이 맞힌 순위' : '점수 순위'; el('by').textContent = by === 'k' ? '점수로 보기' : '개수로 보기';
-    const l = rankOf(list(), by), rs = JSON.stringify(l.map(p => [p.u, p.n, p.c, p.k, p.s, p.on])) + by; if (el('rk')._s !== rs) { el('rk')._s = rs; el('rk').innerHTML = l.map((p, i) => rankRow(p, i, by)).join(''); }
-    const as = api.guessers().join() + '|' + l.map(p => p.c).sort().join() + G.dr, a = el('au'); if (a._s !== as) { a._s = as; a.innerHTML = api.guessers().map(u => `<div data-a="${esc(u)}">${avatar(P(u).c, { nobg: 1 })}</div>`).join(''); } $$('[data-a]', a).forEach(x => x.className = G.solved.some(s => s.u === x.dataset.a) ? 'ok' : '');
+    const fire = G.stk.n >= 2 ? G.stk.u : '', l = rankOf(list(), by), rs = JSON.stringify(l.map(p => [p.u, p.n, p.c, p.k, p.s, p.on, p.t])) + by + fire; if (el('rk')._s !== rs) { el('rk')._s = rs; el('rk').innerHTML = l.map((p, i) => rankRow(p, i, by, fire, G.cfg.team)).join(''); }
+    const as = api.guessers().join() + '|' + l.map(p => p.c).sort().join() + G.dr, a = el('au'); if (a._s !== as) { a._s = as; a.innerHTML = api.guessers().map(u => `<div data-a="${esc(u)}">${avatar(P(u).c, { nobg: 1 })}</div>`).join(''); } $$('[data-a]', a).forEach(x => x.className = (G.solved.some(s => s.u === x.dataset.a) ? 'ok ' : '') + (fire === x.dataset.a ? 'hot' : ''));
     el('pa').textContent = G.left ? '계속하기' : '잠깐 멈춤'; el('pa').classList.toggle('on', !!G.left); el('ch').textContent = G.chat ? '틀린 답 숨기기' : '틀린 답 보이기'; el('nx').hidden = G.ph !== 'show'; el('nx').textContent = G.log.length >= G.cfg.rounds ? '명화 뽑으러 가기' : '다음 문제'; ['wp', 'pl'].forEach(i => el(i).disabled = G.ph !== 'draw'); ['sk', 'sw2'].forEach(i => el(i).disabled = G.ph === 'show');
-    if (G.solved.length > seen.solved) { seen.solved = G.solved.length; Sfx.play('ok'); } if (G.lv > seen.lv) { seen.lv = G.lv; Sfx.play('hint'); }
+    if (G.lv > seen.lv) { seen.lv = G.lv; Sfx.play('hint'); }
     const os = G.ph + G.rid + !!G.left; if (ov._s !== os) {
       ov._s = os; ov.className = G.ph === 'show' ? 'over lowr' : 'over'; ov.hidden = G.ph === 'draw' && !G.left;
-      if (G.left && G.ph === 'draw') ov.innerHTML = '<div><h2>잠깐 멈춤</h2></div>'; else if (G.ph === 'pick') ov.innerHTML = `<div><div class="av">${avatar(d.c, { nobg: 1 })}</div><h2>이번에는 ${esc(d.n)}!</h2><p>무엇을 그릴지 고르고 있어요.</p></div>`;
-      else if (G.ph === 'show') { const all = G.solved.length > 1 && G.solved.length >= G.tries; ov.innerHTML = `<div><h2>${esc(G.word.w)}</h2><p style="font-size:clamp(16px,1.7vw,24px)">${esc(G.word.e)}</p><p><b>${G.tries}명 중 ${G.solved.length}명이 맞혔어요</b></p></div>`; if (!G.left) { Sfx.play(all ? 'win' : 'end'); if (all) stamp('성공!', '모두 맞혔어요'); } }
+      if (G.left && G.ph === 'draw') ov.innerHTML = '<div><h2>잠깐 멈춤</h2></div>'; else if (G.ph === 'pick') { if (mt && !G.left) Sfx.play('gold'); ov.innerHTML = `<div>${mt ? `<div class="mulb">${mt}</div>` : ''}<div class="av">${avatar(d.c, { nobg: 1 })}</div><h2>이번에는 ${esc(d.n)}!</h2><p>무엇을 그릴지 고르고 있어요.</p></div>`; }
+      else if (G.ph === 'show') { const h = G.hit; ov.innerHTML = `<div><h2>${esc(G.word.w)}</h2><p style="font-size:clamp(16px,1.7vw,24px)">${esc(G.word.e)}</p><p><b>${h ? `${esc(P(h.u).n)}, ${h.sec}초 만에 정답! +${h.pt + h.bonus}점` : '아무도 맞히지 못했어요'}</b></p></div>`; if (!G.left) { Sfx.play(h ? 'hit' : 'end'); if (h) cutscene(root, h, P(h.u), { mul: api.mult(), w: G.word.w, team: G.cfg.team }); } }
     }
   }
   const shots = (box, l) => l.forEach(async g => { const cv = $(`[data-r="${g.rid}"] canvas`, box); if (!cv) return; let m = inks[g.rid]; if (!m || !m.size) { m = new Map(Object.entries(await db.get(R('draw/' + g.rid)).catch(() => null) || {})); inks[g.rid] = m; } paint(cv, [...m.values()]); });
   function vote() {
-    const l = G.log.filter(x => x.drawn); root.innerHTML = `<div class="htop"><div></div><h1 style="text-align:center;font-size:42px">오늘의 명화를 뽑아요</h1>${clockH}</div><div class="fin"><p>내 기기에서 마음에 드는 그림을 눌러 주세요. <b id="vc"></b></p><div class="gal">${l.map(g => `<figure data-r="${esc(g.rid)}"><canvas></canvas><b>${esc(g.w)}</b><span>${esc(P(g.u).n)}</span></figure>`).join('')}</div></div><div class="dock"><button id="snd"></button><button id="fs">전체 화면</button><span class="s"></span><button class="p" id="nx">결과 보기</button></div>`; common(); $('#nx', root).onclick = api.next; shots(root, l);
+    root.classList.remove('gold', 'last'); const l = G.log.filter(x => x.drawn); root.innerHTML = `<div class="htop"><div></div><h1 style="text-align:center;font-size:42px">오늘의 명화를 뽑아요</h1>${clockH}</div><div class="fin"><p>내 기기에서 마음에 드는 그림을 눌러 주세요. <b id="vc"></b></p><div class="gal">${l.map(g => `<figure data-r="${esc(g.rid)}"><canvas></canvas><b>${esc(g.w)}</b><span>${esc(P(g.u).n)}</span></figure>`).join('')}</div></div><div class="dock"><button id="snd"></button><button id="fs">전체 화면</button><span class="s"></span><button class="p" id="nx">결과 보기</button></div>`; common(); $('#nx', root).onclick = api.next; shots(root, l);
   }
   function end() {
-    const l = rankOf(list()), w = G.win, words = G.log.slice().sort((a, b) => a.ok / (a.of || 1) - b.ok / (b.of || 1)); Sfx.play('win');
-    root.innerHTML = `<div class="fin"><h1>오늘의 결과</h1><p></p><div class="end"><div>${podium(l)}<div class="card" style="margin-top:0"><h2 style="display:flex;justify-content:space-between"><span id="rt"></span><button class="mini" id="by"></button></h2><div class="rk" id="fr" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div></div></div><div style="display:grid;gap:16px;align-content:start">${w ? `<div class="card best" data-r="${esc(w.rid)}"><h2>오늘의 명화</h2><canvas></canvas><p>${esc(P(w.u).n)}의 「${esc(w.w)}」 (${w.n}표)</p></div>` : ''}<div class="card"><h2>오늘 나온 용어</h2><ul class="rv">${words.map(x => `<li class="${x.of && x.ok / x.of < .5 ? 'low' : ''}"><b>${esc(x.w)}</b><em>${x.of}명 중 ${x.ok}명 맞힘</em><p>${esc(x.e)}</p></li>`).join('')}</ul></div></div></div></div><div class="dock"><button id="x">방 닫고 끝내기</button><button id="snd"></button><button id="fs">전체 화면</button>${db.local ? '' : '<button id="sv">그림 모두 저장</button>'}<span class="s"></span><button class="p" id="ag">한 판 더</button></div>`;
-    common(); $('#by', root).onclick = () => { by = by === 'k' ? 's' : 'k'; fullRank(); }; $('#x', root).onclick = quit; $('#ag', root).onclick = () => opt.again(G.cfg, c => { inks = {}; key = ''; api.again(c); }); if (w) shots(root, [w]); stamp('수고했어요!');
+    const l = rankOf(list()), w = G.win, words = G.log.slice().sort((a, b) => !!a.by - !!b.by || b.sec - a.sec), ts = G.cfg.team ? teamSum(list(), G.cfg.team).sort((a, b) => b.s - a.s) : null; root.classList.remove('gold', 'last'); Sfx.play('win');
+    root.innerHTML = `<div class="fin"><h1>${ts ? (ts[0].s > ts[1].s ? ts[0].name + ' 승리!' : '무승부!') : '오늘의 결과'}</h1><p></p>${ts ? teamBar(ts) : ''}<div class="end"><div>${podium(l)}<div class="card" style="margin-top:0"><h2 style="display:flex;justify-content:space-between"><span id="rt"></span><button class="mini" id="by"></button></h2><div class="rk" id="fr" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div></div></div><div style="display:grid;gap:16px;align-content:start">${w ? `<div class="card best" data-r="${esc(w.rid)}"><h2>오늘의 명화</h2><canvas></canvas><p>${esc(P(w.u).n)}의 「${esc(w.w)}」 (${w.n}표)</p></div>` : ''}<div class="card"><h2>오늘 나온 용어</h2><ul class="rv">${words.map(x => `<li class="${x.by ? '' : 'low'}"><b>${esc(x.w)}</b><em>${x.by ? `${esc(P(x.by).n)} ${x.sec}초` : '아무도 못 맞힘'}</em><p>${esc(x.e)}</p></li>`).join('')}</ul></div></div></div></div><div class="dock"><button id="x">방 닫고 끝내기</button><button id="snd"></button><button id="fs">전체 화면</button>${db.local ? '' : '<button id="sv">그림 모두 저장</button>'}<span class="s"></span><button class="p" id="ag">한 판 더</button></div>`;
+    common(); $('#by', root).onclick = () => { by = by === 'k' ? 's' : 'k'; fullRank(); }; $('#x', root).onclick = quit; $('#ag', root).onclick = () => opt.again(G.cfg, c => { inks = {}; key = ''; api.again(c); }); if (w) shots(root, [w]); stamp('성공!', '모두 수고했어요');
     const sv = $('#sv', root); if (sv) sv.onclick = async () => { const g = G.log.filter(x => x.drawn), cols = 4, cw = 480, ch = 420, cv = document.createElement('canvas'); cv.width = cols * cw; cv.height = Math.ceil(g.length / cols) * ch; const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); for (let i = 0; i < g.length; i++) { const t = document.createElement('canvas'); let m = inks[g[i].rid]; if (!m || !m.size) m = new Map(Object.entries(await db.get(R('draw/' + g[i].rid)) || {})); paint(t, [...m.values()]); const x = i % cols * cw, y = Math.floor(i / cols) * ch; c.drawImage(t, x, y); c.strokeStyle = '#2a2036'; c.lineWidth = 3; c.strokeRect(x + 6, y + 6, cw - 12, ch - 12); c.fillStyle = '#2a2036'; c.font = '26px Jua,"Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText(`${g[i].w} (${P(g[i].u).n})`, x + cw / 2, y + 396); } const a = document.createElement('a'); a.download = '캐치사이언스_그림모음.png'; a.href = cv.toDataURL('image/png'); a.click(); };
   }
-  function fullRank() { const f = $('#fr', root); if (!f) return; $('#rt', root).textContent = by === 'k' ? '많이 맞힌 순위' : '점수 순위'; $('#by', root).textContent = by === 'k' ? '점수로 보기' : '개수로 보기'; f.innerHTML = rankOf(list(), by).map((p, i) => rankRow(p, i, by)).join(''); }
+  function fullRank() { const f = $('#fr', root); if (!f) return; $('#rt', root).textContent = by === 'k' ? '많이 맞힌 순위' : '점수 순위'; $('#by', root).textContent = by === 'k' ? '점수로 보기' : '개수로 보기'; f.innerHTML = rankOf(list(), by).map((p, i) => rankRow(p, i, by, '', G.cfg.team)).join(''); }
   function quit() { const m = modal('<h2>방을 닫을까요?</h2><p>학생들 화면도 함께 끝나고, 그림과 닉네임 기록은 모두 지워져요.</p><div class="acts"><button class="btn p" id="y" data-x>방 닫기</button><button class="btn" data-x>돌아가기</button></div>'); $('#y', m).addEventListener('click', async () => { stop(); store.set('host', null); clearTimeout(saveT); await Promise.race([db.set(code, null).catch(() => {}), new Promise(r => setTimeout(r, 2500))]); opt.exit(); }); }
   const iv = setInterval(() => { const l = G.left || G.end - db.now(), s = Math.max(0, Math.ceil(l / 1000)); $$('[data-t]', root).forEach(e => { e.textContent = s; e.classList.toggle('hot', G.ph === 'draw' && s <= 10 && !G.left); }); const b = $('.bar i', root); if (b) b.style.width = G.ph === 'draw' ? Math.max(0, Math.min(100, l / G.cfg.sec / 10)) + '%' : '0'; if (G.ph === 'draw' && !G.left && s <= 5 && s > 0 && s !== lastTick) { lastTick = s; Sfx.play('tick'); } }, 200);
   function stop() { clearInterval(iv); api.stop(); inkOff && inkOff(); feedOff && feedOff(); }
@@ -1008,7 +1228,7 @@ let H = null, S1 = null, demo = null;
 function home(msg = '') {
   only('home'); document.body.style.background = ''; const sv = store.get('host'), again = sv && Date.now() - sv.at < 6 * 3600e3;
   const cast = ['0-0-5-1-0-5-0', '4-0-10-9-0-3-0', '7-0-0-3-4-8-0', '6-0-7-6-1-0-0', '2-0-3-8-5-6-0', '5-0-6-4-0-2-0', '3-0-2-2-0-1-0', '9-0-8-10-4-5-0', '8-0-9-7-2-7-0', '10-0-11-11-0-4-0', '11-0-12-5-0-0-0', '1-0-4-1-1-3-0'];
-  $('#home').innerHTML = `<div class="hero"><h1>캐치 사이언스</h1><p>한 명이 과학 용어를 그림으로 그리면, 친구들이 보고 맞혀요.</p><div class="pad"><canvas width="1000" height="500" aria-hidden="true"></canvas></div></div>
+  $('#home').innerHTML = `<div class="hero"><h1>캐치 사이언스</h1><p>한 명이 과학 용어를 그리면, 가장 먼저 맞힌 사람이 점수를 가져가요!</p><div class="pad"><canvas width="1000" height="500" aria-hidden="true"></canvas></div></div>
    <div class="card join"><h2>학생 입장</h2><form id="jf" style="display:grid;gap:10px"><input class="code" type="text" id="cd" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="방 번호 6자리" autocomplete="off"><button class="btn p big">들어가기</button></form><p class="msg" id="hm" role="status">${esc(msg)}</p>
    <div class="or">${again ? '<button class="btn b" id="rs">하던 방 이어서 하기</button>' : ''}<button class="btn ${again ? '' : 'b'}" id="mk">선생님 방 만들기</button><button class="btn" id="dm">혼자 체험하기</button></div></div>
    <div class="crowd">${cast.map(c => avatar(c, { nobg: 1 })).join('')}</div><div class="credit">made by 한광여중 이상민</div>`;
@@ -1038,17 +1258,17 @@ async function join(code) {
 }
 // ── 방 만들기
 function setup(isDemo, cur, done) {
-  only('setup'); const c = Object.assign({ units: ['중1|Ⅶ 태양계'], lv: [1, 2, 3], rounds: 15, sec: 80, hint: true, auto: true, ownT: '' }, store.get('cfg') || {}, cur || {}); if (isDemo && !cur && !store.get('cfg')) c.rounds = 5; let gr = (c.units[0] || '중1').split('|')[0]; const el = $('#setup');
+  only('setup'); const c = Object.assign({ units: ['중1|Ⅶ 태양계'], lv: [1, 2, 3], rounds: 20, team: 0, sec: 80, hint: true, auto: true, ownT: '' }, store.get('cfg') || {}, cur || {}); if (isDemo && !cur && !store.get('cfg')) c.rounds = 5; if (![5, 10, 20, 30, 40].includes(c.rounds)) c.rounds = 20; let gr = (c.units[0] || '중1').split('|')[0]; const el = $('#setup');
   const seg = (id, o, v) => `<div class="seg" id="${id}">${o.map(([a, b]) => `<button data-v="${a}" aria-pressed="${Array.isArray(v) ? v.includes(a) : v === a}">${b}</button>`).join('')}</div>`;
   el.innerHTML = `<header><button class="back" id="bk">뒤로</button><h1>${isDemo ? '체험판 준비' : done ? '한 판 더 준비' : '방 만들기'}</h1></header><div class="sgrid"><div class="card"><h2>어느 단원으로 할까요?</h2><div class="seg" id="gr">${['중1', '중2', '중3'].map(g => `<button data-v="${g}">${g}</button>`).join('')}</div><div class="units" id="un"></div></div><div class="card set">
-    <div><h3>난이도</h3>${seg('lv', [[1, '쉬움'], [2, '보통'], [3, '어려움']], c.lv)}</div><div><h3>문제 수</h3>${seg('rn', [[5, '5'], [10, '10'], [15, '15'], [20, '20'], [25, '25']], c.rounds)}</div><div><h3>그리는 시간</h3>${seg('sc', [[60, '60초'], [80, '80초'], [100, '100초'], [120, '120초']], c.sec)}</div><div><h3>초성 힌트</h3>${seg('hn', [[1, '점점 보여 주기'], [0, '글자 수만']], c.hint ? 1 : 0)}</div><div><h3>정답 공개 뒤</h3>${seg('au2', [[1, '자동으로 다음 문제'], [0, '내가 눌러서 넘기기']], c.auto ? 1 : 0)}</div>
+    <div><h3>대결 방식</h3>${seg('tm', [[0, '개인전'], [2, '2팀'], [3, '3팀'], [4, '4팀']], c.team)}</div><div><h3>난이도</h3>${seg('lv', [[1, '쉬움'], [2, '보통'], [3, '어려움']], c.lv)}</div><div><h3>문제 수</h3>${seg('rn', [[5, '5'], [10, '10'], [20, '20'], [30, '30'], [40, '40']], c.rounds)}</div><div><h3>그리는 시간</h3>${seg('sc', [[60, '60초'], [80, '80초'], [100, '100초'], [120, '120초']], c.sec)}</div><div><h3>초성 힌트</h3>${seg('hn', [[1, '점점 보여 주기'], [0, '글자 수만']], c.hint ? 1 : 0)}</div><div><h3>정답 공개 뒤</h3>${seg('au2', [[1, '자동으로 다음 문제'], [0, '내가 눌러서 넘기기']], c.auto ? 1 : 0)}</div>
     <details ${c.ownT ? 'open' : ''}><summary>제시어 직접 추가</summary><textarea id="ow" aria-label="추가할 제시어" placeholder="한 줄에 하나씩 적어요&#10;리트머스 종이, 산성과 염기성을 구별하는 종이">${esc(c.ownT)}</textarea></details><details><summary id="wn"></summary><div class="wl" id="wl"></div></details><p class="msg" id="sm" role="status"></p><button class="btn p big" id="mk2">${isDemo ? '체험 시작' : done ? '이 방에서 준비하기' : '방 만들기'}</button></div></div><div class="credit">made by 한광여중 이상민</div>`;
   const own = () => c.ownT.split('\n').map(l => { const i = l.indexOf(','), w = clean(i < 0 ? l : l.slice(0, i), 14), e = i < 0 ? '선생님이 낸 제시어' : clean(l.slice(i + 1), 90); return { w, e, lv: 2, al: [], unit: '' }; }).filter(x => norm(x.w));
   const words = () => { c.own = own(); const s = new Set(), o = []; [...c.own, ...UNITS.filter(u => c.units.includes(u.key)).flatMap(u => u.words.filter(w => c.lv.includes(w.lv)))].forEach(w => { if (!s.has(norm(w.w))) { s.add(norm(w.w)); o.push(w); } }); return o; };
   const upd = () => { const w = words(); $('#wn').textContent = `나올 수 있는 제시어 ${w.length}개 보기`; $('#wl').innerHTML = w.map(x => `<span>${esc(x.w)}</span>`).join(''); $('#mk2').disabled = w.length < 3; $('#sm').textContent = w.length < 3 ? '제시어가 3개 이상 되도록 단원이나 난이도를 더 골라 주세요.' : w.length < c.rounds ? `제시어가 ${w.length}개라 같은 용어가 다시 나올 수 있어요.` : ''; };
   const units = () => { $$('#gr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === gr)); $('#un').innerHTML = UNITS.filter(u => u.grade === gr).map(u => `<label><input type="checkbox" value="${u.key}" ${c.units.includes(u.key) ? 'checked' : ''}>${u.name}<small>${u.words.length}개</small></label>`).join(''); };
   $('#gr').onclick = e => { const b = e.target.closest('button'); if (b) { gr = b.dataset.v; units(); } }; $('#un').onchange = e => { const v = e.target.value; c.units = e.target.checked ? [...c.units, v] : c.units.filter(x => x !== v); upd(); }; $('#ow').oninput = e => { c.ownT = e.target.value; upd(); };
-  const one = (id, f) => $('#' + id).onclick = e => { const b = e.target.closest('button'); if (!b) return; f(+b.dataset.v); $$('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); upd(); }; one('rn', v => c.rounds = v); one('sc', v => c.sec = v); one('hn', v => c.hint = !!v); one('au2', v => c.auto = !!v);
+  const one = (id, f) => $('#' + id).onclick = e => { const b = e.target.closest('button'); if (!b) return; f(+b.dataset.v); $$('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); upd(); }; one('rn', v => c.rounds = v); one('tm', v => c.team = v); one('sc', v => c.sec = v); one('hn', v => c.hint = !!v); one('au2', v => c.auto = !!v);
   $('#lv').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = +b.dataset.v; c.lv = c.lv.includes(v) ? c.lv.filter(x => x !== v) : [...c.lv, v]; b.setAttribute('aria-pressed', c.lv.includes(v)); upd(); };
   $('#bk').onclick = () => done ? only('host') : home(); units(); upd();
   $('#mk2').onclick = async () => { words(); const { own: _, ...keep } = c; store.set('cfg', keep); if (done) { only('host'); demo && demoBar(); return done(c); } if (isDemo) return startDemo(c); $('#mk2').disabled = true; $('#sm').textContent = '방을 만들고 있어요…'; try { await create(c); } catch (e) { $('#mk2').disabled = false; $('#sm').textContent = ''; /denied/i.test(e.message + e.code) ? rules() : $('#sm').textContent = '인터넷에 연결하지 못했어요. 와이파이를 확인하고 다시 눌러 주세요.'; } };
@@ -1087,7 +1307,7 @@ function runDemo(c, meV) {
   H = Host($('#host'), db, code, c, hostOpt()); S1 = Student($('#stu'), db, code, { uid: me, ...meV }, { look: (m, cb) => look(m, v => { demoBar('stu'); cb(v); }) }); const api = H.api, dw = Object.keys(DOODLE).map(k => UNITS.flatMap(u => u.words).find(w => w.w === k)); api.setBotWords(u => u === me ? null : dw); api.force(me); demoBar('host');
   let done = '', plan = null, turn = 0; demo.iv = setInterval(() => {
     const G = api.G, now = Date.now(), bot = G.dr !== me; if (G.ph === 'pick' && done !== 'p' + G.rid) { done = 'p' + G.rid; turn++; if (turn % 3 === 2) api.force(me); if (!bot) demoBar('stu'); else { const r = G.rid, d = G.dr; setTimeout(() => db.push(R('in'), { u: d, rid: r, a: 'pick', v: Math.floor(Math.random() * 3) }), 1800); } }
-    if (G.ph === 'draw' && done !== 'd' + G.rid) { done = 'd' + G.rid; const wr = api.pool().filter(w => w.w !== G.word.w), ev = []; B.forEach(b => { if (b.u === G.dr) return; for (let i = 0; i < 1 + Math.random() * 2; i++) ev.push([.08 + Math.random() * .5, b.u, pickOne(wr).w]); if (Math.random() < .8) ev.push([.2 + Math.random() * .6, b.u, G.word.w]); }); plan = { rid: G.rid, ev, st: 0, pt: 2, sid: 0 }; }
+    if (G.ph === 'draw' && done !== 'd' + G.rid) { done = 'd' + G.rid; const wr = api.pool().filter(w => w.w !== G.word.w), ev = []; B.forEach(b => { if (b.u === G.dr) return; for (let i = 0; i < 1 + Math.random() * 2; i++) ev.push([.06 + Math.random() * .6, b.u, pickOne(wr).w]); if (Math.random() < .3) ev.push([.3 + Math.random() * .6, b.u, G.word.w]); }); plan = { rid: G.rid, ev, st: 0, pt: 2, sid: 0 }; }
     if (G.ph === 'draw' && plan && plan.rid === G.rid && !G.left) { const f = 1 - (G.end - now) / G.cfg.sec / 1000; plan.ev = plan.ev.filter(([t, u, w]) => { if (f < t) return true; db.push(R('in'), { u, rid: G.rid, a: 'say', t: w }); return false; });
       if (bot) { const D = DOODLE[G.word.w]; const s = D && D[plan.st]; if (s) { const a = s[2].slice(Math.max(0, plan.pt - 2), plan.pt + 14); db.push(R('draw/' + G.rid), `s${plan.st}|${s[0]}|${s[1]}|${a.join(',')}`); plan.pt += 14; if (plan.pt >= s[2].length) { plan.st++; plan.pt = 2; } } } }
     if (G.ph === 'vote' && done !== 'v') { done = 'v'; B.forEach((b, i) => setTimeout(() => { const l = api.G.log.filter(x => x.u !== b.u && x.drawn); if (l.length) db.push(R('in'), { u: b.u, rid: '', a: 'vote', v: pickOne(l).rid }); }, 1500 + i * 700)); }
