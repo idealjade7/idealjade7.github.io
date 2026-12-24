@@ -27,20 +27,23 @@ function makeHint(word, lv, mask) {
 function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => true) {
   // P: 학생별 기록 {n 닉네임, c 캐릭터, no 번호, k 맞힌 개수, s 점수, ms 걸린 시간, d 그린 횟수, x 패스 사용}
   const G = Object.assign({ code, cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, end: 0, left: 0, solved: [], tries: 0, lv: 0, mask: null, used: [], P: {}, log: [], votes: {}, win: null, last: '', out: [], chat: true, gold: [], stk: { u: '', n: 0 }, hit: null, eLv: 0 }, saved || {});
-  const TN = () => G.cfg.team || 0, lock = {}, rxAt = {}; let onRx = () => {}, on = {}, offs = [], timer = 0, rosterT = 0, botWords = null; const R = p => code + '/' + p;
+  const TN = () => G.cfg.team || 0, lock = {}, rxAt = {}, chAt = {}; let onRx = () => {}, onFx = () => {}, on = {}, offs = [], timer = 0, rosterT = 0, botWords = null; const R = p => code + '/' + p;
   const online = () => Object.keys(G.P).filter(u => on[u] && !G.out.includes(u));
   const guessers = () => online().filter(u => u !== G.dr);
   const emit = () => onChange(G);
   const pool = () => { const c = G.cfg, w = []; UNITS.forEach(u => { if (c.units.includes(u.key)) u.words.forEach(x => { if (c.lv.includes(x.lv)) w.push(x); }); }); const seen = new Set(); return [...(c.own || []), ...w].filter(x => !seen.has(norm(x.w)) && seen.add(norm(x.w))); };
 
   function pub() {
-    const s = { ph: G.ph, r: G.r, R: G.cfg.rounds, dr: G.dr, rid: G.rid, end: G.end, left: G.left, sec: G.cfg.sec, solved: G.solved.map(x => x.u), chat: G.chat, mul: G.r ? mult() : 1, stk: G.stk.n >= 2 ? G.stk : null, team: TN(), cls: G.cfg.cls || '', items: !!G.cfg.items };
+    const s = { ph: G.ph, r: G.r, R: G.cfg.rounds, dr: G.dr, rid: G.rid, end: G.end, left: G.left, sec: G.cfg.sec, solved: G.solved.map(x => x.u), chat: G.chat, mul: G.r ? mult() : 1, stk: G.stk.n >= 2 ? G.stk : null, team: TN(), cls: G.cfg.cls || '', items: !!G.cfg.items, snap: G.snap || 0, fo: G.r ? [grown(), goal(), G.fest ? 1 : 0] : null };
     if (G.ph === 'draw') { s.hint = makeHint(G.word.w, G.lv, G.mask); s.lv = G.lv; s.pt = base() * mult(); s.unit = G.word.unit || ''; }
-    if (G.ph === 'show') s.ans = { w: G.word.w, e: G.word.e, hit: G.hit, last: G.log.length >= G.cfg.rounds };
+    if (G.ph === 'show') s.ans = { w: G.word.w, e: G.word.e, hit: G.hit, grow: G.grow, last: G.log.length >= G.cfg.rounds };
     if (G.ph === 'vote') { s.gal = G.log.filter(l => l.drawn).map(l => ({ rid: l.rid, w: l.w, u: l.u })); s.voted = Object.keys(G.votes).length; }
     if (G.ph === 'end') { s.win = G.win; s.gid = G.gid; s.tt = G.tt; s.un = G.cfg.units.length <= 2 ? G.cfg.units : []; s.words = G.log.map(l => ({ w: l.w, e: l.e })); }
     db.set(R('pub'), JSON.stringify(s)).catch(() => {}); emit();
   }
+  // 협동 목표: 전체 문제의 4분의 3을 맞히면 숲이 완성돼요
+  function goal() { return Math.max(1, Math.round(G.cfg.rounds * .75)); }
+  function grown() { return G.log.filter(l => l.by).length; }
   function roster(now) {
     const go = () => { rosterT = 0; db.set(R('roster'), JSON.stringify(Object.keys(G.P).filter(u => !G.out.includes(u)).map(u => { const p = G.P[u]; return [u, p.n, p.c, p.k, p.s, on[u] ? 1 : 0, p.ms, TN() ? p.t : 0, p.tt || 0, G.cfg.items ? p.it || 0 : 0]; }))).catch(() => {}); emit(); };
     if (now) { clearTimeout(rosterT); go(); } else if (!rosterT) rosterT = setTimeout(go, 400);
@@ -81,7 +84,8 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
       G.hit = { u, pt, bonus, combo, cut, cutU: cut ? k.u : '', sec: Math.max(1, Math.round(ms / 1000)) }; G.solved = [{ u, ms }]; say(u, '', 'ok');
     }
     G.last = G.dr; G.log.push({ rid: G.rid, w: G.word.w, e: G.word.e, u: G.dr, by: u, sec: Math.round(ms / 1000), drawn: inked(G.rid) });
-    G.ph = 'show'; G.left = 0; G.end = db.now() + (u ? 8500 : 6500); G.shown = db.now(); tell(G.dr, {}); roster(true); pub();
+    G.grow = 0; if (u && !G.fest && grown() >= goal()) { G.fest = G.grow = 1; if (G.cfg.items) online().forEach(x => { if (!G.P[x].it) give(x); }); }
+    G.ph = 'show'; G.left = 0; G.end = db.now() + (u ? 8500 : 6500) + (G.grow ? 4000 : 0); G.shown = db.now(); tell(G.dr, {}); roster(true); pub();
   }
   // 아이템: 맞히거나 내 그림을 누가 맞히면 칸이 차고, 두 칸이면 하나 받아요. 5문제마다 빈손인 학생 모두에게도 하나씩
   const give = u => { G.P[u].it = 1 + Math.floor(Math.random() * 3); };
@@ -92,7 +96,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
     else {
       // 한 문제에 공격은 3번까지, 같은 학생이 두 문제 연달아 맞지 않아요
       const foes = rankOf(guessers().filter(x => x !== u && !(TN() && G.P[x].t === p.t) && !((G.P[x].hitR || -9) >= G.r - 1)).map(x => ({ u: x, ...G.P[x] }))); if (G.atk >= 3 || !foes.length) return tell(u, { note: G.atk >= 3 ? '이번 문제는 공격이 끝났어요. 다음 문제에 써요.' : '지금은 맞힐 상대가 없어요.', rid: G.rid });
-      const v = (it === 2 ? foes[0] : pickOne(foes.slice(0, 5))).u; G.atk++; G.P[v].hitR = G.r; p.it = 0; if (it === 2) lock[v] = Math.max(lock[v] || 0, db.now() + 2800); tell(v, { fx: it, by: p.n, rid: G.rid }); say(u, `${G.P[v].n}에게 ${ITEMS[it][0]}!`, 'it');
+      const v = (it === 2 ? foes[0] : pickOne(foes.slice(0, 5))).u; G.atk++; G.P[v].hitR = G.r; p.it = 0; if (it === 2) lock[v] = Math.max(lock[v] || 0, db.now() + 2800); onFx(v, it); tell(v, { fx: it, by: p.n, rid: G.rid }); say(u, `${G.P[v].n}에게 ${ITEMS[it][0]}!`, 'it');
     }
     roster();
   }
@@ -111,6 +115,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
   function inbox(k, m) {
     db.set(R('in/' + k), null).catch(() => {}); if (!m || typeof m !== 'object') return; const p = G.P[m.u]; if (!p || G.out.includes(m.u)) return;
     if (m.a === 'vote') { if (G.ph === 'vote' && G.log.some(l => l.rid === m.v && l.u !== m.u)) { G.votes[m.u] = m.v; pub(); if (Object.keys(G.votes).length >= online().length) over(); } return; }
+    if (m.a === 'chat') { const t = db.now(), x = clean(m.t, 20); if (!G.chat || !x || !['lobby', 'yard'].includes(G.ph) || t < (chAt[m.u] || 0)) return; chAt[m.u] = t + 900; const k = db.push(R('feed/yard'), { u: m.u, t: BAD.test(x) ? '♡♡♡' : x, k: 'c' }); setTimeout(() => db.set(R('feed/yard/' + k), null).catch(() => {}), 9000); return; }
     if (m.rid !== G.rid) return;
     if (m.a === 'rx') { const t = db.now(); if (!G.chat || !['draw', 'show'].includes(G.ph) || t < (rxAt[m.u] || 0) || !RX[m.v]) return; rxAt[m.u] = t + 700; p.rx = (p.rx || 0) + 1; return onRx(m.u, m.v | 0); }
     if (m.a === 'item') return use(m.u);
@@ -120,7 +125,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
       const now = db.now(); if (now < (lock[m.u] || 0)) return; const t = clean(m.t, 20); if (!t) return; const j = judge(t, G.word);
       if (j === 'ok') finish(m.u);
       else if (j === 'near') tell(m.u, { near: t, rid: G.rid });
-      else { lock[m.u] = now + LOCK_MS - 400; p.w = (p.w || 0) + 1; if (G.chat) say(m.u, BAD.test(t) ? '♡♡♡' : t, 'no'); }
+      else { lock[m.u] = now + LOCK_MS - 400; p.w = (p.w || 0) + 1; onFx(m.u, 0); if (G.chat) say(m.u, BAD.test(t) ? '♡♡♡' : t, 'no'); }
     } else if (m.a === 'say' && G.ph === 'show' && G.hit && m.u !== G.dr && m.u !== G.hit.u && db.now() - G.shown < 1500 && judge(clean(m.t, 20), G.word) === 'ok') tell(m.u, { late: 1, rid: G.rid });
   }
   function tick() {
@@ -151,6 +156,8 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
     setBotWords(f) { botWords = f; },
     go() { if (G.ph === 'lobby' && online().length >= 2) { if (!G.log.length) plan(); nextRound(); } },
     next() { if (G.ph === 'show') nextRound(); else if (G.ph === 'vote') over(); },
+    yard(on) { if (on && G.ph === 'end') G.ph = 'yard'; else if (!on && G.ph === 'yard') G.ph = 'end'; pub(); },
+    snap() { G.snap = db.now() + 3600; pub(); },
     skip() { if (G.ph === 'draw') finish(); else if (G.ph === 'pick') choose(G.dr); },
     swap() { if (G.ph === 'draw') { choose(G.dr); } else if (G.ph === 'pick') choose(G.dr); },
     wipe() { if (G.ph === 'draw') db.set(R('draw/' + G.rid), null); },
@@ -159,10 +166,10 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
     chat() { G.chat = !G.chat; pub(); },
     wrap() { if (G.ph === 'draw') finish(); vote(); },
     kick(u) { if (!G.out.includes(u)) G.out.push(u); tell(u, { out: 1 }); if (G.dr === u && ['pick', 'draw'].includes(G.ph)) choose(u); roster(true); },
-    onReact(f) { onRx = f; }, mult, base, shift(u) { const p = G.P[u]; p.t = ((p.t || 0) + 1) % TN(); roster(true); pub(); },
+    goal, grown, onReact(f) { onRx = f; }, onEffect(f) { onFx = f; }, mult, base, shift(u) { const p = G.P[u]; p.t = ((p.t || 0) + 1) % TN(); roster(true); pub(); },
     force(u) { G.force = u; },
     rename(u) { G.P[u].n = '학생 ' + (G.P[u].no || '?'); G.P[u].fix = 1; roster(true); },
-    again(cfg) { const keep = {}; online().forEach(u => { const p = G.P[u]; keep[u] = { n: p.n, c: p.c, no: p.no, tt: p.tt, fix: p.fix, k: 0, s: 0, ms: 0, d: 0, x: 0, h: 0 }; }); Object.assign(G, { cfg: cfg || G.cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, solved: [], log: [], votes: {}, win: null, left: 0, P: keep, gold: [], stk: { u: '', n: 0 }, hit: null }); shuffle(Object.keys(keep)).forEach((u, i) => { keep[u].t = TN() ? i % TN() : 0; }); ['draw', 'feed', 'me', 'in'].forEach(x => db.set(R(x), null).catch(() => {})); roster(true); pub(); },
+    again(cfg) { const keep = {}; online().forEach(u => { const p = G.P[u]; keep[u] = { n: p.n, c: p.c, no: p.no, tt: p.tt, fix: p.fix, k: 0, s: 0, ms: 0, d: 0, x: 0, h: 0 }; }); Object.assign(G, { cfg: cfg || G.cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, solved: [], log: [], votes: {}, win: null, left: 0, P: keep, gold: [], stk: { u: '', n: 0 }, hit: null, fest: 0, grow: 0 }); shuffle(Object.keys(keep)).forEach((u, i) => { keep[u].t = TN() ? i % TN() : 0; }); ['draw', 'feed', 'me', 'in'].forEach(x => db.set(R(x), null).catch(() => {})); roster(true); pub(); },
     stop() { clearInterval(timer); clearTimeout(rosterT); offs.forEach(f => f()); }
   };
 }

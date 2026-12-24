@@ -1,7 +1,7 @@
 // 화면 전환 — 첫 화면, 캐릭터 꾸미기, 방 만들기, 체험판
 const PREVIEW = !/github\.io$|^localhost$|^127\./.test(location.hostname);   // claude.ai 미리보기에서는 체험판만 돼요
 const QS = new URLSearchParams(location.search), LOCAL_DB = /^(localhost|127\.)/.test(location.hostname) && QS.get('db');
-const only = id => { ['home', 'look', 'setup', 'host', 'stu'].forEach(x => $('#' + x).hidden = x !== id); scrollTo(0, 0); };
+const only = id => { ['home', 'look', 'setup', 'host', 'stu'].forEach(x => $('#' + x).hidden = x !== id); if (id === 'home' || id === 'setup' || id === 'look') Scene.set('day', 1, 1); scrollTo(0, 0); };
 const connect = () => Promise.race([LOCAL_DB ? FireDB(LOCAL_DB) : FireDB(), new Promise((_, no) => setTimeout(() => no(new Error('time')), 12000))]);
 const wait = (p, ms = 10000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('time')), ms))]);
 const vv = () => { const h = window.visualViewport && visualViewport.height; document.documentElement.style.setProperty('--vh', h && /input/i.test(document.activeElement?.tagName) && h < innerHeight - 80 ? h + 'px' : ''); if (h) scrollTo(0, 0); };
@@ -39,7 +39,7 @@ function look(cur, cls, done, back) {
   }
   const opts = () => { $$('.tabs button', el).forEach((b, i) => b.setAttribute('aria-pressed', i === tab)); const o = $('.opts', el); o.classList.toggle('full', tab === 7); if (tab === 7) return stamps(o); o.innerHTML = AV[AV_KEYS[tab]].map((n, i) => { const x = a.slice(), k = lockOf(AV_KEYS[tab], i, rec); x[tab] = i; return `<button data-o="${i}" aria-pressed="${a[tab] === i}" class="${k ? 'lk' : ''}">${avatar(x.join('-'), tab === 6 ? {} : { nobg: 1 })}${n}${k ? `<small>${k}</small>` : ''}</button>`; }).join(''); };
   $('.tabs', el).onclick = e => { const b = e.target.closest('button'); if (b) { tab = +b.dataset.i; opts(); $('.opts', el).scrollTop = 0; } };
-  $('.opts', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('t' in b.dataset) { tt = +b.dataset.t; pic(); opts(); return; } if (b.classList.contains('lk')) { toast(`${$('small', b).textContent}를 얻으면 열려요.`.replace('개를', '개를 모으면').replace('칭호를', '칭호를').replace('모으면 얻으면', '모으면')); return; } a[tab] = +b.dataset.o; pic(); $$('[data-o]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('.opts', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('t' in b.dataset) { tt = +b.dataset.t; pic(); opts(); return; } if (b.classList.contains('lk')) { const how = $('small', b).textContent; toast(/개$/.test(how) ? `${how}를 모으면 열려요.` : /번$/.test(how) ? '반 친구들과 숲을 완성하면 열려요.' : `${how}를 얻으면 열려요.`); return; } a[tab] = +b.dataset.o; pic(); $$('[data-o]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); };
   // 번호를 적으면 그 학생의 지난 모습과 기록을 불러와요
   if (!demoRec) $('#no').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); rec = recGet(recKey(cls, e.target.value)); if (rec.c) { a = avParse(rec.c); $('#nn').value = rec.n; } tt = rec.t[rec.tt] ? rec.tt : 0; fix(); pic(); opts(); info(); };
   $('#rnd').onclick = () => { avRandom().split('-').forEach((v, i) => a[i] = +v); pic(); opts(); }; if (back) $('#bk').onclick = back;
@@ -65,7 +65,7 @@ function setup(isDemo, cur, done) {
   $('#gr').onclick = e => { const b = e.target.closest('button'); if (b) { gr = b.dataset.v; units(); } }; $('#un').onchange = e => { const v = e.target.value; c.units = e.target.checked ? [...c.units, v] : c.units.filter(x => x !== v); upd(); }; $('#ow').oninput = e => { c.ownT = e.target.value; upd(); };
   const one = (id, f) => $('#' + id).onclick = e => { const b = e.target.closest('button'); if (!b) return; f(+b.dataset.v); $$('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b)); upd(); }; one('rn', v => c.rounds = v); one('tm', v => c.team = v); one('im', v => c.items = !!v); if (!isDemo) ['cg', 'cn'].forEach(k => $('#' + k).onchange = e => c[k] = +e.target.value); one('sc', v => c.sec = v); one('hn', v => c.hint = !!v); one('au2', v => c.auto = !!v);
   $('#lv').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = +b.dataset.v; c.lv = c.lv.includes(v) ? c.lv.filter(x => x !== v) : [...c.lv, v]; b.setAttribute('aria-pressed', c.lv.includes(v)); upd(); };
-  $('#bk').onclick = () => done ? only('host') : home(); units(); upd();
+  $('#bk', el).onclick = () => done ? only('host') : home(); units(); upd();
   $('#mk2').onclick = async () => { words(); if (!isDemo && !c.cg !== !c.cn) { $('#sm').textContent = '학년과 반을 함께 골라 주세요.'; return; } c.cls = isDemo ? 'demo' : c.cg && c.cn ? c.cg + '-' + c.cn : ''; const { own: _, ...keep } = c; store.set('cfg', keep); if (done) { only('host'); demo && demoBar(); return done(c); } if (isDemo) return startDemo(c); $('#mk2').disabled = true; $('#sm').textContent = '방을 만들고 있어요…'; try { await create(c); } catch (e) { $('#mk2').disabled = false; $('#sm').textContent = ''; /denied/i.test(e.message + e.code) ? rules() : $('#sm').textContent = '인터넷에 연결하지 못했어요. 와이파이를 확인하고 다시 눌러 주세요.'; } };
 }
 const hostOpt = () => ({ exit() { H = null; endDemo(); home(); }, again: (cfg, cb) => setup(!!demo, cfg, cb) });
@@ -106,6 +106,7 @@ function runDemo(c, meV) {
     if (G.ph === 'draw' && plan && plan.rid === G.rid && !G.left) { const f = 1 - (G.end - now) / G.cfg.sec / 1000; plan.ev = plan.ev.filter(([t, u, w]) => { if (f < t) return true; db.push(R('in'), { u, rid: G.rid, a: 'say', t: w }); return false; });
       if (bot) { const D = DOODLE[G.word.w]; const s = D && D[plan.st]; if (s) { const a = s[2].slice(Math.max(0, plan.pt - 2), plan.pt + 14); db.push(R('draw/' + G.rid), `s${plan.st}|${s[0]}|${s[1]}|${a.join(',')}`); plan.pt += 14; if (plan.pt >= s[2].length) { plan.st++; plan.pt = 2; } } } }
     if (['draw', 'show'].includes(G.ph) && Math.random() < .07) db.push(R('in'), { u: pickOne(B).u, rid: G.rid, a: 'rx', v: Math.floor(Math.random() * 4) }); if (G.ph === 'draw' && Math.random() < .012) { const b = pickOne(B); if (G.P[b.u] && G.P[b.u].it) db.push(R('in'), { u: b.u, rid: G.rid, a: 'item' }); }
+    if (['lobby', 'yard'].includes(G.ph) && Math.random() < .16) { const b = pickOne(B).u; if (api.isOn(b)) { if (Math.random() < .2) db.push(R('in'), { u: b, rid: '', a: 'chat', t: pickOne(['안녕!', '반가워', '사진 찍자!', '오늘은 내가 1등!', '화이팅!', '여기로 모여!', '토성 그릴래']) }); else db.set(R('draw/yard/' + b), [6 + Math.floor(Math.random() * 88), 8 + Math.floor(Math.random() * 90), Math.random() < .35 ? 1 + Math.floor(Math.random() * 4) : 0, Math.floor(Math.random() * 1e6)].join(',')); } }
     if (G.ph === 'vote' && done !== 'v') { done = 'v'; B.forEach((b, i) => setTimeout(() => { const l = api.G.log.filter(x => x.u !== b.u && x.drawn); if (l.length) db.push(R('in'), { u: b.u, rid: '', a: 'vote', v: pickOne(l).rid }); }, 1500 + i * 700)); }
   }, 130);
 }

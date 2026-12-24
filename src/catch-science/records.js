@@ -5,15 +5,15 @@ const stampN = r => r.u.length;
 // 열리는 의상: 단원 도장은 대단원 게임을 끝까지 하면 하나씩 받아요
 const UNLOCK = [
   ['item', 9, r => stampN(r) >= 1, '단원 도장 1개'], ['hat', 13, r => stampN(r) >= 2, '단원 도장 2개'], ['top', 12, r => stampN(r) >= 3, '단원 도장 3개'], ['bg', 8, r => stampN(r) >= 4, '단원 도장 4개'], ['hat', 17, r => stampN(r) >= 5, '단원 도장 5개'], ['top', 13, r => stampN(r) >= 7, '단원 도장 7개'],
-  ['hat', 16, r => r.k >= 10, '정답 모두 10개'], ['hat', 14, r => r.t[2], '번개손 칭호'], ['hat', 15, r => r.t[3], '연승왕 칭호'], ['item', 10, r => r.t[4], '오늘의 화가 칭호'], ['item', 11, r => r.t[1], '정답왕 칭호'], ['bg', 9, r => r.t[6] || r.t[7], '도전왕이나 응원단장 칭호']];
+  ['hat', 16, r => r.k >= 10, '정답 모두 10개'], ['hat', 14, r => r.t[2], '번개손 칭호'], ['hat', 15, r => r.t[3], '연승왕 칭호'], ['item', 10, r => r.t[4], '오늘의 화가 칭호'], ['item', 11, r => r.t[1], '정답왕 칭호'], ['bg', 9, r => r.t[6] || r.t[7], '도전왕이나 응원단장 칭호'], ['hat', 18, r => r.f >= 1, '숲 축제 1번']];
 const lockOf = (key, i, r) => { const x = UNLOCK.find(a => a[0] === key && a[1] === i); return x && !x[2](r) ? x[3] : ''; };
 const schoolYear = () => { const d = new Date(); return d.getFullYear() - (d.getMonth() < 2 ? 1 : 0); };
 const recKey = (cls, no) => { if (cls === 'demo') return 'rec_demo'; const n = parseInt(no, 10); return n ? `rec_${schoolYear()}_${cls || 'x'}_${n}` : ''; };
-const recGet = key => { const r = key && store.get(key) || {}; return { g: 0, k: 0, t: {}, u: [], n: '', c: '', tt: 0, last: '', news: null, ...r }; };
+const recGet = key => { const r = key && store.get(key) || {}; return { g: 0, k: 0, t: {}, u: [], n: '', c: '', tt: 0, last: '', news: null, f: 0, ...r }; };
 // 한 판이 끝나면 한 번만 더해요. 새로 얻은 것을 돌려줘요
 function recAdd(key, S, u, my) {
   if (!key) return null; const r = recGet(key); if (r.last === S.gid) return r.news;
-  const had = UNLOCK.map(x => !!x[2](r)), news = { t: [], u: [], o: [] }; r.last = S.gid; r.g++; r.k += my.k; r.n = my.n; r.c = my.c;
+  const had = UNLOCK.map(x => !!x[2](r)), news = { t: [], u: [], o: [] }; r.last = S.gid; r.g++; r.k += my.k; if (S.fo && S.fo[2]) r.f++; r.n = my.n; r.c = my.c;
   (S.tt || []).filter(x => x[0] === u).forEach(x => { r.t[x[1]] = (r.t[x[1]] || 0) + 1; news.t.push(x[1]); }); (S.un || []).forEach(x => { if (!r.u.includes(x)) { r.u.push(x); news.u.push(x); } });
   UNLOCK.forEach((x, i) => { if (!had[i] && x[2](r)) news.o.push(i); }); r.news = news; store.set(key, r); return news;
 }

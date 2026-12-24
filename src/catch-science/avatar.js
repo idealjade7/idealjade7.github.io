@@ -2,7 +2,7 @@
 const AV = {
   animal:['고양이','강아지','토끼','곰','판다','여우','펭귄','개구리','병아리','햄스터','코알라','수달','오리','호랑이','사자','독수리'],
   fur:['원래 색','치즈','초코','크림','회색','하늘','분홍','민트','보라'],
-  hat:['없음','학사모','비니','왕관','밀짚모자','마법사 모자','안전모','베레모','꽃 화관','고깔모자','리본','헤드폰','물안경','과학자 머리','번개 머리띠','불꽃 모자','황금 월계관','우주 헬멧'],
+  hat:['없음','학사모','비니','왕관','밀짚모자','마법사 모자','안전모','베레모','꽃 화관','고깔모자','리본','헤드폰','물안경','과학자 머리','번개 머리띠','불꽃 모자','황금 월계관','우주 헬멧','새싹'],
   top:['없음','실험 가운','후드티','줄무늬 티','멜빵바지','우주복','교복','망토','원피스','한복','화가 앞치마','패딩','마법사 로브','황금 가운'],
   face:['없음','동그란 안경','선글라스','보안경','하트 볼','별 스티커','콧수염','주근깨'],
   item:['없음','비커','연필','돋보기','자석','붓','별 봉','화분','풍선','확성기','황금 붓','트로피'],
@@ -81,7 +81,7 @@ function avatar(code, opt={}) {
     p('M153 190 L166 146','none','stroke="#2a2036" stroke-width="11" stroke-linecap="round"')+p('M153 190 L166 146','none','stroke="#ffd23f" stroke-width="5" stroke-linecap="round"')+p('M161 146 L172 149 Q182 130 172 114 Q158 128 161 146Z','#ffe27a',sn)+p('M184 116 V126 M179 121 H189 M150 124 V132 M146 128 H154','none','stroke="#ffd23f" stroke-width="3" stroke-linecap="round"'),
     p('M146 146 Q134 146 138 156 Q142 164 150 162 M178 146 Q190 146 186 156 Q182 164 174 162','none',sn)+p('M146 138 H178 Q178 166 162 170 Q146 166 146 138Z','#ffd23f',sn)+p('M162 170 V180 M150 188 Q150 180 162 180 Q174 180 174 188Z','#ffb52e',sn)][item];
   const arm=(x,r)=>`<g transform="rotate(${r} ${x} 150)">${el(x,162,11,20,sl)}${el(x,180,9,8,top===5?'#ff8a3d':hand)}</g>`;
-  o+=arm(70,28)+IT+(item?arm(131,-46):arm(130,-28));
+  o+=`<g class="aL">${arm(70,28)}</g><g class="aR">${IT+(item?arm(131,-46):arm(130,-28))}</g>`;
   // ── 머리
   if(an===14) o+=`<path d="${[...Array(14)].map((_,i)=>{const t=i*Math.PI/7-Math.PI/2,u=t+Math.PI/7,m=t+Math.PI/14,P=(a,x,y)=>`${(100+Math.cos(a)*x).toFixed(1)} ${(89+Math.sin(a)*y).toFixed(1)}`;return (i?'':'M'+P(t,70,60))+` Q${P(m,92,80)} ${P(u,70,60)}`}).join('')}Z" fill="#a8562a" ${st}/>`+ear(el(54,48,13,13,F));
   o+=an===2||an===7||an===9?el(100,90,62,49,F):el(100,88,59,50,an===15?L:F);
@@ -99,7 +99,9 @@ function avatar(code, opt={}) {
   if(an===14) f=el(100,109,25,17,L,no);
   o+=f;
   const eye=(x,y)=>an===4?el(x,y,7,8,'#fff',no)+el(x,y+1,5,6,O,no)+el(x+2,y-1,2,2,'#fff',no):el(x,y,6.5,8,O,no)+el(x+2.2,y-3,2.4,2.6,'#fff',no);
-  if(an!==7) o+=eye(76,90)+eye(124,90);
+  // 표정: 평소(ey) · 신남(hp) · 어질어질(dz) — 어떤 표정을 보일지는 화면 스타일이 정해요
+  const mood=(xs,y,c)=>`<g class="hp">${xs.map(x=>p(`M${x-8} ${y+3} Q${x} ${y-10} ${x+8} ${y+3}`,'none',`stroke="${c}" stroke-width="5" stroke-linecap="round"`)).join('')}</g><g class="dz">${xs.map(x=>p(`M${x} ${y} q4 -4 6 1 q1 7 -7 7 q-9 -1 -8 -9 q2 -8 11 -8 q9 1 10 9`,'none',`stroke="${c}" stroke-width="3.5" stroke-linecap="round"`)).join('')}</g>`;
+  if(an!==7) o+=`<g class="ey">${eye(76,90)+eye(124,90)}</g>`+mood([76,124],90,an===4?'#fff':O);
   o+=el(61,107,9,6,'#ff8f9f',no,'opacity=".6"')+el(139,107,9,6,'#ff8f9f',no,'opacity=".6"');
   const mouth=p('M90 108 Q95 116 100 109 Q105 116 110 108','none',sn);
   if([0,2,5,9,13,14].includes(an)) o+=p('M95 100 H105 L100 106Z',an===5?O:'#ff7d95',`stroke="${an===5?O:'#ff7d95'}" stroke-width="3" stroke-linejoin="round"`)+mouth;
@@ -140,8 +142,9 @@ function avatar(code, opt={}) {
     p('M46 64 Q100 38 154 64','none','stroke="#2a2036" stroke-width="15" stroke-linecap="round"')+p('M46 64 Q100 38 154 64','none','stroke="#3451d1" stroke-width="6" stroke-linecap="round"')+p('M108 -10 L80 28 H98 L88 58 L124 16 H104Z','#ffd23f'),
     p('M54 58 Q36 28 62 10 Q64 26 78 28 Q76 2 104 -12 Q102 10 118 18 Q126 10 124 -2 Q156 24 146 58 Q100 70 54 58Z','#ff6b2c')+p('M74 58 Q68 40 84 34 Q90 42 98 38 Q98 26 106 20 Q110 34 120 36 Q130 46 124 58 Q100 64 74 58Z','#ffd23f',no),
     [[48,70,-60],[52,54,-35],[64,42,-10],[80,35,15]].map(([x,y,r])=>[[x,y,r],[200-x,y,-r]].map(([a,b,c])=>`<ellipse cx="${a}" cy="${b}" rx="13" ry="7" fill="#ffd23f" ${sn} transform="rotate(${c} ${a} ${b})"/>`).join('')).join('')+el(100,36,7,7,'#ff5a7a',sn),
-    el(100,84,77,68,'#c9efff55')+p('M50 52 Q62 32 84 26','none','stroke="#fff" stroke-width="8" stroke-linecap="round"')+p('M58 134 Q100 152 142 134 L144 144 Q100 164 56 144Z','#e8ebf4')][hat];
-  if(an===7){ o+=[64,136].map(x=>el(x,50,19,18,F)+el(x,50,12,12,'#fff',no)+el(x,51,7.5,8.5,O,no)+el(x+2.5,48,2.6,2.6,'#fff',no)).join('')+FA(); }
+    el(100,84,77,68,'#c9efff55')+p('M50 52 Q62 32 84 26','none','stroke="#fff" stroke-width="8" stroke-linecap="round"')+p('M58 134 Q100 152 142 134 L144 144 Q100 164 56 144Z','#e8ebf4'),
+    p('M100 44 Q98 26 101 12','none','stroke="#2a2036" stroke-width="11" stroke-linecap="round"')+p('M100 44 Q98 26 101 12','none','stroke="#4da34f" stroke-width="5" stroke-linecap="round"')+p('M101 16 Q72 20 62 -4 Q92 -12 101 16Z M101 14 Q106 -14 138 -8 Q132 18 101 14Z','#7fd66b')][hat];
+  if(an===7){ o+=[64,136].map(x=>el(x,50,19,18,F)+el(x,50,12,12,'#fff',no)).join('')+`<g class="ey">${[64,136].map(x=>el(x,51,7.5,8.5,O,no)+el(x+2.5,48,2.6,2.6,'#fff',no)).join('')}</g>`+mood([64,136],50,O)+FA(); }
   const tag = `aria-hidden="true" focusable="false"`;
   if(opt.nobg) return `<svg viewBox="0 -16 200 238" ${tag}>${o}</svg>`;
   return `<svg viewBox="0 0 200 230" ${tag}><rect width="200" height="230" rx="26" fill="${AV_BG[bg]}"/>${bg===8?`<g fill="#fff">${[[24,30,3],[52,14,2],[170,24,3],[184,80,2],[16,96,2],[178,140,3],[22,160,3],[150,54,2]].map(s=>`<circle cx="${s[0]}" cy="${s[1]}" r="${s[2]}"/>`).join('')}</g><circle cx="168" cy="196" r="14" fill="#ffb78a"/><ellipse cx="168" cy="196" rx="24" ry="6" fill="none" stroke="#ffd23f" stroke-width="3"/>`:bg===9?`<clipPath id="${id}b"><rect width="200" height="230" rx="26"/></clipPath><g clip-path="url(#${id}b)">${['#ffc38a','#ffe98a','#b6efa0','#9adfff','#b9b3ff'].map((c,i)=>`<rect y="${38*(i+1)}" width="200" height="40" fill="${c}"/>`).join('')}</g>`:''}<ellipse cx="100" cy="212" rx="52" ry="8" fill="${O}" opacity=".14"/><g transform="translate(9 17) scale(.91)">${o}</g></svg>`;
