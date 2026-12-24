@@ -836,7 +836,7 @@ function viewFor(id){
   const d=Math.max(v.h/tv,v.w*(W<H?(v.m||.8):1)/(tv*eff));
   return {target,pos:target.clone().addScaledVector(dir,d)};
 }
-function goView(id,instant){
+function goView(id,instant){{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);} // 돌리던 여운을 없애고 출발
   const v=viewFor(id);
   if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
   const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;

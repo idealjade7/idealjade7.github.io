@@ -892,7 +892,7 @@ function flyTo(id,t,q){
   const tg=lp.clone().add(o);best.add(o);moveCam(tg,best,isMobile()?72:56,1.1);return {tg,pos:best};
 }
 const FREE={min:-Infinity,max:Infinity};
-function moveCam(tg,pos,fov,dur){
+function moveCam(tg,pos,fov,dur){{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);} // 돌리던 여운을 없애고 출발
   const p0=camera.position.clone(),t0=controls.target.clone(),f0=camera.fov;controls.enabled=false;
   camAnim=tween(dur,k=>{camera.position.lerpVectors(p0,pos,k);controls.target.lerpVectors(t0,tg,k);camera.fov=lerp(f0,fov,k);camera.updateProjectionMatrix();camera.lookAt(controls.target);},()=>{camAnim=null;controls.enabled=true;controls.update();});
 }
@@ -937,7 +937,7 @@ function viewFor(id){
   const target=new V3(SX[id]+t[0],t[1],t[2]),dir=new V3(...d).normalize();
   return {target,pos:target.clone().addScaledVector(dir,Math.max(h/2/(tv*hf),w/2/(tv*eff)))};
 }
-function goView(id,instant){
+function goView(id,instant){{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);} // 돌리던 여운을 없애고 출발
   if(id==='B'&&BS.inside)leave(true);if(id==='B'){BS.cur=null;clearFx();}
   layoutHud();const v=viewFor(id);
   if(instant){camera.fov=36;camera.position.copy(v.pos);controls.target.copy(v.target);const o=viewOff();VX=o[0];VY=o[1];applyView();camera.lookAt(v.target);controls.update();return;}

@@ -1320,7 +1320,7 @@ function viewFor(id){
 }
 let prevTab=null;
 function showStations(){Object.keys(G_).forEach(k=>{G_[k].visible=k===tab||(!!camAnim&&k===prevTab);});}
-function goView(id,instant){
+function goView(id,instant){{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);} // 돌리던 여운을 없애고 출발
   const v=viewFor(id);const F=id==='C'?[95,380]:[150,620];
   if(instant){camAnim=null;controls.enabled=true;scene.fog.near=F[0];scene.fog.far=F[1];camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
   if(camAnim){const i=tweens.indexOf(camAnim);if(i>=0)tweens.splice(i,1);}

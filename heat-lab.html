@@ -785,9 +785,9 @@ function viewFor(id){
   const target=new V3(SX[id]+t[0],t[1],t[2]),dir=new V3(...d).normalize();
   return {target,pos:target.clone().addScaledVector(dir,Math.max(h/2/(tv*hf),w/2/(tv*eff)))};
 }
-function moveCam(tg,pos,dur){const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;
+function moveCam(tg,pos,dur){{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);}const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;
   camAnim=tween(dur,k=>{camera.position.lerpVectors(p0,pos,k);controls.target.lerpVectors(t0,tg,k);camera.lookAt(controls.target);},()=>{camAnim=null;controls.enabled=true;controls.update();});}
-function goView(id,instant){const v=viewFor(id);
+function goView(id,instant){const v=viewFor(id);{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);} // 돌리던 여운을 없애고 출발
   if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);const o=viewOff();VX=o[0];VY=o[1];applyView();camera.lookAt(v.target);controls.update();return;}
   if(camAnim){const i=tweens.indexOf(camAnim);if(i>=0)tweens.splice(i,1);camAnim=null;}moveCam(v.target,v.pos,1.1);}
 function panelUsed(){return (!isMobile()&&!$('#panel').classList.contains('closed'))?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pw'))+28:0;}

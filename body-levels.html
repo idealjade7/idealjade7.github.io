@@ -1134,7 +1134,7 @@ function viewFor(id){
   const d=Math.max(h/tv,w*(por?(v.m||.8):1)/(tv*eff));
   return {target,pos:target.clone().addScaledVector(dir,d)};
 }
-function goView(id,instant){
+function goView(id,instant){{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);} // 돌리던 여운을 없애고 출발
   id=id||place();const v=viewFor(id);
   if(camAnim){const i=tweens.indexOf(camAnim);if(i>=0)tweens.splice(i,1);camAnim=null;controls.enabled=true;}
   if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}

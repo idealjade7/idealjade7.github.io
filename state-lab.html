@@ -1213,7 +1213,7 @@ function viewFor(id){
   return {target,pos:target.clone().addScaledVector(dir,d)};
 }
 function showOnly(...ids){IDS.forEach(k=>{ST[k].visible=ids.includes(k);});}
-function goView(id,instant,from){
+function goView(id,instant,from){{const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);} // 돌리던 여운을 없애고 출발
   const v=viewFor(id);
   if(instant){showOnly(id);camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
   if(camAnim){const i=tweens.indexOf(camAnim);if(i>=0)tweens.splice(i,1);}
