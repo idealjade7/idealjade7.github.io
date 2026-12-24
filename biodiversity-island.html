@@ -1201,7 +1201,7 @@ const hHawk=new Herd(GC,KIND.hawk,1);const hawk={x:0,y:14,z:0};
 /* 늑대 끌기, 동물 누르기 */
 const gC=(x,z)=>Math.max(.35,hC(x,z));
 const SPN={elk:'엘크',wolf:'늑대',beaver:'비버',bird:'새',plant:'식물',coyote:'코요테',rabbit:'토끼',mouse:'들쥐',badger:'오소리',hawk:'매'};
-const WEB=[['plant','elk'],['plant','beaver'],['plant','bird'],['plant','rabbit'],['plant','mouse'],['elk','wolf'],['beaver','wolf'],['rabbit','coyote'],['mouse','coyote'],['rabbit','hawk'],['mouse','hawk'],['mouse','badger'],['bird','hawk']];
+const WEB=[['plant','elk'],['plant','beaver'],['plant','bird'],['plant','rabbit'],['plant','mouse'],['elk','wolf'],['beaver','wolf'],['beaver','coyote'],['badger','wolf'],['badger','coyote'],['rabbit','hawk'],['rabbit','badger'],['mouse','hawk'],['mouse','badger'],['bird','hawk']];
 const _w=new V3();const wp=(x,y,z)=>_w.set(SX.C+x,y,z);
 function listOf(s){
   if(s==='elk')return elks.filter(e=>e.k>.5).map(e=>[e.x,gC(e.x,e.z)+1.7,e.z]);if(s==='wolf')return wolves.map(w=>[w.x,gC(w.x,w.z)+.9,w.z]);if(s==='beaver')return beavers.filter(b=>b.k>.5).map(b=>[b.x,.7,b.z]);
@@ -1245,11 +1245,11 @@ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='w
 const arcs=WEB.map(()=>['b','f'].map(c=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('class',c);if(c==='f')p.setAttribute('marker-end','url(#ah)');svg.appendChild(p);p.style.display='none';return p;}));
 const spL={};Object.keys(SPN).forEach(s=>{spL[s]=addLabel(SPN[s],anchor(GC,0,0,0),'C','big');spL[s].visible=false;});
 const rep={};
-function pickRep(s,cx,cz){const L=listOf(s);if(!L.length)return -1;let b=0,bd=1e9;L.forEach((p,i)=>{const c=toScreen(wp(p[0],p[1],p[2]));const w=innerWidth-panelUsed();const off=(c[0]<30||c[0]>w-30||c[1]<130||c[1]>innerHeight-110)?60:0;const near=Object.keys(rep).some(k=>{const q=rep[k].p;return k!==s&&Math.hypot(q[0]-p[0],q[2]-p[2])<5;})?14:0;const d=Math.hypot(p[0]-cx,p[2]-cz)+off+near;if(d<bd){bd=d;b=i;}});return b;}
+function pickRep(s,cx,cz){const L=listOf(s);if(!L.length)return -1;let b=0,bd=1e9;L.forEach((p,i)=>{const c=toScreen(wp(p[0],p[1],p[2]));const w=innerWidth-panelUsed();const off=(c[0]<30||c[0]>w-30||c[1]<(isMobile()?325:130)||c[1]>innerHeight-110)?60:0;const near=Object.keys(rep).some(k=>{const q=rep[k].p;if(k===s)return false;const e=toScreen(wp(q[0],q[1],q[2]));return Math.hypot(q[0]-p[0],q[2]-p[2])<5||(Math.abs(e[0]-c[0])<72&&Math.abs(e[1]-c[1])<52);})?14:0;const d=Math.hypot(p[0]-cx,p[2]-cz)+off+near;if(d<bd){bd=d;b=i;}});return b;}
 function selSp(s){
   CS.sel=s;Object.keys(rep).forEach(k=>delete rep[k]);if(!s)return;sndClick(1000);
   const con=WEB.filter(l=>(l[0]===s||l[1]===s)&&(CS.wolf||(l[0]!=='wolf'&&l[1]!=='wolf')));const all=new Set([s]);con.forEach(l=>{all.add(l[0]);all.add(l[1]);});
-  all.forEach(k=>{const L=listOf(k);const i=pickRep(k,k===s?0:(rep[s]?rep[s].p[0]:0),k===s?6:(rep[s]?rep[s].p[2]:0));if(i>=0)rep[k]={i,p:L[i]};});
+  [...all].sort((a,b)=>(b===s)-(a===s)||listOf(a).length-listOf(b).length).forEach(k=>{const L=listOf(k);const i=pickRep(k,k===s?0:(rep[s]?rep[s].p[0]:0),k===s?6:(rep[s]?rep[s].p[2]:0));if(i>=0)rep[k]={i,p:L[i]};});
   const use=con.filter(l=>rep[l[0]]&&rep[l[1]]);const n0=CS.rel.size;use.forEach(l=>CS.rel.add(l.join('>')));
   const eat=use.filter(l=>l[1]===s).map(l=>SPN[l[0]]),by=use.filter(l=>l[0]===s).map(l=>SPN[l[1]]);
   say(`<b>${SPN[s]}</b>${eat.length?` · 먹이: ${eat.join(', ')}`:''}${by.length?` · 먹는 동물: ${by.join(', ')}`:''}${!eat.length&&!by.length?' · 지금은 이어진 먹이 관계가 없어요':''}`,4600);if(CS.rel.size>=5&&n0<5)sndWin();chkC();
