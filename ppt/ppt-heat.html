@@ -454,9 +454,9 @@ const deck=$('#deck'),SL=$$('.sl',deck);let cur=-1;
 /* 화면 크기에 맞춰 1600×900 무대를 키우고 줄여요 */
 function fit(){const w=$('#wrap'),k=Math.min(w.clientWidth/1600,w.clientHeight/900);deck.style.transform='scale('+k+')'}
 addEventListener('resize',fit);fit();const appUrl=s=>/\/ppt\//.test(location.pathname)?s:s.replace('../','');
-function reveal(el){if(el.classList.contains('qz')){qzSolve(el,false);return}el.classList.remove('hid')}
+let ord=0;function reveal(el){el.__o=++ord;if(el.classList.contains('qz')){qzSolve(el,false);return}el.classList.remove('hid')}
 /* 확인 문제: 고르면 바로 맞음·틀림. 한 장의 문제를 모두 맞히면 성공 표지 */
-function qzSolve(q,byClick){q.classList.remove('hid');q.classList.add('done');const a=+q.dataset.a;$$('.qo',q).forEach((b,i)=>{b.disabled=true;b.classList.toggle('ok',i===a)});const ex=$('.qex',q);if(ex)ex.classList.add('on');
+function qzSolve(q,byClick){q.__o=++ord;q.classList.remove('hid');q.classList.add('done');const a=+q.dataset.a;$$('.qo',q).forEach((b,i)=>{b.disabled=true;b.classList.toggle('ok',i===a)});const ex=$('.qex',q);if(ex)ex.classList.add('on');
   const s=q.closest('.sl'),all=$$('.qz',s);if(byClick&&all.every(x=>x.classList.contains('done'))&&!s.dataset.cel){s.dataset.cel=1;celebrate('성공!',all.length>1?'모두 맞혔어요':'정답이에요')}}
 $$('.qz').forEach(q=>$$('.qo',q).forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();if(q.classList.contains('done'))return;
   if(i===+q.dataset.a){qzSolve(q,true)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');b.disabled=true}})));
@@ -501,7 +501,10 @@ $$('.hid',deck).forEach(el=>el.dataset.h0=1);
 function rehide(){const s=SL[cur];$$('[data-h0]',s).forEach(el=>el.classList.add('hid'));
   $$('.qz',s).forEach(q=>{q.classList.remove('done');$$('.qo',q).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const ex=$('.qex',q);if(ex)ex.classList.remove('on')});delete s.dataset.cel}
 function next(){const h=$$('.hid',SL[cur]);if(h.length){reveal(h[0]);return}go(cur+1)}
-function prev(){go(cur-1)}
+/* 뒤로: 마지막에 연 답부터 하나씩 다시 가리고, 모두 가려지면 이전 장으로 */
+function unreveal(){const s=SL[cur],o=$$('[data-h0]',s).filter(e=>!e.classList.contains('hid'));if(!o.length)return false;const el=o.reduce((a,b)=>(b.__o||0)>=(a.__o||0)?b:a);el.classList.add('hid');
+  if(el.classList.contains('qz')){el.classList.remove('done');$$('.qo',el).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const ex=$('.qex',el);if(ex)ex.classList.remove('on');delete s.dataset.cel}return true}
+function prev(){if(!unreveal())go(cur-1)}
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
   else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
