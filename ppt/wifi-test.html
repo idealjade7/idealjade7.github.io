@@ -33,10 +33,6 @@ button:disabled{opacity:.45;cursor:default}
 video{width:100%;max-height:360px;border-radius:12px;margin-top:10px;background:#000}
 .hide{display:none!important}
 .credit{position:fixed;right:14px;bottom:10px;font-size:13px;color:#6f7ca6}
-#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,150,.55),rgba(255,210,74,0) 70%);opacity:0;transition:opacity .25s;z-index:50}
-#flash.on{opacity:1}
-#win{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);font-size:84px;font-weight:900;color:var(--y);text-shadow:0 0 30px rgba(255,210,74,.8);opacity:0;transition:all .35s;pointer-events:none;z-index:51}
-#win.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 </style>
 </head>
 <body>
@@ -74,7 +70,7 @@ video{width:100%;max-height:360px;border-radius:12px;margin-top:10px;background:
   </div>
 </div>
 
-<div id="flash"></div><div id="win">성공!</div>
+
 <div class="credit">made by 한광여중 이상민</div>
 
 <script>
@@ -106,7 +102,24 @@ async function routeType(pc){try{const st=await pc.getStats();let pair=null;st.f
     if(!pair)st.forEach(r=>{if(r.type==='candidate-pair'&&r.state==='succeeded'&&(r.nominated||r.selected))pair=r});if(!pair)return'';
     const l=st.get(pair.localCandidateId),rm=st.get(pair.remoteCandidateId);return [l&&l.candidateType,rm&&rm.candidateType].join('/')}catch(e){return''}}
 function routeText(t){if(!t)return'';if(t==='host/host')return'같은 와이파이 안에서 바로 연결됐어요';if(t.includes('relay'))return'중계 서버를 거쳐 연결됐어요';return'공유기를 한 번 거쳐 연결됐어요'}
-function celebrate(){const f=$('#flash'),w=$('#win');f.classList.add('on');w.classList.add('on');setTimeout(()=>f.classList.remove('on'),500);setTimeout(()=>w.classList.remove('on'),1600)}
+/* ---------- 성공 표지: 화면 반짝임 + 성공! + 효과음 ---------- */
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
+function okSign(sub){
+  let o=document.getElementById('okSign');
+  if(!o){const st=document.createElement('style');st.textContent='#okSign{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}#okSign b{font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:64px;line-height:1.2;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9),0 2px 8px rgba(60,30,0,.55);white-space:nowrap;transform:scale(.7)}#okSign span{max-width:min(460px,calc(100% - 32px));padding:9px 18px;border-radius:14px;background:rgba(16,20,28,.86);color:#fff;font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;font-weight:700;text-align:center;word-break:keep-all}#okSign span:empty{display:none}#okSign.on{animation:okA 3s ease}#okSign.on b{animation:okB 3s ease}@keyframes okA{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}@keyframes okB{0%{transform:scale(.6)}11%{transform:scale(1.08)}19%{transform:scale(1)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){#okSign.on b{animation:none;transform:none}}';document.head.appendChild(st);
+    o=document.createElement('div');o.id='okSign';o.setAttribute('role','status');o.innerHTML='<b></b><span></span>';document.body.appendChild(o)}
+  /* 설명 창에 가리지 않는 자리의 한가운데 */
+  const s=document.getElementById('stage'),r=s?s.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight};let R=r.right,B=r.bottom,T=r.top;
+  const p=document.getElementById('info');if(p){const q=p.getBoundingClientRect();if(q.width>60&&q.height>60){if(q.width<r.width*.6){if((!p.classList.contains('collapsed')||q.height>r.height*.3)&&q.left>r.left+r.width*.4)R=Math.min(R,q.left)}else if(q.top>r.top+r.height*.45)B=Math.min(B,q.top);else if(q.bottom<r.top+r.height*.6)T=Math.max(T,q.bottom)}}
+  o.style.left=r.left+'px';o.style.right=innerWidth-R+'px';o.style.top=T+'px';o.style.bottom=innerHeight-B+'px';
+  o.firstChild.textContent='성공!';o.lastChild.textContent=sub||'';
+  o.classList.remove('on');void o.offsetWidth;o.classList.add('on');okSound();
+}
+function okHide(){const o=document.getElementById('okSign');if(o)o.classList.remove('on')}
+function celebrate(){okSign()}
 
 /* ── 노트북: 받는 쪽 ── */
 let hostRoom=null,hostES=null;const peers={};
