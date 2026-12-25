@@ -658,14 +658,67 @@ function lump(seg,amp,seed,ex){const g=new THREE.SphereGeometry(1,seg,seg*.7|0),
 const ptL=new THREE.PointLight(0xfff3dc,1.5,0,0);scene.add(ptL);
 function flameMesh(par,r,h){const g=new THREE.Group();par.add(g);[['#3f8bff',1,1],['#bfe4ff',.55,.7]].forEach(([c,a,b])=>{const q=new THREE.ConeGeometry(r*a,h*b,18,1,true);q.translate(0,h*b/2,0);g.add(new THREE.Mesh(q,new THREE.MeshBasicMaterial({color:C3(c),toneMapped:false,fog:false,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})));});return g;}
 const ship=new THREE.Group();G.A.add(ship);let shipFl=[],shipGl=null;
-{const S=new THREE.Group();ship.add(S);// 앞쪽이 +z
- const wh=pm('#f3f5f7',{roughness:.3,clearcoat:.8,metalness:.05}),or=pm('#ff7a1e',{roughness:.35,clearcoat:.8}),dk=pm('#2a3038',{roughness:.5,metalness:.4}),gl=pm('#0f2a40',{roughness:.05,clearcoat:1,envMapIntensity:1.8});
- const b=addM(S,lathe([[0,2.35],[.2,2.2],[.46,1.7],[.66,1],[.74,.2],[.72,-.8],[.6,-1.45],[.52,-1.6],[0,-1.6]],40),wh);b.rotation.x=Math.PI/2;b.scale.set(1,1,.82);
- const st=addM(S,lathe([[.755,.05],[.755,-.18]],40),or);st.rotation.x=Math.PI/2;st.scale.set(1.004,1,.826);const nz=addM(S,lathe([[0,2.36],[.205,2.2],[.37,1.92]],40),or);nz.rotation.x=Math.PI/2;nz.scale.set(1.015,1,.835);
- const c=addM(S,SPH,gl,0,.42,.92);c.scale.set(.42,.3,.78);
- const w=new THREE.Shape();w.moveTo(0,.5);w.lineTo(1.75,-.75);w.lineTo(1.8,-1.25);w.lineTo(0,-1.05);w.closePath();const wg=new THREE.ExtrudeGeometry(w,{depth:.09,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:2});wg.rotateX(Math.PI/2);
- [1,-1].forEach(s=>{const q=addM(S,wg,wh,s*.45,-.04,0);q.scale.x=s;q.material=wh.clone();q.material.side=THREE.DoubleSide;const t=addM(S,roundBox(.16,.2,1.1,.06),or,s*2.2,-.06,-.95);const e=addM(S,new THREE.CylinderGeometry(.24,.3,.95,24),dk,s*.52,-.05,-1.5);e.rotation.x=Math.PI/2;const f=flameMesh(S,.23,1.9);f.position.set(s*.52,-.05,-1.95);f.rotation.x=-Math.PI/2;shipFl.push(f);});
- const f=addM(S,new THREE.BoxGeometry(.09,1,.75),or,0,.78,-1.2);f.rotation.x=-.42;shipGl=glow(S,0x6fb4ff,0,-.05,-2.1,2.6,0);shipGl.material.fog=false;}
+/* 우주 왕복선(궤도선): 실제 치수(길이 약 37 m, 날개폭 약 24 m)에 맞춰 미터로 만들고 마지막에 줄임. 앞쪽이 +z, 왼쪽 날개가 +x */
+{const S=new THREE.Group();ship.add(S);S.scale.setScalar(.135);S.position.z=.1;const ZN=18.4,ZL=32.4;
+ const an=renderer.capabilities.getMaxAnisotropy();
+ // 몸통 단면 [z, 반너비, 위, 아래, 아래쪽 각진 정도, 위쪽 각진 정도]
+ const ST=[[18.4,.02,-1.18,-1.22,2,2],[18.15,.62,-.62,-1.72,2,2],[17.5,1.12,-.12,-2.05,2.1,2],[16.4,1.6,.42,-2.32,2.3,2],[15,2,.92,-2.5,2.7,2.05],[13.6,2.28,1.38,-2.6,3.2,2.1],[13,2.38,1.66,-2.64,3.4,2.15],[12.2,2.5,2.42,-2.67,3.7,2.2],[11.5,2.6,2.92,-2.7,4,2.25],[10.4,2.7,3.08,-2.72,4.4,2.3],[8.5,2.76,3.1,-2.75,5,2.3],[2,2.78,3.1,-2.75,5.5,2.3],[-6,2.78,3.1,-2.75,5.5,2.3],[-10,2.86,3.08,-2.75,5.5,2.4],[-13.2,2.95,2.95,-2.72,5,2.6],[-14,2.9,2.8,-2.6,5,2.6]];
+ const at=z=>{let i=0;while(i<ST.length-2&&z<ST[i+1][0])i++;const a=ST[i],b=ST[i+1],k=(z-a[0])/(b[0]-a[0]),p=ST[Math.max(0,i-1)],n=ST[Math.min(ST.length-1,i+2)];return a.map((v,j)=>{const h=b[0]-a[0],sl=(q,r)=>(r[j]-q[j])/((r[0]-q[0])||1),d=sl(a,b);let m0=i?(sl(p,a)+d)/2:d,m1=(sl(b,n)+d)/2;if(i===0&&j&&j<4){return j===2||j===3?a[2]+(v-a[2])+(b[j]-v)*Math.sqrt(k):v+(b[j]-v)*Math.sqrt(k);}const k2=k*k,k3=k2*k;return v*(2*k3-3*k2+1)+m0*h*(k3-2*k2+k)+b[j]*(3*k2-2*k3)+m1*h*(k3-k2);});};
+ const sec=(s,a,o)=>{const sn=Math.sin(a),c=-Math.cos(a),ym=s[3]+(s[2]-s[3])*.45,e=2/(c<0?s[4]:s[5]);return o.set(Math.sign(sn)*s[1]*Math.pow(Math.abs(sn),e),c<0?ym-(ym-s[3])*Math.pow(-c,e):ym+(s[2]-ym)*Math.pow(c,e),0);};
+ const K=80,zs=[];for(let i=0;i<=10;i++)zs.push(18.4-1.4*Math.pow(i/10,2));for(let z=16.7;z>9;z-=.25)zs.push(z);for(let z=8.6;z>-13.9;z-=1)zs.push(z);zs.push(-14);
+ const body=(()=>{const p=[],uv=[],ix=[],o=new V3();zs.forEach((z,j)=>{const s=at(z);for(let i=0;i<=K;i++){const a=i/K*TAU;sec(s,a,o);p.push(o.x,o.y,z);uv.push((ZN-z)/ZL,i/K);if(j&&i){const q=j*(K+1)+i;ix.push(q-K-2,q-K-1,q-1,q-K-1,q,q-1);}}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+  const n=g.attributes.normal;zs.forEach((z,j)=>{const a=j*(K+1),b=a+K;const x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),w=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,w)||1;n.setXYZ(a,x/l,y/l,w/l);n.setXYZ(b,x/l,y/l,w/l);});return g;})();
+ // 겉면 그림: 가로는 앞뒤, 세로는 둘레(0°=배 한가운데, 180°=등)
+ const paint=(g,W,H,mode)=>{const X=z=>(ZN-z)/ZL*W,Y=d=>(1-d/360)*H,C=(c,r)=>mode?r:c;let sd=5;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  g.fillStyle=C('#dfddd7','rgb(0,175,0)');g.fillRect(0,0,W,H);
+  if(!mode){for(let i=0;i<900;i++){const x=rn()*W,y=rn()*H;g.fillStyle=rn()<.5?'rgba(104,102,96,.10)':'rgba(255,255,255,.20)';g.fillRect(x,y,20+rn()*60,8+rn()*20);}g.strokeStyle='rgba(80,82,88,.24)';g.lineWidth=1;for(let x=0;x<W;x+=26){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}for(let y=0;y<H;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}}
+  // 검은 내열 타일(배 쪽, 코 옆)
+  const edge=[[18.4,112],[17,104],[15.5,92],[13.8,78],[12,68],[9,62],[4,58],[-14,58]];const tile=up=>{g.beginPath();g.moveTo(X(18.6),up?-2:H+2);edge.forEach(([z,d])=>g.lineTo(X(z),Y(up?360-d:d)));g.lineTo(W,up?-2:H+2);g.closePath();};
+  [0,1].forEach(u=>{g.save();tile(u);g.clip();g.fillStyle=C('#1b1c1f','rgb(0,135,0)');g.fillRect(0,0,W,H);if(!mode){for(let x=0;x<W;x+=13)for(let y=0;y<H;y+=11){const v=rn();g.fillStyle=v<.5?`rgba(255,255,255,${v*.07})`:`rgba(0,0,0,${(v-.5)*.5})`;g.fillRect(x,y,13,11);}g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=1;for(let x=0;x<W;x+=13){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}for(let y=0;y<H;y+=11){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}}g.restore();});
+  // 코 끝(회색 내열재)
+  g.fillStyle=C('#77736c','rgb(0,120,0)');g.fillRect(0,0,X(17.45),H);g.fillStyle=C('#2a2a2c','rgb(0,150,0)');g.fillRect(X(17.45),0,3,H);
+  const quad=(z0,z1,z2,z3,a0,a1,s)=>{g.beginPath();g.moveTo(X(z0),Y(180+s*a0));g.lineTo(X(z1),Y(180+s*a1));g.lineTo(X(z2),Y(180+s*a1));g.lineTo(X(z3),Y(180+s*a0));g.closePath();};
+  // 조종석 창: 앞 여섯 장과 위 두 장
+  [1,-1].forEach(s=>{g.fillStyle=C('#1d1e21','rgb(0,140,0)');quad(13.35,12.35,10.75,11.15,-1,66,s);g.fill();
+   [[13.05,12.95,11.5,11.5,2.5,20],[12.92,12.68,11.42,11.48,23,42],[12.62,12.2,11.05,11.34,45,61]].forEach(q=>{g.fillStyle=C('#0b1a2a','rgb(0,14,0)');quad(...q,s);g.fill();if(!mode){g.strokeStyle='#6d737b';g.lineWidth=2.5;g.stroke();g.fillStyle='rgba(120,170,215,.28)';quad(q[0]-.12,q[1]-.12,(q[1]+q[2])/2,(q[0]+q[3])/2,q[4]+1.5,q[5]-6,s);g.fill();}});
+   g.fillStyle=C('#0b1a2a','rgb(0,14,0)');quad(10.35,10.35,9.5,9.5,5,17,s);g.fill();if(!mode){g.strokeStyle='#6d737b';g.lineWidth=2.5;g.stroke();}
+   // 앞쪽 자세 제어 분사구
+   [[15.2,14],[14.8,14],[14.4,14],[15,40],[14.6,40],[15.2,58],[14.8,58]].forEach(([z,d])=>{g.fillStyle=C('#2b2b2d','rgb(0,120,0)');g.beginPath();g.ellipse(X(z),Y(180+s*d),8,11,0,0,TAU);g.fill();});});
+  if(mode)return;
+  // 화물칸 문
+  g.strokeStyle='rgba(58,62,70,.85)';g.lineWidth=4;const L=(z0,d0,z1,d1)=>{g.beginPath();g.moveTo(X(z0),Y(d0));g.lineTo(X(z1),Y(d1));g.stroke();};L(8.8,180,-9.6,180);[1,-1].forEach(s=>{L(8.8,180+s*72,-9.6,180+s*72);[8.8,-9.6].forEach(z=>L(z,180,z,180+s*72));g.lineWidth=2;g.strokeStyle='rgba(70,74,82,.6)';[5.1,1.4,-2.3,-5.9].forEach(z=>L(z,180,z,180+s*72));g.lineWidth=4;g.strokeStyle='rgba(58,62,70,.85)';});
+  // 드나드는 문, 옆면 이름, 뒤쪽 경계
+  g.fillStyle='rgba(27,28,31,.92)';[62,298].forEach(d=>{const q=d<180?1:-1;g.beginPath();g.moveTo(X(-10.8),Y(d));g.lineTo(X(-12.9),Y(d+q*30));g.lineTo(X(-14),Y(d+q*30));g.lineTo(X(-14),Y(d));g.fill();});g.lineWidth=3;g.beginPath();g.ellipse(X(9.8),Y(98),30,34,0,0,TAU);g.stroke();g.fillStyle='rgba(60,64,70,.5)';[1,-1].forEach(s=>L(-10.6,180,-10.6,180+s*110));
+  g.fillStyle='#1c2430';g.font=`700 62px ${KF}`;g.textBaseline='middle';g.textAlign='center';[[104,0],[256,Math.PI]].forEach(([d,r])=>{g.save();g.translate(X(1.6),Y(d));g.rotate(r);g.fillText('태양계 탐험호',0,0);g.restore();});};
+ const tM=canvasTex(2048,1024,(g,w,h)=>paint(g,w,h,0)),rM=canvasTex(1024,512,(g,w,h)=>paint(g,w,h,1),false);tM.anisotropy=an;
+ const mt=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.72,metalness:0,envMapIntensity:.55,side:THREE.DoubleSide},o));
+ const bm=mt({map:tM,roughnessMap:rM,roughness:1,envMapIntensity:.9});addM(S,body,bm);
+ const blk=mt({color:C3('#1c1d20'),roughness:.6});
+ // 꼬리 쪽 막음판
+ {const s=new THREE.Shape(),o=new V3(),q=at(-14);for(let i=0;i<=60;i++){sec(q,i/60*TAU,o);s[i?'lineTo':'moveTo'](o.x,o.y);}addM(S,new THREE.ShapeGeometry(s),blk,0,0,-14);}
+ // 날개와 꼬리 날개: 단면을 이어 만든 얇은 날개꼴
+ const foil=(sc,side,vert)=>{const N=26,p=[],uv=[],ix=[];sc.forEach(([x,le,te,th],j)=>{for(let i=0;i<=N;i++){const t=Math.pow(i/N,1.7),h=5*th*(.2969*Math.sqrt(t)-.126*t-.3516*t*t+.2843*t*t*t-.1036*t*t*t*t),z=lerp(le,te,t);if(vert)p.push(side*h,x,z);else p.push(x,-2.2+(x-2.2)*.06+(side>0?h*1.15:-h*.6),z);uv.push(j/(sc.length-1),t);if(j&&i){const q=j*(N+1)+i;ix.push(q-N-2,q-N-1,q-1,q-N-1,q,q-1);}}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;};
+ const WS=[[2.2,8.8,-13.4,.8],[2.8,6.9,-13.4,1],[3.6,3.8,-13.35,1.2],[4.4,.9,-13.3,1.4],[5.2,-1.5,-13.2,1.45],[6.4,-2.85,-13,1.25],[8,-4.4,-12.75,1],[9.6,-6,-12.5,.78],[11,-7.4,-12.28,.56],[11.6,-8.1,-12.18,.38],[11.86,-8.7,-12.1,.18],[11.92,-9.3,-12,.01]];
+ const skin=(w,h,fn)=>canvasTex(w,h,(g,W,H)=>{g.fillStyle='#dedcd6';g.fillRect(0,0,W,H);for(let i=0;i<220;i++){g.fillStyle=i%2?'rgba(104,102,96,.10)':'rgba(255,255,255,.18)';g.fillRect((i*197)%W,(i*331)%H,24+i%40,12+i%22);}g.strokeStyle='rgba(80,82,88,.26)';g.lineWidth=1;for(let x=0;x<W;x+=22){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();}for(let y=0;y<H;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}fn(g,W,H);});
+ // 앞전은 회색 내열재, 그 뒤는 검은 타일, 뒷부분은 조종면
+ const wT=skin(512,1024,(g,W,H)=>{g.fillStyle='#1d1e21';g.fillRect(0,0,W,H*.095);g.fillStyle='#8b8780';g.fillRect(W*.3,0,W*.7,H*.055);g.strokeStyle='rgba(30,30,32,.7)';g.lineWidth=2;for(let x=W*.3;x<W;x+=22){g.beginPath();g.moveTo(x,0);g.lineTo(x,H*.055);g.stroke();}g.lineWidth=7;g.strokeStyle='rgba(40,43,48,.9)';g.beginPath();g.moveTo(W*.1,H*.75);g.lineTo(W,H*.7);g.moveTo(W*.52,H*.73);g.lineTo(W*.52,H);g.stroke();g.fillStyle='#1d1e21';g.fillRect(0,H*.975,W,H*.025);});
+ const tT=skin(512,512,(g,W,H)=>{g.fillStyle='#8b8780';g.fillRect(0,0,W,H*.05);g.fillStyle='#1d1e21';g.fillRect(0,H*.05,W,H*.05);g.fillRect(W*.93,0,W*.07,H);g.strokeStyle='rgba(40,43,48,.95)';g.lineWidth=5;g.beginPath();g.moveTo(W*.12,H*.66);g.lineTo(W*.93,H*.62);g.moveTo(W*.52,H*.64);g.lineTo(W*.52,H);g.stroke();g.fillStyle='#1d1e21';g.fillRect(0,H*.97,W,H*.03);});
+ [wT,tT].forEach(t=>{t.flipY=false;t.needsUpdate=true;});
+ const wU=foil(WS,1),wD=foil(WS,-1),wm=mt({map:wT}),tm=mt({map:tT});[1,-1].forEach(s=>{[[wU,wm],[wD,blk]].forEach(([g,m])=>{addM(S,g,m).scale.x=s;});});
+ const TS=[[2.2,-5.2,-14.4,.9],[3.2,-6.4,-14.6,.95],[5,-8.2,-15,.85],[7.5,-10.6,-15.6,.7],[9.8,-12.8,-16.2,.55],[10.9,-13.9,-16.5,.4],[11.15,-14.3,-16.5,.02]];[1,-1].forEach(s=>addM(S,foil(TS,s,true),tm));
+ // 꼬리 양옆의 궤도 조정 엔진 덮개
+ const pT=skin(256,256,(g,W,H)=>{g.fillStyle='rgba(29,30,33,.95)';g.fillRect(0,H*.86,W,H*.14);});const pod=lathe([[0,5.6],[.35,5.2],[.8,4.2],[1.18,2.6],[1.38,.6],[1.42,-1.4],[1.34,-3.2],[1.1,-4.2],[.7,-4.5],[0,-4.55]],36);
+ const metal=mt({color:C3('#8d9096'),roughness:.34,metalness:.75,envMapIntensity:1.1}),inn=mt({color:C3('#3a2a20'),roughness:.55,metalness:.5});
+ const bell=(x,y,z,r,l,tl)=>{const g=new THREE.Group();S.add(g);g.position.set(x,y,z);g.rotation.x=-Math.PI/2+tl;const pr=[];for(let i=0;i<=14;i++){const t=i/14;pr.push([r*(.34+.66*Math.pow(t,.62)),l*t]);}addM(g,lathe(pr,40),metal);addM(g,lathe(pr.map(([a,b])=>[a*.95,b]),40),inn);[.35,.62,.98].forEach(t=>{const q=addM(g,new THREE.TorusGeometry(r*(.34+.66*Math.pow(t,.62)),r*.035,8,40),metal,0,l*t,0);q.rotation.x=Math.PI/2;});return g;};
+ [1,-1].forEach(s=>{const q=addM(S,pod,mt({map:pT}),s*1.85,2.5,-10.2);q.rotation.x=Math.PI/2;q.rotation.z=-s*.05;q.scale.set(.86,1,.8);bell(s*2,2.75,-14.4,.5,1.15,.1);for(let i=0;i<4;i++){const h=addM(S,new THREE.CylinderGeometry(.13,.13,.1,12),blk,s*2.98,2.4+(i%2)*.36,-12.7-(i>>1)*.4);h.rotation.z=Math.PI/2;}});
+ // 몸통 아래 조종판
+ addM(S,roundBox(5.4,.3,2.3,.12),blk,0,-2.5,-15).rotation.x=-.06;
+ // 주 엔진 3개와 불꽃
+ const pl=(r,h)=>{const q=new THREE.CylinderGeometry(r*.42,r,h,28,24,true);q.translate(0,h/2,0);const m=new THREE.Mesh(q,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{},
+   vertexShader:'varying vec2 u;varying vec3 n,e;void main(){u=uv;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);e=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+   fragmentShader:'varying vec2 u;varying vec3 n,e;void main(){float f=pow(abs(dot(normalize(n),normalize(e))),1.6),y=u.y;float d=.62+.38*cos(y*34.);float a=f*pow(1.-y,1.5)*(.35+.75*d*(1.-y));vec3 c=mix(vec3(.25,.45,1.),vec3(.86,.93,1.),pow(1.-y,2.)*d);gl_FragColor=vec4(c*a*1.25,1.);}'}));m.renderOrder=3;return m;};
+ [[0,1.35,.16],[1.5,-.75,.03],[-1.5,-.75,.03]].forEach(([x,y,tl])=>{const g=bell(x,y,-13.9,1.22,3.3,tl);const f=new THREE.Group();f.add(pl(1.1,15));{const k=canvasTex(128,128,(c,w)=>{const q=c.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);q.addColorStop(0,'#ffffff');q.addColorStop(.35,'#cfe2ff');q.addColorStop(.7,'#4d86ff');q.addColorStop(1,'#000000');c.fillStyle=q;c.fillRect(0,0,w,w);});const d=addM(f,new THREE.CircleGeometry(1.16,32),new THREE.MeshBasicMaterial({map:k,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false,side:THREE.DoubleSide}),0,.02,0);d.rotation.x=Math.PI/2;d.renderOrder=2;}f.position.y=3.05;g.add(f);shipFl.push(f);});
+ shipGl=glow(S,0x3a74ff,0,.1,-18.4,10,0);shipGl.material.fog=false;}
 
 /* ================= A. 태양계 구성원 찾아가기 =================
    궤도의 간격과 천체의 크기는 보기 좋게 줄인 모형. 북극 쪽(+y)에서 볼 때 모두 시계 반대 방향으로 공전하고, 공전 주기의 비율은 실제와 같음 */
@@ -764,7 +817,7 @@ function go(id){
   if(AS.fly||camAnim||tab!=='A')return;if(AS.at===id&&!AS.over){say(`이미 <b>${B[id].n}</b>에 와 있어요.`);return;}
   AS.rate=0;AS.from=AS.at;AS.to=id;AS.fly=true;AS.wasOver=AS.over;hideCard();
   FL.p0.copy(ship.position);FL.q0.copy(ship.quaternion);FL.s0=ship.scale.x;FL.cam0.copy(camera.position);FL.tar0.copy(controls.target);FL.f0=camera.fov;
-  AS.V.copy(pickV(id));AS.at=id;AS.over=false;goalOff(id,FL.p1).add(B[id].pos);pathFor(AS.from,id);bez(.02,_v4);FL.dir.copy(_v4).sub(FL.p0).normalize();
+  FL.sp=[{},{},{}];FL.lq=0;AS.V.copy(pickV(id));AS.at=id;AS.over=false;goalOff(id,FL.p1).add(B[id].pos);pathFor(AS.from,id);bez(.02,_v4);FL.dir.copy(_v4).sub(FL.p0).normalize();
   controls.enabled=false;setHud();buildBar();sndGo();const v1=viewA(),s1=visS(id);AS.lk.y=AS.lk.p=0;
   // 큰바다(대적점), 우리나라가 보이는 쪽이 도착할 때 앞에 오게 함
   faceOn(id);
@@ -774,14 +827,19 @@ const FACE={jupiter:-.85,earth:2.22,mars:-1.1,neptune:0,pluto:0};// 보여 줄 �
 function faceOn(id){const f=FACE[id];if(f==null)return;const o=B[id].o,q=o.ax.getWorldQuaternion(new THREE.Quaternion()).invert();const v=AS.V.clone().applyQuaternion(q);// 질감 가운데(경도 0)는 rotation.y=0일 때 +x 쪽
   o.m.rotation.y=Math.atan2(-v.z,v.x)-f-o.spin*3.2;}
 const chase=new V3();
+function sphO(o,p,near){const x=p.x-ship.position.x,y=p.y-ship.position.y,z=p.z-ship.position.z,l=Math.hypot(x,y,z)||1e-6;let a=Math.atan2(x,z);const b=near||(o.a==null?a:o.a);a+=TAU*Math.round((b-a)/TAU);o.a=a;o.e=Math.asin(clamp(y/l,-1,1));o.r=Math.log(l);return o;}
 function flyStep(q,v1,s1){const s=q*q*(3-2*q);bez(s,ship.position);bez(Math.min(1,s+.012),_v4);_v4.sub(ship.position);if(_v4.lengthSq()>1e-9)FL.dir.lerp(_v4.normalize(),.16).normalize();
   const sc=ship.scale.x;ship.scale.setScalar(Math.exp(lerp(Math.log(FL.s0),Math.log(s1),smooth(.02,.8,q))));AS.u=Math.sin(Math.PI*Math.min(1,s))*1+.15;
   _m4.lookAt(_v3.copy(FL.dir),ZERO,YUP);_q1.setFromRotationMatrix(_m4);parkQ(AS.at,_q2);ship.quaternion.copy(FL.q0).slerp(_q1,smooth(0,.14,q)).slerp(_q2,smooth(.84,1,q));
   const tp=v1.target;
   if(AS.eye){const k=smooth(0,.16,q);camera.position.copy(FL.cam0).lerp(ship.position,FL.eye?1:k);controls.target.copy(FL.tar0).lerp(tp,smooth(0,.3,q));camera.fov=lerp(FL.f0,FOVE,k);}
-  else{const w0=smooth(.06,.42,q),w1=smooth(.62,1,q);chase.copy(ship.position).addScaledVector(FL.dir,-15*sc);chase.y+=5*sc;camera.position.copy(FL.cam0).lerp(chase,w0).lerp(v1.pos,w1);
-    controls.target.copy(FL.tar0).lerp(ship.position,smooth(0,.25,q)).lerp(tp,smooth(.5,.92,q));camera.fov=lerp(FL.f0,36,w0);pushOut(camera.position);const l=_v3.copy(camera.position).sub(ship.position).length(),mn=9*ship.scale.x;if(l<mn)camera.position.copy(ship.position).addScaledVector(_v3.normalize(),mn);/* 우주선에 너무 붙지 않게 */}
-  camera.updateProjectionMatrix();camera.lookAt(controls.target);AS.prog=s;}
+  else{const w0=smooth(.04,.44,q),w1=smooth(.7,1,q);chase.copy(ship.position).addScaledVector(FL.dir,-15*sc);chase.y+=5*sc;
+    // 시점이 우주선 위아래로 가로질러 뒤집히지 않게, 우주선 둘레를 도는 각도로 이어 감
+    const O=FL.sp,o0=sphO(O[0],FL.cam0,0),oc=sphO(O[1],chase,w0>0?0:o0.a),o1=sphO(O[2],v1.pos,w1>0?0:oc.a);const mix=(k,w)=>lerp(k[0],k[1],w);const A2=lerp(lerp(o0.a,oc.a,w0),o1.a,w1),E2=mix([mix([o0.e,clamp(oc.e,-.6,.75)],w0),o1.e],w1),R2=Math.exp(mix([mix([o0.r,oc.r],w0),o1.r],w1));camera.position.set(Math.sin(A2)*Math.cos(E2),Math.sin(E2),Math.cos(A2)*Math.cos(E2)).multiplyScalar(R2).add(ship.position);
+    controls.target.copy(FL.tar0).lerp(ship.position,smooth(0,.25,q)).lerp(tp,smooth(.4,.8,q));camera.fov=lerp(FL.f0,36,w0);pushOut(camera.position);const l=_v3.copy(camera.position).sub(ship.position).length(),mn=9*ship.scale.x;if(l<mn)camera.position.copy(ship.position).addScaledVector(_v3.normalize(),mn);/* 우주선에 너무 붙지 않게 */}
+  if(!AS.eye){// 비행하는 동안 우주선이 화면 밖으로 나가지 않게 바라보는 곳을 우주선 쪽으로 조금 돌림
+    const a=_v3.copy(controls.target).sub(camera.position),L=a.length();{const h=Math.hypot(a.x,a.z),m=1.7*h;if(Math.abs(a.y)>m&&h>1e-6){const w=smooth(.08,.26,q)*(1-smooth(.93,1,q));a.y=lerp(a.y,Math.sign(a.y)*m,w);a.setLength(L);controls.target.copy(camera.position).add(a);}}const b=_v4.copy(ship.position).sub(camera.position),d=b.length();a.divideScalar(L);b.divideScalar(d);const an=a.angleTo(b),mx=Math.atan(TV(camera.fov)*Math.min(1,effA()))-Math.asin(Math.min(.9,1.75*ship.scale.x/d));const ov=(an-Math.max(.03,mx))*smooth(0,.1,q)*(1-smooth(.93,1,q));if(ov>0)controls.target.copy(camera.position).addScaledVector(a.multiplyScalar(Math.sin(an-ov)).addScaledVector(b,Math.sin(ov)).normalize(),L);}
+  _q1.copy(camera.quaternion);camera.updateProjectionMatrix();camera.lookAt(controls.target);if(!AS.eye&&q<1){/* 시점이 한순간에 홱 돌지 않게 1초에 약 300도까지만 돌림 */_q2.copy(camera.quaternion);camera.quaternion.copy(_q1).rotateTowards(_q2,Math.max(0,q-(FL.lq||0))*clamp(2.9+FL.len*.022,3,5)*(5.2+smooth(.85,1,q)*4));}FL.lq=q;AS.prog=s;}
 const _m4=new THREE.Matrix4(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),ZERO=new V3();
 function pushOut(p){ORDER.forEach(k=>{const b=B[k],d=_v3.copy(p).sub(b.pos),l=d.length(),m=b.r*1.22+.12;if(l<m)p.copy(b.pos).addScaledVector(d.normalize(),m);});}
 function parkQ(id,o){// 세워 둔 우주선의 방향: 천체를 비스듬히 바라봄
@@ -875,7 +933,13 @@ function drawCock(){const W=innerWidth-panelUsed(),H=innerHeight,k=Math.min(2,de
   g.lineWidth=mob?7:13;g.strokeStyle='#4a5563';g.beginPath();win(mob?4:7);g.stroke();g.lineWidth=2;g.strokeStyle='#8fa0b4';g.beginPath();win(mob?8:14);g.stroke();g.lineWidth=2.5;g.strokeStyle='#07090c';g.beginPath();win(1);g.stroke();
   // 계기판
   const by=y1+(mob?8:14);const b=g.createLinearGradient(0,by,0,H);b.addColorStop(0,'#39434f');b.addColorStop(.12,'#252d37');b.addColorStop(1,'#12161c');g.fillStyle=b;g.beginPath();g.moveTo(0,H);g.lineTo(0,by+c*.5);g.lineTo(x0+c,by);g.lineTo(x1-c,by);g.lineTo(FW,by+c*.5);g.lineTo(FW,H);g.closePath();g.fill();g.strokeStyle='#5d6b7c';g.lineWidth=2;g.stroke();
-  if(!mob){for(const s of [-1,1]){const cx=W/2+s*W*.29,cy=by+54;for(let i=0;i<2;i++){const X=cx+(i-.5)*66;g.fillStyle='#0a0e13';g.beginPath();g.arc(X,cy,25,0,TAU);g.fill();g.strokeStyle='#6d7c8e';g.lineWidth=3;g.stroke();g.strokeStyle=i?'#7fe0a0':'#ffc45c';g.lineWidth=3;g.beginPath();g.arc(X,cy,18,2.4,2.4+(i?3.1:2.2));g.stroke();g.strokeStyle='#e9eef4';g.lineWidth=2;g.beginPath();g.moveTo(X,cy);g.lineTo(X+13*Math.cos(i?5.4:4.5),cy+13*Math.sin(i?5.4:4.5));g.stroke();}}}
+  if(!mob){// 우주 왕복선 조종석처럼 창을 나누는 기둥과 네모난 화면들
+   for(const s of [-1,1]){const xa=W/2+s*W*.295,xb=W/2+s*W*.365;g.beginPath();g.moveTo(xa-9,y0-12);g.lineTo(xa+9,y0-12);g.lineTo(xb+13,y1+12);g.lineTo(xb-13,y1+12);g.closePath();const m=g.createLinearGradient(xa-20,0,xa+30,0);m.addColorStop(0,'#1a2028');m.addColorStop(.5,'#4a5563');m.addColorStop(1,'#1d232b');g.fillStyle=m;g.fill();g.strokeStyle='#07090c';g.lineWidth=2;g.stroke();
+    for(let i=0;i<3;i++){const w=66,h=50,X=W/2+s*(W*.17+i*76)-w/2,Yy=by+10;g.fillStyle='#4b5562';rr(g,X-4,Yy-4,w+8,h+8,5);g.fill();g.fillStyle='#060b10';g.fillRect(X,Yy,w,h);g.save();g.beginPath();g.rect(X,Yy,w,h);g.clip();const cx=X+w/2,cy=Yy+h/2;
+     if(i===0){g.translate(cx,cy);g.beginPath();g.arc(0,0,20,0,TAU);g.clip();g.rotate(s*.16);g.fillStyle='#2f6fb3';g.fillRect(-30,-30,60,30);g.fillStyle='#7a5228';g.fillRect(-30,0,60,30);g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();for(const y of [-12,-6,0,6,12]){const q=y?6:20;g.moveTo(-q,y);g.lineTo(q,y);}g.stroke();}
+     else if(i===1){g.strokeStyle='#59e08a';g.lineWidth=2;for(let j=0;j<5;j++){g.beginPath();g.moveTo(X+7,Yy+9+j*8);g.lineTo(X+22+(j*17+s*9+30)%36,Yy+9+j*8);g.stroke();}}
+     else{g.strokeStyle='#ffc45c';g.lineWidth=2;g.beginPath();for(let j=0;j<=20;j++)g[j?'lineTo':'moveTo'](X+5+j*2.8,Yy+34-22*Math.pow(j/20,1.6)+2*Math.sin(j));g.stroke();g.strokeStyle='#4aa0d8';g.lineWidth=1;g.beginPath();g.moveTo(X+5,Yy+6);g.lineTo(X+5,Yy+42);g.lineTo(X+62,Yy+42);g.stroke();}
+     g.restore();}}}
   g.fillStyle='#6f7d8e';for(const [x,y] of [[x0*.45,H*.3],[x0*.45,H*.55],[W-x0*.45,H*.3],[W-x0*.45,H*.55]]){g.beginPath();g.arc(x,y,mob?2:4,0,TAU);g.fill();}}
 function sndGo(){if(!AC)return;const t=AC.currentTime,n=AC.sampleRate*3,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let z=0;for(let i=0;i<n;i++){z=z*.96+(Math.random()*2-1)*.04;d[i]=z*5;}const s=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.3,t+.5);g.gain.linearRampToValueAtTime(.001,t+2.9);s.connect(g);g.connect(master);s.start();}
 
@@ -1166,7 +1230,7 @@ const TXT={
   <div class="box"><b>찾아갈 천체</b><div class="dests">${ORDER.map(k=>`<button class="dest" type="button" data-k="${k}"><i style="background:${TINT[k]}"></i>${B[k].n}</button>`).join('')}</div></div>
   <div class="box"><b>태양계</b><br>태양과 태양 주위를 공전하는 천체들, 그리고 이들이 차지하는 공간을 태양계라고 해요. 전체 보기에서 안쪽 행성과 바깥쪽 행성 중 어느 쪽이 더 빨리 공전하는지 비교해 봐요.</div>
   <div class="box concl" id="cA" hidden>태양계는 <b>태양, 행성, 왜소 행성, 소행성, 위성, 혜성</b> 등으로 이루어져 있어요. 행성은 태양에서 가까운 것부터 <b>수성, 금성, 지구, 화성, 목성, 토성, 천왕성, 해왕성</b>의 8개예요.</div>
-  <p class="note"><b>크기와 거리를 줄인 비율이 서로 달라요.</b> 실제 비율대로 나타내면 행성이 너무 작아 보이지 않아요. 행성끼리의 크기 차이도 줄였으니, 실제 비율은 ② 탭에서 비교해요. 태양에서의 거리(지구=1)는 교과서 값이에요. 행성의 공전 주기 비율과 자전축의 기울기는 실제 값을 썼지만 교과서에 없는 값도 있어요. 자전하는 빠르기(빠른 순서만 실제와 같음), 혜성의 궤도와 주기, 소행성의 모양은 모형이에요. 천왕성의 구름은 실제로는 아주 희미하지만, 자전하는 모습이 보이게 뚜렷하게 그려 넣었어요. 태양 가장자리의 불꽃도 그려 만든 것이에요. 고리는 잘 보이게 밝게 나타냈고, 목성과 토성의 위성은 일부만 넣거나 뺐어요.<br>태양, 행성, 달, 은하수 사진: Solar System Scope(CC BY 4.0)를 줄이고 색을 다듬어 사용. 명왕성, 소행성, 혜성은 그려 만든 질감이에요.</p>`],
+  <p class="note"><b>크기와 거리를 줄인 비율이 서로 달라요.</b> 실제 비율대로 나타내면 행성이 너무 작아 보이지 않아요. 행성끼리의 크기 차이도 줄였으니, 실제 비율은 ② 탭에서 비교해요. 태양에서의 거리(지구=1)는 교과서 값이에요. 행성의 공전 주기 비율과 자전축의 기울기는 실제 값을 썼지만 교과서에 없는 값도 있어요. 자전하는 빠르기(빠른 순서만 실제와 같음), 혜성의 궤도와 주기, 소행성의 모양은 모형이에요. 천왕성의 구름은 실제로는 아주 희미하지만, 자전하는 모습이 보이게 뚜렷하게 그려 넣었어요. 태양 가장자리의 불꽃도 그려 만든 것이에요. 고리는 잘 보이게 밝게 나타냈고, 목성과 토성의 위성은 일부만 넣거나 뺐어요.<br>태양, 행성, 달, 은하수 사진: Solar System Scope(CC BY 4.0)를 줄이고 색을 다듬어 사용. 명왕성, 소행성, 혜성은 그려 만든 질감이에요.<br>우주선은 실제 <b>우주 왕복선</b>의 모습을 본떠 그렸어요. 실제 우주 왕복선은 지구 둘레를 돌기만 했고, 다른 행성까지 간 적은 없어요.</p>`],
   B:['행성의 크기 비교',`
   <p>여덟 행성을 <b>실제 반지름의 비율</b>로 나란히 놓았어요. <b>지구를 다른 행성 위로 끌면</b> 지름에 지구가 몇 개 들어가는지 잴 수 있어요.</p>
   <div class="mission"><h3>해 보기</h3><ol><li id="mB1">지구로 목성의 지름 재기</li><li id="mB2">행성 3개 이상 재기 <span class="mono" id="nB2"></span></li><li id="mB3">‘크기순으로 놓기’에서 행성을 끌어 작은 것부터 차례로 놓기</li><li id="mB4">태양과 크기 견주기</li></ol></div>
