@@ -64,6 +64,9 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,60px);lin
 .mtab[aria-pressed="true"]{background:var(--surface);border-color:var(--ink);color:var(--ink)}
 .mtab[data-m="ppt"][aria-pressed="true"]{box-shadow:inset 0 4px 0 #ffd24a}
 .mtab[data-m="game"][aria-pressed="true"]{box-shadow:inset 0 4px 0 #ff6fa8}
+.mtab[data-m="tool"][aria-pressed="true"]{box-shadow:inset 0 4px 0 #5b8cff}
+.mtool :is(.ctabs,.gtabs,.units,.ghead){display:none}
+.mtool .tools{margin-top:22px}
 .ctabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:22px}
 .clabel{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted);margin-right:4px}
 .ctab{display:inline-flex;align-items:baseline;gap:7px;border:1.5px solid var(--ink);background:var(--surface);border-radius:8px;padding:5px 12px;font-weight:700;font-size:14px}
@@ -111,6 +114,8 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,60px);lin
 .card.ppt{outline:2px solid rgba(255,210,74,.55);outline-offset:-2px}
 .card.game{outline:2px solid rgba(255,111,168,.55);outline-offset:-2px}
 .thumb .kind.game{background:#ff6fa8;color:#2a0014}
+.card.tool{outline:2px solid rgba(91,140,255,.55);outline-offset:-2px}
+.thumb .kind.tool{background:#1d3fbb;color:#fff}
 .thumb .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:34px;color:#e2eee8;background:radial-gradient(ellipse at 50% 40%,#1d3a2e,#0b1712 70%)}
 .code{position:absolute;z-index:2;left:10px;top:10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;background:rgba(255,255,255,.92);color:#10201b;border-radius:4px;padding:2px 7px}
 .body{display:flex;flex-direction:column;gap:8px;padding:14px 16px 16px;flex:1}
@@ -151,6 +156,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,60px);lin
 #qrMake{position:absolute;left:-9999px;top:0}
 
 @media (max-width:520px){
+  .mtab{font-size:14.5px;padding:9px 4px;flex:1 1 auto;white-space:nowrap}
   .gtab{font-size:14px;padding:8px 2px}
   .units{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-inline:-16px;padding-inline:16px;scrollbar-width:thin}
   .uchip{flex:none}
@@ -176,7 +182,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,60px);lin
     </div>
   </header>
 
-  <div class="mtabs" id="mtabs" role="group" aria-label="자료 종류"><button class="mtab" type="button" data-m="lab">3D 실험실</button><button class="mtab" type="button" data-m="ppt">수업 PPT</button><button class="mtab" type="button" data-m="game">과학 게임</button></div>
+  <div class="mtabs" id="mtabs" role="group" aria-label="자료 종류"><button class="mtab" type="button" data-m="lab">3D 실험실</button><button class="mtab" type="button" data-m="ppt">수업 PPT</button><button class="mtab" type="button" data-m="game">과학 게임</button><button class="mtab" type="button" data-m="tool">센서 프로그램</button></div>
   <div class="ctabs" id="ctabs" role="group" aria-label="교육과정"></div>
   <nav class="gtabs" id="gtabs" aria-label="학년"></nav>
   <div class="units" id="units" role="group" aria-label="단원"></div>
@@ -208,7 +214,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,60px);lin
   desc: '한두 문장으로 무엇을 할 수 있는지 적어요.',
   tags: ['옴의 법칙', '직렬·병렬'],
   thumb: 'thumbs/circuit.jpg',     // 없으면 이 줄을 지워요
-  // kind: 'ppt',                  // 수업 PPT면 맨 앞 // 를 지워요 (과학 게임이면 'game')
+  // kind: 'ppt',                  // 수업 PPT면 맨 앞 // 를 지워요 (과학 게임이면 'game', 센서 프로그램이면 'tool')
   // hidden: true,                 // 숨기려면 맨 앞 // 를 지워요
 },</pre><button class="btn" type="button" data-copy="snipApp">복사</button></div>
     <div class="snip"><pre id="snipUnit">{ id: '2022-3-1', cur: '2022', grade: 3, no: 'Ⅰ', name: '단원 이름' },</pre><button class="btn" type="button" data-copy="snipUnit">복사</button></div>
@@ -296,6 +302,8 @@ const UNITS = [
   // ── 과학 게임 탭 · 고등 (grade 4 = '고등' 칸, 두 교육과정 탭 어디서든 보이게 두 개로 둠)
   { id: 'hs-2015-chem', cur: '2015', grade: 4, no: '', name: '물질과 에너지 · 화학', only: 'game' },
   { id: 'hs-2022-chem', cur: '2022', grade: 4, no: '', name: '물질과 에너지 · 화학', only: 'game' },
+  // ── 센서 프로그램 탭 전용 (학년·단원 구분 없음)
+  { id: 'tool-sensor', cur: '2022', grade: 0, no: '', name: '센서 프로그램', only: 'tool' },
 ];
 
 /* 첫 화면 위쪽 학년 칸 */
@@ -809,6 +817,15 @@ const APPS = [
     tags: ['단열 팽창', '구름 발생 실험', '응결핵', '실시간 응답'],
     thumb: 'thumbs/ppt-cloud.jpg'
   },
+  {
+    file: 'mbl-graph.html',
+    unit: 'tool-sensor',
+    kind: 'tool',
+    title: '가벼운 MBL 그래프',
+    desc: 'MBL 센서를 블루투스나 USB로 연결해 그래프와 표로 정리하고, 추세선으로 정비례·반비례를 판정해요. 노트북의 Chrome이나 Edge에서 열어요. 센서 연결은 시험 중이에요.',
+    tags: ['시험판', '센서 연결', '추세선', '정비례·반비례'],
+    thumb: 'thumbs/mbl-graph.jpg'
+  },
 ];
 
 /* ---------------- 아래는 고치지 않아도 돼요 ---------------- */
@@ -820,10 +837,10 @@ const base=SITE.endsWith('/')?SITE:SITE+'/';
 const urlOf=a=>/^https?:/.test(a.file)?a.file:base+a.file;
 const ALLAPPS=APPS.filter(a=>a&&a.hidden!==true);
 let mode='lab',SHOWN=[];
-const kindOf=a=>a.kind==='ppt'||a.kind==='game'?a.kind:'lab';
-const MODES={ppt:'수업 PPT',game:'과학 게임'};
-const setShown=()=>{SHOWN=ALLAPPS.filter(a=>kindOf(a)===mode);document.body.classList.toggle('mppt',mode==='ppt')};
-const modeCur=()=>mode==='ppt'?PPT_CUR:GAME_CUR;
+const kindOf=a=>a.kind==='ppt'||a.kind==='game'||a.kind==='tool'?a.kind:'lab';
+const MODES={ppt:'수업 PPT',game:'과학 게임',tool:'센서 프로그램'};
+const setShown=()=>{SHOWN=ALLAPPS.filter(a=>kindOf(a)===mode);document.body.classList.toggle('mppt',mode==='ppt');document.body.classList.toggle('mtool',mode==='tool')};
+const modeCur=()=>mode==='tool'?'2022':mode==='ppt'?PPT_CUR:GAME_CUR;
 const curName=c=>(CURRICULA.find(x=>x.id===c)||{name:c+' 개정'}).name;
 const unitOf=id=>UNITS.find(u=>u.id===id)||{id,cur:DEFAULT_CUR,grade:0,name:'기타',note:''};
 const unitsOfApp=a=>[].concat(a.unit||[]).filter(Boolean);
@@ -847,7 +864,7 @@ function fromHash(){let h=decodeURIComponent(location.hash.slice(1));let m;
   if((m=h.match(/^c(\d{4})(?:-g(\d))?$/))){cur=m[1];grade=+(m[2]||0);unit=''}
   if(h.startsWith('u-')){const u=ALLU.find(x=>x.id===h.slice(2));if(u){unit=u.id;grade=u.grade||0;cur=u.cur}}}
 setUnits();fromHash();
-if(mode!=='lab')cur=modeCur();setShown();setUnits();
+if(mode!=='lab')cur=modeCur();if(mode==='tool')grade=0;setShown();setUnits();
 function goHome(){mode='lab';setShown();setUnits();cur=DEFAULT_CUR;grade=0;unit='';const q=$('#q');if(q)q.value='';save();nav();render();window.scrollTo({top:0,behavior:'smooth'})}
 if(!CURRICULA.some(c=>c.id===cur))cur=DEFAULT_CUR;
 if(unit&&!ALLU.some(u=>u.id===unit&&u.cur===cur))unit='';
@@ -856,7 +873,7 @@ function save(){try{localStorage.setItem('hub-mode',mode);if(mode==='lab')localS
   try{history.replaceState(null,'',location.pathname+location.search+viewHash())}catch(e){}}
 function nav(){
   document.querySelectorAll('#mtabs .mtab').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===mode);b.onclick=()=>{if(b.dataset.m===mode)return;mode=b.dataset.m;
-    if(mode!=='lab'){cur=modeCur()}else{try{cur=localStorage.getItem('hub-cur')||DEFAULT_CUR}catch(e){cur=DEFAULT_CUR}}unit='';setUnits();if(grade&&!ALLU.some(u=>u.cur===cur&&u.grade===grade))grade=0;setShown();save();nav();render()}});
+    if(mode!=='lab'){cur=modeCur()}else{try{cur=localStorage.getItem('hub-cur')||DEFAULT_CUR}catch(e){cur=DEFAULT_CUR}}unit='';setUnits();if(grade&&!ALLU.some(u=>u.cur===cur&&u.grade===grade)||mode==='tool')grade=0;setShown();save();nav();render()}});
   $('#ctabs').innerHTML='<span class="clabel">교육과정</span>'+CURRICULA.map(c=>{const n=appsWhere(u=>u.cur===c.id);
     return '<button class="ctab" type="button" data-c="'+esc(c.id)+'" aria-pressed="'+(c.id===cur)+'">'+esc(c.name)+'<span class="n">'+n+'</span></button>'}).join('');
   const tabs=[0,...(mode==='game'?GAME_GRADES:GRADES)];
@@ -913,8 +930,8 @@ function render(){
     else h='<div class="empty">'+esc(curName(cur))+(grade?' '+gLabel(grade):'')+'에는 아직 등록한 콘텐츠가 없어요. 학년을 골라 단원 목록을 확인해 보세요.</div>';
   }
   $('#list').innerHTML=h;
-  const scope=curName(cur)+(unit?' · '+uLabel(unitOf(unit)):grade?' · '+gLabel(grade):'');
-  $('#count').textContent=(MODES[mode]?MODES[mode]+' · ':'')+scope+' · '+(q?'찾은 ':'')+(mode==='ppt'?'자료 ':mode==='game'?'게임 ':'콘텐츠 ')+seen.size+'개';
+  const scope=mode==='tool'?'전체':curName(cur)+(unit?' · '+uLabel(unitOf(unit)):grade?' · '+gLabel(grade):'');
+  $('#count').textContent=(MODES[mode]?MODES[mode]+' · ':'')+scope+' · '+(q?'찾은 ':'')+(mode==='ppt'?'자료 ':mode==='game'?'게임 ':mode==='tool'?'프로그램 ':'콘텐츠 ')+seen.size+'개';
   $('#list').querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{const a=SHOWN.find(x=>x.file===b.dataset.qr);showQR(a.title,urlOf(a),b)});
 }
 let lastFocus=null;
@@ -930,7 +947,7 @@ function closeQR(){$('#qr').hidden=true;if(lastFocus)lastFocus.focus()}
 $('#qrClose').onclick=closeQR;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#qr').hidden)closeQR()});
 $('#hubQR').onclick=e=>showQR('SM Science Hub',base,e.currentTarget);
-$('#viewQR').onclick=e=>{const t=curName(cur)+(unit?' · '+uLabel(unitOf(unit)):grade?' · '+gLabel(grade):'');showQR('SM Science Hub · '+(MODES[mode]?MODES[mode]+' · ':'')+t,base+viewHash(),e.currentTarget)};
+$('#viewQR').onclick=e=>{const t=mode==='tool'?'전체':curName(cur)+(unit?' · '+uLabel(unitOf(unit)):grade?' · '+gLabel(grade):'');showQR('SM Science Hub · '+(MODES[mode]?MODES[mode]+' · ':'')+t,base+viewHash(),e.currentTarget)};
 window.addEventListener('hashchange',()=>{fromHash();if(mode!=='lab')cur=modeCur();setShown();setUnits();nav();render()});
 $('#q').addEventListener('input',render);
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{

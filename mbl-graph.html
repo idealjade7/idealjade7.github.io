@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가벼운 MBL 그래프</title>
+<meta name="claude:search" content="과학 실험용 MBL 무선 센서를 블루투스나 USB로 연결해 실시간 그래프와 표를 만드는 가벼운 수업용 앱. 추세선과 R²를 구하고 정비례, 반비례, 일차 관계를 판정한다. 표 붙여넣기와 CSV 저장을 지원하며, 파란 머리띠와 노란 판정 칸이 있는 실험 분석 화면이다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10162b);--ink:light-dark(#14213d,#eef1fb);--mute:light-dark(#56607a,#a9b3d0);--line:light-dark(#d5daea,#333d60);--soft:light-dark(#eef2ff,#1b2444);--head:light-dark(#1d3fbb,#1a2f86);--pri:light-dark(#1d3fbb,#a9bcff);--priInk:light-dark(#fff,#10162b);--hot:light-dark(#d43d17,#ff8a66);--yel:light-dark(#ffd23f,#e9b91f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-weight:600;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--pri)}button:disabled{opacity:.45;cursor:default}
+button.p{background:var(--pri);color:var(--priInk);border-color:var(--pri)}
+button.stop{background:var(--hot);color:light-dark(#fff,#10162b);border-color:var(--hot)}
+button.s{min-height:36px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select{min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+label{font-size:14px;color:var(--mute);display:grid;gap:3px}
+label.c{display:flex;align-items:center;gap:7px;color:var(--ink)}label.c input{min-height:0;width:19px;height:19px;accent-color:var(--pri)}
+[hidden]{display:none!important}
+header{background:var(--head);color:#fff;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+h1{font-size:23px;line-height:1.15;margin:0}h1 small{display:block;font-size:13px;font-weight:400;opacity:.85}
+header .sp{flex:1}header button{background:transparent;color:#fff;border-color:#ffffff80}header button.p{background:#fff;color:#1d3fbb}
+#cards{display:flex;flex-wrap:wrap;gap:10px;padding:12px 20px;background:var(--soft)}
+.card{background:var(--bg);border-radius:10px;padding:10px 14px;min-width:210px}
+.card .t{display:flex;gap:6px;align-items:center;font-weight:600}.card .t span{flex:1}.card .t button{border:0}
+.ch{display:flex;align-items:center;gap:10px}.ch b{font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}.ch i{font-style:normal;color:var(--mute)}
+.warn{color:var(--hot);font-weight:600;font-size:14px}
+#ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 20px}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}.seg [aria-pressed=true]{background:var(--pri);color:var(--priInk);border-color:var(--pri)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;padding:0 20px 20px}
+#plot{position:relative}#cv{display:block;width:100%;height:clamp(300px,calc(100dvh - 330px),720px);touch-action:pan-y;cursor:crosshair}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:4px 9px;border-radius:6px;font-size:14px;white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin-top:8px}
+#verdict{background:var(--yel);color:#14213d;border-radius:12px;padding:16px 18px}
+#verdict h2{margin:0;font-size:34px;line-height:1.1}#verdict p{margin:6px 0 0;font-size:15px}#verdict .eq{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.tw{max-height:clamp(240px,calc(100dvh - 520px),560px);overflow:auto;border:1.5px solid var(--line);border-radius:10px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th{position:sticky;top:0;background:var(--soft);font-size:14px;padding:7px 8px;text-align:right}td{padding:5px 8px;text-align:right;border-top:1px solid var(--line)}
+td[contenteditable]:focus{background:var(--soft)}td.d{color:var(--mute)}td button{min-height:28px;padding:0 8px;border:0;color:var(--mute)}
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:20px 22px;width:min(660px,calc(100vw - 24px));max-height:88dvh;overflow:auto}dialog::backdrop{background:#0a1026a0}
+dialog h2{margin:0 0 8px;font-size:23px}dialog h3{margin:18px 0 6px;font-size:17px}dialog p{margin:6px 0}
+textarea{width:100%;min-height:150px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre{background:var(--soft);padding:10px;border-radius:8px;font-size:13px;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+#toast{position:fixed;inset:auto auto 22px 50%;margin:0;border:0;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;max-width:90vw;z-index:9}
+footer{padding:0 20px 16px;font-size:13px;color:var(--mute);text-align:right}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#cv{height:340px}.tw{max-height:420px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>가벼운 MBL 그래프<small id="sub"></small></h1><span class="sp"></span>
+  <button id="bBle" class="p">블루투스 연결</button><button id="bUsb">USB 연결</button><button id="bSim">모의 센서</button><button id="bHelp">도움말</button>
+</header>
+<div id="cards" hidden></div>
+<div id="ctl">
+  <div class="seg" role="group" aria-label="수집 방법"><button id="mAuto">자동 (시간마다)</button><button id="mMan">수동 (누를 때마다)</button></div>
+  <label class="a">수집 간격<select id="iv"><option value="100">0.1초</option><option value="200">0.2초</option><option value="500">0.5초</option><option value="1000">1초</option><option value="2000">2초</option><option value="10000">10초</option><option value="60000">1분</option></select></label>
+  <label class="a">측정 시간<select id="du"><option value="0">멈출 때까지</option><option value="30">30초</option><option value="60">1분</option><option value="180">3분</option><option value="300">5분</option><option value="600">10분</option><option value="1800">30분</option></select></label>
+  <button id="bGo" class="p a">측정 시작</button>
+  <label class="m">직접 바꾼 양<input id="xn" size="9" placeholder="예: 부피"></label>
+  <label class="m">단위<input id="xu" size="5" placeholder="예: mL"></label>
+  <label class="m">값<input id="xv" size="7" inputmode="decimal" placeholder="예: 50"></label>
+  <button id="bRec" class="p m">지금 값 기록</button>
+  <span style="flex:1"></span>
+  <button id="bUndo" disabled>되돌리기</button><button id="bClr">모두 지우기</button>
+  <label>예시 자료<select id="ex"><option value="">고르기</option><option value="boyle">기체의 압력과 부피</option><option value="spring">용수철의 길이와 힘</option><option value="heat">열평형</option></select></label>
+</div>
+<main>
+  <section>
+    <div id="plot"><canvas id="cv" role="img" aria-label="측정값 그래프"></canvas><div id="tip" hidden></div></div>
+    <div class="bar">
+      <label>가로축<select id="ax"></select></label><label>세로축<select id="ay"></select></label>
+      <label>추세선<select id="fit"><option value="auto">자동</option><option value="prop">정비례 y = ax</option><option value="inv">반비례 y = a/x</option><option value="line">직선 y = ax + b</option><option value="quad">곡선(이차)</option><option value="none">없음</option></select></label>
+      <label class="c"><input type="checkbox" id="org">원점부터 보기</label>
+      <button id="bSel" class="s" hidden>구간 해제</button><button id="bPng" class="s">그래프 저장</button>
+    </div>
+  </section>
+  <section>
+    <div id="verdict" aria-live="polite"></div>
+    <div class="bar"><label class="c"><input type="checkbox" id="calc">y÷x, x×y 함께 보기</label></div>
+    <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    <div class="bar"><button id="bAdd" class="s">행 추가</button><button id="bPaste" class="s">표 붙여넣기</button><button id="bCopy" class="s">표 복사</button><button id="bCsv" class="s">엑셀용 저장(CSV)</button></div>
+  </section>
+</main>
+<footer>made by 한광여중 이상민</footer>
+
+<dialog id="dT"><h2 id="tT"></h2>
+  <p id="tMsg"></p>
+  <div id="tCh"></div>
+  <h3>들어오는 신호</h3><pre id="tRaw"></pre>
+  <details><summary>신호가 안 들어올 때</summary>
+    <p>연결됐는데 신호가 없으면 센서가 시작 명령을 기다리는 것일 수 있습니다. 제조사(코리아디지털)가 알려 준 명령이 있을 때만 입력하세요. 모르는 명령은 보내지 마세요.</p>
+    <div class="row"><label>시작 명령 (HEX)<input id="tCmd" placeholder="제조사가 알려 준 값"></label><button id="tSend">보내기</button></div></details>
+  <div class="row"><button id="tClose" class="p">닫기</button></div>
+</dialog>
+<dialog id="dP"><h2>표 붙여넣기</h2><p>엑셀이나 Science#에서 저장한 표를 복사해 붙여넣으세요. 첫 열이 가로축이 됩니다.</p><textarea id="pT" aria-label="붙여넣을 표"></textarea>
+  <div class="row"><button id="pOk" class="p">그래프로 만들기</button><label>또는 CSV 파일<input type="file" id="pF" accept=".csv,.txt,.tsv"></label><button id="pNo">취소</button></div></dialog>
+<dialog id="dH"><h2>센서 연결 방법</h2>
+  <ol><li>컴퓨터의 Chrome이나 Edge로 이 앱을 엽니다.</li><li>센서 화면 위쪽 글자가 <b>Mobile</b>인지 봅니다. <b>PC</b>로 나오면 전원을 끄고, 전원 버튼을 길게 눌러 켜면 바뀝니다.</li><li>Science# 등 다른 프로그램에 연결된 센서는 먼저 끊습니다.</li><li><b>블루투스 연결</b>을 누르고 <code>SC:TEMP-985</code>처럼 센서 번호가 맞는 것을 고릅니다.</li><li>처음 쓰는 종류의 센서는 <b>센서 화면에 보이는 값</b>을 한 번 입력합니다. 앱이 신호에서 그 값을 찾아 기억하므로 같은 종류는 다음부터 바로 연결됩니다.</li></ol>
+  <h3>서비스를 찾지 못했다고 나오면</h3>
+  <p>주소창에 <code>chrome://bluetooth-internals/#devices</code>를 넣고 Start Scan → 센서의 Inspect를 누르면 서비스 UUID가 보입니다. 아래에 넣고 다시 연결하세요.</p>
+  <div class="row"><label style="flex:1">서비스 UUID (여러 개는 쉼표로)<input id="uu" placeholder="예: 0000fff0-0000-1000-8000-00805f9b34fb"></label></div>
+  <div class="row"><label>USB 통신 속도<select id="baud"><option>9600</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option></select></label></div>
+  <h3>다른 노트북에 센서 설정 옮기기</h3>
+  <p>한 대에서 익힌 설정을 복사해 다른 노트북에 붙여넣으면 값을 다시 입력하지 않아도 됩니다.</p>
+  <textarea id="pf" style="min-height:80px" aria-label="센서 설정"></textarea>
+  <div class="row"><button id="pfC">설정 복사</button><button id="pfA">붙여넣은 설정 적용</button></div>
+  <h3>판정 기준</h3>
+  <p>정비례는 y÷x가, 반비례는 x×y가 거의 일정한지와 추세선의 R²(1에 가까울수록 잘 맞음)를 함께 봅니다. 직선이어도 원점을 지나지 않으면 정비례가 아닙니다. 그래프를 끌면 그 구간만 분석합니다.</p>
+  <div class="row"><button id="hC" class="p">닫기</button></div></dialog>
+<div id="toast" role="status" popover="manual"></div>
+
+<script>
+// ───────── 센서 종류 (이름표 SC:종류-번호 의 '종류') ─────────
+const KINDS={TEMP:['온도',['온도','℃',2]],VOLT:['전압',['전압','V',3]],CURR:['전류',['전류','A',3]],'PRES(A)':['기체 압력',['압력','hPa',1]],'PRES(B)':['기체 압력(B)',['압력','hPa',1]],PH:['pH',['pH','',2]],
+FORCE:['힘',['힘','N',2],['X축','g',3],['Y축','g',3],['Z축','g',3]],MOTI:['운동',['거리','m',3],['속력','m/s',3],['가속도','m/s²',3]],EC:['전기 전도도',['전도도','mS/cm',2]],MAG:['자기장',['X축','G',2],['Y축','G',2],['Z축','G',2]],
+GALV:['검류계',['전류','mA',3]],CO2:['이산화 탄소',['CO₂','ppm',0]],LC:['빛',['빨강','',0],['초록','',0],['파랑','',0],['조도','lux',1],['자외선','',1]],O2:['산소',['O₂','%',2]],EA:['산화 환원 전위',['전위','mV',1]],PM:['미세 먼지',['PM2.5','μg/m³',1],['PM10','μg/m³',1]],
+HUMI:['습도·온도',['습도','%',1],['온도','℃',2]],DO:['용존 산소',['DO','mg/L',2]],SALT:['염도',['염도','ppt',2]],PG:['포토게이트',['신호','',0]],EKG:['심전도',['전위','mV',2]],SPM:['호흡',['유량','L/s',2]],TC:['열전대 온도',['온도','℃',2]],SOUND:['소리',['세기','dB',1]],
+WEATHER:['기상',['기온','℃',1],['습도','%',1],['기압','hPa',1],['풍향','°',1],['풍속','m/s',1],['조도','lux',0],['자외선','',1]],RAD:['방사선',['방사선','CPM',0]],ELEC:['전하량',['전하','nC',3]],CNT:['비색·탁도',['값','',2]],HRS:['심박수',['심박수','bpm',0]],DROP:['방울 수',['방울','개',0]],
+ENERGY:['에너지',['전압','V',3],['전류','A',3],['전력','W',3],['에너지','J',1]],VTEMP:['4채널 온도',['온도 A','℃',1],['온도 B','℃',1],['온도 C','℃',1],['온도 D','℃',1]],MULTI:['복합 환경',['온도','℃',1],['습도','%',1],['CO₂','ppm',0]],ATMMP:['기온·기압',['기온','℃',2],['기압','hPa',1]],CART:['역학 수레',['거리','m',3],['속도','m/s',3],['힘','N',3]]};
+// 익힌 설정을 앱에 아예 넣고 싶으면 도움말의 '설정 복사' 내용을 여기에 붙이면 됩니다.
+const BUILTIN={};
+const U16=['ffe0','fff0','ffb0','ff00','fee0','fee7','abf0','00ff','18f0','ae00','ae30'].map(u=>`0000${u}-0000-1000-8000-00805f9b34fb`);
+const SERVICES=[...U16,'6e400001-b5a3-f393-e0a9-e50e24dcca9e','49535343-fe7d-4ae5-8fa9-9fafd205e455','0003cdd0-0000-1000-8000-00805f9b0131','e7810a71-73ae-499d-8c15-faa9aef0c3f2','2456e1b9-26e2-8f83-e744-f34f01e9d701','4fafc201-1fb5-459e-8fcc-c5c9c331914b'];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('mbl.'+k))??d}catch{return d}},store=(k,v)=>{try{localStorage.setItem('mbl.'+k,JSON.stringify(v))}catch{}};
+let toastT;function toast(m){$('toast').textContent=m;$('toast').hidePopover();$('toast').showPopover();clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidePopover(),4500)}
+const num=s=>{s=String(s??'').trim().replace(/,/g,'').replace(/−/g,'-');return s!==''&&isFinite(s)?+s:null};
+const sig=v=>{if(!isFinite(v))return'-';if(v===0)return'0';const a=Math.abs(v);return a>=1e6||a<1e-4?v.toExponential(2):String(+v.toPrecision(4))};
+const lab=(n,u)=>u?`${n} (${u})`:n;
+
+// ───────── 자료 ─────────
+const blank=()=>({x:['시간','초'],ch:[],rows:[],xs:-1,y:0,fit:'auto',org:false,ex:''});
+let D=blank(),sel=null,undo=null,running=null,mode='auto',sensors=[],limit=200,dirty=true;
+const EX={
+ boyle:()=>({...blank(),x:['부피','mL'],ch:[['압력','hPa',0]],rows:[[60,1016],[55,1102],[50,1219],[45,1347],[40,1524],[35,1731],[30,2022],[25,2440]],org:true}),
+ spring:()=>({...blank(),x:['늘어난 길이','cm'],ch:[['힘','N',2]],rows:[[1,.49],[2,1.02],[3,1.47],[4,1.98],[5,2.44],[6,2.96],[7,3.41],[8,3.94]],org:true}),
+ heat:()=>({...blank(),x:['시간','분'],ch:[['따뜻한 물','℃',1],['차가운 물','℃',1]],rows:Array.from({length:16},(_,i)=>[i,+(30+30*Math.exp(-i/3.5)).toFixed(1),+(30-18*Math.exp(-i/3.5)).toFixed(1)])})};
+const save=()=>store('data',{...D,rows:D.rows.slice(-20000)});
+function keep(){undo=JSON.stringify(D);$('bUndo').disabled=false}
+function setData(d,k=true){if(k)keep();D=d;sel=null;limit=200;dirty=true;axes();save()}
+
+// ───────── 추세선과 판정 ─────────
+function pts(){let p=[];const X=D.xs+1,Y=D.y+1;for(const r of D.rows){const x=r[X],y=r[Y];if(x!=null&&y!=null&&isFinite(x)&&isFinite(y)&&(!sel||x>=sel[0]&&x<=sel[1]))p.push([x,y])}return p}
+function solve(m){const n=m.length;for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(m[j][i])>Math.abs(m[p][i]))p=j;[m[i],m[p]]=[m[p],m[i]];if(Math.abs(m[i][i])<1e-12)return null;for(let j=0;j<n;j++)if(j!==i){const f=m[j][i]/m[i][i];for(let k=i;k<=n;k++)m[j][k]-=f*m[i][k]}}return m.map((r,i)=>r[n]/r[i])}
+function fits(p){
+ const n=p.length,my=p.reduce((s,q)=>s+q[1],0)/n,sst=p.reduce((s,q)=>s+(q[1]-my)**2,0),mx=p.reduce((s,q)=>s+q[0],0)/n,sxx=p.reduce((s,q)=>s+(q[0]-mx)**2,0);
+ const mk=(f,eq,c)=>({f,eq,c,r2:sst>0?1-p.reduce((s,q)=>s+(q[1]-f(q[0]))**2,0)/sst:NaN}),sg=v=>v<0?` − ${sig(-v)}`:` + ${sig(v)}`,o={};
+ if(sxx>0){
+  const a=p.reduce((s,q)=>s+(q[0]-mx)*(q[1]-my),0)/sxx,b=my-a*mx;o.line=mk(x=>a*x+b,`y = ${sig(a)}x${sg(b)}`,[a,b]);
+  const k=p.reduce((s,q)=>s+q[0]*q[1],0)/p.reduce((s,q)=>s+q[0]**2,0);o.prop=mk(x=>k*x,`y = ${sig(k)}x`,[k]);
+  if(p.every(q=>q[0]>0)||p.every(q=>q[0]<0)){const c=p.reduce((s,q)=>s+q[1]/q[0],0)/p.reduce((s,q)=>s+1/q[0]**2,0);o.inv=mk(x=>c/x,`y = ${sig(c)} ÷ x`,[c])}
+  if(new Set(p.map(q=>q[0])).size>=4){const w=Math.sqrt(sxx/n),S=[0,0,0,0,0],T=[0,0,0];for(const[x,y]of p){const z=(x-mx)/w;let t=1;for(let i=0;i<5;i++){S[i]+=t;if(i<3)T[i]+=t*y;t*=z}}
+   const q=solve([[S[0],S[1],S[2],T[0]],[S[1],S[2],S[3],T[1]],[S[2],S[3],S[4],T[2]]]);if(q){const A=q[2]/w**2,B=q[1]/w-2*A*mx,C=q[0]-q[1]*mx/w+A*mx*mx;o.quad=mk(x=>{const z=(x-mx)/w;return q[0]+q[1]*z+q[2]*z*z},`y = ${sig(A)}x²${sg(B)}x${sg(C)}`,[A,B,C])}}
+ }
+ return o}
+const spread=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;return m?Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)/Math.abs(m):Infinity};
+function judge(p){
+ const ux=new Set(p.map(q=>q[0])).size;
+ if(p.length<3||ux<3)return{t:'자료를 더 모아 주세요',why:'서로 다른 가로축 값이 3개 이상이면 판정합니다.',m:null,F:{}};
+ const F=fits(p),ys=p.map(q=>q[1]),xs=p.map(q=>Math.abs(q[0])),hi=Math.max(...ys.map(Math.abs)),rg=ys.reduce((m,v)=>Math.max(m,v),-Infinity)-ys.reduce((m,v)=>Math.min(m,v),Infinity);
+ const L=F.line,P=F.prop,I=F.inv,Q=F.quad,up=L.c[0]>0,xmin=Math.min(...xs),xmax=Math.max(...xs);
+ let note=xmin>0&&xmax/xmin<1.8?' 가로축 값의 범위가 좁습니다. 더 넓게 재면 판정이 정확해집니다.':'';if(ux<5)note+=' 5개 이상 재면 더 믿을 만합니다.';
+ const R=(t,why,m)=>({t,why:why+note,m,F});
+ if(rg===0||rg<.01*hi&&!(L.r2>.9))return R('거의 일정','가로축 값이 변해도 세로축 값은 거의 변하지 않습니다.',null);
+ const iOk=I&&I.r2>=.95&&I.r2>L.r2&&spread(p.map(q=>q[0]*q[1]))<.12,pOk=P.r2>=.95&&L.r2-P.r2<.02&&Math.abs(L.c[1])<=.08*hi;
+ const cv=a=>(spread(a)*100).toFixed(1);
+ if(iOk)return R(I.r2>=.98?'반비례':'반비례에 가까움',`x × y 값이 거의 일정합니다(평균 ${sig(p.reduce((s,q)=>s+q[0]*q[1],0)/p.length)}, 흩어짐 ${cv(p.map(q=>q[0]*q[1]))}%).`,'inv');
+ if(pOk)return R(P.r2>=.98?'정비례':'정비례에 가까움',`원점을 지나는 직선에 잘 맞습니다. y ÷ x 값은 약 ${sig(P.c[0])}입니다.`,'prop');
+ if(L.r2>=.97&&!(Q&&Q.r2-L.r2>.015))return R(up?'일정하게 증가':'일정하게 감소',`직선이지만 원점을 지나지 않아 ${up?'정비례':'반비례'}는 아닙니다(x = 0일 때 y ≈ ${sig(L.c[1])}).`,'line');
+ if(Q&&Q.r2>=.95)return R('곡선 관계','정비례도 반비례도 아니며, 곡선으로 변합니다.','quad');
+ if(L.r2>=.5)return R(up?'증가하는 경향':'감소하는 경향','대체로 한 방향으로 변하지만 뚜렷한 규칙으로 보기에는 흩어져 있습니다.','line');
+ const rk=a=>{const s=[...a].sort((m,n)=>m-n);return a.map(v=>(s.indexOf(v)+s.lastIndexOf(v))/2)},ra=rk(p.map(q=>q[0])),rb=rk(ys),ma=(p.length-1)/2,rho=ra.reduce((s,v,i)=>s+(v-ma)*(rb[i]-ma),0)/Math.sqrt(ra.reduce((s,v)=>s+(v-ma)**2,0)*rb.reduce((s,v)=>s+(v-ma)**2,0));
+ if(Math.abs(rho)>=.8)return R(rho>0?'증가하는 곡선':'감소하는 곡선','한 방향으로 변하지만 직선도 반비례도 아닙니다.',null);
+ return R('뚜렷한 관계 없음','점들이 흩어져 있어 정비례나 반비례로 보기 어렵습니다.',null)}
+
+// ───────── 그리기 ─────────
+let V=null,J=null,lastJ=0;const css=n=>{const e=$('plot');e.style.color=`var(${n})`;const c=getComputedStyle(e).color;e.style.color='';return c};
+function ticks(a,b,n){const s0=(b-a)/n,m=10**Math.floor(Math.log10(s0)),s=[1,2,5,10].find(k=>k*m>=s0)*m,o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+s*1e-9;v+=s)o.push(+v.toPrecision(12));return o}
+function draw(){
+ const c=$('cv'),W=c.clientWidth,H=c.clientHeight,dp=devicePixelRatio||1;if(!W)return;if(c.width!==Math.round(W*dp)||c.height!==Math.round(H*dp)){c.width=Math.round(W*dp);c.height=Math.round(H*dp)}
+ const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);const bg=css('--bg'),ink=css('--ink'),mute=css('--mute'),line=css('--line');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ const font=s=>g.font=`${s}px "IBM Plex Sans KR","Malgun Gothic",sans-serif`,cols=[css('--pri'),css('--hot'),'#12957f','#a24fc4','#b7860b','#6b7a99','#e05c9a','#4a90d9'];
+ const X=D.xs+1,cy=D.ch[D.y]||['세로축',''],same=D.ch.map((q,i)=>i).filter(i=>D.ch[i][1]===cy[1]&&i!==D.xs);
+ let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;for(const r of D.rows){const x=r[X];if(x==null)continue;let any=false;for(const i of same){const y=r[i+1];if(y==null)continue;any=true;if(y<y0)y0=y;if(y>y1)y1=y}if(any){if(x<x0)x0=x;if(x>x1)x1=x}}
+ const empty=x0===1/0;if(empty)[x0,x1,y0,y1]=[0,10,0,10];
+ if(D.org){x0=Math.min(0,x0);x1=Math.max(0,x1);y0=Math.min(0,y0);y1=Math.max(0,y1)}
+ if(x0===x1){x0-=1;x1+=1}if(y0===y1){y0-=1;y1+=1}const px=(x1-x0)*.05,py=(y1-y0)*.08;if(!(D.org&&x0===0)&&D.xs>=0||x0!==0)x0-=px;x1+=px;if(!(D.org&&y0===0))y0-=py;if(!(D.org&&y1===0))y1+=py;
+ font(13);const ty=ticks(y0,y1,Math.max(3,H/65)),ml=Math.max(...ty.map(t=>g.measureText(sig(t)).width))+18,B={l:ml,r:W-14,t:42,b:H-46};
+ const sx=x=>B.l+(x-x0)/(x1-x0)*(B.r-B.l),sy=y=>B.b-(y-y0)/(y1-y0)*(B.b-B.t);V={sx,sy,x0,x1,B,same,X};
+ g.strokeStyle=line;g.lineWidth=1;g.fillStyle=mute;g.textAlign='right';g.textBaseline='middle';for(const t of ty){g.beginPath();g.moveTo(B.l,sy(t));g.lineTo(B.r,sy(t));g.stroke();g.fillText(sig(t),B.l-8,sy(t))}
+ g.textAlign='center';for(const t of ticks(x0,x1,Math.max(3,W/95))){g.beginPath();g.moveTo(sx(t),B.t);g.lineTo(sx(t),B.b);g.stroke();g.fillText(sig(t),sx(t),B.b+14)}
+ g.strokeStyle=ink;g.lineWidth=1.5;g.beginPath();g.moveTo(B.l,B.t);g.lineTo(B.l,B.b);g.lineTo(B.r,B.b);g.stroke();
+ font(15);g.fillStyle=ink;const xc=D.xs<0?D.x:D.ch[D.xs];g.textAlign='right';g.fillText(lab(xc[0],xc[1]),B.r,H-12);
+ g.textAlign='left';let lx=6;if(same.length<2)g.fillText(lab(cy[0],cy[1]),lx,18);else for(const i of same){const t=lab(D.ch[i][0],D.ch[i][1]);g.fillStyle=cols[i%8];g.beginPath();g.arc(lx+6,18,6,0,7);g.fill();g.fillStyle=ink;g.fillText(t,lx+17,18);lx+=g.measureText(t).width+34}
+ if(empty){g.fillStyle=mute;g.textAlign='center';g.fillText('센서를 연결해 측정하거나 표에 값을 넣어 보세요.',(B.l+B.r)/2,(B.t+B.b)/2)}
+ g.save();g.beginPath();g.rect(B.l-6,B.t-6,B.r-B.l+12,B.b-B.t+12);g.clip();
+ if(sel){g.fillStyle=css('--yel');g.globalAlpha=.28;g.fillRect(sx(sel[0]),B.t,sx(sel[1])-sx(sel[0]),B.b-B.t);g.globalAlpha=1}
+ const many=D.rows.length>60;for(const i of same){g.fillStyle=g.strokeStyle=cols[i%8];g.lineWidth=2;if(many){g.beginPath();let on=false;for(const r of D.rows){if(r[X]==null||r[i+1]==null){on=false;continue}const a=sx(r[X]),b=sy(r[i+1]);on?g.lineTo(a,b):g.moveTo(a,b);on=true}g.stroke()}else for(const r of D.rows)if(r[X]!=null&&r[i+1]!=null){g.beginPath();g.arc(sx(r[X]),sy(r[i+1]),5.5,0,7);g.fill()}}
+ const f=curFit();if(f){let a=sel?sel[0]:x0,b=sel?sel[1]:x1;g.strokeStyle=ink;g.lineWidth=2.5;g.setLineDash([9,6]);g.beginPath();let on=false;for(let i=0;i<=200;i++){const x=a+(b-a)*i/200,y=f.f(x);if(!isFinite(y)||f===J.F.inv&&Math.abs(x)<(x1-x0)*1e-3||y>y1+(y1-y0)*2||y<y0-(y1-y0)*2){on=false;continue}on?g.lineTo(sx(x),sy(y)):g.moveTo(sx(x),sy(y));on=true}g.stroke();g.setLineDash([])}
+ g.restore()}
+const curFit=()=>{if(!J||D.fit==='none')return null;const k=D.fit==='auto'?J.m:D.fit;return k&&J.F[k]||null};
+function verdict(){J=judge(pts());const f=curFit(),v=$('verdict');v.innerHTML=`<h2>${esc(J.t)}</h2>${f?`<p class="eq">${esc(f.eq)}</p><p>R² = ${isFinite(f.r2)?f.r2.toFixed(4):'-'}</p>`:D.fit!=='auto'&&D.fit!=='none'&&J.F.line?'<p>이 추세선은 지금 자료에 그릴 수 없습니다(x = 0이 있으면 반비례를 계산할 수 없습니다).</p>':''}<p>${esc(J.why)}${sel?' 노란 구간만 분석했습니다.':''}</p>`;
+ $('bSel').hidden=!sel;$('sub').textContent=D.ex?'예시 자료를 보고 있습니다':running?`측정 중 · ${D.rows.length}개`:`자료 ${D.rows.length}개`}
+const fmt=(v,d)=>v==null?'':d==null?String(+(+v).toPrecision(6)):(+v).toFixed(d);
+function table(){
+ const X=D.xs+1,Y=D.y+1,cl=$('calc').checked&&D.ch.length,n=D.rows.length,from=running?Math.max(0,n-60):0,to=running?n:Math.min(n,limit),ed=running?'':'contenteditable="plaintext-only" inputmode="decimal"';
+ $('th').innerHTML=`<tr><th>${esc(lab(...D.x))}</th>${D.ch.map(c=>`<th>${esc(lab(c[0],c[1]))}</th>`).join('')}${cl?'<th>y÷x</th><th>x×y</th>':''}<th></th></tr>`;
+ let h='';for(let i=from;i<to;i++){const r=D.rows[i],a=r[X],b=r[Y],ok=a!=null&&b!=null;h+=`<tr data-i="${i}"><td ${ed} data-c="0">${fmt(r[0])}</td>${D.ch.map((c,k)=>`<td ${ed} data-c="${k+1}">${fmt(r[k+1],c[2])}</td>`).join('')}${cl?`<td class="d">${ok&&a?sig(b/a):''}</td><td class="d">${ok?sig(a*b):''}</td>`:''}<td>${running?'':'<button data-del aria-label="행 지우기">×</button>'}</td></tr>`}
+ if(to<n&&!running)h+=`<tr><td colspan="9"><button data-more>나머지 ${n-to}개 더 보기</button></td></tr>`;$('tb').innerHTML=h;if(running){const w=document.querySelector('.tw');w.scrollTop=w.scrollHeight}}
+function axes(){const o=D.ch.map((c,i)=>`<option value="${i}">${esc(lab(c[0],c[1]))}</option>`).join('');$('ax').innerHTML=`<option value="-1">${esc(lab(...D.x))}</option>`+(D.ch.length>1?o:'');$('ay').innerHTML=o;if(D.xs>=D.ch.length)D.xs=-1;if(D.y>=D.ch.length)D.y=0;$('ax').value=D.xs;$('ay').value=D.y;$('fit').value=D.fit;$('org').checked=D.org}
+function frame(t){if(dirty&&(!running||t-lastJ>250)){lastJ=t;dirty=false;verdict();draw();if(!$('tb').contains(document.activeElement))table()}requestAnimationFrame(frame)}
+
+// ───────── 신호 해석 ─────────
+const T={f32:[4,(d,o,l)=>d.getFloat32(o,l)],i16:[2,(d,o,l)=>d.getInt16(o,l)],u16:[2,(d,o,l)=>d.getUint16(o,l)],i32:[4,(d,o,l)=>d.getInt32(o,l)],f64:[8,(d,o,l)=>d.getFloat64(o,l)],i24:[3,(d,o,l)=>{const a=d.getUint8(o+(l?0:2)),b=d.getUint8(o+1),c=d.getInt8(o+(l?2:0));return c*65536+b*256+a}],u8:[1,(d,o)=>d.getUint8(o)]};
+const txt=b=>b.length&&b.every(c=>c>31&&c<127||c===13||c===10||c===9)?String.fromCharCode(...b):null,nums=s=>s.match(/[-+]?\d+(?:\.\d+)?/g)||[];
+function decode(k,p){if(k.src!==p.src)return null;if(k.t==='txt'){const s=txt(p.b);if(!s)return null;const a=nums(s);return a.length===k.n&&a[k.o]!=null?a[k.o]*k.s:null}if(p.b.length!==k.n)return null;const v=T[k.t][1](new DataView(p.b.buffer,p.b.byteOffset,p.b.length),k.o,k.le)*k.s;return isFinite(v)?v:null}
+function candidates(p){const o=[],s=txt(p.b);if(s){const a=nums(s);a.forEach((_,i)=>[1,.1,.01,.001].forEach(q=>o.push({src:p.src,t:'txt',n:a.length,o:i,s:q})));return o}
+ for(const t of ['f32','i16','u16','i32','i24','f64','u8'])for(let i=0;i+T[t][0]<=p.b.length;i++)for(const le of t==='u8'?[true]:[true,false])for(const q of t[0]==='f'?[1]:[1,.1,.01,.001,.0001])o.push({src:p.src,t,n:p.b.length,o:i,le,s:q});return o}
+function learn(S,ci,str){const v=num(str);if(v==null)return'숫자로 입력해 주세요.';if(v===0)return'0은 신호에서 구별하기 어렵습니다. 값이 0이 아닐 때 입력해 주세요.';if(!S.recent.length)return'아직 들어온 신호가 없습니다.';
+ const dec=(String(str).split('.')[1]||'').length,tol=Math.max(1.5*10**-dec,Math.abs(v)*.004),sh=p=>p.src+'|'+(txt(p.b)?'t'+nums(txt(p.b)).length:p.b.length),by={};for(const p of S.recent)(by[sh(p)]??=[]).push(p);
+ const ok=k=>{const h=S.recent.slice(-60).map(p=>decode(k,p)).filter(x=>x!=null).slice(-4);return h.length&&h.every(x=>Math.abs(x-v)<=tol)};
+ const C=S.ch[ci],old=C.cand;let L=old&&old.length&&C.lastV!==v?old.filter(ok):[],again=L.length>0;if(!L.length)L=Object.values(by).flatMap(a=>candidates(a[a.length-1])).filter(ok);
+ if(!L.length)return'신호에서 그 값을 찾지 못했습니다. 센서 값이 멈춰 있을 때 화면의 숫자를 그대로 다시 입력해 주세요.';
+ C.cand=L;C.lastV=v;C.k=L[0];C.on=true;C.hist=[];const pr=load('prof',{}),e=(pr[S.key]??={});(e[S.via]??={})[ci]=C.k;store('prof',pr);cards();
+ const uniq=new Set(L.map(k=>[k.t==='txt'?'t':'b',k.o,k.le].join())).size;return uniq<2||again&&uniq<3?'찾았습니다. 센서를 움직여 화면 값과 같이 변하는지 확인하세요.':`찾았습니다(비슷한 자리 ${uniq}곳). 센서 값을 크게 바꾼 뒤 한 번 더 입력하면 확실해집니다.`}
+function packet(S,src,b){const now=performance.now(),p={src,b,t:now};S.recent.push(p);if(S.recent.length>80)S.recent.shift();S.seen=now;for(const c of S.ch)if(c.k){const v=decode(c.k,p);if(v!=null)push(c,v,now)}}
+function push(c,v,now){c.v=v-c.z;c.at=now;c.hist.push([now,c.v]);while(c.hist.length&&now-c.hist[0][0]>1000)c.hist.shift()}
+function feed(S,src,b){ // 줄 단위 문자 신호는 이어 붙이고, 나머지는 받은 그대로 한 묶음으로 본다
+ const s=txt(b),B=S.buf;if(s==null){B[src]=null;packet(S,src,b);return}
+ if(/[\r\n]/.test(s)||B[src]!=null){B[src]=(B[src]||'')+s;const a=B[src].split(/[\r\n]+/);B[src]=a.pop().slice(-400);for(const l of a)if(l.trim())packet(S,src,new TextEncoder().encode(l))}else packet(S,src,b)}
+
+// ───────── 센서 연결 ─────────
+function make(name,via){const m=/SC[:_ -]?(.+?)-(\d+)/i.exec(name||''),key=(m?m[1]:name||'USB').toUpperCase().trim(),kd=KINDS[key]||[m?m[1]:'센서',['값','',2]],pr={...BUILTIN[key]?.[via],...load('prof',{})[key]?.[via]};
+ return{name:name||'USB 센서',title:kd[0]+(m?` #${m[2]}`:''),key,via,recent:[],buf:{},w:[],state:'연결 중',ch:kd.slice(1).map((c,i)=>({n:c[0],u:c[1],d:c[2],k:pr[i]||null,on:!!pr[i]&&!i,z:0,v:null,at:0,hist:[]}))}}
+const uuids=()=>$('uu').value.toLowerCase().split(/[\s,]+/).filter(Boolean).map(u=>/^(0x)?[0-9a-f]{4}$/.test(u)?`0000${u.slice(-4)}-0000-1000-8000-00805f9b34fb`:u).filter(u=>/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(u));
+const noDev=k=>`이 화면에서는 ${k} 연결을 쓸 수 없습니다. 내려받은 파일을 컴퓨터의 Chrome이나 Edge로 열어 주세요.`;
+async function ble(){
+ if(!navigator.bluetooth)return toast(noDev('블루투스'));let dev;
+ try{dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'SC:'},{namePrefix:'SC'},{namePrefix:'WL'}],optionalServices:[...new Set([...SERVICES,...uuids()])]})}catch(e){if(e.name==='NotFoundError')return;return toast(e.name==='SecurityError'||e.name==='NotAllowedError'?noDev('블루투스'):'블루투스를 켤 수 없습니다: '+e.message)}
+ if(sensors.some(s=>s.dev?.id===dev.id))return toast('이미 연결된 센서입니다.');
+ const S=make(dev.name,'ble');S.dev=dev;sensors.push(S);cards();dev.addEventListener('gattserverdisconnected',()=>lost(S));
+ try{await gatt(S);if(!S.ch.some(c=>c.k))teach(S)}catch(e){S.bye=true;dev.gatt.connected&&dev.gatt.disconnect();sensors=sensors.filter(s=>s!==S);cards();if(e.message==='nosvc'){$('dH').showModal();$('uu').focus();toast('센서와는 연결됐지만 데이터 통로를 찾지 못했습니다. 서비스 UUID가 필요합니다.')}else toast('연결하지 못했습니다. 센서가 다른 프로그램에 연결돼 있지 않은지 확인하세요. ('+e.message+')')}}
+async function gatt(S){
+ const g=await S.dev.gatt.connect();let sv=[];try{sv=await g.getPrimaryServices()}catch{}
+ const N=[],R=[];S.w=[];for(const s of sv){let cs=[];try{cs=await s.getCharacteristics()}catch{}for(const c of cs){const q=c.properties;if(q.notify||q.indicate)N.push(c);else if(q.read)R.push(c);if(q.write||q.writeWithoutResponse)S.w.push(c)}}
+ if(!N.length&&!R.length)throw Error('nosvc');
+ S.subs??=new Set();let ok=0;for(const c of N)try{if(!S.subs.has(c)){c.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;feed(S,c.uuid,new Uint8Array(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength)))});S.subs.add(c)}await c.startNotifications();ok++}catch{}
+ clearInterval(S.poll);if(!ok&&R.length){let busy=false;S.poll=setInterval(async()=>{if(busy||!g.connected)return;busy=true;for(const c of R)try{const v=await c.readValue();feed(S,c.uuid,new Uint8Array(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength)))}catch{}busy=false},200)}
+ S.state='연결됨';const cmd=load('prof',{})[S.key]?.cmd;if(cmd)await send(S,cmd).catch(()=>{});cards()}
+async function lost(S){if(S.bye||S.re)return;S.re=true;S.state='끊김 · 다시 연결 중';cards();for(let i=0;i<4&&!S.bye;i++){await new Promise(r=>setTimeout(r,1000*(i+1)));if(S.bye)break;try{await gatt(S);S.re=false;toast(S.title+' 센서를 다시 연결했습니다.');return}catch{}}S.re=false;S.state='끊김';cards();if(!S.bye)toast(S.title+' 센서 연결이 끊겼습니다.')}
+async function usb(){
+ if(!navigator.serial)return toast(noDev('USB'));let port;try{port=await navigator.serial.requestPort();await port.open({baudRate:+$('baud').value})}catch(e){if(e.name==='NotFoundError')return;return toast(e.name==='SecurityError'?noDev('USB'):'USB 포트를 열지 못했습니다. 다른 프로그램이 쓰고 있는지 확인하세요.')}
+ const S=make('USB','usb');S.title='USB 센서';S.port=port;S.state='연결됨';sensors.push(S);cards();if(!S.ch[0].k)teach(S);
+ let acc=[],tm;const flush=()=>{if(acc.length){feed(S,'usb',Uint8Array.from(acc));acc=[]}};
+ try{while(port.readable&&!S.bye){S.rd=port.readable.getReader();try{for(;;){const{value,done}=await S.rd.read();if(done)break;acc.push(...value);clearTimeout(tm);acc.length>512?flush():tm=setTimeout(flush,6)}}finally{S.rd.releaseLock()}}}catch{}
+ S.state='끊김';cards();try{await port.close()}catch{}}
+async function send(S,hex){const h=hex.replace(/0x|[\s,]/gi,'');if(!h||h.length%2||/[^0-9a-f]/i.test(h))throw Error('HEX 형식이 아닙니다.');const b=Uint8Array.from(h.match(/../g),x=>parseInt(x,16));if(S.port){const w=S.port.writable.getWriter();try{await w.write(b)}finally{w.releaseLock()}return}const c=S.w[0];if(!c)throw Error('명령을 받을 통로가 없습니다.');c.properties.write?await c.writeValueWithResponse(b):await c.writeValueWithoutResponse(b)}
+function sim(){const n=sensors.filter(s=>s.via==='sim').length;if(n>1)return toast('모의 센서는 두 개까지 쓸 수 있습니다.');const S=make(n?'SC:TEMP-002':'SC:TEMP-001','sim');S.title=n?'모의 온도 B':'모의 온도 A';S.state='연결됨';const c=S.ch[0],t0=performance.now();c.n=n?'차가운 물':'따뜻한 물';c.on=true;c.k={};S.poll=setInterval(()=>{const now=performance.now(),t=(now-t0)/1000;push(c,30+(n?-18:30)*Math.exp(-t/25)+(Math.random()-.5)*.1,now);S.seen=now},50);sensors.push(S);cards()}
+async function bye(S){if(running&&!confirmStop())return;S.bye=true;clearInterval(S.poll);S.dev?.gatt.connected&&S.dev.gatt.disconnect();try{await S.rd?.cancel()}catch{}sensors=sensors.filter(s=>s!==S);cards()}
+const confirmStop=()=>{toast('측정을 멈춘 뒤 연결을 끊어 주세요.');return false};
+const live=()=>sensors.flatMap(S=>S.ch.filter(c=>c.k&&c.on).map(c=>({S,c})));
+
+function cards(){const C=$('cards');C.hidden=!sensors.length;C.innerHTML=sensors.map((S,i)=>`<div class="card" data-s="${i}"><div class="t"><span>${esc(S.title)}</span><button class="s" data-a="t" ${S.via==='sim'?'hidden':''}>값 맞추기</button><button class="s" data-a="x">끊기</button></div><div class="warn" data-w></div>${S.ch.map((c,j)=>c.k?`<div class="ch" data-j="${j}"><label class="c"><input type="checkbox" data-a="on" ${c.on?'checked':''} ${running?'disabled':''}>${esc(c.n)}</label><b>-</b><i>${esc(c.u)}</i><button class="s" data-a="z">${c.z?'영점 해제':'영점'}</button></div>`:'').join('')}</div>`).join('')}
+setInterval(()=>{const now=performance.now();sensors.forEach((S,i)=>{const e=$('cards').children[i];if(!e)return;const idle=S.state==='연결됨'&&now-(S.seen||0)>3000,need=!S.ch.some(c=>c.k);e.querySelector('[data-w]').textContent=S.state!=='연결됨'?S.state:idle?'신호가 오지 않습니다':need?'값 맞추기를 해 주세요':'';e.querySelectorAll('.ch').forEach(r=>{const c=S.ch[r.dataset.j];r.querySelector('b').textContent=c.v==null||now-c.at>3000?'-':c.v.toFixed(c.d)})});
+ if(TS){$('tRaw').textContent=TS.recent.slice(-5).reverse().map(p=>txt(p.b)||[...p.b].map(x=>x.toString(16).padStart(2,'0')).join(' ')).join('\n')||'아직 신호가 없습니다.';TS.ch.forEach((c,j)=>{const o=$('tNow'+j);if(o)o.textContent=c.k&&c.v!=null?`앱이 읽은 값: ${c.v.toFixed(c.d)} ${c.u}`:'아직 모름'})}},200);
+$('cards').onclick=e=>{const a=e.target.dataset.a,S=sensors[e.target.closest('.card')?.dataset.s];if(!a||!S)return;const c=S.ch[e.target.closest('.ch')?.dataset.j];if(a==='x')bye(S);if(a==='t')teach(S);if(a==='on')c.on=e.target.checked;if(a==='z'){if(running)return toast('측정을 멈춘 뒤 영점을 맞춰 주세요.');if(c.z)c.z=0;else if(c.hist.length)c.z=c.hist.reduce((s,q)=>s+q[1],0)/c.hist.length;c.hist=[];cards()}};
+let TS=null;
+function teach(S){TS=S;$('tT').textContent=S.title+' 값 맞추기';$('tMsg').textContent='센서 화면에 지금 보이는 숫자를 그대로 입력하세요. 같은 종류의 센서는 한 번만 하면 됩니다.';$('tCmd').value=load('prof',{})[S.key]?.cmd||'';
+ $('tCh').innerHTML=S.ch.map((c,j)=>`<div class="row"><label>${esc(lab(c.n,c.u))}<input id="tv${j}" size="9" inputmode="decimal" placeholder="화면의 값"></label>${S.via==='usb'?`<label>이름<input id="tn${j}" size="7" value="${esc(c.n)}"></label><label>단위<input id="tu${j}" size="5" value="${esc(c.u)}"></label>`:''}<button data-l="${j}">찾기</button><span id="tNow${j}" style="align-self:center"></span></div>`).join('');$('dT').showModal()}
+$('tCh').onclick=e=>{const j=e.target.dataset.l;if(j==null)return;const c=TS.ch[j];if($('tn'+j)){c.n=$('tn'+j).value||'값';c.u=$('tu'+j).value}$('tMsg').textContent=learn(TS,+j,$('tv'+j).value);cards()};
+$('tCh').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.closest('.row').querySelector('[data-l]').click()}};
+$('tSend').onclick=async()=>{try{await send(TS,$('tCmd').value);const p=load('prof',{});(p[TS.key]??={}).cmd=$('tCmd').value;store('prof',p);$('tMsg').textContent='명령을 보냈습니다. 다음 연결부터는 자동으로 보냅니다.'}catch(e){$('tMsg').textContent='보내지 못했습니다: '+e.message}};
+$('tClose').onclick=()=>$('dT').close();$('dT').onclose=()=>TS=null;
+
+// ───────── 측정 ─────────
+// 다른 창에 가려져도 간격이 늘어지지 않도록 작업자에서 시계를 돌린다
+function ticker(ms,f){try{const u=URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`],{type:'text/javascript'})),w=new Worker(u);w.onmessage=f;let h=0;w.onerror=()=>{h=setInterval(f,ms)};return()=>{w.terminate();clearInterval(h);URL.revokeObjectURL(u)}}catch{const h=setInterval(f,ms);return()=>clearInterval(h)}}
+const heads=L=>{const c=L.map(o=>o.c.n);return L.map((o,i)=>[c.filter(n=>n===c[i]).length>1?`${o.c.n} ${o.S.title.split('#')[1]?'#'+o.S.title.split('#')[1]:i+1}`:o.c.n,o.c.u,o.c.d])};
+const reading=(c,avg,ms)=>{const now=performance.now();if(c.v==null||now-c.at>Math.max(2000,ms*2))return null;const v=avg&&c.hist.length?c.hist.reduce((s,q)=>s+q[1],0)/c.hist.length:c.v;return+v.toFixed(Math.min(6,c.d+1))};
+function start(){const L=live();if(!L.length)return toast('기록할 센서가 없습니다. 센서를 연결하거나 모의 센서를 눌러 보세요.');const had=D.rows.length&&!D.ex,ms=+$('iv').value,du=+$('du').value,t0=performance.now();
+ setData({...blank(),ch:heads(L),fit:D.ex?'auto':D.fit});if(had)toast('이전 자료를 치우고 새로 측정합니다. 되돌리기로 다시 볼 수 있습니다.');
+ let k=0;const take=()=>{const t=performance.now()-t0;if(k&&t<k*ms-ms*.3)return;D.rows.push([+(t/1000).toFixed(2),...L.map(o=>reading(o.c,false,ms))]);k=Math.floor(t/ms+.3)+1;dirty=true;if(k%50===0)save();if(du&&t/1000>=du-ms/2000)stop()};
+ running={};running.off=ticker(ms,take);take();$('bGo').textContent='측정 멈춤';$('bGo').className='stop a';ui();cards()}
+function stop(){if(!running)return;running.off();running=null;$('bGo').textContent='측정 시작';$('bGo').className='p a';dirty=true;save();ui();cards()}
+function record(){const L=live(),x=num($('xv').value);if(x==null){$('xv').focus();return toast('바꾼 양의 값을 숫자로 넣어 주세요.')}
+ const X=[$('xn').value||'x',$('xu').value],H=heads(L);if(!L.length&&(D.ex||!D.ch.length))return toast('센서를 먼저 연결해 주세요. 손으로 적으려면 행 추가를 누르세요.');
+ const fresh=D.ex||!D.rows.length||D.x[0]!==X[0]||L.length&&JSON.stringify(H)!==JSON.stringify(D.ch);if(fresh)setData({...blank(),x:X,ch:H,org:true});else{keep();D.x=X}
+ const v=L.length?L.map(o=>reading(o.c,true,1000)):D.ch.map(()=>null);if(L.length&&v.every(q=>q==null))return toast('센서 값이 들어오지 않아 기록하지 못했습니다.');D.rows.push([x,...v]);limit=Math.max(limit,D.rows.length);axes();dirty=true;save();$('xv').value='';$('xv').focus()}
+function ui(){document.querySelectorAll('.a').forEach(e=>e.hidden=mode!=='auto');document.querySelectorAll('.m').forEach(e=>e.hidden=mode!=='man');$('mAuto').setAttribute('aria-pressed',mode==='auto');$('mMan').setAttribute('aria-pressed',mode==='man');for(const i of['mAuto','mMan','iv','du','bBle','bUsb','bSim','bClr','ex','bAdd','bPaste'])$(i).disabled=!!running;$('bUndo').disabled=!!running||!undo}
+
+// ───────── 표 넣기와 내보내기 ─────────
+function parse(s){const L=s.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());if(!L.length)return null;const sp=L[0].includes('\t')?/\t/:L[0].includes(',')?/,/:L[0].includes(';')?/;/:/\s+/;let R=L.map(l=>l.split(sp).map(c=>c.trim().replace(/^"|"$/g,'')));
+ let h=R.findIndex(r=>r.filter(c=>num(c)!=null).length>=2);if(h<0)return null;const head=h?R[h-1]:[];R=R.slice(h);let w=Math.max(...R.map(r=>r.length));
+ if(/^(#|번호|no\.?|순번)$/i.test(head[0]||'')&&w>2){R=R.map(r=>r.slice(1));head.shift();w--}
+ const nm=(t,i)=>{const m=/^(.*?)\s*[(\[](.*?)[)\]]\s*(\d*)$/.exec(t||'');return m?[(m[1]+(m[3]?' '+m[3]:'')).trim(),m[2]]:[t||(i?'y'+(w>2?i:''):'x'),'']};
+ return{...blank(),x:nm(head[0],0),ch:Array.from({length:w-1},(_,i)=>nm(head[i+1],i+1)),rows:R.map(r=>Array.from({length:w},(_,i)=>num(r[i]))).filter(r=>r[0]!=null)}}
+function sheet(q){const f=v=>q===','&&/[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v;return[[lab(...D.x),...D.ch.map(c=>lab(c[0],c[1]))].map(f).join(q),...D.rows.map(r=>r.map((v,i)=>i?fmt(v,D.ch[i-1][2]):fmt(v)).join(q))].join('\r\n')}
+async function out(name,blob){if(window.claude?.use){const d=await claude.use('downloads');if(!d)return toast('이 화면에서는 저장할 수 없습니다. 표 복사를 써 주세요.');try{await d.save({filename:name,data:blob})}catch{}return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
+const clip=(t,m)=>navigator.clipboard.writeText(t).then(()=>toast(m),()=>toast('복사하지 못했습니다.'));
+
+// ───────── 조작 ─────────
+$('bBle').onclick=ble;$('bUsb').onclick=usb;$('bSim').onclick=sim;$('bGo').onclick=()=>running?stop():start();$('bRec').onclick=record;$('xv').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)record()};
+$('mAuto').onclick=()=>{mode='auto';store('mode',mode);ui()};$('mMan').onclick=()=>{mode='man';store('mode',mode);ui()};
+$('bUndo').onclick=()=>{if(!undo)return;const u=JSON.stringify(D);D=JSON.parse(undo);undo=u;sel=null;axes();dirty=true;save()};
+$('bClr').onclick=()=>{setData({...blank(),x:D.ex?['x','']:D.x,ch:D.ex?[]:D.ch});toast('지웠습니다. 되돌리기로 다시 볼 수 있습니다.')};
+$('ex').onchange=e=>{const k=e.target.value;if(k)setData({...EX[k](),ex:k});e.target.value=''};
+$('ax').onchange=e=>{D.xs=+e.target.value;if(D.xs===D.y&&D.ch.length>1)D.y=D.xs?0:1;D.org=D.org||D.xs>=0;sel=null;axes();dirty=true;save()};$('ay').onchange=e=>{D.y=+e.target.value;if(D.y===D.xs)D.xs=-1;axes();dirty=true;save()};
+$('fit').onchange=e=>{D.fit=e.target.value;dirty=true;save()};$('org').onchange=e=>{D.org=e.target.checked;dirty=true;save()};$('calc').onchange=()=>dirty=true;$('bSel').onclick=()=>{sel=null;dirty=true};
+$('bAdd').onclick=()=>{if(D.ex||!D.ch.length)setData({...blank(),x:[$('xn').value||'x',$('xu').value],ch:[['y','']],rows:[],org:true});else keep();D.rows.push([null,...D.ch.map(()=>null)]);limit=Math.max(limit,D.rows.length);verdict();draw();table();dirty=false;$('tb').querySelector(`tr[data-i="${D.rows.length-1}"] td`)?.focus()};
+$('tb').onclick=e=>{if(e.target.dataset.more!=null){limit+=1000;table()}if(e.target.dataset.del!=null){keep();D.rows.splice(+e.target.closest('tr').dataset.i,1);save();verdict();draw();table()}};
+$('tb').addEventListener('focusout',e=>{const c=e.target.dataset?.c;if(c==null)return;const r=D.rows[e.target.closest('tr')?.dataset.i],t=e.target.textContent,v=num(t);if(!r)return;if(t.trim()&&v==null)toast('숫자만 넣을 수 있습니다.');else{const old=fmt(r[c],c>0?D.ch[c-1][2]:null);if(t.trim()!==old){keep();r[c]=v;D.ex='';save()}}dirty=true});
+$('tb').onkeydown=e=>{const td=e.target;if(td.dataset.c==null||e.key!=='Enter')return;e.preventDefault();const n=td.nextElementSibling;if(n?.dataset.c!=null)n.focus();else{const i=+td.parentNode.dataset.i;if(i===D.rows.length-1){td.blur();$('bAdd').click()}else td.parentNode.nextElementSibling?.firstElementChild.focus()}};
+$('bPaste').onclick=()=>{$('pT').value='';$('pF').value='';$('dP').showModal()};$('pNo').onclick=()=>$('dP').close();$('pOk').onclick=()=>{const d=parse($('pT').value);if(!d||!d.rows.length)return toast('숫자가 두 열 이상 있는 표를 붙여넣어 주세요.');setData(d);$('dP').close()};
+$('pF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('euc-kr').decode(b)}$('pT').value=t};
+$('bCopy').onclick=()=>clip(sheet('\t'),'표를 복사했습니다. 엑셀이나 한글에 붙여넣으세요.');$('bCsv').onclick=()=>out(`MBL_${stamp()}.csv`,new Blob(['\uFEFF'+sheet(',')],{type:'text/csv'}));$('bPng').onclick=()=>{draw();$('cv').toBlob(b=>out(`MBL_${stamp()}.png`,b))};
+$('bHelp').onclick=()=>{$('pf').value='';$('dH').showModal()};$('hC').onclick=()=>$('dH').close();$('uu').value=load('uu','');$('uu').onchange=()=>store('uu',$('uu').value);$('baud').value=load('baud','115200');$('baud').onchange=()=>store('baud',$('baud').value);
+$('pfC').onclick=()=>{const t=JSON.stringify({prof:load('prof',{}),uu:$('uu').value});$('pf').value=t;clip(t,'센서 설정을 복사했습니다.')};
+$('pfA').onclick=()=>{try{const o=JSON.parse($('pf').value);if(!o.prof||typeof o.prof!=='object')throw 0;for(const e of Object.values(o.prof))for(const v of['ble','usb'])for(const k of Object.values(e[v]||{}))if(k.t!=='txt'&&!T[k.t])throw 0;store('prof',{...load('prof',{}),...o.prof});if(o.uu){$('uu').value=o.uu;store('uu',o.uu)}toast('적용했습니다. 센서를 다시 연결해 주세요.')}catch{toast('설정 내용이 올바르지 않습니다.')}};
+{const c=$('cv');let a=null;const X=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},inv=q=>V.x0+(q-V.B.l)/(V.B.r-V.B.l)*(V.x1-V.x0);
+ c.onpointerdown=e=>{if(!V||e.button)return;a=X(e)[0];c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!V)return;const[q,w]=X(e);if(a!=null&&Math.abs(q-a)>8){const s=[inv(a),inv(q)].sort((m,n)=>m-n);sel=s;dirty=true}
+  let b=null,bd=30**2;for(const r of D.rows)for(const i of V.same){if(r[V.X]==null||r[i+1]==null)continue;const d=(V.sx(r[V.X])-q)**2+(V.sy(r[i+1])-w)**2;if(d<bd){bd=d;b=[r,i]}}
+  const t=$('tip');t.hidden=!b;if(b){const xc=D.xs<0?D.x:D.ch[D.xs],yc=D.ch[b[1]];t.textContent=`${fmt(b[0][V.X])} ${xc[1]}, ${fmt(b[0][b[1]+1],yc[2])} ${yc[1]}`;const x=V.sx(b[0][V.X]);t.style.left=Math.min(x+12,c.clientWidth-t.offsetWidth-4)+'px';t.style.top=Math.max(0,V.sy(b[0][b[1]+1])-38)+'px'}};
+ c.onpointerup=c.onpointercancel=()=>{a=null};c.onpointerleave=()=>$('tip').hidden=true}
+for(const[i,d]of[['iv','500'],['du','0'],['xn',''],['xu','']]){$(i).value=load(i,d);$(i).addEventListener('change',()=>store(i,$(i).value))}
+const ro=new ResizeObserver(()=>dirty=true);ro.observe($('cv'));matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>dirty=true);new MutationObserver(()=>dirty=true).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});document.fonts?.ready.then(()=>dirty=true);
+addEventListener('beforeunload',save);
+mode=load('mode','auto');{const d=load('data',null);D=d&&Array.isArray(d.rows)&&d.rows.length?{...blank(),...d}:{...EX.boyle(),ex:'boyle'}}axes();ui();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
