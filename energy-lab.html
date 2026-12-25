@@ -590,7 +590,28 @@ const beaker=(r,h)=>{const g=new THREE.Group();g.add(lathe([[0,.02],[r-.06,.02],
 const cyl=(r,h,m,r2)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r2===undefined?r:r2,r,h,48),m);q.position.y=h/2;return q};
 
 let winT=0;
-function celebrate(txt){const w=$('#win');$('#winTxt').textContent=txt;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>w.classList.remove('show'),2800)}
+/* 화면을 돌리다가 시점을 바꿀 때 남은 회전이 이어지지 않게 */
+function flushView(){const p=camera.position.clone(),q=camera.quaternion.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(p);camera.quaternion.copy(q)}
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{controls.enabled=true;removeEventListener('pointerup',f);removeEventListener('pointercancel',f)};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
+/* ---------- 성공 표지: 화면 반짝임 + 성공! + 효과음 ---------- */
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
+function okSign(sub){
+  let o=document.getElementById('okSign');
+  if(!o){const st=document.createElement('style');st.textContent='#okSign{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}#okSign b{font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:64px;line-height:1.2;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9),0 2px 8px rgba(60,30,0,.55);white-space:nowrap;transform:scale(.7)}#okSign span{max-width:min(460px,calc(100% - 32px));padding:9px 18px;border-radius:14px;background:rgba(16,20,28,.86);color:#fff;font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;font-weight:700;text-align:center;word-break:keep-all}#okSign span:empty{display:none}#okSign.on{animation:okA 3s ease}#okSign.on b{animation:okB 3s ease}@keyframes okA{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}@keyframes okB{0%{transform:scale(.6)}11%{transform:scale(1.08)}19%{transform:scale(1)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){#okSign.on b{animation:none;transform:none}}';document.head.appendChild(st);
+    o=document.createElement('div');o.id='okSign';o.setAttribute('role','status');o.innerHTML='<b></b><span></span>';document.body.appendChild(o)}
+  /* 설명 창에 가리지 않는 자리의 한가운데 */
+  const s=document.getElementById('stage'),r=s?s.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight};let R=r.right,B=r.bottom,T=r.top;
+  const p=document.getElementById('info');if(p){const q=p.getBoundingClientRect();if(q.width>60&&q.height>60){if(q.width<r.width*.6){if((!p.classList.contains('collapsed')||q.height>r.height*.3)&&q.left>r.left+r.width*.4)R=Math.min(R,q.left)}else if(q.top>r.top+r.height*.45)B=Math.min(B,q.top);else if(q.bottom<r.top+r.height*.6)T=Math.max(T,q.bottom)}}
+  o.style.left=r.left+'px';o.style.right=innerWidth-R+'px';o.style.top=T+'px';o.style.bottom=innerHeight-B+'px';
+  o.firstChild.textContent='성공!';o.lastChild.textContent=sub||'';
+  o.classList.remove('on');void o.offsetWidth;o.classList.add('on');okSound();
+}
+function okHide(){const o=document.getElementById('okSign');if(o)o.classList.remove('on')}
+function celebrate(txt){okSign(txt)}
 const YL={bg:'rgba(255,227,138,.95)',fg:'#3a2c00'};
 let cur='A',portrait=false;
 const setSel=(id,list,f)=>{const s=$(id);s.innerHTML=list.map(o=>'<option value="'+o.id+'">'+o.n+'</option>').join('');s.onchange=()=>{$('#win').classList.remove('show');f(s.value)}};
@@ -708,7 +729,7 @@ const A=(function(){
     else if(S.ph==='push'){S.t+=dt*.3;const T=2*S.dd/S.v0,q=Math.min(S.t,T);S.d=S.v0*q-S.v0*S.v0*q*q/(4*S.dd);S.u=X0-BL[S.b].r+S.d;ball.rotation.z-=.05;S.h=0;S.geo();if(q>=T){S.d=S.dd;S.ph='done';S.geo();S.finish()}}};
   S.finish=()=>{const n=BL[S.b].n,k=key(n,S.h0),was=Object.keys(S.rec).length;S.pts.push([S.E,S.dd,CO[S.b]]);if(S.pts.length>14)S.pts.shift();S.last={E:S.E,d:S.dd};const c=CELL.find(q=>q[0]===n&&Math.abs(q[1]-S.h0)<1e-6);if(c)S.rec[k]=[S.E,S.dd];showInfo();const now=Object.keys(S.rec).length;
     if(was<5&&now===5)celebrate('표를 모두 채웠어요! 한 일이 클수록 나무 도막이 멀리 가요');else say('쇠구슬을 들어 올릴 때 한 일 <b>'+S.E.toFixed(3)+' J</b>이 위치 에너지가 되었다가 나무 도막을 <b>'+S.dd.toFixed(3)+' m</b> 밀어냈어요.'+(c?'':' 0.05 m, 0.1 m, 0.15 m 높이에서 놓으면 표에 기록돼요.'),6500)};
-  S.down=r=>{if(S.ph==='roll'||S.ph==='push'||!near(r,ball.position,40))return null;hideSay();const f=u=>ctr(u),u0=Math.min(S.u,.2),mv=along(r,f,UL+.02,rest(),u0,150);
+  S.down=r=>{if(!near(r,ball.position,40))return null;if(S.ph==='roll'||S.ph==='push')return HOLD;hideSay();const f=u=>ctr(u),u0=Math.min(S.u,.2),mv=along(r,f,UL+.02,rest(),u0,150);
     return {move:q=>{if(S.d){const a=S.d;S.d=0}let u=mv(q),h=hOf(u);if(h<.004)h=0;else for(const s of [.05,.1,.15])if(Math.abs(h-s)<.009){h=s;u=uOf(s)}S.u=h===0?Math.max(u,-.02):u;S.h=h;S.ph='hold';$('#hint').style.opacity=0;S.geo();S.live()},up:()=>S.release(),tap:()=>{say('쇠구슬을 경사면 위로 <b>끌어 올렸다가</b> 놓아 보세요.',3500)}}};
   S.demo=(b,h)=>{S.setBall(b);S.h=h;S.u=uOf(h);S.ph='hold';S.release()};
   S.live=()=>{const e=E(),go=S.ph==='roll'||S.ph==='push';put('#aH',S.h.toFixed(3)+' m');put('#aW',(go||S.ph==='done'?S.E:e).toFixed(3)+' J');const k=S.ph==='roll'?S.E-e:S.ph==='push'?S.E*Math.pow(1-S.t/(2*S.dd/S.v0),2):0;gauge(e,Math.max(0,k),.15,J3)};
@@ -749,7 +770,7 @@ const B=(function(){
     if(o.some(x=>Math.abs(x.d/r.d-4)<.01||Math.abs(r.d/x.d-4)<.01)){if(!S.miss.has('v'))t='낙하 거리가 <b>4배</b>이면 속력은 <b>2배</b>예요. 질량이 같으면 운동 에너지는 <b>속력의 제곱</b>에 비례해요.';S.miss.add('v')}
     showInfo();if(n<3&&S.miss.size===3)celebrate('중력이 한 일과 운동 에너지의 관계를 알아냈어요!');say(t,6500)};
   S.tick=(dt,tm)=>{pulse(ring,new V(XT+.98,Y(S.d),.2),S.ph==='top'&&!S.moved,tm);if(S.ph==='fall'){S.t+=dt*.25;S.y=.5*G*S.t*S.t;if(!S.hit&&S.y>=S.d){S.hit=true;S.log()}if(S.y>=1.02){S.y=1.02;S.ph='land';S.w=0}S.geo()}else if(S.ph==='land'){S.w+=dt;sp.scale.y=1-.18*Math.max(0,1-S.w*4);if(S.w>1.6&&S.w-dt<=1.6){S.ph='top';S.y=0;S.geo();showInfo()}}};
-  S.down=r=>{if(near(r,ball.position,30)&&S.ph==='top')return {move:()=>{},up:()=>S.go(),tap:()=>S.go()};const c=new V(XT+.98,Y(S.d),.1),c2=new V(XT,Y(S.d),.1);if(S.ph==='fall'||!(near(r,c,48)||near(r,c2,34)))return null;const mv=along(r,d=>new V(XT+.98,Y(d),.1),.1,1,S.d,180);return {move:q=>{S.moved=true;S.d=Math.round(mv(q)*20)/20;if(S.ph!=='top')S.top();lv.userData.set('- - - -');cW.mk(null);cK.mk(null);$('#hint').style.opacity=0;S.geo();S.live()},up:()=>showInfo(),tap:()=>say('속력 측정기를 위아래로 <b>끌어</b> 옮길 수 있어요.',3000)}};
+  S.down=r=>{if(near(r,ball.position,30)&&S.ph==='top')return {move:()=>{},up:()=>S.go(),tap:()=>S.go()};const c=new V(XT+.98,Y(S.d),.1),c2=new V(XT,Y(S.d),.1);if(!(near(r,c,48)||near(r,c2,34)))return S.ph==='fall'&&near(r,ball.position,30)?HOLD:null;if(S.ph==='fall')return HOLD;const mv=along(r,d=>new V(XT+.98,Y(d),.1),.1,1,S.d,180);return {move:q=>{S.moved=true;S.d=Math.round(mv(q)*20)/20;if(S.ph!=='top')S.top();lv.userData.set('- - - -');cW.mk(null);cK.mk(null);$('#hint').style.opacity=0;S.geo();S.live()},up:()=>showInfo(),tap:()=>say('속력 측정기를 위아래로 <b>끌어</b> 옮길 수 있어요.',3000)}};
   S.live=()=>{put('#bD',S.d.toFixed(2)+' m');const q=S.hit?val(S.d):null;put('#bV',q?q.v.toFixed(2)+' m/s':'?');put('#bW',val(S.d).W.toFixed(2)+' J');put('#bK',q?q.K.toFixed(2)+' J':'?')};
   S.look=()=>{};S.layout=()=>S.geo();S.view=()=>({dir:new V(portrait?.12:.18,.16,1),hw:portrait?2.5:2.9,hh:2.85,back:.6,tx:portrait?.5:.5,ty:portrait?2.75:2.4});
   S.hint='속력 측정기를 끌어 옮기고, 쇠구슬을 떨어뜨려 보세요';
@@ -807,7 +828,7 @@ const C=(function(){
   S.tick=(dt,tm)=>{if(S.m===0){pulse(ring,bob.position,S.ph==='hold',tm);if(S.ph==='swing'){const t=dt*(S.slow?.35:1);for(let i=0;i<8;i++){const h=t/8;S.w-=G*Math.sin(S.a+S.w*h/2)*h;S.a+=S.w*h}const e=G*(Math.cos(S.a)-Math.cos(S.a0));if(e<=0){S.a=Math.sign(S.a)*S.a0}else if(Math.abs(S.w)>.4)S.w=Math.sign(S.w)*Math.sqrt(2*e);S.geo()}}
     else{pulse(r2,bk.position,S.b2==='top',tm);S.sw=Math.max(0,(S.sw||0)-dt*2);net.scale.set(1-.12*S.sw,1+.25*Math.sin(S.sw*6)*S.sw,1-.12*S.sw);if(S.b2==='fly'){fly(dt*.62);S.dt+=dt;if(S.dt>.035&&!S.col){S.dt=0;dot(S.x,S.y,m2*G*S.y/S.E2)}bk.rotation.z+=dt*4;S.geo2()}else if(S.b2==='land'){S.w2+=dt;if(S.w2>1.8){ini();S.geo2();showInfo()}}}};
   S.down=r=>{if(S.m===0){if(!near(r,bob.position,44))return null;const f=a=>pos(a),mv=along(r,f,-50*RAD,50*RAD,S.a,200);S.ph='hold';S.w=0;return {move:q=>{let a=mv(q);if(Math.abs(a)<8*RAD)a=(Math.sign(a)||-1)*8*RAD;S.a=a;S.a0=Math.abs(a);S.clear();S.arc();$('#hint').style.opacity=0;S.geo();S.live()},up:()=>{S.w=0;S.ph='swing';showInfo()},tap:()=>{S.w=0;S.a=Math.sign(S.a||-1)*S.a0;S.ph='swing';S.geo();showInfo()}}}
-    if(S.b2!=='top'||!near(r,bk.position,46))return null;let vx=0,vy=0;const pl=new THREE.Plane(Z1,0);return {move:q=>{const p=q.intersectPlane(pl,new V());if(!p)return;vx=(p.x-B0.x*Q)/Q*3;vy=(p.y-B0.y*Q)/Q*3;const L=Math.hypot(vx,vy);if(L>10){vx*=10/L;vy*=10/L}$('#hint').style.opacity=0;S.aimV=Math.min(L,10);seeV(vx,vy);S.live()},up:()=>{S.aimV=0;if(Math.hypot(vx,vy)<1.2){aim.visible=false;nd=0;dg.setDrawRange(0,0);return}S.shoot(vx,vy)},tap:()=>say('공을 던질 방향으로 <b>끌었다가</b> 놓아 보세요. 길게 끌수록 빨라요.',3500)}};
+    if(!near(r,bk.position,46))return null;if(S.b2!=='top')return HOLD;let vx=0,vy=0;const pl=new THREE.Plane(Z1,0);return {move:q=>{const p=q.intersectPlane(pl,new V());if(!p)return;vx=(p.x-B0.x*Q)/Q*3;vy=(p.y-B0.y*Q)/Q*3;const L=Math.hypot(vx,vy);if(L>10){vx*=10/L;vy*=10/L}$('#hint').style.opacity=0;S.aimV=Math.min(L,10);seeV(vx,vy);S.live()},up:()=>{S.aimV=0;if(Math.hypot(vx,vy)<1.2){aim.visible=false;nd=0;dg.setDrawRange(0,0);return}S.shoot(vx,vy)},tap:()=>say('공을 던질 방향으로 <b>끌었다가</b> 놓아 보세요. 길게 끌수록 빨라요.',3500)}};
   S.live=()=>{if(S.m===0){const n=S.en();gauge(n.p,n.k,n.e,J2);put('#cV',Math.sqrt(2*n.k/M).toFixed(1)+' m/s');put('#cH',n.h.toFixed(2)+' m')}else if(!S.col||!$('#cH').textContent){const a=S.b2==='top'&&S.aimV?.5*m2*S.aimV*S.aimV:0,p=m2*G*S.y,e=S.E2+a;put('#cV',Math.sqrt(Math.max(0,2*(e-p)/m2)).toFixed(1)+' m/s');put('#cH',S.y.toFixed(2)+' m');if(!S.col){const f=v=>v.toFixed(1)+' J';gauge(p,Math.max(0,e-p),Math.max(e,30),f)}}};
   S.sync=()=>{g1.visible=S.m===0;g2.visible=S.m===1;press('#cSeg',S.m);$('#cCap').style.display=$('#cSlowL').style.display=S.m?'none':''};
   S.mode=m=>{S.m=m;hideSay();S.sync();S.hint=HT[m];if(cur==='C'){$('#hint').textContent=S.hint;$('#hint').style.opacity=1;fit(true,true)}showInfo()};$$('#cSeg button').forEach((b,i)=>b.onclick=()=>S.mode(i));const HT=['공을 끌어 올렸다가 놓아 보세요','공을 던질 방향으로 끌었다가 놓아 골대에 넣어 보세요'];S.hint=HT[0];
@@ -846,7 +867,7 @@ const Dd=(function(){
   const V1=Math.sqrt(2*G),hit=i=>{if(!S.r[i]){S.r[i]=1;marks[i].visible=true;showInfo()}};
   S.fin=()=>{const n=S.seen.size;if(S.m)S.seen.add('up');else if([...S.seen].filter(k=>k!=='up').length<3)S.seen.add(S.a.toFixed(2));showInfo();if(n<4&&S.seen.size===4)celebrate('어디서 재어도 역학적 에너지가 같아요!');else say(S.m?'올라가면서 <b>감소한 운동 에너지</b>만큼 <b>위치 에너지가 증가</b>했어요. 합은 변하지 않아요.':'떨어지면서 <b>감소한 위치 에너지</b>만큼 <b>운동 에너지가 증가</b>했어요. 합은 변하지 않아요.',5500)};
   S.tick=(dt,tm)=>{pulse(ring,gA.position,S.ph==='top'&&!S.moved,tm);if(S.ph==='fall'){S.t+=dt*.24;S.v=-G*S.t;S.y=1-G/2*S.t*S.t;if(S.y<=S.a)hit(1);if(S.y<=0)hit(2);if(S.y<=-.03){S.y=-.03;S.ph='land';S.w=0;S.fin()}S.geo()}else if(S.ph==='up'){S.t+=dt*.24;S.v=V1-G*S.t;S.y=V1*S.t-G/2*S.t*S.t;if(S.y>=S.a)hit(1);if(S.v<=0){S.y=1;S.v=0;hit(0);S.ph='land';S.w=0;S.fin()}S.geo()}else if(S.ph==='land'){S.w+=dt;if(!S.m)sp.scale.y=1-.18*Math.max(0,1-S.w*4)}};
-  S.down=r=>{if(S.ph!=='fall'&&S.ph!=='up'&&near(r,ball.position,30))return {move:()=>{},up:()=>S.go(),tap:()=>S.go()};if(S.ph==='fall'||S.ph==='up'||!(near(r,gA.position,46)||near(r,new V(X+.5,Y(S.a),.15),34)))return null;const mv=along(r,h=>new V(X,Y(h),0),.1,.9,S.a,160);return {move:q=>{S.moved=true;const a=Math.round(mv(q)*20)/20;if(a!==S.a||S.r){S.a=a;S.r=null;marks.forEach(k=>k.visible=false);S.reset()}$('#hint').style.opacity=0;S.live()},up:()=>showInfo(),tap:()=>say('포토게이트 A를 위아래로 <b>끌어</b> 옮길 수 있어요.',3000)}};
+  S.down=r=>{if(S.ph!=='fall'&&S.ph!=='up'&&near(r,ball.position,30))return {move:()=>{},up:()=>S.go(),tap:()=>S.go()};const mvg=S.ph==='fall'||S.ph==='up';if(!(near(r,gA.position,46)||near(r,new V(X+.5,Y(S.a),.15),34)))return mvg&&near(r,ball.position,30)?HOLD:null;if(mvg)return HOLD;const mv=along(r,h=>new V(X,Y(h),0),.1,.9,S.a,160);return {move:q=>{S.moved=true;const a=Math.round(mv(q)*20)/20;if(a!==S.a||S.r){S.a=a;S.r=null;marks.forEach(k=>k.visible=false);S.reset()}$('#hint').style.opacity=0;S.live()},up:()=>showInfo(),tap:()=>say('포토게이트 A를 위아래로 <b>끌어</b> 옮길 수 있어요.',3000)}};
   S.live=()=>{const p=+(EE*clamp(S.y,0,1)).toFixed(3);gauge(p,EE-p,EE,J3);put('#dH',clamp(S.y,0,1).toFixed(2)+' m')};
   S.look=()=>{};S.layout=()=>{};S.view=()=>({dir:new V(.12,.1,1),hw:portrait?2.25:2.7,hh:2.6,back:.6,tx:portrait?.35:-.45,ty:2.35});S.hint='포토게이트 A를 끌어 옮기고, 공을 떨어뜨려 보세요';
   S.info=()=>{const R=S.r,H=[1,S.a,0],row=i=>{const ok=R&&R[i],p=EE*H[i],v=Math.sqrt(2*G*(1-H[i]));return '<tr><td>'+['O','A','B'][i]+'</td><td>'+H[i].toFixed(2)+'</td><td>'+(ok?v.toFixed(2):'·')+'</td><td style="color:#8cc8ff">'+(ok?p.toFixed(3):'·')+'</td><td style="color:#cba2ff">'+(ok?(EE-p).toFixed(3):'·')+'</td><td style="color:#ffe36b">'+(ok?EE.toFixed(3):'·')+'</td></tr>'};return {title:'역학적 에너지 보존',items:S.m?['위로 던져 올린 물체의 <b>감소한 운동 에너지</b>는 <b>증가한 위치 에너지</b>와 같아요.','최고점에서는 속력이 0이라 역학적 에너지가 위치 에너지와 같아요.']:['자유 낙하 하는 물체의 <b>감소한 위치 에너지</b>는 <b>증가한 운동 에너지</b>와 같아요.','마찰이나 공기 저항이 없을 때 역학적 에너지는 <b>항상 일정하게 보존</b>돼요.'],
@@ -893,7 +914,7 @@ const E=(function(){
   S.chk=w=>{if(w<3&&S.seen.size===3)celebrate('롤러코스터의 운동을 정확하게 예측했어요!')};
   S.tick=(dt,tm)=>{cls.forEach((c,i)=>c.position.x+=Math.sin(tm*.1+i)*.0006);const pa=fc.geometry.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i);pa.setZ(i,Math.sin(x*14-tm*5)*.035*(x+.21)/.42)}pa.needsUpdate=true;const top=S.ph==='top'||S.ph==='back'||S.ph==='end';[hS,hA].forEach(g=>{g.visible=top;const s=.46*(1+.08*Math.sin(tm*4));g.userData.b.scale.set(s*.75,s,1)});pulse(rf,new V(flag.position.x+.2,flag.position.y+.6,.05),top&&!S.fm,tm);
     if(S.ph==='run'){adv(dt*.9);S.geo()}else if(S.ph==='hang'){S.x=lerp(S.x,NA,1-Math.exp(-dt*4));S.w+=dt;S.geo();if(S.w>1.5){S.x=NA;S.ph='end';showInfo()}}else if(S.ph==='brake'){S.v=Math.max(0,S.v-dt*(S.v*1.6+3));S.x=Math.min(NE-3,S.x+S.v*dt);S.geo();if(S.v<=0||S.x>=NE-3){S.v=0;S.ph='end';S.ran=true;const w=S.seen.size;S.seen.add('go');S.geo();S.chk(w);say('출발 높이가 A 언덕보다 높아서 언덕을 <b>넘었어요</b>. 가장 낮은 곳에서 속력이 가장 빨라요.',6000);showInfo()}}};
-  S.down=r=>{if(S.ph==='run'||S.ph==='brake'||S.ph==='hang')return null;const f0=flag.position,fT=new V(f0.x+.18,f0.y+.6,0);if(near(r,fT,36)||near(r,new V(f0.x,f0.y+.25,0),24)){const mv=along(r,x=>{const p=P(x);p.y+=.4;return p},NV-3,N3,S.fx,240);return {move:q=>{S.fx=mv(q);S.fm=true;S.pose();$('#hint').style.opacity=0},up:()=>showInfo(),tap:()=>say('깃발을 레일을 따라 <b>끌어</b> 보세요.',2800)}}
+  S.down=r=>{if(S.ph==='run'||S.ph==='brake'||S.ph==='hang')return [flag.position,hA.position,hS.position,car.position].some(p=>near(r,p,36))?HOLD:null;const f0=flag.position,fT=new V(f0.x+.18,f0.y+.6,0);if(near(r,fT,36)||near(r,new V(f0.x,f0.y+.25,0),24)){const mv=along(r,x=>{const p=P(x);p.y+=.4;return p},NV-3,N3,S.fx,240);return {move:q=>{S.fx=mv(q);S.fm=true;S.pose();$('#hint').style.opacity=0},up:()=>showInfo(),tap:()=>say('깃발을 레일을 따라 <b>끌어</b> 보세요.',2800)}}
     for(const [g,x,k,lo,hi] of [[hA,NA,'ha',10,38],[hS,N0,'hs',14,38]]){const p=g.position,q2=new V(p.x,p.y+.34,.1);if(near(r,p,34)||near(r,q2,30)){const mv=along(r,h=>new V(p.x,h*K+.5,0),lo,hi,S[k],hi-lo);return {move:q=>{const h=Math.round(mv(q));if(h!==S[k]){S[k]=h;S.change()}$('#hint').style.opacity=0},up:()=>showInfo(),tap:()=>say('손잡이를 위아래로 <b>끌어</b> 높이를 바꿔 보세요.',3000)}}}
     if(near(r,car.position,30))return {move:()=>{},up:()=>S.go(),tap:()=>S.go()};return null};
   S.live=()=>{const h=hx(S.x),e=M*G*S.hs/1000,p=Math.min(e,M*G*h/1000),br=S.ph==='brake'||S.ph==='end';put('#eH',h.toFixed(0)+' m');put('#eV',Math.abs(S.v).toFixed(0)+' m/s');gauge(p,br?M*S.v*S.v/2000:Math.max(0,e-p),e,v=>v.toFixed(0)+' kJ')};
@@ -910,7 +931,7 @@ const E=(function(){
 const SC={A,B,C,D:Dd,E};
 function showInfo(){if(typeof SC==='undefined')return;const s=SC[cur];if(!s)return;const q=s.info();$('#big').textContent='';$('#infoTitle').textContent=q.title;$('#infoList').innerHTML=q.items.map(t=>'<li>'+t+'</li>').join('');$('#infoData').innerHTML=q.data;$('#cnt').innerHTML=q.cnt;$('#cnt').classList.toggle('show',!!q.cnt);$('#cnt').style.top=window.innerWidth<=720?'8px':'14px';s.live()}
 let ready=false;
-function setScene(k){
+function setScene(k){okHide();
   if(!SC[k])k='A';const was=cur;cur=k;hideSay();$('#win').classList.remove('show');
   Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);SC[k].look();document.body.dataset.sc=k;
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
@@ -923,7 +944,7 @@ $$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true,true));
 $('#infoToggle').onclick=()=>{const c=$('#info').classList.toggle('collapsed');$('#infoToggle').textContent=c?(window.innerWidth<=720?'설명·결과 보기':'펼치기'):'접기';$('#infoToggle').setAttribute('aria-expanded',!c)};
 if(window.innerWidth<=720){$('#info').classList.add('collapsed');$('#infoToggle').textContent='설명·결과 보기';$('#infoToggle').setAttribute('aria-expanded','false')}
 let pState=null;controls.maxPolarAngle=1.54;controls.minPolarAngle=.35;controls.minAzimuthAngle=-1.15;controls.maxAzimuthAngle=1.15;controls.minDistance=3;controls.maxDistance=34;controls.enablePan=false;
-function fit(force,smooth){
+function fit(force,smooth){if(force)flushView();
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;if(p!==pState){pState=portrait=p;force=true;smooth=false;Object.values(SC).forEach(s=>s.layout())}
@@ -936,6 +957,7 @@ function fit(force,smooth){
 new ResizeObserver(()=>fit(false)).observe(stage);
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null,drag=null;
 const aimRay=e=>{const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);return ray.ray.clone()};
+const HOLD={move(){},up(){},tap(){}};/* 지금은 잡을 수 없는 물체: 끌어도 화면이 돌지 않게 */
 stage.addEventListener('pointerdown',e=>{if(e.target!==canvas||drag)return;killTw('cam');down={x:e.clientX,y:e.clientY,mv:false};const d=SC[cur].down(aimRay(e));if(!d)return;drag=Object.assign(d,{id:e.pointerId});controls.enabled=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}},true);
 canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!down.mv&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;down.mv=true;drag.move(aimRay(e))});
 const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag,mv=down&&down.mv;drag=null;controls.enabled=true;down=null;if(!mv&&e.type==='pointerup')d.tap();else d.up()};

@@ -91,7 +91,7 @@ body.embed #popen{top:12px}
 #toast{position:fixed;left:calc((100vw - var(--pw)) / 2);top:110px;transform:translateX(-50%);background:rgba(12,13,16,.93);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:14px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:min(540px,calc(100vw - 32px));text-align:center;line-height:1.5}
 #toast.show{opacity:1}
 body.embed #toast{top:56px}
-#flash{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(170,225,255,.4),rgba(170,225,255,0) 60%)}
+#flash{position:fixed;inset:0;right:var(--pw);z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(170,225,255,.4),rgba(170,225,255,0) 60%)}
 #flash span{font-size:64px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(60,150,230,.85);transform:scale(.7)}
 #flash.on{animation:fl 1.6s ease}
 #flash.on span{animation:fs 1.6s ease}
@@ -432,7 +432,11 @@ function tween(dur,fn,done,ease){const tw={t:0,dur,fn,done,ease:ease||easeIO};tw
 function updTweens(dt){for(let i=tweens.length-1;i>=0;i--){const tw=tweens[i];tw.t+=dt;const k=Math.min(1,tw.t/tw.dur);tw.fn(tw.ease(k));if(k>=1){tweens.splice(i,1);if(tw.done)tw.done();}}}
 let toastT=0;
 function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||2800);}
-function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
+function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');okSound();}
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
 const glowTex=canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
 function glow(color,size){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(size,size,1);s.renderOrder=20;return s;}
 
@@ -444,6 +448,9 @@ let drag=null,camAnim=null,downXY=null;
 function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
 function rayAt(e){setNDC(e);ray.setFromCamera(ndc,camera);return ray;}
 function hitsOf(list){const objs=[];list.forEach(d=>{if(d.station===tab&&d.hit.visible!==false&&(d.enabled?d.enabled():true))objs.push(d.hit);});return objs;}
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+const shown=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{removeEventListener('pointerup',f);removeEventListener('pointercancel',f);if(!camAnim)controls.enabled=true};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
 function onDown(e){
   if(e.button>0||camAnim)return;
   rayAt(e);
@@ -951,6 +958,7 @@ function limits(id){
   if(id==='C'){controls.minAzimuthAngle=-.9;controls.maxAzimuthAngle=.9;controls.minPolarAngle=.8;controls.maxPolarAngle=1.75;controls.minDistance=14;}
 }
 function goView(id,instant){
+  {const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);}
   const v=viewFor(id);
   if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
   const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;

@@ -596,7 +596,28 @@ const beaker=(r,h)=>{const g=new THREE.Group();g.add(lathe([[0,.02],[r-.06,.02],
 const cyl=(r,h,m,r2)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r2===undefined?r:r2,r,h,48),m);q.position.y=h/2;return q};
 
 let winT=0;
-function celebrate(txt){const w=$('#win');$('#winTxt').textContent=txt;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>w.classList.remove('show'),2800)}
+/* 화면을 돌리다가 시점을 바꿀 때 남은 회전이 이어지지 않게 */
+function flushView(){const p=camera.position.clone(),q=camera.quaternion.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(p);camera.quaternion.copy(q)}
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{controls.enabled=true;removeEventListener('pointerup',f);removeEventListener('pointercancel',f)};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
+/* ---------- 성공 표지: 화면 반짝임 + 성공! + 효과음 ---------- */
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
+function okSign(sub){
+  let o=document.getElementById('okSign');
+  if(!o){const st=document.createElement('style');st.textContent='#okSign{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}#okSign b{font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:64px;line-height:1.2;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9),0 2px 8px rgba(60,30,0,.55);white-space:nowrap;transform:scale(.7)}#okSign span{max-width:min(460px,calc(100% - 32px));padding:9px 18px;border-radius:14px;background:rgba(16,20,28,.86);color:#fff;font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;font-weight:700;text-align:center;word-break:keep-all}#okSign span:empty{display:none}#okSign.on{animation:okA 3s ease}#okSign.on b{animation:okB 3s ease}@keyframes okA{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}@keyframes okB{0%{transform:scale(.6)}11%{transform:scale(1.08)}19%{transform:scale(1)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){#okSign.on b{animation:none;transform:none}}';document.head.appendChild(st);
+    o=document.createElement('div');o.id='okSign';o.setAttribute('role','status');o.innerHTML='<b></b><span></span>';document.body.appendChild(o)}
+  /* 설명 창에 가리지 않는 자리의 한가운데 */
+  const s=document.getElementById('stage'),r=s?s.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight};let R=r.right,B=r.bottom,T=r.top;
+  const p=document.getElementById('info');if(p){const q=p.getBoundingClientRect();if(q.width>60&&q.height>60){if(q.width<r.width*.6){if((!p.classList.contains('collapsed')||q.height>r.height*.3)&&q.left>r.left+r.width*.4)R=Math.min(R,q.left)}else if(q.top>r.top+r.height*.45)B=Math.min(B,q.top);else if(q.bottom<r.top+r.height*.6)T=Math.max(T,q.bottom)}}
+  o.style.left=r.left+'px';o.style.right=innerWidth-R+'px';o.style.top=T+'px';o.style.bottom=innerHeight-B+'px';
+  o.firstChild.textContent='성공!';o.lastChild.textContent=sub||'';
+  o.classList.remove('on');void o.offsetWidth;o.classList.add('on');okSound();
+}
+function okHide(){const o=document.getElementById('okSign');if(o)o.classList.remove('on')}
+function celebrate(txt){okSign(txt)}
 const YL={bg:'rgba(255,227,138,.95)',fg:'#3a2c00'};
 let cur='A',portrait=false;
 const setSel=(id,list,f)=>{const s=$(id);s.innerHTML=list.map(o=>'<option value="'+o.id+'">'+o.n+'</option>').join('');s.onchange=()=>{$('#win').classList.remove('show');f(s.value)}};
@@ -862,7 +883,7 @@ const A=(function(){
   const near=(r,q)=>Math.min(...[-1.3,-.65,0,.65,1.3].map(x=>dpx(r,G1.localToWorld(q.g.position.clone().add(new V(x,0,0))))));
   S.down=r=>{if(!S.m)return {orbit:true,move:()=>{},up:()=>{},tap:e=>{if(T.ch.done.size===3&&(dpx(r,W([-4.6,2.2,0]))<95||dpx(r,W([-3.7,2.8,0]))<50||dpx(r,W([-4.4,1,0]))<50)){S.fire();return}T.tap(r,e)}};
     const all=S.fit.every(v=>v);if(all&&!S.busy&&dpx(r,G1.localToWorld(sc.position.clone()))<60)return {move:()=>{},up:run,tap:run};
-    let b=null,bd=44;mk.forEach(q=>{if(S.fit[q.k])return;const d=near(r,q);if(d<bd){bd=d;b=q}});if(!b)return {orbit:true,move:()=>{},up:()=>{},tap:()=>{let c=null,cd=44;mk.forEach(q=>{const d=near(r,q);if(d<cd){cd=d;c=q}});if(c)say('<b>'+NT[c.k].n+'</b> · '+NT[c.k].s,4500)}};
+    let b=null,bd=44;mk.forEach(q=>{if(S.fit[q.k])return;const d=near(r,q);if(d<bd){bd=d;b=q}});if(!b)return {orbit:!mk.some(q=>near(r,q)<44),move:()=>{},up:()=>{},tap:()=>{let c=null,cd=44;mk.forEach(q=>{const d=near(r,q);if(d<cd){cd=d;c=q}});if(c)say('<b>'+NT[c.k].n+'</b> · '+NT[c.k].s,4500)}};
     const w=G1.localToWorld(b.g.position.clone()),mv=dragP(r,w);killTw('h'+b.k);return {move:q=>{$('#hint').style.opacity=0;b.g.position.copy(G1.worldToLocal(mv(q)));b.g.position.z=.8},up:()=>{let j=-1,jd=95;SX.forEach((x,i)=>{const d=Math.hypot(px(G1.localToWorld(spot(i))).x-px(G1.localToWorld(b.g.position.clone())).x,px(G1.localToWorld(spot(i))).y-px(G1.localToWorld(b.g.position.clone())).y);if(d<jd){jd=d;j=i}});const from=b.g.position.clone(),to=j===b.k?spot(j):home(b.k);tweenOwn('h'+b.k,0,1,.35,v=>b.g.position.lerpVectors(from,to,v));
       if(j===b.k){S.fit[j]=1;slot[j].q.visible=false;b.l.visible=true;pop(b.l);say('<b>'+NT[j].n+'</b> · '+NT[j].f,5200);if(S.fit.every(v=>v))setTimeout(()=>{$('#hint').textContent='셔틀콕을 눌러 눈으로 날려 보세요';$('#hint').style.opacity=1},2600);showInfo()}else if(j>=0)say('이 자리의 뉴런이 아니에요. 힌트: '+NT[j].s,5200)},tap:()=>say(['신경세포체가 <b>축삭돌기 중간</b>에 있어요.','신경세포체에 가지돌기가 많고 <b>축삭돌기가 비교적 짧아요</b>.','신경세포체가 <b>한쪽 끝</b>에 있고 축삭돌기가 길어요.'][b.k]+' 알맞은 빈칸으로 끌어다 놓으세요.',4200)}};
   S.tick=(dt,tm)=>{T.tick(tm);if(!S.m)P0.tick(dt);else P1.tick(dt);pulse(rr0,!S.m&&T.ch.done.size===3&&!S.fired&&P0.i<0,tm);const all=S.fit.every(v=>v);pulse(ring1,!!S.m&&all&&!S.busy,tm);ring1.position.copy(sc.position);sc.rotation.set(.25,tm*.7,S.busy?-1.1:-.5+.1*Math.sin(tm*2));sc.visible=!!S.m;mus.scale.set(1-.26*ms,1+.5*ms,1+.5*ms);mm.emissiveIntensity=.35*ms;mk.forEach(q=>q.m.emissiveIntensity=P1.segs&&P1.i===q.k+1?.4:.1);slot.forEach((s,i)=>{s.l.material.opacity=S.fit[i]?.25:.6+.35*Math.sin(tm*3+i)})};
@@ -991,7 +1012,7 @@ const D=(function(){
     pulse(tr,!on&&!S.hold&&!S.hits,tm);{const h=rot(hm.rotation.z,-.05,-HL).add(hm.position);hr.position.copy(h);ha.position.set(h.x,h.y-.78,h.z+.3)}pulse(hr,!on&&!S.hold&&!S.hits&&!S.mv,tm);ha.visible=!on&&!S.hold&&!S.mv};
   S.down=r=>{const at=(x,y)=>hm.localToWorld(new V(x,y,0)),w=b.localToWorld(new V(SX,HY0,KZ)),nr=()=>{hm.updateMatrixWorld();const a=px(nose()),c=px(w);return Math.hypot(a.x-c.x,a.y-c.y)};
     if(S.T<0&&!S.hold&&(dpx(r,at(0,-HL))<46||[-1.5,-1,-.5].some(y=>dpx(r,at(-.1,y))<26)||dpx(r,at(0,0))<44)){killTw('hm');const mv=dragP(r,hm.getWorldPosition(new V()));let hit=false;const back=()=>{const f=hm.position.clone(),z=hm.rotation.z;tweenOwn('hm',0,1,.4,v=>{hm.position.lerpVectors(f,HM(),v);hm.rotation.z=lerp(z,FR,v)});say('고무망치를 <b>무릎뼈 바로 아래</b>로 끌어 보세요.',3000)};
-      return {move:q=>{if(hit)return;S.mv=true;$('#hint').style.opacity=0;hm.position.copy(b.worldToLocal(mv(q)));if(nr()<34||nose().x>w.x-.02&&nr()<130){hit=true;S.mv=false;S.strike()}},up:()=>{if(hit)return;S.mv=false;if(nr()<(portrait?48:80))S.strike();else back()},tap:()=>say('고무망치를 <b>무릎뼈 바로 아래</b>로 끌어 보세요.',3000)}}    return {orbit:true,move:()=>{},up:()=>{},tap:()=>{if(!ph())return;/* 아직 찾지 않은 점이 먼저, 다음 차례의 점은 조금 비껴 눌러도 알아듣는다 */const R=RT[S.p],n=S.n[S.p],nx=R[n],fd=R.slice(0,n),D=mk.map((m,i)=>Math.min(dpx(r,b.localToWorld(ST[i].p.clone())),m.l.visible?dpx(r,m.l.getWorldPosition(new V()))+14:1e9)),best=f=>{let k=-1,kd=42;D.forEach((d,i)=>{if(f(i)&&d<kd){kd=d;k=i}});return k};let k=best(i=>i===nx||!fd.includes(i));if(k>=0&&nx!==undefined&&D[nx]<Math.min(42,D[k]+9))k=nx;if(k<0)k=best(()=>true);if(k>=0)pick(k)}}};
+      return {move:q=>{if(hit)return;S.mv=true;$('#hint').style.opacity=0;hm.position.copy(b.worldToLocal(mv(q)));if(nr()<34||nose().x>w.x-.02&&nr()<130){hit=true;S.mv=false;S.strike()}},up:()=>{if(hit)return;S.mv=false;if(nr()<(portrait?48:80))S.strike();else back()},tap:()=>say('고무망치를 <b>무릎뼈 바로 아래</b>로 끌어 보세요.',3000)}}    return {orbit:!(dpx(r,at(0,-HL))<46||dpx(r,at(0,0))<44),move:()=>{},up:()=>{},tap:()=>{if(!ph())return;/* 아직 찾지 않은 점이 먼저, 다음 차례의 점은 조금 비껴 눌러도 알아듣는다 */const R=RT[S.p],n=S.n[S.p],nx=R[n],fd=R.slice(0,n),D=mk.map((m,i)=>Math.min(dpx(r,b.localToWorld(ST[i].p.clone())),m.l.visible?dpx(r,m.l.getWorldPosition(new V()))+14:1e9)),best=f=>{let k=-1,kd=42;D.forEach((d,i)=>{if(f(i)&&d<kd){kd=d;k=i}});return k};let k=best(i=>i===nx||!fd.includes(i));if(k>=0&&nx!==undefined&&D[nx]<Math.min(42,D[k]+9))k=nx;if(k<0)k=best(()=>true);if(k>=0)pick(k)}}};
   $$('#dSpd button').forEach((x,i)=>x.onclick=()=>{S.slow=!i;press('#dSpd',i)});$$('#dSeg button').forEach((x,i)=>x.onclick=()=>{S.p=i;press('#dSeg',i);PL.stop();killTw('lp');hideSay();$('#hint').textContent='신호가 지나간 순서대로 반짝이는 점을 눌러 보세요';$('#hint').style.opacity=S.n[i]>=RT[i].length?0:1;show();if(S.n[i]>=RT[i].length&&ph())loopRun()});
   S.reset=()=>{['hm','lp','ar','dn','zc'].forEach(killTw);if(S.zs){camera.position.copy(S.zs.p);controls.target.copy(S.zs.t);S.zs=null}S.dent=0;S.fr=0;PL.stop();Object.assign(S,{T:-1,hits:0,p:0,n:[0,0],lift:0,kick:0,hold:false,won:false,mv:false});press('#dSeg',0);seat();hideSay();show()};$('#dReset').onclick=S.reset;S.dbg={hm,hd,ST,b,hitP,pick,RT,mk,GC,NX,HL,SX,HY0};
   S.live=()=>{const T=S.T;put('#dT',T>=0?Math.min(T,.4).toFixed(2)+'초':S.hits?'끝':'0.00초');put('#dL',S.hits&&T<0||T>=TL?TL.toFixed(2)+'초':'–');put('#dA',S.hits&&T<0||T>=TA?TA.toFixed(2)+'초':'–')};S.look=()=>{if(!S.on){S.on=true;S.reset()}};S.hint='고무망치를 무릎뼈 바로 아래로 끌어 보세요';
@@ -1033,7 +1054,7 @@ const E=(function(){
 const SC={A,B,C,D,E};
 function showInfo(){if(typeof SC==='undefined')return;const s=SC[cur];if(!s)return;const q=s.info();$('#big').textContent='';$('#infoTitle').textContent=q.title;$('#infoList').innerHTML=q.items.map(t=>'<li>'+t+'</li>').join('');$('#infoData').innerHTML=q.data;$('#cnt').innerHTML=q.cnt;$('#cnt').classList.toggle('show',!!q.cnt);$('#cnt').style.top=window.innerWidth<=720?'8px':'14px';s.live()}
 let ready=false;
-function setScene(k){
+function setScene(k){okHide();
   if(!SC[k])k='A';const was=cur;cur=k;if(was==='C'&&k!=='C')C.leave();if(was==='D'&&k!=='D')D.leave();hideSay();$('#win').classList.remove('show');
   Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);document.body.dataset.sc=k;SC[k].look();
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
@@ -1046,7 +1067,7 @@ $$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true,true));
 $('#infoToggle').onclick=()=>{const c=$('#info').classList.toggle('collapsed');$('#infoToggle').textContent=c?(window.innerWidth<=720?'설명·결과 보기':'펼치기'):'접기';$('#infoToggle').setAttribute('aria-expanded',!c)};
 if(window.innerWidth<=720){$('#info').classList.add('collapsed');$('#infoToggle').textContent='설명·결과 보기';$('#infoToggle').setAttribute('aria-expanded','false')}
 let pState=null;controls.maxPolarAngle=1.54;controls.minPolarAngle=.35;controls.minAzimuthAngle=-1.15;controls.maxAzimuthAngle=1.15;controls.minDistance=3;controls.maxDistance=34;controls.enablePan=false;
-function fit(force,smooth){
+function fit(force,smooth){if(force)flushView();
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;if(p!==pState){pState=portrait=p;force=true;smooth=false;Object.values(SC).forEach(s=>s.layout())}

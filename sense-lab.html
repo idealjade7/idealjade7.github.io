@@ -591,7 +591,28 @@ const beaker=(r,h)=>{const g=new THREE.Group();g.add(lathe([[0,.02],[r-.06,.02],
 const cyl=(r,h,m,r2)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r2===undefined?r:r2,r,h,48),m);q.position.y=h/2;return q};
 
 let winT=0;
-function celebrate(txt){const w=$('#win');$('#winTxt').textContent=txt;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>w.classList.remove('show'),2800)}
+/* 화면을 돌리다가 시점을 바꿀 때 남은 회전이 이어지지 않게 */
+function flushView(){const p=camera.position.clone(),q=camera.quaternion.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(p);camera.quaternion.copy(q)}
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{controls.enabled=true;removeEventListener('pointerup',f);removeEventListener('pointercancel',f)};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
+/* ---------- 성공 표지: 화면 반짝임 + 성공! + 효과음 ---------- */
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
+function okSign(sub){
+  let o=document.getElementById('okSign');
+  if(!o){const st=document.createElement('style');st.textContent='#okSign{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}#okSign b{font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:64px;line-height:1.2;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9),0 2px 8px rgba(60,30,0,.55);white-space:nowrap;transform:scale(.7)}#okSign span{max-width:min(460px,calc(100% - 32px));padding:9px 18px;border-radius:14px;background:rgba(16,20,28,.86);color:#fff;font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;font-weight:700;text-align:center;word-break:keep-all}#okSign span:empty{display:none}#okSign.on{animation:okA 3s ease}#okSign.on b{animation:okB 3s ease}@keyframes okA{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}@keyframes okB{0%{transform:scale(.6)}11%{transform:scale(1.08)}19%{transform:scale(1)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){#okSign.on b{animation:none;transform:none}}';document.head.appendChild(st);
+    o=document.createElement('div');o.id='okSign';o.setAttribute('role','status');o.innerHTML='<b></b><span></span>';document.body.appendChild(o)}
+  /* 설명 창에 가리지 않는 자리의 한가운데 */
+  const s=document.getElementById('stage'),r=s?s.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight};let R=r.right,B=r.bottom,T=r.top;
+  const p=document.getElementById('info');if(p){const q=p.getBoundingClientRect();if(q.width>60&&q.height>60){if(q.width<r.width*.6){if((!p.classList.contains('collapsed')||q.height>r.height*.3)&&q.left>r.left+r.width*.4)R=Math.min(R,q.left)}else if(q.top>r.top+r.height*.45)B=Math.min(B,q.top);else if(q.bottom<r.top+r.height*.6)T=Math.max(T,q.bottom)}}
+  o.style.left=r.left+'px';o.style.right=innerWidth-R+'px';o.style.top=T+'px';o.style.bottom=innerHeight-B+'px';
+  o.firstChild.textContent='성공!';o.lastChild.textContent=sub||'';
+  o.classList.remove('on');void o.offsetWidth;o.classList.add('on');okSound();
+}
+function okHide(){const o=document.getElementById('okSign');if(o)o.classList.remove('on')}
+function celebrate(txt){okSign(txt)}
 const YL={bg:'rgba(255,227,138,.95)',fg:'#3a2c00'};
 let cur='A',portrait=false;
 const setSel=(id,list,f)=>{const s=$(id);s.innerHTML=list.map(o=>'<option value="'+o.id+'">'+o.n+'</option>').join('');s.onchange=()=>{$('#win').classList.remove('show');f(s.value)}};
@@ -835,7 +856,7 @@ const B=(function(){
   const dP=item('plug',pl,HP,pIn,'mp'),dD=item('dev',dv,HD,dIn,'md');
   S.down=r=>{if(free()){if(dpx(r,pl.position)<42)return dP(r);if(dpx(r,dv.position)<46||(!S.dev&&dpx(r,ld.position)<34))return dD(r);if(!S.plug&&dpx(r,lp.position)<30)return dP(r)}
     if(free()&&!S.dev&&(dpx(r,E.w(S.sx-.2,.1,.2))<62||dpx(r,E.w(S.sx-.55,-2.35,.6))<36)){const mv=along(r,x=>E.w(x,.1,.2),-10.6,-9.1,S.sx,140),s0=S.sx;return {move:q=>{S.mv=true;S.sx=mv(q);S.geo();showInfo()},up:()=>{S.mv=false;say(S.sx<s0?'스피커가 멀어져 소리가 작게 전달되면 고막과 귓속뼈도 <b>약하게</b> 진동해요.':'스피커가 가까워져 소리가 크게 전달되면 고막과 귓속뼈도 <b>세게</b> 진동해요.',5200);got('d')},tap:()=>say('스피커를 좌우로 <b>끌어</b> 거리를 바꿔 보세요.',2600)}}
-    return {orbit:true,move:()=>{},up:()=>{},tap:()=>{let b=-1,bd=44;mk.forEach((m,i)=>{const d=dpx(r,m.d.position);if(d<bd){bd=d;b=i}});if(b<0)return;$('#hint').style.opacity=0;if(b<S.n)say('<b>'+HT[b].n+'</b> · '+HT[b].t,4500);else if(b===S.n)S.step(b);else say(S.n<5?'소리의 진동이 그곳에는 아직 닿지 않았어요. 바로 다음 구조를 눌러 보세요.':'신호가 그곳에는 아직 닿지 않았어요. 바로 다음 구조를 눌러 보세요.',4200)}}};
+    return {orbit:!(dpx(r,E.w(S.sx-.2,.1,.2))<62||dpx(r,E.w(S.sx-.55,-2.35,.6))<36),move:()=>{},up:()=>{},tap:()=>{let b=-1,bd=44;mk.forEach((m,i)=>{const d=dpx(r,m.d.position);if(d<bd){bd=d;b=i}});if(b<0)return;$('#hint').style.opacity=0;if(b<S.n)say('<b>'+HT[b].n+'</b> · '+HT[b].t,4500);else if(b===S.n)S.step(b);else say(S.n<5?'소리의 진동이 그곳에는 아직 닿지 않았어요. 바로 다음 구조를 눌러 보세요.':'신호가 그곳에는 아직 닿지 않았어요. 바로 다음 구조를 눌러 보세요.',4200)}}};
   S.layout=()=>{K=portrait?.4:.5;E.g.scale.setScalar(K);E.g.position.set(portrait?.75:-.2,portrait?.1:-.15,0);H.position.set(portrait?2.7:5.45,portrait?4:2.15,0);H.scale.setScalar(portrait?.85:.95);Z.position.set(portrait?2.55:5.35,portrait?-3.1:-1.75,.3);Z.scale.setScalar(portrait?1.05:1.02);
     HP.set(portrait?-3.1:-5.6,-2.6,.3);HD.set(portrait?-1.1:-3.8,-2.6,.3);pl.scale.setScalar(K);dv.scale.setScalar(K);S.g.updateMatrixWorld(true);
     const e=E.w(VX+3.25,VY+.5,.05),b=H.localToWorld(new V(-.05,-.35,.85));nv=portrait?crv([e,e.clone().add(new V(.4,.25,0)),e.clone().add(new V(.45,1.2,.2)),b.clone().add(new V(.35,-.7,.1)),b]):crv([e,e.clone().add(new V(.6,.1,0)),b.clone().add(new V(-.55,-.75,.1)),b]);nt.geometry.dispose();nt.geometry=new THREE.TubeGeometry(nv,50,.15*K*.9,10);
@@ -981,7 +1002,7 @@ const Dd=(function(){
     const f=.5+.5*Math.sin(tm*7);ocM.emissiveIntensity=.06+.5*A*f;tc.forEach((m,i)=>m.emissiveIntensity=.04+.3*L*(.5+.5*Math.sin(tm*7+i)));nmT.emissiveIntensity=.1+.45*L*f;nm1.emissiveIntensity=.1+.4*A;nm2.emissiveIntensity=.1+.4*L;s1(A>.3,tm,.6);s2(L>.3,tm,.4);p1.visible=A>.3;p2.visible=L>.3;[p1,p2].forEach(p=>p.scale.setScalar(.62+.12*Math.sin(tm*6)));
     if(S.m)['m0','m1','clip','berry'].forEach(k=>pulse(it[k].r,!q&&!it[k].drop&&(k[0]==='m'?S.seen.size===0:k==='clip'?!S.clip&&S.seen.has('o0')&&!S.seen.has('c0'):!S.berry&&S.seen.size===4),tm));else Object.values(it).forEach(q=>q.r.visible=false)};
   S.down=r=>{if(S.m&&!S.sip){let b=null,bd=48;Object.keys(it).forEach(k=>{const d=Math.min(dpx(r,it[k].o.position),S[k]===1?99:dpx(r,it[k].l.position)+14);if(d<bd){bd=d;b=k}});if(b){const q=it[b],mv=dragP(r,q.o.position.clone()),was=S[b];return {move:x=>{$('#hint').style.opacity=0;if(S[b]===1)S[b]=0;q.drop=mv(x);S.geo()},up:()=>{const c=px(q.drop),t=px(tgt[b]()),ok=Math.hypot(c.x-t.x,c.y-t.y)<78;q.drop=null;if(b[0]==='m'){if(ok)drink(+b[1]);else{S.geo();say('우유를 <b>입</b>으로 끌어 주세요.',2600)}return}S[b]=ok?1:0;S.geo();if(ok)say(b==='clip'?'코를 막았어요. 이제 두 우유를 맛보세요.':S.clip?'코를 막고 있어 딸기 향을 맡을 수 없어요. 코집게를 빼 보세요.':'딸기 향을 맡고 있어요. 이제 <b>설탕을 녹인 우유</b>를 맛보세요.',4500);showInfo()},tap:()=>{if(was===1){S[b]=0;S.geo();say(b==='clip'?'코집게를 뺐어요.':'딸기를 치웠어요.',2200);showInfo()}else say(b==='clip'?'코집게를 <b>코</b>로 끌어 보세요.':b==='berry'?'딸기를 <b>코 앞</b>으로 끌어 향을 맡아 보세요.':'우유를 <b>입</b>으로 끌어 맛보세요.',2800)}}}}
-    return {orbit:true,move:()=>{},up:()=>{},tap:e=>{if(!S.m)T.tap(r,e)}}};
+    return {orbit:!(S.m&&Object.keys(it).some(k=>dpx(r,it[k].o.position)<48)),move:()=>{},up:()=>{},tap:e=>{if(!S.m)T.tap(r,e)}}};
   S.layout=()=>{H.position.set(portrait?1.05:3.05,portrait?-1.25:-.1,0);H.scale.setScalar(portrait?1.35:1.55);OP.position.set(portrait?-2.25:-4.95,portrait?4.35:1.68,0);TP.position.set(portrait?2.25:-4.95,portrait?4.35:-1.95,0);[OP,TP].forEach(p=>p.scale.setScalar(portrait?1.0:1.02));const s=portrait?.95:1.05;Object.keys(it).forEach((k,i)=>{it[k].o.scale.setScalar(s*(i>1?.95:1));it[k].home.set(...(portrait?[[-3.55,-3.6,.5],[-2.0,-3.6,.5],[-3.55,-1.7,.5],[-2.35,-.45,.5]]:[[-2.3,-2.1,.5],[-.7,-2.6,.5],[-2.3,.0,.5],[-1.15,.0,.5]])[i])});if(portrait)it.berry.home.set(-3.5,.0,.5);bub.position.set(portrait?-2.5:-1.75,portrait?1.35:2.35,.6);bub.scale.setScalar(portrait?.8:.95);S.g.updateMatrixWorld(true);
     const o=(g,x,y)=>g.localToWorld(new V(x,y,-.1)),a=H.localToWorld(new V(-1.32,.3,.1)),b=H.localToWorld(new V(-1.06,-.87,.1));portrait?(wa.userData.set(a,o(OP,-1.6,-1.35),o(OP,1.6,-1.35)),wb.userData.set(b,o(TP,-1.6,-1.35),o(TP,1.6,-1.35))):(wa.userData.set(a,o(OP,1.7,1.3),o(OP,1.7,-1.3)),wb.userData.set(b,o(TP,1.7,1.3),o(TP,1.7,-1.3)));T.layout();S.geo()};
   S.look=()=>{if(!S.on){S.on=true;S.mode(0)}};S.live=()=>{};S.hint='이름표를 끌어 코와 혀의 알맞은 구조나 ? 에 붙여 보세요';
@@ -1070,7 +1091,7 @@ const Es=(function(){
 const SC={A,B,C,D:Dd,E:Es};
 function showInfo(){if(typeof SC==='undefined')return;const s=SC[cur];if(!s)return;const q=s.info();$('#big').textContent='';$('#infoTitle').textContent=q.title;$('#infoList').innerHTML=q.items.map(t=>'<li>'+t+'</li>').join('');$('#infoData').innerHTML=q.data;$('#cnt').innerHTML=q.cnt;$('#cnt').classList.toggle('show',!!q.cnt);$('#cnt').style.top=window.innerWidth<=720?'8px':'14px';s.live()}
 let ready=false;
-function setScene(k){
+function setScene(k){okHide();
   if(!SC[k])k='A';const was=cur;cur=k;hideSay();$('#win').classList.remove('show');
   Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);document.body.dataset.sc=k;SC[k].look();
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
@@ -1083,7 +1104,7 @@ $$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true,true));
 $('#infoToggle').onclick=()=>{const c=$('#info').classList.toggle('collapsed');$('#infoToggle').textContent=c?(window.innerWidth<=720?'설명·결과 보기':'펼치기'):'접기';$('#infoToggle').setAttribute('aria-expanded',!c)};
 if(window.innerWidth<=720){$('#info').classList.add('collapsed');$('#infoToggle').textContent='설명·결과 보기';$('#infoToggle').setAttribute('aria-expanded','false')}
 let pState=null;controls.maxPolarAngle=1.54;controls.minPolarAngle=.35;controls.minAzimuthAngle=-1.15;controls.maxAzimuthAngle=1.15;controls.minDistance=3;controls.maxDistance=34;controls.enablePan=false;
-function fit(force,smooth){
+function fit(force,smooth){if(force)flushView();
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;if(p!==pState){pState=portrait=p;force=true;smooth=false;Object.values(SC).forEach(s=>s.layout())}

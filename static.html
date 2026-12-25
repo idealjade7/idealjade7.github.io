@@ -493,27 +493,28 @@ function say(html,ms){$('#toast').innerHTML=html;$('#toast').classList.add('show
 function hideSay(){$('#toast').classList.remove('show')}
 
 /* ---------- 성공 효과: 화면 반짝임 + 성공 표지 + 반짝이 ---------- */
-function celebrate(title,sub){
-  let o=document.getElementById('celebrate');
-  if(!o){o=document.createElement('div');o.id='celebrate';o.setAttribute('role','status');o.innerHTML='<canvas></canvas><div class="cel-card"><div class="cel-t"></div><div class="cel-s"></div></div>';stage.appendChild(o)}
-  o.querySelector('.cel-t').textContent=title;o.querySelector('.cel-s').textContent=sub||'';
-  o.classList.remove('show');void o.offsetWidth;o.classList.add('show');
-  clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>o.classList.remove('show'),3400);
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const cv=o.querySelector('canvas'),r=stage.getBoundingClientRect(),dp=Math.min(2,window.devicePixelRatio||1);
-  cv.width=r.width*dp;cv.height=r.height*dp;const g=cv.getContext('2d');g.setTransform(dp,0,0,dp,0,0);
-  const cx=r.width/2,cy=r.height*.38,cols=['#ffe38a','#ffffff','#ffd166','#ff9ccc','#9be36a','#8fd3ff'];
-  const P=[];for(let i=0;i<150;i++){const a=Math.random()*Math.PI*2,sp=3+Math.random()*9;
-    P.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-3,s:3+Math.random()*6,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.3,star:i%3===0,life:1})}
-  for(let i=0;i<40;i++)P.push({x:Math.random()*r.width,y:Math.random()*r.height,vx:0,vy:0,s:2+Math.random()*5,c:'#ffffff',rot:0,vr:0,star:true,life:1,tw:Math.random()*6});
-  const star=(x,y,s,rot)=>{g.save();g.translate(x,y);g.rotate(rot);g.beginPath();for(let k=0;k<8;k++){const rr=k%2?s*.38:s;g.lineTo(Math.cos(k*Math.PI/4)*rr,Math.sin(k*Math.PI/4)*rr)}g.closePath();g.fill();g.restore()};
-  const t0=performance.now();cancelAnimationFrame(celebrate.raf);
-  const step=now=>{const t=(now-t0)/1000;g.clearRect(0,0,r.width,r.height);
-    P.forEach(p=>{if(p.tw===undefined){p.vy+=.18;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life=Math.max(0,1-t/2.4)}else p.life=Math.max(0,Math.sin(t*6+p.tw))*(1-t/2.6);
-      g.globalAlpha=p.life;g.fillStyle=p.c;if(p.star)star(p.x,p.y,p.s,p.rot);else{g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}});
-    g.globalAlpha=1;if(t<2.6)celebrate.raf=requestAnimationFrame(step);else g.clearRect(0,0,r.width,r.height)};
-  celebrate.raf=requestAnimationFrame(step);
+/* 화면을 돌리다가 시점을 바꿀 때 남은 회전이 이어지지 않게 */
+function flushView(){const p=camera.position.clone(),q=camera.quaternion.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(p);camera.quaternion.copy(q)}
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{controls.enabled=true;removeEventListener('pointerup',f);removeEventListener('pointercancel',f)};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
+/* ---------- 성공 표지: 화면 반짝임 + 성공! + 효과음 ---------- */
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
+function okSign(sub){
+  let o=document.getElementById('okSign');
+  if(!o){const st=document.createElement('style');st.textContent='#okSign{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}#okSign b{font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:64px;line-height:1.2;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9),0 2px 8px rgba(60,30,0,.55);white-space:nowrap;transform:scale(.7)}#okSign span{max-width:min(460px,calc(100% - 32px));padding:9px 18px;border-radius:14px;background:rgba(16,20,28,.86);color:#fff;font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;font-weight:700;text-align:center;word-break:keep-all}#okSign span:empty{display:none}#okSign.on{animation:okA 3s ease}#okSign.on b{animation:okB 3s ease}@keyframes okA{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}@keyframes okB{0%{transform:scale(.6)}11%{transform:scale(1.08)}19%{transform:scale(1)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){#okSign.on b{animation:none;transform:none}}';document.head.appendChild(st);
+    o=document.createElement('div');o.id='okSign';o.setAttribute('role','status');o.innerHTML='<b></b><span></span>';document.body.appendChild(o)}
+  /* 설명 창에 가리지 않는 자리의 한가운데 */
+  const s=document.getElementById('stage'),r=s?s.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight};let R=r.right,B=r.bottom,T=r.top;
+  const p=document.getElementById('info');if(p){const q=p.getBoundingClientRect();if(q.width>60&&q.height>60){if(q.width<r.width*.6){if((!p.classList.contains('collapsed')||q.height>r.height*.3)&&q.left>r.left+r.width*.4)R=Math.min(R,q.left)}else if(q.top>r.top+r.height*.45)B=Math.min(B,q.top);else if(q.bottom<r.top+r.height*.6)T=Math.max(T,q.bottom)}}
+  o.style.left=r.left+'px';o.style.right=innerWidth-R+'px';o.style.top=T+'px';o.style.bottom=innerHeight-B+'px';
+  o.firstChild.textContent='성공!';o.lastChild.textContent=sub||'';
+  o.classList.remove('on');void o.offsetWidth;o.classList.add('on');okSound();
 }
+function okHide(){const o=document.getElementById('okSign');if(o)o.classList.remove('on')}
+function celebrate(title,sub){okSign(sub)}
 
 /* =====================================================
    공통 도우미
@@ -666,8 +667,11 @@ window.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>{if(!dragging)return;const d=dragging;dragging=null;controls.enabled=true;canvas.style.cursor='';if(d.end)d.end()});
 window.addEventListener('pointercancel',()=>{if(!dragging)return;const d=dragging;dragging=null;controls.enabled=true;if(d.end)d.end()});
 /* '끌어 보세요' 안내 */
+/* 안내 글자가 설명 창이나 화면 밖에 가려지지 않게 옆으로 옮긴다 */
+function keepIn(l,g){l.position.x=0;l.position.z=0;if(!g.visible)return;g.updateWorldMatrix(true,false);const c=g.localToWorld(new THREE.Vector3(0,l.position.y,0)),e=camera.matrixWorld.elements,rt=new THREE.Vector3(e[0],e[1],e[2]),r=canvas.getBoundingClientRect(),X=p=>(p.project(camera).x+1)/2*r.width,x=X(c.clone()),k=X(c.clone().add(rt))-x;if(!(k>1))return;
+  const w=l.scale.x*g.scale.x*k/2+10,p=document.getElementById('info'),q=p.getBoundingClientRect(),side=!p.classList.contains('collapsed')&&q.width<r.width*.6&&q.left>r.left+r.width*.4,R=side?q.left-r.left:r.width,to=Math.max(w,Math.min(R-w,x));if(Math.abs(to-x)>1)l.position.copy(g.worldToLocal(c.addScaledVector(rt,(to-x)/k)))}
 function dragHint(text){const g=new THREE.Group();const l=label(text,{bg:'rgba(255,227,107,.95)',fg:'#2a2300',size:.2});g.add(l);
-  const r=ringSprite(0xffe36b,.55);g.add(r);g.userData.tick=t=>{r.scale.setScalar(.45+.25*((t*1.4)%1));r.material.opacity=1-((t*1.4)%1);l.position.y=.42+Math.sin(t*3)*.04};return g}
+  const r=ringSprite(0xffe36b,.55);g.add(r);g.userData.tick=t=>{r.scale.setScalar(.45+.25*((t*1.4)%1));r.material.opacity=1-((t*1.4)%1);l.position.y=.42+Math.sin(t*3)*.04;keepIn(l,g)};return g}
 
 /* =====================================================
    ① 마찰 전기: 수건을 끌어 빨대를 문질러요
@@ -1026,7 +1030,7 @@ const SC={
 };
 let cur='A';
 function showInfo(){const s=SC[cur];$('#big').textContent=s.big;$('#infoTitle').textContent=s.title;$('#infoList').innerHTML=s.items.map(t=>'<li>'+t+'</li>').join('');renderData()}
-function setScene(k){
+function setScene(k){okHide();
   cur=k;closePredict();hideSay();
   Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
@@ -1073,7 +1077,7 @@ if(window.innerWidth<720){$('#info').classList.add('collapsed');$('#infoToggle')
 let portrait=null,LSF=1;
 const LBLS=[];[A.g,B.g,C.g,D.g].forEach(g=>g.traverse(o=>{if(o.isSprite&&o.userData.set){LBLS.push(o);const f=o.userData.set;o.userData.set=t=>{f(t);o.scale.multiplyScalar(LSF)}}}));
 function applyLS(f){if(f===LSF)return;LBLS.forEach(o=>o.scale.multiplyScalar(f/LSF));LSF=f}
-function fit(force,anim){
+function fit(force,anim){if(force)flushView();
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;

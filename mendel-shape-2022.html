@@ -928,7 +928,7 @@ B.reveal=function(c){
   if(B.found.has(c)){say('<b>생식세포 · '+c.al+'</b>이 생식세포에는 모양 대립유전자 <b>'+c.al+'</b> 하나만 있어요.');return}
   B.found.add(c);c.pop=performance.now()/1000;
   const m=B.cellOf(c);if(m)m.material.uniforms.uColor.value.setHex(c.al==='R'?0xffc38a:0x9fd4ff);
-  const n=B.found.size,nR=[...B.found].filter(o=>o.al==='R').length;
+  const n=B.found.size,nR=[...B.found].filter(o=>o.al==='R').length;if(n===4)setTimeout(()=>{if(cur==='B'&&B.found.size===4)celebrate('R 생식세포 : r 생식세포 = 1 : 1')},500);
   if(n<4)say('<b>생식세포 '+n+' / 4 · 대립유전자 '+c.al+'</b>이 생식세포에는 모양 대립유전자가 <b>'+c.al+' 하나만</b> 들어 있어요. (지금까지 R '+nR+'개, r '+(n-nR)+'개)');
   else say('<b>모두 확인! R 생식세포 2개 : r 생식세포 2개 = 1 : 1</b>Rr 세포 하나가 생식세포분열을 하면 대립유전자 R와 r가 분리되어 서로 다른 생식세포로 들어가요 → <b>분리의 법칙</b>. 아래 노란 안내판을 누르면 ③ 잡종 2대 만들기로 가요.',10000);
   B.cueAt=-1;renderData();
@@ -984,7 +984,7 @@ C.fill=function(c,pred){
   },()=>{
     C.tmp.remove(a,b);c.q.visible=false;c.pea.visible=true;c.lab.visible=true;
     tweenOwn('C',0,1,.5,v=>c.pea.scale.setScalar(.01+v*.79),()=>{
-      c.filled=true;c.busy=false;styleCell(c);renderData();
+      c.filled=true;c.busy=false;styleCell(c);renderData();if(C.cells.every(q=>q.filled))setTimeout(()=>{if(cur==='C'&&C.cells.every(q=>q.filled))celebrate('둥근 모양 : 주름진 모양 = 3 : 1')},500);
       const ok=pred===null?'':(pred===(isRound(c.gt)?'round':'wr')?'예측이 맞았어요! ':'예측과 달랐어요. ');
       say('<b>'+ok+'♀ '+ALS[c.r]+' + ♂ '+ALS[c.k]+' → '+c.gt+' · '+shapeName(c.gt)+'</b>'+(c.gt==='rr'?'r가 둘뿐이라 열성형질인 주름진 모양이 나타나요.':'R가 있어서 우성형질인 둥근 모양이에요.'));
     });
@@ -1187,7 +1187,7 @@ function showInfo(){
   $('#infoList').innerHTML=items.map(t=>'<li>'+t+'</li>').join('');
   renderData();
 }
-function setScene(k){
+function setScene(k){okHide();
   cur=k;closePredict();hideSay();
   Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
@@ -1196,7 +1196,7 @@ function setScene(k){
   showInfo();fit(true);
 }
 $$('#tabs button').forEach(b=>b.onclick=()=>setScene(b.dataset.sc));
-$$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true));
+$$('[data-reset-view]').forEach(b=>b.onclick=()=>fitSmooth());
 
 function renderData(){
   const el=$('#infoData');let h='';$('#cTally').classList.toggle('show',cur==='C');
@@ -1242,7 +1242,35 @@ if(window.innerWidth<720){$('#info').classList.add('collapsed');$('#infoToggle')
 
 /* ---------- 카메라 ---------- */
 let portrait=null;
-function fit(force){
+/* 화면을 돌리다가 시점을 바꿀 때 남은 회전이 이어지지 않게 */
+function flushView(){const p=camera.position.clone(),q=camera.quaternion.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(p);camera.quaternion.copy(q)}
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{controls.enabled=true;removeEventListener('pointerup',f);removeEventListener('pointercancel',f)};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
+/* 「시점 처음으로」: 화면이 끊기지 않고 부드럽게 돌아간다 */
+let viewTok=0;
+function fitSmooth(){flushView();const p=camera.position.clone(),t=controls.target.clone();fit(true);const k=++viewTok,u=controls.target.clone(),a=new THREE.Spherical().setFromVector3(p.sub(t)),b=new THREE.Spherical().setFromVector3(camera.position.clone().sub(u)),c=new THREE.Spherical();let d=b.theta-a.theta;d-=Math.PI*2*Math.round(d/Math.PI/2);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||(Math.abs(d)+Math.abs(b.phi-a.phi)<.002&&Math.abs(b.radius-a.radius)<.01&&t.distanceTo(u)<.01))return;const t0=performance.now();
+  const step=()=>{if(k!==viewTok)return;const x=Math.min(1,(performance.now()-t0)/850),v=x*x*(3-2*x);controls.target.lerpVectors(t,u,v);c.set(a.radius+(b.radius-a.radius)*v,a.phi+(b.phi-a.phi)*v,a.theta+d*v);camera.position.setFromSpherical(c).add(controls.target);camera.lookAt(controls.target);if(x<1)requestAnimationFrame(step)};step()}
+canvas.addEventListener('pointerdown',()=>{viewTok++},true);canvas.addEventListener('wheel',()=>{viewTok++},{passive:true});
+/* ---------- 성공 표지: 화면 반짝임 + 성공! + 효과음 ---------- */
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
+function okSign(sub){
+  let o=document.getElementById('okSign');
+  if(!o){const st=document.createElement('style');st.textContent='#okSign{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}#okSign b{font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:64px;line-height:1.2;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9),0 2px 8px rgba(60,30,0,.55);white-space:nowrap;transform:scale(.7)}#okSign span{max-width:min(460px,calc(100% - 32px));padding:9px 18px;border-radius:14px;background:rgba(16,20,28,.86);color:#fff;font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;font-weight:700;text-align:center;word-break:keep-all}#okSign span:empty{display:none}#okSign.on{animation:okA 3s ease}#okSign.on b{animation:okB 3s ease}@keyframes okA{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}@keyframes okB{0%{transform:scale(.6)}11%{transform:scale(1.08)}19%{transform:scale(1)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){#okSign.on b{animation:none;transform:none}}';document.head.appendChild(st);
+    o=document.createElement('div');o.id='okSign';o.setAttribute('role','status');o.innerHTML='<b></b><span></span>';document.body.appendChild(o)}
+  /* 설명 창에 가리지 않는 자리의 한가운데 */
+  const s=document.getElementById('stage'),r=s?s.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight};let R=r.right,B=r.bottom,T=r.top;
+  const p=document.getElementById('info');if(p){const q=p.getBoundingClientRect();if(q.width>60&&q.height>60){if(q.width<r.width*.6){if((!p.classList.contains('collapsed')||q.height>r.height*.3)&&q.left>r.left+r.width*.4)R=Math.min(R,q.left)}else if(q.top>r.top+r.height*.45)B=Math.min(B,q.top);else if(q.bottom<r.top+r.height*.6)T=Math.max(T,q.bottom)}}
+  o.style.left=r.left+'px';o.style.right=innerWidth-R+'px';o.style.top=T+'px';o.style.bottom=innerHeight-B+'px';
+  o.firstChild.textContent='성공!';o.lastChild.textContent=sub||'';
+  o.classList.remove('on');void o.offsetWidth;o.classList.add('on');okSound();
+}
+function okHide(){const o=document.getElementById('okSign');if(o)o.classList.remove('on')}
+function celebrate(txt){okSign(txt)}
+function fit(force){if(force){viewTok++;flushView()}
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;
@@ -1275,11 +1303,11 @@ const zPlane=new THREE.Plane(new V(0,0,1),0), _w=new V();
 function worldAt(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(zPlane,_w)?_w.clone():null}
 stage.addEventListener('pointerdown',e=>{
   if(cur!=='B'||e.target!==canvas)return;
-  const a=BACT[B.s];if(a.t!=='drag'||!B.idle())return;
+  const a=BACT[B.s];if(a.t!=='drag'||B.drag)return;
   const w=worldAt(e);if(!w)return;
   let best=null,bd=1.1;
   B.chr.forEach(c=>{const d=Math.hypot(c.rod.position.x-w.x,c.rod.position.y-w.y);if(d<bd){bd=d;best=c}});
-  if(!best)return;
+  if(!best)return;if(!B.idle()){lockView();return}
   if(B.auto){B.auto=false;killTw('Bauto');$('#bAuto').textContent='▶ 자동 재생'}
   const sx=best.al==='R'?B.sr:-B.sr;
   B.drag={id:e.pointerId,w0:w,dir:a.ax==='x'?new V(sx,0,0):new V(0,best.k?1:-1,0),dist:a.dist,base:B.s,pr:0,moved:false};

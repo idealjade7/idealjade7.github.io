@@ -700,7 +700,34 @@ function Lens(parent,txt){const g=new THREE.Group();parent.add(g);
   g.userData.fit=()=>{const t=(camera.position.z+1.1)/camera.position.z;d.position.copy(g.position).sub(camera.position).multiplyScalar(t-1);d.scale.setScalar(t)};
   return g}
 let winT=0;
-function celebrate(txt){const w=$('#win');$('#winTxt').textContent=txt;w.classList.remove('show');void w.offsetWidth;w.classList.add('show');clearTimeout(winT);winT=setTimeout(()=>w.classList.remove('show'),2800)}
+/* 화면을 돌리다가 시점을 바꿀 때 남은 회전이 이어지지 않게 */
+function flushView(){const p=camera.position.clone(),q=camera.quaternion.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(p);camera.quaternion.copy(q)}
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{controls.enabled=true;removeEventListener('pointerup',f);removeEventListener('pointercancel',f)};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
+/* 「시점 처음으로」: 화면이 끊기지 않고 부드럽게 돌아간다 */
+let viewTok=0;
+function fitSmooth(){flushView();const p=camera.position.clone(),t=controls.target.clone();fit(true);const k=++viewTok,u=controls.target.clone(),a=new THREE.Spherical().setFromVector3(p.sub(t)),b=new THREE.Spherical().setFromVector3(camera.position.clone().sub(u)),c=new THREE.Spherical();let d=b.theta-a.theta;d-=Math.PI*2*Math.round(d/Math.PI/2);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||(Math.abs(d)+Math.abs(b.phi-a.phi)<.002&&Math.abs(b.radius-a.radius)<.01&&t.distanceTo(u)<.01))return;const t0=performance.now();
+  const step=()=>{if(k!==viewTok)return;const x=Math.min(1,(performance.now()-t0)/850),v=x*x*(3-2*x);controls.target.lerpVectors(t,u,v);c.set(a.radius+(b.radius-a.radius)*v,a.phi+(b.phi-a.phi)*v,a.theta+d*v);camera.position.setFromSpherical(c).add(controls.target);camera.lookAt(controls.target);if(x<1)requestAnimationFrame(step)};step()}
+canvas.addEventListener('pointerdown',()=>{viewTok++},true);canvas.addEventListener('wheel',()=>{viewTok++},{passive:true});
+/* ---------- 성공 표지: 화면 반짝임 + 성공! + 효과음 ---------- */
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
+function okSign(sub){
+  let o=document.getElementById('okSign');
+  if(!o){const st=document.createElement('style');st.textContent='#okSign{position:fixed;left:0;right:0;top:0;bottom:0;z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;background:radial-gradient(circle at center,rgba(255,236,150,.38),rgba(255,236,150,0) 60%)}#okSign b{font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:64px;line-height:1.2;font-weight:700;letter-spacing:0;color:#fff;text-shadow:0 4px 30px rgba(255,170,50,.9),0 2px 8px rgba(60,30,0,.55);white-space:nowrap;transform:scale(.7)}#okSign span{max-width:min(460px,calc(100% - 32px));padding:9px 18px;border-radius:14px;background:rgba(16,20,28,.86);color:#fff;font-family:"IBM Plex Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;font-weight:700;text-align:center;word-break:keep-all}#okSign span:empty{display:none}#okSign.on{animation:okA 3s ease}#okSign.on b{animation:okB 3s ease}@keyframes okA{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}@keyframes okB{0%{transform:scale(.6)}11%{transform:scale(1.08)}19%{transform:scale(1)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){#okSign.on b{animation:none;transform:none}}';document.head.appendChild(st);
+    o=document.createElement('div');o.id='okSign';o.setAttribute('role','status');o.innerHTML='<b></b><span></span>';document.body.appendChild(o)}
+  /* 설명 창에 가리지 않는 자리의 한가운데 */
+  const s=document.getElementById('stage'),r=s?s.getBoundingClientRect():{left:0,top:0,right:innerWidth,bottom:innerHeight,width:innerWidth,height:innerHeight};let R=r.right,B=r.bottom,T=r.top;
+  const p=document.getElementById('info');if(p){const q=p.getBoundingClientRect();if(q.width>60&&q.height>60){if(q.width<r.width*.6){if((!p.classList.contains('collapsed')||q.height>r.height*.3)&&q.left>r.left+r.width*.4)R=Math.min(R,q.left)}else if(q.top>r.top+r.height*.45)B=Math.min(B,q.top);else if(q.bottom<r.top+r.height*.6)T=Math.max(T,q.bottom)}}
+  o.style.left=r.left+'px';o.style.right=innerWidth-R+'px';o.style.top=T+'px';o.style.bottom=innerHeight-B+'px';
+  o.firstChild.textContent='성공!';o.lastChild.textContent=sub||'';
+  o.classList.remove('on');void o.offsetWidth;o.classList.add('on');okSound();
+}
+function okHide(){const o=document.getElementById('okSign');if(o)o.classList.remove('on')}
+function celebrate(txt){okSign(txt)}
 const YL={bg:'rgba(255,227,138,.95)',fg:'#3a2c00'};
 let cur='A',portrait=false;
 const setSel=(id,list,f)=>{const s=$(id);s.innerHTML=list.map(o=>'<option value="'+o.id+'">'+o.n+'</option>').join('');s.onchange=()=>{$('#win').classList.remove('show');f(s.value)}};
@@ -1079,7 +1106,7 @@ const E=(function(){
   S.ui=()=>{const o=it();stepper('#eSteps',[o.a,o.b].map((q,j)=>({t:q[1],h:q[1]+' '+S.n[j]+' mL',c:css(DEF[q[0]][0][0]),min:S.n[j]<=q[2],max:S.n[j]>=q[3]})),S.add);$('#eGo').disabled=S.react;$('#eReset').disabled=!S.react;if(cur==='E')showInfo()};
   $('#eGo').onclick=S.go;$('#eReset').onclick=()=>{S.react=false;killTw('E');S.sync(true);hideSay();S.ui()};setSel('#eSel',S.items,v=>S.pick(S.items.findIndex(o=>o.id===v)));
   S.tick=(dt,tm)=>{bag.update(dt,tm);cy.forEach((c,j)=>{c.v+=(c.to-c.v)*Math.min(1,dt*(S.react?2.6:12));const y=Math.max(.02,c.v*H)+.06;c.ps.position.y=y;c.vl.position.set(0,y+1.62,.3)})};
-  S.hit=w=>{if(S.react)return -1;for(let j=0;j<2;j++)if(Math.abs(w.x-xs()[j])<RR+.15&&w.y>Y0-.1&&w.y<Y0+S.n[j]*H+1.7)return j;return -1};
+  S.hit=(w,any)=>{if(S.react&&!any)return -1;for(let j=0;j<2;j++)if(Math.abs(w.x-xs()[j])<RR+.15&&w.y>Y0-.1&&w.y<Y0+S.n[j]*H+1.7)return j;return -1};
   S.drag=(q,w)=>S.setV(q.j,q.v0+(w.y-q.w0.y)/H);
   S.view=()=>portrait?[3.05,3.35,.55,.06]:[4.35,3.05,.08,.08];
   S.hint='빨간 손잡이를 잡고 위아래로 끌어 기체의 부피를 정하고 반응시켜 보세요';
@@ -1096,7 +1123,7 @@ function subH2(f){return f.replace(/([A-Za-z])(\d+)/g,'$1<sub>$2</sub>')}
    ===================================================== */
 const SC={A,B,C,D,E};
 function showInfo(){const q=SC[cur].info();$('#big').textContent=q.big;$('#infoTitle').textContent=q.title;$('#infoList').innerHTML=q.items.map(t=>'<li>'+t+'</li>').join('');$('#infoData').innerHTML=q.data;$('#cnt').innerHTML=q.cnt;$('#cnt').classList.toggle('show',!!q.cnt);$('#cnt').style.top=q.big?'':(window.innerWidth<=720?'8px':'14px');if(SC[cur].bind)SC[cur].bind()}
-function setScene(k){
+function setScene(k){okHide();
   if(!SC[k])k='A';for(let i=0;i<3;i++)runTweens(20);cur=k;document.body.classList.toggle('lab',k==='A'||k==='C');document.body.classList.toggle('gas',k==='E');hideSay();$('#win').classList.remove('show');
   Object.keys(SC).forEach(x=>SC[x].g.visible=x===k);
   $$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.sc===k?'step':'false'));
@@ -1105,12 +1132,12 @@ function setScene(k){
   $('#info').scrollTop=0;showInfo();fit(true);
 }
 $$('#tabs button').forEach(b=>b.onclick=()=>setScene(b.dataset.sc));
-$$('[data-reset-view]').forEach(b=>b.onclick=()=>fit(true));
+$$('[data-reset-view]').forEach(b=>b.onclick=()=>fitSmooth());
 $$('[data-sym]').forEach(b=>b.onchange=()=>{showSym=b.checked;$$('[data-sym]').forEach(o=>o.checked=b.checked)});
 $('#infoToggle').onclick=()=>{const c=$('#info').classList.toggle('collapsed');$('#infoToggle').textContent=c?(window.innerWidth<=720?'설명·결과 보기':'펼치기'):'접기';$('#infoToggle').setAttribute('aria-expanded',!c);fit(true)};
 if(window.innerWidth<=720){$('#info').classList.add('collapsed');$('#infoToggle').textContent='설명·결과 보기';$('#infoToggle').setAttribute('aria-expanded','false')}
 let pState=null;
-function fit(force){
+function fit(force){if(force){viewTok++;flushView()}
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const p=window.innerHeight>window.innerWidth*1.05&&h>w*.8;
@@ -1127,7 +1154,7 @@ new ResizeObserver(()=>fit(false)).observe(stage);
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),zPlane=new THREE.Plane(new V(0,0,1),0);let down=null,drag=null;
 const aim=e=>{const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)};
 const worldAt=e=>{aim(e);const w=new V();return ray.ray.intersectPlane(zPlane,w)?w:null};
-stage.addEventListener('pointerdown',e=>{if(e.target!==canvas)return;down={x:e.clientX,y:e.clientY};if(cur!=='E'||drag)return;const w=worldAt(e);if(!w)return;const j=E.hit(w);if(j<0)return;
+stage.addEventListener('pointerdown',e=>{if(e.target!==canvas)return;down={x:e.clientX,y:e.clientY};if(cur!=='E'||drag)return;const w=worldAt(e);if(!w)return;const j=E.hit(w);if(j<0){if(E.hit(w,1)>=0)lockView();return}
   drag={id:e.pointerId,j,w0:w,v0:E.n[j]};controls.enabled=false;try{canvas.setPointerCapture(e.pointerId)}catch(_){}$('#hint').style.opacity=0;hideSay()},true);
 canvas.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const w=worldAt(e);if(w)E.drag(drag,w)});
 const endDrag=e=>{if(drag&&e.pointerId===drag.id){drag=null;controls.enabled=true;down=null;return true}return false};

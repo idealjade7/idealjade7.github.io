@@ -90,7 +90,7 @@ body.embed #popen{top:12px}
 #toast{position:fixed;left:calc((100vw - var(--pw)) / 2);top:110px;transform:translateX(-50%);background:rgba(16,17,19,.93);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:14px;z-index:8;opacity:0;transition:opacity .3s;pointer-events:none;max-width:min(540px,calc(100vw - 32px));text-align:center;line-height:1.5}
 #toast.show{opacity:1}
 body.embed #toast{top:56px}
-#flash{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(170,225,255,.4),rgba(170,225,255,0) 60%)}
+#flash{position:fixed;inset:0;right:var(--pw);z-index:9;pointer-events:none;display:grid;place-items:center;opacity:0;background:radial-gradient(circle at center,rgba(170,225,255,.4),rgba(170,225,255,0) 60%)}
 #flash span{font-size:64px;font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(60,150,230,.85);transform:scale(.7)}
 #flash.on{animation:fl 1.6s ease}
 #flash.on span{animation:fs 1.6s ease}
@@ -423,7 +423,11 @@ function movePath(obj,pts,dur,done){ // 여러 점을 차례로 지나감
 
 let toastT=0;
 function say(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||2800);}
-function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');}
+function celebrate(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');okSound();}
+let okAC=null;
+function okAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!okAC)okAC=new C();if(okAC.state==='suspended')okAC.resume();}catch(e){}return okAC}
+window.addEventListener('pointerup',okAudio,{capture:true,once:true});
+function okSound(){const a=okAudio();if(!a)return;[523,659,784,1047].forEach((f,i)=>{const t=a.currentTime+.02+i*.09,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+.25);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.28)})}
 
 /* ---------- 김(수증기) 입자·물방울 ---------- */
 const puffTex=canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
@@ -492,11 +496,14 @@ let drag=null;
 function setNDC(e){const r=renderer.domElement.getBoundingClientRect();ndc.x=(e.clientX-r.left)/r.width*2-1;ndc.y=-(e.clientY-r.top)/r.height*2+1;}
 function pickables(){const a=[];for(const it of items)if(it.station===tab&&!it.busy&&it.enabled!==false)a.push(it.hit);return a;}
 let camAnim=null;
+/* 지금 잡을 수 없는 물체를 끌 때는 손을 뗄 때까지 화면 회전을 멈춘다 */
+const shown=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
+function lockView(){if(!controls.enabled)return;controls.enabled=false;const f=()=>{removeEventListener('pointerup',f);removeEventListener('pointercancel',f);if(!camAnim)controls.enabled=true};addEventListener('pointerup',f);addEventListener('pointercancel',f)}
 function onDown(e){
   if(e.button>0||camAnim)return;
   setNDC(e);ray.setFromCamera(ndc,camera);
   const hits=ray.intersectObjects(pickables(),false);
-  if(!hits.length)return;
+  if(!hits.length){if(ray.intersectObjects(items.filter(i=>i.station===tab&&(i.busy||i.enabled===false)&&shown(i.mesh)).map(i=>i.hit),false).length)lockView();return;}
   const it=hits[0].object.userData.item;
   e.stopPropagation();e.preventDefault();
   // 물체를 잡는 동안에는 화면 회전을 멈춤(터치는 OrbitControls가 touchstart로 따로 받기 때문)
@@ -1182,6 +1189,7 @@ function viewFor(id){
   return {target,pos:target.clone().addScaledVector(dir,d)};
 }
 function goView(id,instant){
+  {const q=camera.position.clone();controls.enableDamping=false;controls.update();controls.enableDamping=true;camera.position.copy(q);}
   const v=viewFor(id);
   if(instant){camera.position.copy(v.pos);controls.target.copy(v.target);controls.update();return;}
   const p0=camera.position.clone(),t0=controls.target.clone();controls.enabled=false;
