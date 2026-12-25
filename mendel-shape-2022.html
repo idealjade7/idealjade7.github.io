@@ -450,6 +450,14 @@ controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;co
 scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
 const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
 const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
+/* 빛과 반사: 밝은 조명판이 비치는 방 */
+(function(){
+  scene.children.forEach(o=>{if(o.isHemisphereLight){o.color.setHex(0xffffff);o.groundColor.setHex(0x4a4644);o.intensity=.34}});dl.intensity=.62;
+  const s=new THREE.Scene();s.background=new THREE.Color(0x343a3a);
+  const pl=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  pl(7,3,0,8,3,0xb4b4b4);pl(3,6,-8,2,3,0xe8f4ff);pl(2.4,5,8,1,4,0xfff3dd);pl(12,5,0,-8,0,0x4a4038);
+  const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromScene(s,.03).texture;p.dispose();
+})();
 
 const tweens=[];
 function tween(from,to,dur,set,done){const tw={from,to,dur,set,done,e:0};tweens.push(tw);return tw}
@@ -481,27 +489,46 @@ const LT={fg:'#eef6e8',stroke:'rgba(0,0,0,.55)'};
 /* ---------- 완두 모양 ---------- */
 function peaGeo(wrinkled,seg){
   const g=new THREE.SphereGeometry(1,seg,Math.round(seg*.75)), p=g.attributes.position, v=new V(), n=new V();
-  const W=[[.9,.3,.2,4.1,.3],[-.2,.95,.25,3.6,1.1],[.3,-.2,.93,4.4,2.0],[.6,.6,-.5,3.2,.7],[-.7,.2,.68,3.9,2.6],[.1,-.8,-.6,4.6,1.7]]
-    .map(a=>({d:new V(a[0],a[1],a[2]).normalize(),f:a[3],p:a[4]}));
+  /* 주름진 완두: 물기가 빠지면서 군데군데 움푹 꺼지고, 그 사이에 부드러운 주름 능선이 남은 모양 */
+  let s=11;const R=()=>{s=(s*16807)%2147483647;return s/2147483647},D=[];
+  for(let i=0;i<34;i++){const y=1-2*(i+.5)/34,f=i*2.39996+R()*.5,q=Math.sqrt(1-y*y);D.push({d:new V(q*Math.cos(f),y+(R()-.5)*.12,q*Math.sin(f)).normalize(),a:.1+.12*R(),w:.2+.1*R()})}
   for(let i=0;i<p.count;i++){
     n.fromBufferAttribute(p,i).normalize();
     if(!wrinkled){v.set(n.x*1.02,n.y*.94,n.z)}
     else{
-      let d=1; for(const w of W)d=Math.min(d,Math.abs(Math.sin(n.dot(w.d)*w.f+w.p)));
-      const crease=THREE.MathUtils.smoothstep(d,0,.42);
-      const r=.83+.13*crease+.04*Math.sin(3*n.x+2*n.y+1)*Math.cos(2.5*n.z);
-      v.copy(n).multiplyScalar(r); v.y*=.84; v.x*=1.05;
+      let r=1.02;for(const k of D){const e=Math.acos(Math.max(-1,Math.min(1,n.dot(k.d))))/k.w;r-=k.a*Math.exp(-e*e)}
+      r+=.022*Math.sin(n.x*9+n.y*5)*Math.sin(n.z*8-n.y*6);
+      v.copy(n).multiplyScalar(r); v.y*=.88; v.x*=1.05;
     }
     p.setXYZ(i,v.x,v.y,v.z);
   }
-  g.computeVertexNormals(); return g;
+  g.computeVertexNormals();
+  /* 구의 이음매에 줄이 보이지 않게 양쪽 법선을 맞춘다 */
+  const m=g.attributes.normal,H=Math.round(seg*.75),W=seg+1;for(let j=0;j<=H;j++){const a=j*W,b=a+seg;n.set(m.getX(a)+m.getX(b),m.getY(a)+m.getY(b),m.getZ(a)+m.getZ(b)).normalize();m.setXYZ(a,n.x,n.y,n.z);m.setXYZ(b,n.x,n.y,n.z)}
+  return g;
 }
-const GEO={R:peaGeo(false,40),W:peaGeo(true,64),Rlo:peaGeo(false,14),Wlo:peaGeo(true,26)};
-const MAT={
-  Y:new THREE.MeshStandardMaterial({color:0xf0c233,roughness:.4,metalness:0}),
-  G:new THREE.MeshStandardMaterial({color:0x5f9b35,roughness:.45,metalness:0}),
-  N:new THREE.MeshStandardMaterial({color:0xcdbfa0,roughness:.6})
-};
+const GEO={R:peaGeo(false,48),W:peaGeo(true,80),Rlo:peaGeo(false,14),Wlo:peaGeo(true,26)};
+/* 완두 껍질: 옅은 얼룩과 배꼽(꼬투리에 붙어 있던 자리) */
+const peaTex=(function(){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle='#f4f4f4';g.fillRect(0,0,512,256);let s=5;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  for(let i=0;i<420;i++){const x=R()*512,y=R()*256,r=5+R()*22,l=R()<.5?255:196;[0,-512,512].forEach(d=>{const q=g.createRadialGradient(x+d,y,0,x+d,y,r);q.addColorStop(0,'rgba('+l+','+l+','+(l-14)+',.2)');q.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.fillStyle=q;g.fillRect(x+d-r,y-r,2*r,2*r)})}
+  g.fillStyle='rgba(120,96,50,.55)';g.beginPath();g.ellipse(128,128,17,8,0,0,7);g.fill();g.fillStyle='rgba(236,222,178,.95)';g.beginPath();g.ellipse(128,128,13,4.6,0,0,7);g.fill();
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t})();
+const peaM=c=>new THREE.MeshPhysicalMaterial({color:c,map:peaTex,roughness:.52,clearcoat:.28,clearcoatRoughness:.4,envMapIntensity:.8});
+const MAT={Y:peaM(0xd9a730),G:peaM(0x6f9f3c),N:peaM(0xc6b795)};
+/* 벌어진 꼬투리와 그 안의 완두 */
+function podMesh(n,r){const g=new THREE.Group(),st=r*1.92,L=st*(n-1)/2+r*2.1,U=64,K=22,mk=(k,c)=>{const p=[],ix=[];for(let i=0;i<=U;i++){const t=i/U*2-1,x=t*L,a=r*1.2*Math.pow(Math.max(0,1-Math.pow(Math.abs(t),3.4)),.6)*k,y0=.1*r*t*t*2;for(let j=0;j<=K;j++){const f=(j/K-.5)*3.9;p.push(x,y0+a*Math.sin(f)*1.02,-a*Math.cos(f)*.95+r*.1)}}
+    for(let i=0;i<U;i++)for(let j=0;j<K;j++){const a=i*(K+1)+j,b=a+K+1;ix.push(a,b,a+1,a+1,b,b+1)}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setIndex(ix);q.computeVertexNormals();return new THREE.Mesh(q,new THREE.MeshPhysicalMaterial({color:c,roughness:.5,clearcoat:.25,clearcoatRoughness:.5,side:THREE.DoubleSide}))};
+  g.add(mk(1.07,0x4f8f2c),mk(1,0x8fbb58));
+  const sm0=new THREE.MeshStandardMaterial({color:0x5b9434,roughness:.6}),tb=(P,a)=>{const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(q=>new V(q[0],q[1],q[2]))),24,a,8),sm0);g.add(m)};
+  tb([[-L*.97,.2*r,0],[-L-r*.35,.32*r,0],[-L-r*.95,.85*r,0]],r*.12);tb([[L*.97,.2*r,0],[L+r*.22,.3*r,0],[L+r*.4,.52*r,0]],r*.05);
+  for(let i=0;i<5;i++){const a=i/5*6.283,l=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),sm0);l.scale.set(r*.42,r*.13,r*.06);l.position.set(-L*.93+r*.1,.24*r+Math.cos(a)*r*.2,Math.sin(a)*r*.2);l.rotation.set(a,0,Math.cos(a)*.5);g.add(l)}
+  for(let i=0;i<n;i++){const m=peaMesh(true,true,r*(.93+.07*Math.cos((i-(n-1)/2)*.6)));const x=(i-(n-1)/2)*st,t=x/L;m.position.set(x,.2*r*t*t,r*.14);m.rotation.set(.4+i*1.3,i*2.1+.8,.2*i);g.add(m)}
+  return g}
+/* 염색체: 촘촘히 뭉친 실타래 결과, 동원체에서 잘록해지는 몸통 */
+const coilV=(function(){const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');g.fillStyle='#777';g.fillRect(0,0,64,256);let s=7;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  for(let i=0;i<150;i++){const y=R()*256,h=5+R()*7,k=R()*64,w=18+R()*26,l=R()<.62?255:20;[0,-64,64].forEach(d=>[0,-256,256].forEach(e=>{const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba('+l+','+l+','+l+',.6)');r.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.save();g.translate(k+d,y+e);g.rotate(.22);g.scale(w,h);g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore()}))}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t})();
+function chrG(h,pin,cap){const P=[],n=44;for(let i=0;i<=n;i++){const y=-h/2+h*i/n,e=Math.min(i,n-i)/n*h;let r=1-.34*Math.exp(-Math.pow((y-pin)/(h*.045),2));if(cap&&e<cap){const q=1-e/cap;r*=Math.sqrt(Math.max(0,1-q*q))}P.push(new THREE.Vector2(Math.max(.0001,r),y))}return new THREE.LatheGeometry(P,24)}
 function phen(gt){return {round:gt.includes('R'),yellow:gt.includes('Y')}}
 function phName(p){return (p.round?'둥글고 ':'주름지고 ')+(p.yellow?'노란색':'초록색')}
 function peaMesh(round,yellow,r){const m=new THREE.Mesh(round?GEO.R:GEO.W,yellow?MAT.Y:MAT.G);m.scale.setScalar(r);m.rotation.set(.3,Math.random()*6,.15);return m}
@@ -527,14 +554,14 @@ function hideSay(){$('#toast').classList.remove('show')}
 /* ---------- 대립유전자 색 · 공통 도구 ---------- */
 const COL={R:0xf08c3a,r:0x4aa3df}, TX={R:'#b84e00',r:'#1b66a8'};
 const WHITE=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,emissive:0xffffff,emissiveIntensity:.25});
-const rodGeo=new THREE.CylinderGeometry(1,1,1,16), capGeo=new THREE.SphereGeometry(1,14,10);
+const rodGeo=new THREE.CylinderGeometry(1,1,1,16), capGeo=new THREE.SphereGeometry(1,24,16), waistGeo=chrG(1,0,0);
 function isRound(gt){return gt.indexOf('R')>=0}
 function shapeName(gt){return isRound(gt)?'둥근 모양':'주름진 모양'}
 function gtOfPair(a,b){return a===b?a+b:'Rr'}
 function rodMesh(al,len,rad){
   const g=new THREE.Group();
-  const mat=new THREE.MeshStandardMaterial({color:COL[al],roughness:.45,emissive:COL[al],emissiveIntensity:.1,transparent:true});
-  const body=new THREE.Mesh(rodGeo,mat);
+  const mat=new THREE.MeshStandardMaterial({color:COL[al],roughness:.45,emissive:COL[al],emissiveIntensity:.1,transparent:true,bumpMap:coilV,bumpScale:.02});
+  const body=new THREE.Mesh(waistGeo,mat);
   const c1=new THREE.Mesh(capGeo,mat), c2=new THREE.Mesh(capGeo,mat);
   const bm=WHITE.clone(); bm.transparent=true;
   const band=new THREE.Mesh(rodGeo,bm);
@@ -543,7 +570,7 @@ function rodMesh(al,len,rad){
 }
 function setRod(g,len,rad,op){
   const u=g.userData; u.body.scale.set(rad,len,rad); u.c1.scale.setScalar(rad); u.c2.scale.setScalar(rad);
-  u.c1.position.y=len/2; u.c2.position.y=-len/2; u.band.scale.set(rad*1.12,rad*.9,rad*1.12);
+  u.c1.position.y=len/2; u.c2.position.y=-len/2; u.band.scale.set(rad*.86,rad*.6,rad*.86);
   u.mat.opacity=op; u.bandMat.opacity=op;
 }
 function recolorRod(g,al){const m=g.userData.mat;m.color.setHex(COL[al]);m.emissive.setHex(COL[al])}
@@ -554,7 +581,7 @@ function pairIcon(a1,a2,len,rad){
   const l1=alLabel(a1,rad*3.6), l2=alLabel(a2,rad*3.6); l1.position.set(-gap,-len/2-rad*3.4,0); l2.position.set(gap,-len/2-rad*3.4,0);
   g.add(r1,r2,l1,l2); g.userData={r1,r2,l1,l2}; return g;
 }
-const bubMat=()=>new THREE.MeshStandardMaterial({color:0x9ed9f6,roughness:.25,transparent:true,opacity:.5,emissive:0x2a6f94,emissiveIntensity:.2,depthWrite:false});
+const bubMat=()=>fresnel(0x8fd6ff,.14,.8);
 function gam(al,r){
   const g=new THREE.Group();
   const bub=new THREE.Mesh(bubbleGeo,bubMat()); bub.scale.setScalar(r); bub.renderOrder=2;
@@ -646,27 +673,28 @@ function BKey(al,k,s){const v=BKL(k,s).slice(),sx=al==='R'?B.sr:-B.sr;
 const CELLK={M:[1,1,1,1,0,0,0,0],T:[0,0,0,0,1,1,1,0],Q:[0,0,0,0,0,0,0,1],FI:[0,0,1,1,0,0,0,0],FII:[0,0,0,0,0,1,1,0]};
 const CHL=1.3, CHR=.12, SEG=CHL/4;
 const cenMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,emissive:0xffffff,emissiveIntensity:.3,transparent:true});
+/* 염색분체 한 가닥: 동원체에서 잘록하고 팔이 부드럽게 휘는 관 */
+const TN=37,TC=5,TS=16;
 function chromatid(al){
-  const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:COL[al],roughness:.45,emissive:COL[al],emissiveIntensity:.12,transparent:true});
-  const mk=geo=>{const m=new THREE.Mesh(geo,mat);g.add(m);return m};
-  const arms=[0,1].map(()=>({s1:mk(rodGeo),s2:mk(rodGeo),el:mk(capGeo),tip:mk(capGeo)}));
-  const cen=new THREE.Mesh(capGeo,cenMat.clone());g.add(cen);
-  arms.forEach(a=>{a.s1.scale.set(CHR,SEG,CHR);a.s2.scale.set(CHR,SEG,CHR);a.el.scale.setScalar(CHR);a.tip.scale.setScalar(CHR)});
-  cen.scale.setScalar(CHR*1.3);
-  g.userData={mat,arms,cen};return g;
+  const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:COL[al],roughness:.45,emissive:COL[al],emissiveIntensity:.1,transparent:true,bumpMap:coilV,bumpScale:.02});
+  const q=new THREE.BufferGeometry(),n=TN+TC*2,uv=[],ix=[];for(let i=0;i<n;i++)for(let j=0;j<=TS;j++){uv.push(j/TS,i/(n-1));if(i<n-1&&j<TS){const a=i*(TS+1)+j,b=a+TS+1;ix.push(a,a+1,b,b,a+1,b+1)}}
+  q.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*(TS+1)*3),3));q.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*(TS+1)*3),3));q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));q.setIndex(ix);q.boundingSphere=new THREE.Sphere(new V(),60);
+  const m=new THREE.Mesh(q,mat);m.frustumCulled=false;g.add(m);
+  const cen=new THREE.Mesh(capGeo,cenMat.clone());g.add(cen);cen.scale.setScalar(CHR*.95);
+  g.userData={mat,geo:q,cen,P:new Float32Array(TN*2)};return g;
 }
 const wrapA=a=>{while(a>PI)a-=2*PI;while(a<=-PI)a+=2*PI;return a};
 function poseChromatid(g,a1,a2,curl,T,op){
-  const u=g.userData;
-  [a1,a2].forEach((a,j)=>{
-    const A=u.arms[j], b=a+curl*Math.sign(wrapA(T-a));
-    const d1x=Math.sin(a),d1y=Math.cos(a),d2x=Math.sin(b),d2y=Math.cos(b);
-    A.s1.position.set(d1x*SEG/2,d1y*SEG/2,0);A.s1.rotation.z=-a;
-    A.el.position.set(d1x*SEG,d1y*SEG,0);
-    A.s2.position.set(d1x*SEG+d2x*SEG/2,d1y*SEG+d2y*SEG/2,0);A.s2.rotation.z=-b;
-    A.tip.position.set(d1x*SEG+d2x*SEG,d1y*SEG+d2y*SEG,0);
-  });
-  u.mat.opacity=op;u.cen.material.opacity=op;
+  const u=g.userData,P=u.P,h=(TN-1)/2,ds=SEG*2/h;P[h*2]=P[h*2+1]=0;
+  [a1,a2].forEach((a,j)=>{const dl=curl*Math.sign(wrapA(T-a)),d=j?1:-1;let x=0,y=0;for(let i=1;i<=h;i++){const b=a+dl*sm(i/h,.12,.75);x+=Math.sin(b)*ds;y+=Math.cos(b)*ds;P[(h+d*i)*2]=x;P[(h+d*i)*2+1]=y}});
+  /* 동원체에서 꺾이는 곳을 둥글게 */
+  for(let k=0;k<3;k++)for(let i=h-3;i<=h+3;i++){const e=i===h?.25:.5;P[i*2]+=(( P[i*2-2]+P[i*2+2])/2-P[i*2])*e;P[i*2+1]+=((P[i*2-1]+P[i*2+3])/2-P[i*2+1])*e}
+  const A=u.geo.attributes.position.array,N=u.geo.attributes.normal.array;let o=0;
+  const ring=(i,cp)=>{const a=Math.max(0,i-1)*2,b=Math.min(TN-1,i+1)*2;let tx=P[b]-P[a],ty=P[b+1]-P[a+1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;const s=(i-h)/h,r=CHR*(1-.3*Math.exp(-s*s/.02)),cr=Math.sqrt(1-cp*cp);
+    for(let j=0;j<=TS;j++){const f=j/TS*6.28319,c=Math.cos(f)*cr,z=Math.sin(f)*cr,nx=-ty*c+tx*cp,ny=tx*c+ty*cp;N[o]=nx;N[o+1]=ny;N[o+2]=z;A[o]=P[i*2]+nx*r;A[o+1]=P[i*2+1]+ny*r;A[o+2]=z*r;o+=3}};
+  for(let c=0;c<TC;c++)ring(0,-Math.cos(c/TC*HP));for(let i=0;i<TN;i++)ring(i,0);for(let c=TC-1;c>=0;c--)ring(TN-1,Math.cos(c/TC*HP));
+  u.geo.attributes.position.needsUpdate=u.geo.attributes.normal.needsUpdate=true;
+  u.cen.position.set(P[h*2],P[h*2+1],0);u.mat.opacity=op;u.cen.material.opacity=op;
 }
 (function buildB(){
   B.cM=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),fresnel(0x7fd0ff,.06,.7));B.cM.renderOrder=1;
@@ -901,10 +929,10 @@ A.fert=function(pred){
     tweenOwn('A',0,1,.6,v=>z.scale.setScalar(.01+v*.99));
     delay('A',.7,()=>{
       zl.visible=true;
-      const fp=peaMesh(true,PEA_Y,.01);fp.position.set(0,-2.95,0);A.dyn.add(fp);A.f1=fp;
+      const fp=podMesh(5,.62);fp.scale.setScalar(.01);fp.position.set(0,-2.95,0);A.dyn.add(fp);A.f1=fp;
       fp.userData.tap=()=>say('<b>잡종 1대 · Rr (잡종)</b>R와 r가 함께 있어도 <b>둥근 모양</b>이 나타나요. r는 없어진 것이 아니라 R에 가려져 있어요. 그래서 R는 우성, r는 열성이에요.');
       const fl=label('잡종 1대 · Rr · 둥근 모양',Object.assign({size:.32},LB));fl.position.set(0,-3.95,0);A.dyn.add(fl);
-      tweenOwn('A',0,1,.8,v=>fp.scale.setScalar(.01+v*.69));
+      tweenOwn('A',0,1,.8,v=>fp.scale.setScalar(.01+v*.56));
       delay('A',.9,()=>{
         A.step=2;A.busy=false;setA();renderData();
         let m='';if(pred==='round')m='예측이 맞았어요! ';else if(pred==='wr')m='예측과 달랐죠? ';
@@ -1079,9 +1107,11 @@ const COINM={};
   });
   D.pl=label('꺼내 보세요',Object.assign({size:.32},LB));D.pl.position.set(0,4.55,0);D.g.add(D.pl);
   const dm=new THREE.Object3D();
+  /* 나뭇결이 있는 쟁반 */
+  const trayM=(function(){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');let s=3;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};g.fillStyle='#a8794a';g.fillRect(0,0,512,128);for(let i=0;i<240;i++){const y=R()*128,a=1+R()*3,f=R()*6;g.strokeStyle=R()<.65?'rgba(74,42,16,'+(.05+R()*.16)+')':'rgba(240,200,140,'+(.05+R()*.14)+')';g.lineWidth=.6+R()*1.8;g.beginPath();for(let x=0;x<=512;x+=16)g.lineTo(x,y+Math.sin(x*.009+f)*a);g.stroke()}const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return new THREE.MeshPhysicalMaterial({map:t,roughness:.6,clearcoat:.2})})();
   [['RR',true],['Rr',true],['rr',false]].forEach(([gt,rd])=>{
     const x=BINX[gt];
-    const tray=new THREE.Mesh(new THREE.BoxGeometry(3.0,.12,.9),new THREE.MeshStandardMaterial({color:0x6d5a3a,roughness:.7}));tray.position.set(x,-.77,0);
+    const tray=new THREE.Mesh(new THREE.BoxGeometry(3.0,.12,.9),trayM);tray.position.set(x,-.77,0);
     const im=new THREE.InstancedMesh(rd?GEO.Rlo:GEO.Wlo,MAT.Y,CAPN);im.count=0;
     const t=label(gt+' · '+(rd?'둥근':'주름진'),Object.assign({size:.34},LB));t.position.set(x,-1.35,0);
     const cnt=label('0개',Object.assign({size:.3},LT));cnt.position.set(x,-1.85,0);

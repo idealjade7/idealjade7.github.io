@@ -479,6 +479,14 @@ controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;co
 scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
 const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
 const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
+/* 빛과 반사: 밝은 조명판이 비치는 방 */
+(function(){
+  scene.children.forEach(o=>{if(o.isHemisphereLight){o.color.setHex(0xffffff);o.groundColor.setHex(0x4a4644);o.intensity=.34}});dl.intensity=.62;
+  const s=new THREE.Scene();s.background=new THREE.Color(0x343a3a);
+  const pl=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  pl(7,3,0,8,3,0xb4b4b4);pl(3,6,-8,2,3,0xe8f4ff);pl(2.4,5,8,1,4,0xfff3dd);pl(12,5,0,-8,0,0x4a4038);
+  const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromScene(s,.03).texture;p.dispose();
+})();
 
 const tweens=[];
 function tween(from,to,dur,set,done){const tw={from,to,dur,set,done,e:0};tweens.push(tw);return tw}
@@ -510,27 +518,46 @@ const LT={fg:'#eef6e8',stroke:'rgba(0,0,0,.55)'};
 /* ---------- 완두 모양 ---------- */
 function peaGeo(wrinkled,seg){
   const g=new THREE.SphereGeometry(1,seg,Math.round(seg*.75)), p=g.attributes.position, v=new V(), n=new V();
-  const W=[[.9,.3,.2,4.1,.3],[-.2,.95,.25,3.6,1.1],[.3,-.2,.93,4.4,2.0],[.6,.6,-.5,3.2,.7],[-.7,.2,.68,3.9,2.6],[.1,-.8,-.6,4.6,1.7]]
-    .map(a=>({d:new V(a[0],a[1],a[2]).normalize(),f:a[3],p:a[4]}));
+  /* 주름진 완두: 물기가 빠지면서 군데군데 움푹 꺼지고, 그 사이에 부드러운 주름 능선이 남은 모양 */
+  let s=11;const R=()=>{s=(s*16807)%2147483647;return s/2147483647},D=[];
+  for(let i=0;i<34;i++){const y=1-2*(i+.5)/34,f=i*2.39996+R()*.5,q=Math.sqrt(1-y*y);D.push({d:new V(q*Math.cos(f),y+(R()-.5)*.12,q*Math.sin(f)).normalize(),a:.1+.12*R(),w:.2+.1*R()})}
   for(let i=0;i<p.count;i++){
     n.fromBufferAttribute(p,i).normalize();
     if(!wrinkled){v.set(n.x*1.02,n.y*.94,n.z)}
     else{
-      let d=1; for(const w of W)d=Math.min(d,Math.abs(Math.sin(n.dot(w.d)*w.f+w.p)));
-      const crease=THREE.MathUtils.smoothstep(d,0,.42);
-      const r=.83+.13*crease+.04*Math.sin(3*n.x+2*n.y+1)*Math.cos(2.5*n.z);
-      v.copy(n).multiplyScalar(r); v.y*=.84; v.x*=1.05;
+      let r=1.02;for(const k of D){const e=Math.acos(Math.max(-1,Math.min(1,n.dot(k.d))))/k.w;r-=k.a*Math.exp(-e*e)}
+      r+=.022*Math.sin(n.x*9+n.y*5)*Math.sin(n.z*8-n.y*6);
+      v.copy(n).multiplyScalar(r); v.y*=.88; v.x*=1.05;
     }
     p.setXYZ(i,v.x,v.y,v.z);
   }
-  g.computeVertexNormals(); return g;
+  g.computeVertexNormals();
+  /* 구의 이음매에 줄이 보이지 않게 양쪽 법선을 맞춘다 */
+  const m=g.attributes.normal,H=Math.round(seg*.75),W=seg+1;for(let j=0;j<=H;j++){const a=j*W,b=a+seg;n.set(m.getX(a)+m.getX(b),m.getY(a)+m.getY(b),m.getZ(a)+m.getZ(b)).normalize();m.setXYZ(a,n.x,n.y,n.z);m.setXYZ(b,n.x,n.y,n.z)}
+  return g;
 }
-const GEO={R:peaGeo(false,40),W:peaGeo(true,64),Rlo:peaGeo(false,14),Wlo:peaGeo(true,26)};
-const MAT={
-  Y:new THREE.MeshStandardMaterial({color:0xf0c233,roughness:.4,metalness:0}),
-  G:new THREE.MeshStandardMaterial({color:0x5f9b35,roughness:.45,metalness:0}),
-  N:new THREE.MeshStandardMaterial({color:0xcdbfa0,roughness:.6})
-};
+const GEO={R:peaGeo(false,48),W:peaGeo(true,80),Rlo:peaGeo(false,14),Wlo:peaGeo(true,26)};
+/* 완두 껍질: 옅은 얼룩과 배꼽(꼬투리에 붙어 있던 자리) */
+const peaTex=(function(){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.fillStyle='#f4f4f4';g.fillRect(0,0,512,256);let s=5;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  for(let i=0;i<420;i++){const x=R()*512,y=R()*256,r=5+R()*22,l=R()<.5?255:196;[0,-512,512].forEach(d=>{const q=g.createRadialGradient(x+d,y,0,x+d,y,r);q.addColorStop(0,'rgba('+l+','+l+','+(l-14)+',.2)');q.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.fillStyle=q;g.fillRect(x+d-r,y-r,2*r,2*r)})}
+  g.fillStyle='rgba(120,96,50,.55)';g.beginPath();g.ellipse(128,128,17,8,0,0,7);g.fill();g.fillStyle='rgba(236,222,178,.95)';g.beginPath();g.ellipse(128,128,13,4.6,0,0,7);g.fill();
+  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t})();
+const peaM=c=>new THREE.MeshPhysicalMaterial({color:c,map:peaTex,roughness:.52,clearcoat:.28,clearcoatRoughness:.4,envMapIntensity:.8});
+const MAT={Y:peaM(0xd9a730),G:peaM(0x6f9f3c),N:peaM(0xc6b795)};
+/* 벌어진 꼬투리와 그 안의 완두 */
+function podMesh(n,r){const g=new THREE.Group(),st=r*1.92,L=st*(n-1)/2+r*2.1,U=64,K=22,mk=(k,c)=>{const p=[],ix=[];for(let i=0;i<=U;i++){const t=i/U*2-1,x=t*L,a=r*1.2*Math.pow(Math.max(0,1-Math.pow(Math.abs(t),3.4)),.6)*k,y0=.1*r*t*t*2;for(let j=0;j<=K;j++){const f=(j/K-.5)*3.9;p.push(x,y0+a*Math.sin(f)*1.02,-a*Math.cos(f)*.95+r*.1)}}
+    for(let i=0;i<U;i++)for(let j=0;j<K;j++){const a=i*(K+1)+j,b=a+K+1;ix.push(a,b,a+1,a+1,b,b+1)}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setIndex(ix);q.computeVertexNormals();return new THREE.Mesh(q,new THREE.MeshPhysicalMaterial({color:c,roughness:.5,clearcoat:.25,clearcoatRoughness:.5,side:THREE.DoubleSide}))};
+  g.add(mk(1.07,0x4f8f2c),mk(1,0x8fbb58));
+  const sm0=new THREE.MeshStandardMaterial({color:0x5b9434,roughness:.6}),tb=(P,a)=>{const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(q=>new V(q[0],q[1],q[2]))),24,a,8),sm0);g.add(m)};
+  tb([[-L*.97,.2*r,0],[-L-r*.35,.32*r,0],[-L-r*.95,.85*r,0]],r*.12);tb([[L*.97,.2*r,0],[L+r*.22,.3*r,0],[L+r*.4,.52*r,0]],r*.05);
+  for(let i=0;i<5;i++){const a=i/5*6.283,l=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),sm0);l.scale.set(r*.42,r*.13,r*.06);l.position.set(-L*.93+r*.1,.24*r+Math.cos(a)*r*.2,Math.sin(a)*r*.2);l.rotation.set(a,0,Math.cos(a)*.5);g.add(l)}
+  for(let i=0;i<n;i++){const m=peaMesh(true,true,r*(.93+.07*Math.cos((i-(n-1)/2)*.6)));const x=(i-(n-1)/2)*st,t=x/L;m.position.set(x,.2*r*t*t,r*.14);m.rotation.set(.4+i*1.3,i*2.1+.8,.2*i);g.add(m)}
+  return g}
+/* 염색체: 촘촘히 뭉친 실타래 결과, 동원체에서 잘록해지는 몸통 */
+const coilV=(function(){const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');g.fillStyle='#777';g.fillRect(0,0,64,256);let s=7;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  for(let i=0;i<150;i++){const y=R()*256,h=5+R()*7,k=R()*64,w=18+R()*26,l=R()<.62?255:20;[0,-64,64].forEach(d=>[0,-256,256].forEach(e=>{const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba('+l+','+l+','+l+',.6)');r.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.save();g.translate(k+d,y+e);g.rotate(.22);g.scale(w,h);g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore()}))}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t})();
+function chrG(h,pin,cap){const P=[],n=44;for(let i=0;i<=n;i++){const y=-h/2+h*i/n,e=Math.min(i,n-i)/n*h;let r=1-.34*Math.exp(-Math.pow((y-pin)/(h*.045),2));if(cap&&e<cap){const q=1-e/cap;r*=Math.sqrt(Math.max(0,1-q*q))}P.push(new THREE.Vector2(Math.max(.0001,r),y))}return new THREE.LatheGeometry(P,24)}
 function phen(gt){return {round:gt.includes('R'),yellow:gt.includes('Y')}}
 function phName(p){return (p.round?'둥글고 ':'주름지고 ')+(p.yellow?'노란색':'초록색')}
 function peaMesh(round,yellow,r){const m=new THREE.Mesh(round?GEO.R:GEO.W,yellow?MAT.Y:MAT.G);m.scale.setScalar(r);m.rotation.set(.3,Math.random()*6,.15);return m}
@@ -608,13 +635,13 @@ scene.add(A.g);
   A.gm1.userData.mesh.userData.tap=A.gm2.userData.mesh.userData.tap=()=>{if(A.step===1)A.fert();else say('<b>생식세포</b>생식세포에는 모양 유전자 하나, 색 유전자 하나만 들어 있어요.')};
   A.g.add(A.gm1,A.gm2);
   A.gl=label('생식세포',Object.assign({size:.26},LT));A.gl.position.set(0,-.3,0);A.g.add(A.gl);
-  A.f1=peaMesh(true,true,.7);A.f1.position.set(0,-1.75,0);
+  A.f1=podMesh(5,.62);A.f1.scale.setScalar(.7);A.f1.position.set(0,-1.75,0);
   A.f1.userData.tap=()=>say('<b>잡종 1대 · RrYy</b>R와 r가 함께 있으면 R의 형질(둥근 모양)이, Y와 y가 함께 있으면 Y의 형질(노란색)이 나타나요. 그래서 둥근 모양과 노란색이 우성이에요.');
   A.g.add(A.f1);
   A.f1l=label('잡종 1대 · RrYy',Object.assign({size:.42},LB));A.f1l.position.set(0,-.8,0);
   A.f1t=label('모두 둥글고 노란색',Object.assign({size:.3},LT));A.f1t.position.set(0,-2.75,0);
   A.g.add(A.f1l,A.f1t);
-  A.spin=[A.p1,A.p2,A.f1];
+  A.spin=[A.p1,A.p2];
 })();
 A.set=function(step){
   A.step=step; for(let i=tweens.length-1;i>=0;i--)if(tweens[i].owner==='A')tweens.splice(i,1); A.busy=false;
@@ -661,15 +688,15 @@ const ORI=[0xf08c3a,0x4aa3df]; // 1: RRYY에게서, 2: rryy에게서
   B.q=[];[1,-1].forEach(sy=>[-1,1].forEach(sx=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.82,36,24),fresnel(0x8fd0f2,.08,.6));m.position.set(sx*1.09,sy*1.6,0);m.renderOrder=2;m.userData.sy=sy;B.q.push(m)}));
   B.g.add(B.cell,...B.d,...B.q);
   B.ql=B.q.map(m=>{const l=label('RY',Object.assign({size:.34},LB));l.position.set(m.position.x,m.position.y+(m.userData.sy>0?1.02:-1.02),0);B.g.add(l);return l});
-  const chromGeo=new THREE.SphereGeometry(1,20,14), bandGeo=new THREE.CylinderGeometry(1,1,1,18);
+  const chromGeo=chrG(2,.36,.22), bandGeo=new THREE.CylinderGeometry(1,1,1,18);
   B.ch=[{gene:'R',al:'R',o:0,len:.95},{gene:'R',al:'r',o:1,len:.95},{gene:'Y',al:'Y',o:0,len:.6},{gene:'Y',al:'y',o:1,len:.6}];
   B.parts=[];
   B.ch.forEach((c,ci)=>{[0,1].forEach(s=>{
     const g=new THREE.Group();
-    const mat=new THREE.MeshStandardMaterial({color:ORI[c.o],roughness:.45,emissive:ORI[c.o],emissiveIntensity:.08});
+    const mat=new THREE.MeshStandardMaterial({color:ORI[c.o],roughness:.45,emissive:ORI[c.o],emissiveIntensity:.08,bumpMap:coilV,bumpScale:.02});
     const body=new THREE.Mesh(chromGeo,mat); body.scale.set(.085,c.len/2,.085); g.add(body);
     const band=new THREE.Mesh(bandGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,emissive:0xffffff,emissiveIntensity:.25}));
-    band.scale.set(.095,.07,.095); band.position.y=c.len*.18; g.add(band);
+    band.scale.set(.072,.05,.072); band.position.y=c.len*.18; g.add(band);
     const l=label(c.al,Object.assign({size:.26},LB)); g.add(l);
     body.userData.tap=()=>B.flip(c.gene);
     B.g.add(g); B.parts.push({g,ci,s,l,c,mat});
@@ -833,7 +860,7 @@ function gtOf(i,j){const e=GAM[i],p=GAM[j];return pairStr(e[0],p[0])+pairStr(e[1
   C.hf=GAM.map((t,i)=>{const g=gamete(t,.36);g.position.set(-2.85,.42,cz(i));C.g.add(g);return g});
   C.hm.forEach(g=>g.userData.mesh.userData.tap=()=>say('<b>잡종 1대(♂)의 생식세포 '+g.userData.label.userData.text+'</b>꽃가루 쪽 생식세포예요. 4종류가 같은 비율로 만들어져요.'));
   const a=label('잡종 1대(♂, 꽃가루)의 생식세포 →',Object.assign({size:.28},LT)); a.position.set(0,.5,-3.62); C.g.add(a);
-  const b=label('↑ 잡종 1대(♀, 밑씨)의 생식세포',Object.assign({size:.28},LT)); b.position.set(-2.85,.5,2.55); C.g.add(b);
+  const b=label('↑ 잡종 1대(♀, 밑씨)의 생식세포',Object.assign({size:.28},LT)); b.position.set(-2.85,.5,3.15); C.g.add(b);
   const k=label('♀ \\ ♂',Object.assign({size:.3},LT)); k.position.set(-2.85,.4,-2.85); C.g.add(k);
 })();
 function why(gt){
@@ -950,13 +977,13 @@ const D={g:new THREE.Group(),bins:[],queue:0,acc:0,rate:30,n:[0,0,0,0],anim:[],p
 scene.add(D.g);
 const DISK=(function(){const pts=[],s=.2;for(let row=-5;row<=5;row++)for(let col=-5;col<=5;col++){const x=(col+(row%2?.5:0))*s,z=row*s*.866;if(Math.hypot(x,z)<.66)pts.push([x,z])}return pts})();
 (function buildD(){
-  const glass=new THREE.MeshStandardMaterial({color:0xd9f2ff,transparent:true,opacity:.14,roughness:.1,side:THREE.DoubleSide,depthWrite:false});
+  const glass=fresnel(0xdff2fa,.05,.6);
   const rim=new THREE.MeshStandardMaterial({color:0xe6f6ff,roughness:.3,transparent:true,opacity:.7});
   PH.forEach((p,b)=>{
     const g=new THREE.Group();
     const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,2.5,40,1,true),glass); cyl.position.y=1.25; cyl.renderOrder=3;
     const top=new THREE.Mesh(new THREE.TorusGeometry(.8,.025,8,48),rim); top.rotation.x=Math.PI/2; top.position.y=2.5;
-    const base=new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.06,40),new THREE.MeshStandardMaterial({color:0x2d4a2a,roughness:.8})); base.position.y=-.03;
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.06,40),new THREE.MeshPhysicalMaterial({color:0x5b6468,roughness:.35,clearcoat:.6})); base.position.y=-.03;
     const inst=new THREE.InstancedMesh(p.r?GEO.Rlo:GEO.Wlo,p.y?MAT.Y:MAT.G,CAP); inst.count=0; inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage); inst.frustumCulled=false;
     const icon=peaMesh(p.r,p.y,.22); icon.position.set(0,-.35,.95);
     const nm=label(p.name,Object.assign({size:.24},LT)); nm.position.set(0,-.8,.95);

@@ -500,6 +500,14 @@ controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;co
 scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
 const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
 const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
+/* 빛과 반사: 밝은 조명판이 비치는 방 */
+(function(){
+  scene.children.forEach(o=>{if(o.isHemisphereLight){o.color.setHex(0xffffff);o.groundColor.setHex(0x4a4644);o.intensity=.34}});dl.intensity=.62;
+  const s=new THREE.Scene();s.background=new THREE.Color(0x343a3a);
+  const pl=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  pl(7,3,0,8,3,0xb4b4b4);pl(3,6,-8,2,3,0xe8f4ff);pl(2.4,5,8,1,4,0xfff3dd);pl(12,5,0,-8,0,0x4a4038);
+  const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromScene(s,.03).texture;p.dispose();
+})();
 
 const tweens=[];
 function tween(from,to,dur,set,done){const tw={from,to,dur,set,done,e:0};tweens.push(tw);return tw}
@@ -548,7 +556,7 @@ const CH=[
 const R0=2.3, RD=R0*.7937, RQ=RD*.7937, CX=RD+.15, QY=RQ+.12;
 
 /* ---------- 휘어지는 관(염색체 · 정자 꼬리) ---------- */
-const NP=30, NS=12, CAP=3;
+const NP=56, NS=18, CAP=5;
 function tubeGeo(np){
   const rings=np+CAP*2, g=new THREE.BufferGeometry(), n=rings*(NS+1), uv=new Float32Array(n*2), ix=[];
   for(let r=0;r<rings;r++)for(let s=0;s<=NS;s++){const v=(r*(NS+1)+s)*2;uv[v]=r/(rings-1);uv[v+1]=s/NS;
@@ -579,19 +587,17 @@ function writeTube(g,P,rad){
 }
 /* 염색체 표면: 꼬여 뭉친 실처럼 보이는 결 */
 const coilTex=(function(){
-  const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
-  g.fillStyle='#888';g.fillRect(0,0,256,64);
-  for(let i=-4;i<36;i++){const x=i*8;const gr=g.createLinearGradient(x,0,x+8,0);gr.addColorStop(0,'#3a3a3a');gr.addColorStop(.5,'#f4f4f4');gr.addColorStop(1,'#3a3a3a');
-    g.fillStyle=gr;g.beginPath();g.moveTo(x,0);g.lineTo(x+8,0);g.lineTo(x+16,64);g.lineTo(x+8,64);g.closePath();g.fill()}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;
+  const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d'),R=rng(9);g.fillStyle='#777';g.fillRect(0,0,512,64);
+  for(let i=0;i<260;i++){const x=R()*512,w=5+R()*8,y=R()*64,h=18+R()*26,l=R()<.62?255:20;[0,-64,64].forEach(d=>{const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba('+l+','+l+','+l+',.6)');r.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.save();g.translate(x,y+d);g.rotate(-.22);g.scale(w,h);g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore()})}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t;
 })();
-function chrMat(col){return new THREE.MeshStandardMaterial({color:col,roughness:.4,metalness:.02,emissive:col,emissiveIntensity:.14,bumpMap:coilTex,bumpScale:.012,transparent:true})}
+function chrMat(col){return new THREE.MeshStandardMaterial({color:col,roughness:.4,metalness:.02,emissive:col,emissiveIntensity:.14,bumpMap:coilTex,bumpScale:.02,transparent:true})}
 
 /* ---------- 막 재질: 가장자리가 빛나고 윤이 나는 막 ---------- */
 function film(color,base,rim){
   return new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(color)},uBase:{value:base},uRim:{value:rim},uOp:{value:1}},
     vertexShader:'varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
-    fragmentShader:'uniform vec3 uColor;uniform float uBase,uRim,uOp;varying vec3 vN;varying vec3 vV;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 v=normalize(vV);float f=pow(1.0-abs(dot(n,v)),2.2);float s=pow(max(dot(n,normalize(vec3(-.45,.75,.55)+v)),0.0),60.0)+.35*pow(max(dot(n,normalize(vec3(.7,-.5,.6)+v)),0.0),30.0);if(!gl_FrontFacing)s=0.0;gl_FragColor=vec4(uColor*(0.8+0.6*f)+vec3(s*.8),(uBase+uRim*f+s*.45)*uOp);}',
+    fragmentShader:'uniform vec3 uColor;uniform float uBase,uRim,uOp;varying vec3 vN;varying vec3 vV;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 v=normalize(vV);float f=pow(1.0-abs(dot(n,v)),2.2);float s=0.0;gl_FragColor=vec4(uColor*(0.8+0.6*f)+vec3(s*.8),(uBase+uRim*f+s*.45)*uOp);}',
     transparent:true,depthWrite:false,side:THREE.DoubleSide});
 }
 /* 둘로 나뉘는 세포막. ax: 0 가로로 나뉨, 1 세로로 나뉨 */
@@ -636,10 +642,11 @@ function roundBox(w,h,d,r,bv){
 /* ---------- 풀어진 염색체(실 모양) ---------- */
 const COIL=(function(){const R=rng(77);const ru=()=>{const u=R()*2-1,t=R()*Math.PI*2,s=Math.sqrt(1-u*u);return new V(s*Math.cos(t),u,s*Math.sin(t))};
   return CH.map((c,i)=>{
-    const cen=new V([-.32,.34,.3,-.34][i],[.3,-.3,.34,-.32][i],[.2,-.2,-.25,.25][i]),n=c.long?NP:NP,pts=[],p=cen.clone(),d=ru();
+    const cen=new V([-.32,.34,.3,-.34][i],[.3,-.3,.34,-.32][i],[.2,-.2,-.25,.25][i]),n=30,pts=[],p=cen.clone(),d=ru();
     for(let j=0;j<n;j++){pts.push(p.clone());d.add(ru().multiplyScalar(.8)).normalize();p.addScaledVector(d,c.long?.27:.18);const q=p.clone().sub(cen);if(q.length()>.6){q.setLength(.6);p.copy(cen).add(q);d.addScaledVector(q.normalize(),-1.3).normalize()}}
     for(let k=0;k<2;k++)for(let j=1;j<n-1;j++)pts[j].lerp(pts[j-1].clone().add(pts[j+1]).multiplyScalar(.5),.5);
-    return pts});
+    /* 점 사이를 부드러운 곡선으로 이어 실처럼 보이게 */
+    return new THREE.CatmullRomCurve3(pts,false,"centripetal").getSpacedPoints(NP-1)});
 })();
 
 /* ---------- 단계별 자세 ----------
@@ -759,7 +766,7 @@ function makeDiv(type){
       const Cx=V3.C[0]+bob*Math.sin(tm*.9+c.i*1.7),Cy=V3.C[1]+bob*Math.cos(tm*1.1+c.i*1.7),Cz=V3.C[2],wob=.03*Math.sin(tm*1.3+c.i*2+(b>0?c.k:0));
       const thin=.034*lerp(1,.6,clamp((1.05-or)/.5,0,1)),r1=.112*sc;
       for(let j=0;j<NP;j++){
-        const s=-ch.l1+(ch.l1+ch.l2)*j/(NP-1),so=Math.sqrt(s*s+.0064)-.08,ww=so*sn+b*.16*s*s,nn=spd*(.078+.26*so);
+        const s=-ch.l1+(ch.l1+ch.l2)*j/(NP-1),so=Math.sqrt(s*s+.017)-.13,ww=so*sn+b*.16*s*s,nn=spd*(.078+.26*so);
         const q=co[j],off=c.k?.075:0,wv=wob*s*2;
         const x=Cx+sc*(V3.a[0]*s*cs+V3.w[0]*ww+V3.n[0]*nn+wv*V3.a[1]),y=Cy+sc*(V3.a[1]*s*cs+V3.w[1]*ww+V3.n[1]*nn-wv*V3.a[0]),z=Cz+sc*(V3.a[2]*s*cs+V3.w[2]*ww+V3.n[2]*nn);
         const u=V3.o[0]+(q.x+off)*or+.012*Math.sin(tm+j*.5),v=V3.o[1]+(q.y+off*.7)*or+.012*Math.cos(tm*1.1+j*.4),w=V3.o[2]+q.z*or;

@@ -562,15 +562,18 @@ renderer.outputEncoding=THREE.sRGBEncoding;scene.traverse(o=>{if(o.isLight)o.int
 const sphere=new THREE.SphereGeometry(1,28,20);
 /* ---------- 재질과 기구 ---------- */
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
-const woodTex=(function(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),R=rng(11);
-  for(let p=0;p<4;p++){const y=p*128,h=24+R()*7,l=40+R()*7;g.fillStyle='hsl('+h+',48%,'+l+'%)';g.fillRect(0,y,1024,128);
-    for(let i=0;i<150;i++){const yy=y+R()*128,a=.04+R()*.13;g.strokeStyle='rgba('+(R()<.7?'62,34,14':'232,182,120')+','+a+')';g.lineWidth=.6+R()*2;g.beginPath();const f=R()*6,am=2+R()*5;for(let x=0;x<=1024;x+=32)g.lineTo(x,yy+Math.sin(x*.006+f)*am);g.stroke()}
-    for(let k=0;k<2;k++){const x=R()*1024,yy=y+30+R()*70;for(let r=16;r>1;r-=2.4){g.strokeStyle='rgba(66,36,14,.3)';g.lineWidth=1.3;g.beginPath();g.ellipse(x,yy,r*1.9,r*.8,0,0,7);g.stroke()}}
-    g.fillStyle='rgba(30,14,4,.6)';g.fillRect(0,y,1024,2.5)}
+const woodTex=(function(){const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),R=rng(11),im=g.createImageData(W,H),D=im.data,T=new Float32Array(65536);for(let i=0;i<65536;i++)T[i]=R();
+  /* 원목 판자: 곧고 가는 결, 나이테 무늬, 판자마다 다른 색 */
+  const N=(x,y,w)=>{const a=Math.floor(x),b=Math.floor(y),p=x-a,q=y-b,u=p*p*(3-2*p),v=q*q*(3-2*q),i=a%w,j=(a+1)%w,k=(b&255)<<8,l=((b+1)&255)<<8;return (T[i+k]*(1-u)+T[j+k]*u)*(1-v)+(T[i+l]*(1-u)+T[j+l]*u)*v};
+  for(let y=0;y<H;y++){const k=y>>7,py=y&127,pv=py/128,o=k*37,tone=[.14,.5,.26,.6][k],e=Math.min(py,127-py),sm=e<1?.45:e<3?.8:1;
+    for(let x=0;x<W;x++){const s=x/W,wp=N(s*3,pv*3+o,3),br=N(s*4,pv*9+o+9,4),fb=N(s*14,y*.62+o,14),po=N(s*40,y*.95+90,40),rg=.5+.5*Math.sin((pv*3.4+wp*2.3)*6.2832);
+      let t=tone*.4+br*.24+rg*rg*.2+fb*.28;if(po>.8)t+=(po-.8)*1.2;const i=(y*W+x)*4;D[i]=(188-t*74)*sm;D[i+1]=(131-t*63)*sm;D[i+2]=(80-t*46)*sm;D[i+3]=255}}
+  g.putImageData(im,0,0);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t})();
 function roundBox(w,h,d,r,bv){const s=new THREE.Shape(),x=w/2-bv,y=h/2-bv;r=Math.min(r,x,y);s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
   const g=new THREE.ExtrudeGeometry(s,{depth:d-bv*2,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:8});g.translate(0,0,-(d/2-bv));return g}
-const glass=(o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xdff3f6,transparent:true,opacity:.2,roughness:.04,metalness:0,clearcoat:1,envMapIntensity:1.6,side:THREE.DoubleSide,depthWrite:false},o||{}));
+/* 유리: 가운데는 맑고, 비스듬히 보이는 가장자리와 반사되는 곳만 밝게 */
+const glass=(o)=>{const m=new THREE.MeshPhysicalMaterial(Object.assign({color:0xdff3f6,transparent:true,opacity:.2,roughness:.04,metalness:0,clearcoat:1,envMapIntensity:1.6,side:THREE.DoubleSide,depthWrite:false},o||{}));m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n{float fr=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.2);float sp=max(reflectedLight.directSpecular.g,reflectedLight.indirectSpecular.g);gl_FragColor.a=clamp(opacity*.25+fr*(.32+opacity*1.2)+min(sp,1.)*.26,0.,.95)*smoothstep(0.,.05,opacity);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.86,.94,.97),fr*.5);}')};return m};
 const steel=new THREE.MeshStandardMaterial({color:0xc3cad0,metalness:.92,roughness:.26});
 const liquid=(c,op)=>new THREE.MeshPhysicalMaterial({color:lin(c),transparent:true,opacity:op,roughness:.08,clearcoat:.6,depthWrite:false,envMapIntensity:.7});
 const lathe=(p,m,seg)=>new THREE.Mesh(new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),seg||56),m);

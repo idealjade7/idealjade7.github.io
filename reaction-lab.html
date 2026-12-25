@@ -661,15 +661,18 @@ const liftBag=(b,h)=>{const k=1-h/camera.position.z;b.g.scale.setScalar(k);b.g.p
 
 /* ---------- 재질과 기구 ---------- */
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
-const woodTex=(function(){const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),R=rng(11);
-  for(let p=0;p<4;p++){const y=p*128,h=24+R()*7,l=40+R()*7;g.fillStyle='hsl('+h+',48%,'+l+'%)';g.fillRect(0,y,1024,128);
-    for(let i=0;i<150;i++){const yy=y+R()*128,a=.04+R()*.13;g.strokeStyle='rgba('+(R()<.7?'62,34,14':'232,182,120')+','+a+')';g.lineWidth=.6+R()*2;g.beginPath();const f=R()*6,am=2+R()*5;for(let x=0;x<=1024;x+=32)g.lineTo(x,yy+Math.sin(x*.006+f)*am);g.stroke()}
-    for(let k=0;k<2;k++){const x=R()*1024,yy=y+30+R()*70;for(let r=16;r>1;r-=2.4){g.strokeStyle='rgba(66,36,14,.3)';g.lineWidth=1.3;g.beginPath();g.ellipse(x,yy,r*1.9,r*.8,0,0,7);g.stroke()}}
-    g.fillStyle='rgba(30,14,4,.6)';g.fillRect(0,y,1024,2.5)}
+const woodTex=(function(){const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),R=rng(11),im=g.createImageData(W,H),D=im.data,T=new Float32Array(65536);for(let i=0;i<65536;i++)T[i]=R();
+  /* 원목 판자: 곧고 가는 결, 나이테 무늬, 판자마다 다른 색 */
+  const N=(x,y,w)=>{const a=Math.floor(x),b=Math.floor(y),p=x-a,q=y-b,u=p*p*(3-2*p),v=q*q*(3-2*q),i=a%w,j=(a+1)%w,k=(b&255)<<8,l=((b+1)&255)<<8;return (T[i+k]*(1-u)+T[j+k]*u)*(1-v)+(T[i+l]*(1-u)+T[j+l]*u)*v};
+  for(let y=0;y<H;y++){const k=y>>7,py=y&127,pv=py/128,o=k*37,tone=[.14,.5,.26,.6][k],e=Math.min(py,127-py),sm=e<1?.45:e<3?.8:1;
+    for(let x=0;x<W;x++){const s=x/W,wp=N(s*3,pv*3+o,3),br=N(s*4,pv*9+o+9,4),fb=N(s*14,y*.62+o,14),po=N(s*40,y*.95+90,40),rg=.5+.5*Math.sin((pv*3.4+wp*2.3)*6.2832);
+      let t=tone*.4+br*.24+rg*rg*.2+fb*.28;if(po>.8)t+=(po-.8)*1.2;const i=(y*W+x)*4;D[i]=(188-t*74)*sm;D[i+1]=(131-t*63)*sm;D[i+2]=(80-t*46)*sm;D[i+3]=255}}
+  g.putImageData(im,0,0);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t})();
 function roundBox(w,h,d,r,bv){const s=new THREE.Shape(),x=w/2-bv,y=h/2-bv;r=Math.min(r,x,y);s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
   const g=new THREE.ExtrudeGeometry(s,{depth:d-bv*2,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:8});g.translate(0,0,-(d/2-bv));return g}
-const glass=(o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xdff3f6,transparent:true,opacity:.2,roughness:.04,metalness:0,clearcoat:1,envMapIntensity:1.6,side:THREE.DoubleSide,depthWrite:false},o||{}));
+/* 유리: 가운데는 맑고, 비스듬히 보이는 가장자리와 반사되는 곳만 밝게 */
+const glass=(o)=>{const m=new THREE.MeshPhysicalMaterial(Object.assign({color:0xdff3f6,transparent:true,opacity:.2,roughness:.04,metalness:0,clearcoat:1,envMapIntensity:1.6,side:THREE.DoubleSide,depthWrite:false},o||{}));m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n{float fr=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.2);float sp=max(reflectedLight.directSpecular.g,reflectedLight.indirectSpecular.g);gl_FragColor.a=clamp(opacity*.25+fr*(.32+opacity*1.2)+min(sp,1.)*.26,0.,.95)*smoothstep(0.,.05,opacity);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.86,.94,.97),fr*.5);}')};return m};
 const steel=new THREE.MeshStandardMaterial({color:0xc3cad0,metalness:.92,roughness:.26});
 const liquid=(c,op)=>new THREE.MeshPhysicalMaterial({color:lin(c),transparent:true,opacity:op,roughness:.08,clearcoat:.6,depthWrite:false,envMapIntensity:.7});
 const lathe=(p,m,seg)=>new THREE.Mesh(new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),seg||56),m);
@@ -933,9 +936,11 @@ const C=(function(){
   const S={key:'C',g:new THREE.Group(),i:0,open:false,p:0,st:0,rel:0,rec:{}};scene.add(S.g);
   const mac=new THREE.Group(),lens=Lens(S.g),bag=Bag(lens);S.bag=bag;S.g.add(mac);mac.add(table(4.1,2.9),shadow(3.9,2.7,0,.05));
   /* 전자저울 */
-  const body=new THREE.Mesh(roundBox(3,.4,2.1,.12,.06),new THREE.MeshPhysicalMaterial({color:lin(0xc3cbc9),roughness:.42,clearcoat:.5}));body.position.y=.23;
+  const body=new THREE.Mesh(roundBox(3,.4,2.1,.12,.06),new THREE.MeshPhysicalMaterial({color:lin(0xf1f2ef),roughness:.38,clearcoat:.6}));body.position.y=.23;
+  /* 앞쪽 파란 조작판과 단추 */
+  {const pn=new THREE.Mesh(roundBox(2.8,.3,.05,.07,.012),new THREE.MeshPhysicalMaterial({color:lin(0x2a62b4),roughness:.4,clearcoat:.6}));pn.position.set(0,.235,1.04);mac.add(pn);[-1,1].forEach(s=>{const b=new THREE.Mesh(roundBox(.34,.14,.05,.05,.015),new THREE.MeshPhysicalMaterial({color:lin(s<0?0xf6f7f5:0xffc23d),roughness:.4,clearcoat:.6}));b.position.set(s*1.06,.235,1.065);mac.add(b)});[[-1.2,-.75],[1.2,-.75],[-1.2,.75],[1.2,.75]].forEach(q=>{const b=cyl(.13,.06,new THREE.MeshStandardMaterial({color:0x15181a,roughness:.8}));b.position.set(q[0],.03,q[1]);mac.add(b)})}
   const plate=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,.07,72),steel);plate.position.set(0,.53,-.1);const stem=cyl(.3,.1,steel);stem.position.set(0,.46,-.1);
-  const dc=document.createElement('canvas');dc.width=512;dc.height=128;const dg=dc.getContext('2d'),dt=new THREE.CanvasTexture(dc);dt.encoding=THREE.sRGBEncoding;const dm=new THREE.Mesh(new THREE.PlaneGeometry(1.36,.34),new THREE.MeshBasicMaterial({map:dt}));dm.position.set(0,.235,1.056);
+  const dc=document.createElement('canvas');dc.width=512;dc.height=128;const dg=dc.getContext('2d'),dt=new THREE.CanvasTexture(dc);dt.encoding=THREE.sRGBEncoding;const dm=new THREE.Mesh(new THREE.PlaneGeometry(1.36,.34),new THREE.MeshBasicMaterial({map:dt}));dm.position.set(0,.235,1.072);
   mac.add(body,stem,plate,dm);let shown='',redraw=0;
   const disp=v=>{const t=v===null?'--- g':v.toFixed(S.items[S.i].dg)+' g',q=Math.floor(performance.now()/500);if(t===shown&&q===redraw)return;redraw=q;shown=t;dg.fillStyle='#b9d6b4';dg.fillRect(0,0,512,128);dg.fillStyle='rgba(20,40,24,.09)';dg.font='700 96px Consolas,monospace';dg.textAlign='right';dg.textBaseline='middle';dg.fillStyle='#14301c';dg.fillText(t,486,68);dt.needsUpdate=true};
   const top=new THREE.Group();top.position.set(0,.57,-.1);mac.add(top);
@@ -1085,7 +1090,7 @@ const E=(function(){
   ];
   const it=()=>S.items[S.i],xs=()=>portrait?[-1.95,0,1.95]:[-3.1,-.95,2.5];
   const cy=[0,1,2].map(j=>{const g=new THREE.Group();S.g.add(g);
-    const tube=lathe([[RR+.06,0],[RR+.06,3.6],[RR+.13,3.66],[RR,3.66],[RR,0]],glass({opacity:.17}));tube.renderOrder=6;const base=cyl(RR+.2,.14,new THREE.MeshPhysicalMaterial({color:lin(j===2?0xe9c46a:0x4e8f76),roughness:.35,clearcoat:.6}));base.position.y=-.07;g.add(base,tube);
+    const tube=lathe([[RR+.06,0],[RR+.06,3.6],[RR+.13,3.66],[RR,3.66],[RR,0]],glass({opacity:.17}));tube.renderOrder=6;const base=cyl(RR+.2,.14,new THREE.MeshPhysicalMaterial({color:lin(j===2?0xe9c46a:0x46525c),roughness:.35,clearcoat:.6}));base.position.y=-.07;g.add(base,tube);
     for(let v=20;v<=120;v+=20){const t=new THREE.Mesh(new THREE.TorusGeometry(RR+.065,.008,6,24,.7),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.65}));t.rotation.x=Math.PI/2;t.rotation.z=1.22;t.position.y=v*H;g.add(t);if(v%40===0){const l=label(v+'',Object.assign({size:.19},LT));l.position.set(RR*.62,v*H+.01,RR*.75);g.add(l)}}
     const ps=new THREE.Group(),pd=new THREE.Mesh(new THREE.CylinderGeometry(RR-.02,RR-.02,.16,56),new THREE.MeshStandardMaterial({color:0x8d979d,metalness:.75,roughness:.32}));pd.position.y=.08;const rod=cyl(.075,1.1,steel),kn=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.12,40),new THREE.MeshPhysicalMaterial({color:lin(0xd9573f),roughness:.35,clearcoat:.8}));rod.position.y=.7;kn.position.y=1.28;ps.add(pd,rod,kn);g.add(ps);
     const nm=label('',Object.assign({size:.29},LB));nm.position.set(0,-.38,RR);g.add(nm);const vl=label('',Object.assign({size:.32},YL));g.add(vl);

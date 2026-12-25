@@ -426,6 +426,14 @@ controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;co
 scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
 const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
 const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
+/* 빛과 반사: 밝은 조명판이 비치는 방 */
+(function(){
+  scene.children.forEach(o=>{if(o.isHemisphereLight){o.color.setHex(0xffffff);o.groundColor.setHex(0x4a4644);o.intensity=.34}});dl.intensity=.62;
+  const s=new THREE.Scene();s.background=new THREE.Color(0x343a3a);
+  const pl=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  pl(7,3,0,8,3,0xb4b4b4);pl(3,6,-8,2,3,0xe8f4ff);pl(2.4,5,8,1,4,0xfff3dd);pl(12,5,0,-8,0,0x4a4038);
+  const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromScene(s,.03).texture;p.dispose();
+})();
 
 const tweens=[];
 function tween(from,to,dur,set,done){const tw={from,to,dur,set,done,e:0};tweens.push(tw);return tw}
@@ -544,19 +552,24 @@ function phOf(gt){const a=gt.indexOf('A')>=0,b=gt.indexOf('B')>=0;return a&&b?'A
 function phName(gt){return phOf(gt)+'형'}
 const splitGt=gt=>gt.split('');
 
+/* 염색체: 촘촘히 뭉친 실타래 결과, 동원체에서 잘록해지는 몸통 */
+const coilV=(function(){const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');g.fillStyle='#777';g.fillRect(0,0,64,256);let s=7;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  for(let i=0;i<150;i++){const y=R()*256,h=5+R()*7,k=R()*64,w=18+R()*26,l=R()<.62?255:20;[0,-64,64].forEach(d=>[0,-256,256].forEach(e=>{const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba('+l+','+l+','+l+',.6)');r.addColorStop(1,'rgba('+l+','+l+','+l+',0)');g.save();g.translate(k+d,y+e);g.rotate(.22);g.scale(w,h);g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore()}))}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t})();
+function chrG(h,pin,cap){const P=[],n=44;for(let i=0;i<=n;i++){const y=-h/2+h*i/n,e=Math.min(i,n-i)/n*h;let r=1-.34*Math.exp(-Math.pow((y-pin)/(h*.045),2));if(cap&&e<cap){const q=1-e/cap;r*=Math.sqrt(Math.max(0,1-q*q))}P.push(new THREE.Vector2(Math.max(.0001,r),y))}return new THREE.LatheGeometry(P,24)}
 /* 상동염색체(상염색체) 한 개: 분홍 몸통 + 동원체 + 혈액형 유전자 자리 띠 */
-const cylG=new THREE.CylinderGeometry(1,1,1,18), sphG=new THREE.SphereGeometry(1,16,12), boxG=new THREE.BoxGeometry(1,1,1);
+const cylG=new THREE.CylinderGeometry(1,1,1,18), sphG=new THREE.SphereGeometry(1,32,22), boxG=(function(){const g=new THREE.BoxGeometry(1,1,1,8,8,8),p=g.attributes.position,m=g.attributes.normal,r=.09,q=new V(),c=new V();for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i);c.set(Math.max(-.5+r,Math.min(.5-r,q.x)),Math.max(-.5+r,Math.min(.5-r,q.y)),Math.max(-.5+r,Math.min(.5-r,q.z)));q.sub(c).normalize();m.setXYZ(i,q.x,q.y,q.z);p.setXYZ(i,c.x+q.x*r,c.y+q.y*r,c.z+q.z*r)}return g})(), chrBody=chrG(1,.092,0);
 const BODY=0xe58a8f;
 const cenM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,emissive:0xffffff,emissiveIntensity:.2});
 function chromo(al){
   const g=new THREE.Group();
-  const mat=new THREE.MeshStandardMaterial({color:BODY,roughness:.45,emissive:BODY,emissiveIntensity:.1});
+  const mat=new THREE.MeshStandardMaterial({color:BODY,roughness:.45,emissive:BODY,emissiveIntensity:.1,bumpMap:coilV,bumpScale:.03});
   const lm=new THREE.MeshStandardMaterial({color:ALC.A,roughness:.35,emissive:ALC.A,emissiveIntensity:.25});
   const L=1.3,r=.17;
-  const body=new THREE.Mesh(cylG,mat);body.scale.set(r,L,r);
+  const body=new THREE.Mesh(chrBody,mat);body.scale.set(r,L,r);
   const c1=new THREE.Mesh(sphG,mat),c2=new THREE.Mesh(sphG,mat);c1.scale.setScalar(r);c2.scale.setScalar(r);c1.position.y=L/2;c2.position.y=-L/2;
-  const cen=new THREE.Mesh(cylG,cenM);cen.scale.set(r*1.06,.07,r*1.06);cen.position.y=.12;
-  const loc=new THREE.Mesh(cylG,lm);loc.scale.set(r*1.12,.15,r*1.12);loc.position.y=.42;
+  const cen=new THREE.Mesh(cylG,cenM);cen.scale.set(r*.8,.06,r*.8);cen.position.y=.12;
+  const loc=new THREE.Mesh(cylG,lm);loc.scale.set(r*1.05,.15,r*1.05);loc.position.y=.42;
   g.add(body,c1,c2,cen,loc);g.userData={mat,lm,type:null};setChromo(g,al);return g;
 }
 function setChromo(g,al){g.userData.type=al;g.userData.lm.color.setHex(ALC[al]);g.userData.lm.emissive.setHex(ALC[al])}
@@ -705,7 +718,7 @@ const PH_OPTS=['A','B','AB','O'].map(p=>({html:sw(p)+p+'형',val:p}));
 function tweenOwn(owner,a,b,d,s,f){const t=tween(a,b,d,s,f);t.owner=owner;return t}
 function killTw(owner){for(let i=tweens.length-1;i>=0;i--)if(tweens[i].owner===owner)tweens.splice(i,1)}
 function delay(owner,sec,f){return tweenOwn(owner,0,1,sec,()=>{},f)}
-const bubMat=()=>new THREE.MeshStandardMaterial({color:0x9ed9f6,roughness:.25,transparent:true,opacity:.42,emissive:0x2a6f94,emissiveIntensity:.2,depthWrite:false});
+const bubMat=()=>fresnel(0x8fd6ff,.14,.8);
 
 /* =====================================================
    ① 유전자형과 표현형: 상동염색체의 대립유전자 바꾸기
@@ -779,9 +792,9 @@ function spermMesh(al){const g=new THREE.Group(),h=new THREE.Mesh(bubbleGeo,bubM
 function waveTail(g,t){const u=g.userData,n=u.balls.length;u.balls.forEach((b,i)=>{const f=i/(n-1),x=-.4-f*.95;b.position.set(x,Math.sin(f*7.5-t*9+u.ph)*.09*f,0)})}
 B.drawParents=function(){
   [B.dadG,B.momG].forEach(G=>{while(G.children.length)G.remove(G.children[0])});
-  const dp=personMesh('m',phOf(B.dad),.3);dp.position.set(0,.75,0);B.dadG.add(dp);
+  const dp=personMesh('m',phOf(B.dad),.3);dp.position.set(-.26,.78,0);B.dadG.add(dp);
   const di=pairIcon(B.dad,.62);di.position.set(.62,.15,0);B.dadG.add(di);
-  const mp=personMesh('f',phOf(B.mom),.3);mp.position.set(0,.75,0);B.momG.add(mp);
+  const mp=personMesh('f',phOf(B.mom),.3);mp.position.set(.26,.78,0);B.momG.add(mp);
   const mi=pairIcon(B.mom,.62);mi.position.set(-.62,.15,0);B.momG.add(mi);
   B.dadL.userData.set('아버지 '+phName(B.dad)+' · '+B.dad);B.momL.userData.set('어머니 '+phName(B.mom)+' · '+B.mom);
 };
