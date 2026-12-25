@@ -826,48 +826,89 @@ const bumpT=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h
 bumpT.wrapS=bumpT.wrapT=THREE.RepeatWrapping;bumpT.repeat.set(4,2);
 const fibT=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#8a8a8a';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){const y=Math.random()*h,l=Math.random()<.5?40:215;g.strokeStyle=`rgba(${l},${l},${l},.22)`;g.lineWidth=1+Math.random()*2.4;g.beginPath();g.moveTo(-10,y);g.bezierCurveTo(w*.3,y+Math.random()*40-20,w*.7,y+Math.random()*40-20,w+10,y+Math.random()*30-15);g.stroke();}},false);
 fibT.wrapS=fibT.wrapT=THREE.RepeatWrapping;fibT.repeat.set(3,2);
-const cytT=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const x=Math.random()*w,y=Math.random()*h,r=1+Math.random()*3.2;g.fillStyle=Math.random()<.5?'rgba(180,110,60,.2)':'rgba(255,255,255,.55)';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();}});
+const cytT=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);const c=['235,150,110','226,205,120','255,255,255','240,176,150','205,200,120'];for(let i=0;i<5200;i++){const x=Math.random()*w,y=Math.random()*h,r=4+Math.random()*20,a=-.35+Math.random()*.5;for(const ox of [0,-w])for(const oy of [0,-h]){const X=x+(x+30>w?ox:0),Y=y+(y+30>h?oy:0);g.fillStyle='rgba('+c[i%5]+','+(.05+Math.random()*.09).toFixed(2)+')';g.beginPath();g.ellipse(X,Y,r,r*.36,a,0,TAU);g.fill();if(x+30<=w&&y+30<=h)break;}}});
 cytT.wrapS=cytT.wrapT=THREE.RepeatWrapping;cytT.repeat.set(.06,.06);
 const skin=(hex,b,side,r)=>new THREE.MeshPhysicalMaterial({color:C(hex),roughness:r||.4,clearcoat:.45,clearcoatRoughness:.35,bumpMap:b,bumpScale:b===fibT?.1:.035,side:side||THREE.FrontSide});
-/* 세포소기관 */
-const OM={mo:skin('#d9603f',bumpT),mf:new THREE.MeshPhysicalMaterial({color:C('#8f2b1f'),roughness:.4,clearcoat:.5}),mt:glossy('#ffb48c',.35),co:skin('#3f9c3a',bumpT),cf:new THREE.MeshPhysicalMaterial({color:C('#a6dc72'),roughness:.4,clearcoat:.5}),cg:glossy('#1f7a2c',.35)};
-const halfS=new THREE.SphereGeometry(1,40,18,0,TAU,Math.PI/2,Math.PI/2);
-const rimG=(a,b)=>{const g=new THREE.TorusGeometry(1,.09,10,64);g.rotateX(Math.PI/2);g.scale(a,1,b);return g;};
-const mitRim=rimG(1.5,.82),chlRim=rimG(1.62,.98);
-const wave=(()=>{const p=[];for(let i=0;i<=240;i++){const u=i/240*2-1,x=u*1.22;p.push(P3(x,-.1,Math.sin(u*17)*.55*Math.sqrt(Math.max(0,1-u*u*.98))));}return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),620,.085,8);})();
-function mkMit(){const g=new THREE.Group();const o=addM(g,halfS,OM.mo);o.scale.set(1.5,.82,.82);addM(g,mitRim,OM.mo);const f=addM(g,new THREE.CircleGeometry(1,48),OM.mf,0,-.12,0);f.rotation.x=-Math.PI/2;f.scale.set(1.48,.8,1);addM(g,wave,OM.mt);return g;}
-const disc=new THREE.CylinderGeometry(.27,.27,.09,22);
-function mkChl(){const g=new THREE.Group();const o=addM(g,halfS,OM.co);o.scale.set(1.62,.85,.98);addM(g,chlRim,OM.co);const f=addM(g,new THREE.CircleGeometry(1,48),OM.cf,0,-.14,0);f.rotation.x=-Math.PI/2;f.scale.set(1.6,.96,1);
-  [[-1,0],[-.36,.42],[-.34,-.38],[.36,.36],[.38,-.42],[1,.02]].forEach((q,i)=>{for(let k=0;k<3+i%2;k++)addM(g,disc,OM.cg,q[0],-.1+k*.11,q[1]);});return g;}
-const threadM=glossy('#ffd9f3',.4);
-function mkNuc(r){const g=new THREE.Group();const T=.16;const S={p:2,r:[r,r,r],w:0};
-  const poreT=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);for(let i=0;i<120;i++){const x=Math.random()*w,y=20+Math.random()*(h-40);const q=c.createRadialGradient(x,y,0,x,y,7);q.addColorStop(0,'rgba(40,10,70,.95)');q.addColorStop(.6,'rgba(60,20,100,.6)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(x-7,y-7,14,14);}});
-  const m=new THREE.MeshPhysicalMaterial({color:C('#9468cf'),map:poreT,roughness:.35,clearcoat:.6,side:THREE.DoubleSide});
-  // 앞 위쪽을 잘라 속을 보여 줌
-  addM(g,new THREE.SphereGeometry(r,64,40,Math.PI*.85,Math.PI*1.45),m);addM(g,new THREE.SphereGeometry(r,40,24,Math.PI*.3,Math.PI*.55,Math.PI*.56,Math.PI*.44),m);
-  addM(g,new THREE.SphereGeometry(r-T,56,36),new THREE.MeshPhysicalMaterial({color:C('#c9a6ea'),roughness:.5,transparent:true,opacity:.42,depthWrite:false}));
-  addM(g,SPH,glossy('#6b3fa6'),-r*.12,-r*.05,-r*.1).scale.setScalar(r*.3);
-  for(let k=0;k<4;k++){const p=[];const d=P3(srand()-.5,srand()-.5,srand()-.5).normalize(),q=P3((srand()-.5)*r,(srand()-.5)*r,(srand()-.5)*r);for(let i=0;i<34;i++){d.add(P3(srand()-.5,srand()-.5,srand()-.5).multiplyScalar(1.3)).normalize();q.addScaledVector(d,r*.24);if(q.length()>r*.78){q.multiplyScalar(r*.78/q.length());d.sub(q.clone().normalize().multiplyScalar(1.2)).normalize();}p.push(q.clone());}
-    addM(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),160,.062,7),threadM);}
+/* ---- 세포소기관: 교과서 그림처럼 잘라 속을 보여 주는 모습 ---- */
+/* 여러 도형을 하나로 합침 */
+function mergeG(list){let n=0;const gs=list.map(([g,m])=>{const q=g.index?g.toNonIndexed():g.clone();if(m)q.applyMatrix4(m);n+=q.attributes.position.count;return q;});
+  const o=new THREE.BufferGeometry();[['position',3],['normal',3],['uv',2]].forEach(([k,s])=>{const a=new Float32Array(n*s);let i=0;gs.forEach(q=>{a.set(q.attributes[k].array,i);i+=q.attributes[k].count*s;});o.setAttribute(k,new THREE.BufferAttribute(a,s));});return o;}
+/* 붓으로 칠한 듯한 얼룩 */
+const paintT=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<1500;i++){const x=Math.random()*w,y=Math.random()*h,r=8+Math.random()*34,d=Math.random()<.6;const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,d?'rgba(120,96,120,.09)':'rgba(255,255,255,.14)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);}});
+paintT.wrapS=paintT.wrapT=THREE.RepeatWrapping;
+const wet=(hex,o)=>new THREE.MeshPhysicalMaterial(Object.assign({color:C(hex),map:paintT,roughness:.42,clearcoat:.5,clearcoatRoughness:.3,envMapIntensity:.55,bumpMap:bumpT,bumpScale:.02},o));
+/* 둥근 콩 모양 테두리. a·b: 반지름, p: 둥글기, k: 휘어짐 */
+function podAt(d,t,s,inset){const c=Math.cos(t),n=Math.sin(t),q=Math.pow(Math.pow(Math.abs(c),d.p)+Math.pow(Math.abs(n),d.p),-1/d.p);let x=c*q*d.a*s,z=n*q*d.b*s;const l=Math.hypot(x,z)||1,f=Math.max(0,1-inset/l);x*=f;z*=f;return [x,z+d.k*(x*x/(d.a*d.a)-.35)*Math.min(1,s*1.2)];}
+/* 겉면 → 테두리 → 속벽 → 바닥을 한 번에 이어 만듦. 줄마다 [크기, 안쪽으로, 높이, 색] */
+function podGeo(d,prof,N=84){const P=[],K=[],U=[],I=[];prof.forEach(([s,ins,y,col])=>{const c=C(col);for(let i=0;i<N;i++){const q=podAt(d,-i/N*TAU,s,ins);P.push(q[0],y,q[1]);K.push(c.r,c.g,c.b);U.push(q[0]*.32+y*.2,q[1]*.32+y*.2);}});
+  for(let r=0;r<prof.length-1;r++)for(let i=0;i<N;i++){const a=r*N+i,b=r*N+(i+1)%N;I.push(a,b,a+N,b,b+N,a+N);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g;}
+const podM=wet('#ffffff',{vertexColors:true,side:THREE.DoubleSide});
+/* 마이토콘드리아: 두 겹의 막, 안쪽 막은 구불구불 접힘 */
+const MD={a:1.56,b:.9,p:2.35,k:.16};
+const mitPod=(o,l,dk,pk,fl)=>podGeo(MD,[[0,0,-.86,dk],[.3,0,-.83,dk],[.58,0,-.7,dk],[.8,0,-.5,o],[.94,0,-.24,o],[1,0,0,o],[1,0,.06,l],[1,.03,.11,l],[1,.08,.13,l],[1,.13,.1,l],[1,.155,.03,dk],[1,.19,0,dk],[1,.21,.05,pk],[1,.26,.075,pk],[1,.31,.04,pk],[1,.335,-.06,fl],[1,.37,-.36,fl],[.45,0,-.4,fl],[0,0,-.4,fl]]);
+const mitFold=(()=>{const p=[],n=7,A=MD.a-.36,B=MD.b-.36;for(let i=0;i<=300;i++){const u=i/300*2-1,x=u*A*.93,s=Math.sin((u+1)/2*n*Math.PI+.5),z=B*Math.pow(Math.max(0,1-Math.pow(Math.abs(x/A),2.4)),1/2.4)*Math.sign(s)*Math.pow(Math.abs(s),.75);p.push(P3(x+z*.2,0,z+MD.k*(x*x/(MD.a*MD.a)-.35)));}
+  const cap=new THREE.SphereGeometry(.088,12,8),mv=v=>new THREE.Matrix4().makeTranslation(v.x,v.y,v.z),g=mergeG([[new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),360,.088,8)],[cap,mv(p[0])],[cap,mv(p[300])]]);g.scale(1,2.1,1);g.translate(0,-.17,0);{const m=g.attributes.normal;for(let i=0;i<m.count;i++){const v=P3(m.getX(i),m.getY(i)/4.4,m.getZ(i)).normalize();m.setXYZ(i,v.x,v.y,v.z);}}return g;})();
+const MIT={a:{g:mitPod('#c93a34','#ee8076','#8f1f22','#f6aa9c','#7d1519'),m:wet('#f4a294')},p:{g:mitPod('#e8512f','#ff9a78','#a82c18','#ffbda2','#94240f'),m:wet('#ffb596')}};
+function mkMit(k){const g=new THREE.Group();addM(g,MIT[k].g,podM);addM(g,mitFold,MIT[k].m);return g;}
+/* 엽록체: 초록색 원반이 층층이 쌓인 더미 */
+const CD={a:1.72,b:1,p:2.4,k:.1};
+const chlPod=podGeo(CD,[[0,0,-.9,'#12694a'],[.3,0,-.87,'#12694a'],[.58,0,-.74,'#157a54'],[.8,0,-.52,'#1b8f62'],[.94,0,-.25,'#22a270'],[1,0,0,'#2bb07b'],[1,0,.06,'#8fe3bb'],[1,.03,.11,'#a5ecc8'],[1,.08,.13,'#a5ecc8'],[1,.12,.1,'#7fd8ac'],[1,.15,.02,'#17805a'],[1,.19,-.1,'#0f5f3c'],[1,.25,-.4,'#0b4a2c'],[.45,0,-.44,'#0b4a2c'],[0,0,-.44,'#0b4a2c']]);
+const chlG=(()=>{const pr=[];for(let i=0;i<=10;i++){const a=-Math.PI/2+i/10*Math.PI;pr.push(new THREE.Vector2(.27+.062*Math.cos(a),.076*Math.sin(a)));}const disc=new THREE.LatheGeometry([new THREE.Vector2(0,-.076),...pr,new THREE.Vector2(0,.076)],26),L=[],ax=P3(.2,.34,.92).normalize(),q=new THREE.Quaternion().setFromUnitVectors(YUP,ax);
+  [[-1.1,4,.92],[-.38,6,1],[.36,6,1],[1.08,4,.92]].forEach(([x,n,s],j)=>{for(let i=0;i<n;i++){const t=(i-(n-1)/2)*.142,e=Math.sin(i*2.3+j*1.7);L.push([disc,new THREE.Matrix4().compose(P3(x+CD.k*0+ax.x*t+e*.028,-.12+ax.y*t*.55,ax.z*t+CD.k*(x*x/(CD.a*CD.a)-.35)),q,P3(s*(1+e*.05),1,s*(1-e*.04)))]);}});return mergeG(L);})();
+const chlM=wet('#23993f',{roughness:.36,clearcoat:.65});
+function mkChl(){const g=new THREE.Group();addM(g,chlPod,podM);addM(g,chlG,chlM);return g;}
+/* 핵: 4분의 1을 잘라 낸 단면에 유전물질이 가지처럼 퍼져 보임 */
+const NPAL={a:{o:'#7440ad',e:'#c3a0e4',f:['#9c98d6','#c3b2e6'],l:'#33204f',c:'#24122f',h:'#1f0f36'},p:{o:'#3352b4',e:'#a9cdf0',f:['#a9a0dc','#cfc3ea'],l:'#1f2a6b',c:'#0f1840',h:'#0f1c52'}};
+function mkNuc(r,k){
+  const g=new THREE.Group(),N=NPAL[k],B=.075; // B: 막 두께(반지름에 대한 비)
+  const lines=[];const grow=(x,y,a,len,w,dep)=>{const pts=[[x,y]];for(let i=0;i<7;i++){a+=(srand()-.5)*.42;const u=Math.atan2(y,x);a+=Math.sin(u-a)*.22;x+=Math.cos(a)*len/7;y+=Math.sin(a)*len/7;if(Math.hypot(x,y)>1-B-.035)break;pts.push([x,y]);if(dep<3&&i>1&&srand()<.42)grow(x,y,a+(srand()<.5?-1:1)*(.45+srand()*.5),len*.55,w*.6,dep+1);}if(pts.length>2)lines.push({pts,w,dep});};
+  for(let i=0;i<30;i++){const a=(i+srand()*.6)/30*TAU;grow(Math.cos(a)*.17,Math.sin(a)*.17,a,.6+srand()*.22,1,0);}
+  const face=(bump)=>canvasTex(1024,1024,(c,W)=>{const R=W/2,X=v=>R+v*R*.995,Y=v=>R-v*R*.995;c.fillStyle=bump?'#777':N.f[0];c.fillRect(0,0,W,W);
+    if(!bump){const q=c.createRadialGradient(R,R,R*.15,R,R,R);q.addColorStop(0,N.f[0]);q.addColorStop(.55,N.f[1]);q.addColorStop(1,N.f[0]);c.fillStyle=q;c.fillRect(0,0,W,W);}
+    for(let i=0;i<5200;i++){const x=Math.random()*W,y=Math.random()*W,s=2+Math.random()*9,l=Math.random()<.5;c.fillStyle=bump?(l?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)'):l?'rgba(255,255,255,.075)':'rgba(70,60,150,.06)';c.beginPath();c.ellipse(x,y,s,s*.6,Math.random()*3,0,TAU);c.fill();}
+    c.lineCap=c.lineJoin='round';lines.forEach(L=>{for(let i=1;i<L.pts.length;i++){const f=1-i/L.pts.length*.7,a=L.pts[i-1],b=L.pts[i];if(!bump){c.strokeStyle=N.l;c.globalAlpha=.24;c.lineWidth=15*L.w*f+3;c.beginPath();c.moveTo(X(a[0]),Y(a[1]));c.lineTo(X(b[0]),Y(b[1]));c.stroke();}c.globalAlpha=bump?1:.85;c.strokeStyle=bump?'#d8d8d8':N.l;c.lineWidth=7*L.w*f+1.2;c.beginPath();c.moveTo(X(a[0]),Y(a[1]));c.lineTo(X(b[0]),Y(b[1]));c.stroke();}});c.globalAlpha=1;
+    if(!bump){const q=c.createRadialGradient(R,R,R*.1,R,R,R*.44);q.addColorStop(0,N.c);q.addColorStop(.4,N.c+'c8');q.addColorStop(1,N.c+'00');c.fillStyle=q;c.fillRect(0,0,W,W);}
+    // 막: 바깥 막과 안쪽 막, 사이의 밝은 틈, 막을 지나는 구멍
+    [[1,N.o],[1-B*.36,N.e],[1-B*.66,N.o]].forEach(([s,col],i)=>{c.strokeStyle=bump?(i===1?'#444':'#e6e6e6'):col;c.lineWidth=R*B*.36;c.beginPath();c.arc(R,R,R*(s-B*.18),0,TAU);c.stroke();});
+    if(!bump)for(let i=0;i<18;i++){const a=(i+.5)/18*TAU;c.save();c.translate(R,R);c.rotate(a);c.fillStyle=N.h;c.fillRect(R*(1-B-.012),-R*.021,R*(B+.02),R*.042);c.restore();}
+  },!bump);
+  const fm=new THREE.MeshPhysicalMaterial({map:face(false),bumpMap:face(true),bumpScale:.05,roughness:.5,clearcoat:.35,clearcoatRoughness:.4,envMapIntensity:.45});
+  const om=wet(N.o,{clearcoat:.75,roughness:.34,bumpScale:.03}),em=wet(N.e),hm=new THREE.MeshStandardMaterial({color:C(N.h),roughness:.55,envMapIntensity:.4});
+  const o=new THREE.Group();o.rotation.y=k==='a'?.72:-.72;g.add(o);
+  addM(o,new THREE.SphereGeometry(r,72,28,0,TAU,Math.PI/2,Math.PI/2),om);addM(o,new THREE.SphereGeometry(r,40,28,Math.PI,Math.PI,0,Math.PI/2),om);
+  const fv=fm.clone();fv.color.setScalar(.62);addM(o,new THREE.CircleGeometry(r,72,0,Math.PI),fv);const h=addM(o,new THREE.CircleGeometry(r,72,Math.PI,Math.PI),fm);h.rotation.x=-Math.PI/2;
+  const e1=addM(o,new THREE.TorusGeometry(r*.992,r*.017,10,80,Math.PI),em),e2=addM(o,new THREE.TorusGeometry(r*.992,r*.017,10,80,Math.PI),em);e2.rotation.x=Math.PI/2;
+  // 핵막의 구멍
+  const pit=new THREE.SphereGeometry(1,14,8),rg=new THREE.TorusGeometry(1.08,.2,8,20),n=130,A=[],G=[],Z=P3(0,0,1);
+  for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,q=Math.sqrt(1-y*y),a=i*2.39996,v=P3(Math.cos(a)*q,y,Math.sin(a)*q);if(v.y>-.07&&v.z>-.07)continue;const qt=new THREE.Quaternion().setFromUnitVectors(Z,v),s=r*(.04+.007*Math.sin(i*5.1));A.push([pit,new THREE.Matrix4().compose(v.clone().multiplyScalar(r*1.0),qt,P3(s,s,s*.18))]);G.push([rg,new THREE.Matrix4().compose(v.clone().multiplyScalar(r*1.0),qt,P3(s,s,s*.7))]);}
+  addM(o,mergeG(A),hm);addM(o,mergeG(G),om);
+  // 가운데의 짙은 부분
+  addM(o,new THREE.SphereGeometry(r*.17,32,22),wet(N.c,{roughness:.6,clearcoat:.2,bumpScale:.06}));
   return g;}
+/* 세포질에 잠긴 자리의 밝은 테두리 */
+const haloT=canvasTex(256,256,(g,w)=>{const q=g.createRadialGradient(w/2,w/2,w*.33,w/2,w/2,w*.5);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(.3,'rgba(255,255,255,.85)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,w,w);});
+const haloM=new THREE.MeshBasicMaterial({map:haloT,transparent:true,opacity:.6,depthWrite:false,toneMapped:false});
 /* 세포 두 개 */
 const CELLS={};
 function mkCell(id){
   const plant=id==='p';const S=plant?{p:5,r:[9.4,6.6,7.6],w:.012}:{p:2,r:[9.2,6.6,7.9],w:.055};
   const g=new THREE.Group();g.position.set(plant?11.2:-11.2,9.6,0);gB.add(g);
-  const T0=plant?.85:0,T1=T0+.34,cyt=plant?'#e6eec0':'#f7d3a8';
+  const T0=plant?.85:0,T1=T0+.34,cyt=plant?'#efe6bd':'#f6cda6';
   const low=new THREE.Group(),lid=new THREE.Group();g.add(low);g.add(lid);
   const wallM=plant?skin('#8fae7c',fibT,0,.6):null,memM=skin('#ee9a5e',bumpT),inM=skin(plant?'#f0b98c':'#f6b184',null,THREE.BackSide,.5),memB=skin('#ee9a5e',bumpT,THREE.BackSide);
   [[low,false],[lid,true]].forEach(([G,up])=>{if(plant){addM(G,halfGeo(S,0,up),wallM);}else addM(G,halfGeo(S,0,up),memM);addM(G,halfGeo(S,T1,up),inM);
     const e=n=>{const m=n.clone();m.side=THREE.DoubleSide;m.bumpMap=null;return m;};if(plant)addM(G,ringGeo(S,0,T0),e(skin('#c3d8ab',null,0,.6)));addM(G,ringGeo(S,T0,T1),e(skin('#ff8a44',null)));});
-  const gel=addM(low,ringGeo(S,T1),new THREE.MeshPhysicalMaterial({color:C(cyt),map:cytT,roughness:.25,clearcoat:.7,transparent:true,opacity:.66,side:THREE.DoubleSide,depthWrite:false}),0,-.12,0);
+  const gel=addM(low,ringGeo(S,T1),new THREE.MeshPhysicalMaterial({color:C(cyt),map:cytT,roughness:.42,clearcoat:.4,envMapIntensity:.45,transparent:true,opacity:.76,side:THREE.DoubleSide,depthWrite:false}),0,-.12,0);
   const stand=addM(gB,new THREE.CylinderGeometry(3.4,4.2,2.9,48),M.dark,g.position.x,1.45,0);stand.receiveShadow=true;
-  const org=[];const O=(t,o,x,y,z,ry,r)=>{o.position.set(x,y,z);if(t!=='nuc')o.rotation.set((srand()-.5)*.3,ry,(srand()-.5)*.3);g.add(o);org.push({t,o,p:P3(x,y,z),r});};
-  if(plant){O('nuc',mkNuc(2.35),2.7,.2,-2.6,0,2.4);
+  const org=[];const O=(t,o,x,y,z,ry,r)=>{o.position.set(x,y,z);if(t!=='nuc')o.rotation.set((srand()-.5)*.3,ry,(srand()-.5)*.3);g.add(o);org.push({t,o,p:P3(x,y,z),r});if(y>-1){const s=t==='nuc'?[r*2.36,r*2.36]:t==='chl'?[4.5,2.75]:[4.1,2.5],h=addM(gel,new THREE.PlaneGeometry(s[0],s[1]),haloM,x,.03,z);h.rotation.set(-Math.PI/2,0,t==='nuc'?0:ry);h.renderOrder=1;}};
+  if(plant){O('nuc',mkNuc(2.35,'p'),2.7,.2,-2.6,0,2.4);
     [[-5.8,.05,-3.6,.5],[-6.2,.1,.4,1.5],[-5.2,-.1,4,-.4],[5.9,.05,2.9,.9],[1.9,.1,4.3,.15],[6.6,-.05,-.4,1.4],[-2.2,-2.7,2.6,.8],[-1.6,-2.9,-3.4,-.6]].forEach(q=>O('chl',mkChl(),q[0],q[1],q[2],q[3],1.7));
-    [[-2.3,.08,-1.6,.6],[-1.7,.06,4.5,-.5],[3.2,-2.8,1.4,.4],[-2.6,.05,1.5,-.2]].forEach(q=>O('mit',mkMit(),q[0],q[1],q[2],q[3],1.6));
-  }else{O('nuc',mkNuc(2.75),-.5,.25,-1.2,0,2.8);
-    [[5.2,.06,1.2,.6],[-5.4,.05,1.9,-.7],[2,.08,4.4,-.2],[-4.9,-.05,-2.9,.5],[4.4,-2.4,-2.7,.9],[-2,-3,3.2,.3],[3.9,.04,-3.6,-.5]].forEach(q=>O('mit',mkMit(),q[0],q[1],q[2],q[3],1.6));}
+    [[-2.3,.08,-1.6,.6],[-1.7,.06,4.5,-.5],[3.2,-2.8,1.4,.4],[-2.6,.05,1.5,-.2]].forEach(q=>O('mit',mkMit('p'),q[0],q[1],q[2],q[3],1.6));
+  }else{O('nuc',mkNuc(2.75,'a'),-.5,.25,-1.2,0,2.8);
+    [[5.2,.06,1.2,.6],[-5.4,.05,1.9,-.7],[2,.08,4.4,-.2],[-4.9,-.05,-2.9,.5],[4.4,-2.4,-2.7,.9],[-2,-3,3.2,.3],[3.9,.04,-3.6,-.5]].forEach(q=>O('mit',mkMit('a'),q[0],q[1],q[2],q[3],1.6));}
+  // 소기관 속이 세포질에 덮여 뿌옇게 보이지 않게 그 자리를 비움
+  {const s=new THREE.Shape(outline(S,T1));org.forEach(q=>{if(q.t==='nuc'||q.p.y<-1)return;const d=q.t==='chl'?CD:MD,a=[],cs=Math.cos(q.o.rotation.y),sn=Math.sin(q.o.rotation.y);for(let i=0;i<48;i++){const e=podAt(d,i/48*TAU,1,.1);a.push(new THREE.Vector2(q.p.x+e[0]*cs+e[1]*sn,-(q.p.z-e[0]*sn+e[1]*cs)));}s.holes.push(new THREE.Path(a));});const holeFor=new THREE.ShapeGeometry(s);holeFor.rotateX(-Math.PI/2);gel.geometry=holeFor;}
   // 세포질 속 작은 알갱이
   const n=260,pa=new Float32Array(n*3);let c=0;while(c<n){const v=P3((srand()*2-1)*S.r[0],(srand()*2-1)*S.r[1],(srand()*2-1)*S.r[2]);if(insideK(S,v,T1)>.93)continue;pa.set([v.x,v.y,v.z],c*3);c++;}
   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pa,3));const dust=new THREE.Points(pg,new THREE.PointsMaterial({map:glowTex,color:0xfff2d8,size:.2,transparent:true,opacity:.6,depthWrite:false}));dust.visible=false;g.add(dust);
@@ -1045,7 +1086,7 @@ function buildPanel(){
         <li id="mB4">세포 속으로 들어가 둘러보기</li></ol></div>
       <div class="box" style="padding:8px"><table class="rt tb"><tr><th>구조</th><th>하는 일</th><th>동물</th><th>식물</th></tr>${NEED.p.map(t=>`<tr><td>${PARTS[t].n}</td><td id="tb_${t}" class="q">?</td><td id="ta_${t}" class="q">?</td><td id="tp_${t}" class="q">?</td></tr>`).join('')}</table></div>
       <div class="box concl" id="cB" hidden><b>핵, 세포질, 마이토콘드리아, 세포막</b>은 두 세포에 모두 있어요. <b>엽록체</b>와 <b>세포벽</b>은 식물 세포에만 있어요. 식물은 엽록체에서 광합성으로 양분을 만들기 때문에 동물처럼 먹이를 먹지 않아도 돼요.</div>
-      <p class="note">마이토콘드리아, 엽록체처럼 특정한 기능을 하는 세포 내 구조물을 세포소기관이라고 해요. 구조를 알아보기 쉽게 색을 입히고, 세포막과 세포벽은 실제보다 두껍게, 세포소기관은 크고 적게 나타냈어요. 핵과 세포소기관은 속이 보이도록 잘라 놓은 모습이에요.</p>`;
+      <p class="note">마이토콘드리아, 엽록체처럼 특정한 기능을 하는 세포 내 구조물을 세포소기관이라고 해요. 구조를 알아보기 쉽게 색을 입히고, 세포막과 세포벽은 실제보다 두껍게, 세포소기관은 크고 적게 나타냈어요. 핵과 세포소기관은 속이 보이도록 잘라 놓은 모습이에요. 두 세포의 핵과 마이토콘드리아 색이 다른 것은 세포를 구별하려고 칠한 것이고, 실제 색이 아니에요.</p>`;
     refreshB();
   }
 }
