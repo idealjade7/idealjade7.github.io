@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -638,7 +638,7 @@ function makeTipper(par,R,H,N,geo,mat,srcF,dstF,sz){
   const src=[...Array(N)].map(srcF).sort((a,b)=>b.y-a.y),dst=[...Array(N)].map(dstF).sort((a,b)=>a.y-b.y),q=[...Array(N)].map(()=>new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(0,6),rnd(0,6),rnd(0,6)))),s=[...Array(N)].map(()=>new V3(1,1,1).multiplyScalar(rnd(sz[0],sz[1]))),kk=new Float32Array(N),m=new THREE.Matrix4(),v=new V3();
   const X={g,I,swirl:0,k:kk};
   X.draw=()=>{g.updateMatrix();for(let i=0;i<N;i++){const k=kk[i];if(k<=0)v.copy(src[i]).applyMatrix4(g.matrix);else if(k<1){const a=X.lip;v.set(lerp(a.x,dst[i].x,k),lerp(a.y,dst[i].y,k*k),lerp(a.z+src[i].z*.35,dst[i].z,k));}else{const d=dst[i],a=X.swirl*(1+(i%5)*.12);v.set(d.x*Math.cos(a)-d.z*Math.sin(a),d.y+Math.abs(a)*.5*(i%3-1),d.x*Math.sin(a)+d.z*Math.cos(a));}m.compose(v,q[i],s[i]);I.setMatrixAt(i,m);}I.instanceMatrix.needsUpdate=true;};
-  X.pour=(sd,p,done)=>{X.lip=new V3(p.x,p.y+H,p.z);fly(g,new V3(p.x+sd*R,p.y,p.z),.7,2,()=>{let n=0;tween(2.6,k=>{const th=2.05*Math.min(1,k*1.35);g.rotation.z=sd*th;const L=lipOf(H,R,th);g.position.x=p.x+sd*L[0];X.lip.set(p.x,p.y+L[1],p.z);for(let i=0;i<N;i++)kk[i]=clamp((k-.26-.54*i/N)/.18,0,1);if(k>n){n+=.07;if(k>.3)tone(rnd(1500,2600),.04,.05,'triangle');}},()=>{kk.fill(1);tween(.4,k=>{g.rotation.z=sd*2.05*(1-k);},done);},t=>t);});};
+  X.pour=(sd,p,done)=>{X.lip=new V3(p.x,p.y+H,p.z);fly(g,new V3(p.x+sd*R,p.y,p.z),.8,5,()=>{let n=0;tween(2.6,k=>{const th=2.05*Math.min(1,k*1.35);g.rotation.z=sd*th;const L=lipOf(H,R,th);g.position.x=p.x+sd*L[0];X.lip.set(p.x,p.y+L[1],p.z);for(let i=0;i<N;i++)kk[i]=clamp((k-.26-.54*i/N)/.18,0,1);if(k>n){n+=.07;if(k>.3)tone(rnd(1500,2600),.04,.05,'triangle');}},()=>{kk.fill(1);tween(.4,k=>{g.rotation.z=sd*2.05*(1-k);},done);},t=>t);});};
   X.reset=()=>{kk.fill(0);X.swirl=0;g.rotation.z=0;};return X;
 }
 /* ---------- 열에너지 화살표 ---------- */
@@ -840,7 +840,8 @@ const watchB=makeWatch(PB),itWb=item(watchB.g,'B',[-4.6,0,8.6],[-6.2,0,18]);
 const zCup=zone(PB,0,5,0,11,10,10),zTuB=zone(PB,0,10,0,8,18,8);
 const tip=(X,it,key,need,msg,sz,hy)=>addPick(X.g,'B',e=>{if(SB.busy||BS[key])return null;it.home=false;return dragFree(X.g,e,{onUp(ev,tap,e0){
   if(!tap&&!chooseDrop(ev,e0,[{rect:zCup}])){it.back();return;}if(need&&!BS[need]){sndNo();it.back();say('먼저 <b>잘게 부순 얼음</b>을 컵에 넣어요.');return;}
-  SB.busy=true;refreshB();X.pour(-1,new V3(-.6,CH+hy,0),()=>{BS[key]=true;it.back(.7,2);SB.busy=false;say(msg,3800);refreshB();});}});},1,new V3(0,sz[1]/2,0),new THREE.CylinderGeometry(sz[0],sz[0],sz[1],14));
+  // 왼쪽에는 스탠드가 있으므로 컵 오른쪽에서 부음
+  SB.busy=true;refreshB();X.pour(1,new V3(.6,CH+hy,0),()=>{BS[key]=true;it.back(.8,6);SB.busy=false;say(msg,3800);refreshB();});}});},1,new V3(0,sz[1]/2,0),new THREE.CylinderGeometry(sz[0],sz[0],sz[1],14));
 tip(iceB,itIc,'ice',null,'이제 <b>소금</b>을 넣어요. 얼음과 소금의 질량비는 <b>3 : 1</b>이에요.',[3.7,6.4],5.4);
 tip(saltB,itSa,'salt','ice','<b>약숟가락</b>을 컵으로 끌어 골고루 섞어요.',[2.4,3.4],3.4);
 addPick(spB,'B',(e,hit)=>{if(SB.busy||BS.mix)return null;upright(itSp,{g:spB,L:11},hit);return dragFree(spB,e,{minY:.4,onUp(ev,tap,e0){

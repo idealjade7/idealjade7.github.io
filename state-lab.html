@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -924,9 +924,21 @@ addPick(cube,'B',e=>{if(BS.busy||BS.n<8||BS.cubeIn||!cubeB.every(m=>m.visible))r
 // 낱개 과자 그릇 두 개
 const bowlB=[1,2].map((ci,q)=>{const g=new THREE.Group(),h=new V3([5.2,15.4][q],0,13.5);g.position.copy(h);GB.add(g);addM(g,plateGeo,pm(['#dfe9ee','#e9e2d2'][q],{roughness:.25,side:THREE.DoubleSide})).position.y=.06;const I=new THREE.InstancedMesh(PGEO,biscuit,8);I.frustumCulled=false;I.castShadow=true;g.add(I);putCk(I,HEAP);const o={g,h,I,ci};
   addPick(g,'B',e=>{if(BS.busy||!I.visible)return null;return dragFree(g,e,{minY:.1,onUp(ev,tap,e0){const t=tap?cupB[BS.filled[ci]?3-ci:ci]:chooseDrop(ev,e0,cupB);if(!t||BS.filled[t.i]||t.i===0){if(t&&t.i===0)say('(가) 컵에는 <b>이쑤시개로 연결한 과자</b>를 넣어요.');fly(g,h,.35,0);return;}
-    // 접시를 컵 위로 옮긴 뒤 하나씩 떨어뜨림
-    BS.busy=true;refreshB();const top=new V3(t.home.x,CUPH+1.4,1);flyOver(g,top,CUPH+4,.9,()=>{const C=t,ps=HEAP.map((p,i)=>new V3(C.home.x+(i%2?1.2:-1.2),C.home.y-CUPH/2+1.6+Math.floor(i/2)*1.1,1+(i%4<2?-1.2:1.2)));
-      const from=HEAP.map(p=>p.clone().add(top));C.I.visible=true;I.visible=false;tween(.55,k=>{putCk(C.I,from.map((p,i)=>{const f=clamp(k*1.6-i*.075,0,1);return new V3(lerp(p.x,ps[i].x,Math.min(1,f*2)),lerp(p.y,ps[i].y,f*f),lerp(p.z,ps[i].z,Math.min(1,f*2)));}));g.rotation.z=.5*Math.sin(Math.PI*k);},()=>{g.rotation.z=0;for(let i=0;i<4;i++)sndPlip();dropIn(C,ps);fly(g,h,.5,3);},t=>t);});}});},1,new V3(0,2,0),new THREE.CylinderGeometry(4.2,4.2,5.4,14));return o;});
+    // 접시를 컵 왼쪽 위로 옮겨 오른쪽 가장자리를 컵 안쪽에 두고 기울이면, 과자가 가장자리를 넘어 하나씩 떨어짐
+    BS.busy=true;refreshB();const C=t,LX=C.home.x-2.6,LY=CUPH+1.9,EX=4.2,EY=.85;
+    const pose=th=>{const c=Math.cos(th),s=Math.sin(th);g.rotation.z=-th;g.position.set(LX-EX*c-EY*s,LY+EX*s-EY*c,1);};
+    const out=(p,th)=>{const c=Math.cos(th),s=Math.sin(th);return new V3(g.position.x+p.x*c+p.y*s,g.position.y-p.x*s+p.y*c,1+p.z);};
+    flyOver(g,new V3(LX-EX,LY-EY,1),CUPH+4,.9,()=>{
+      const ord=HEAP.map((p,i)=>i).sort((a,b)=>HEAP[b].x+HEAP[b].y-HEAP[a].x-HEAP[a].y),rk=[];ord.forEach((i,r)=>rk[i]=r);
+      const ps=rk.map(r=>new V3(C.home.x+(r%2?1.2:-1.2),C.home.y-CUPH/2+1.6+Math.floor(r/2)*1.1,1+(r%4<2?-1.2:1.2)));
+      const leave=[],hit=[];C.I.visible=true;I.visible=false;
+      tween(2,k=>{const th=.95*easeIO(clamp(k/.4,0,1));pose(th);
+        putCk(C.I,HEAP.map((p,i)=>{const f=clamp((k-.16-rk[i]*.075)/.3,0,1),a=Math.min(1,f/.5),e=clamp((f-.5)/.5,0,1);
+          if(!e)return out(new V3(lerp(p.x,EX,a*a),lerp(p.y,EY+CK+.03,a*a),lerp(p.z,p.z*.5,a)),th);
+          if(!leave[i])leave[i]=out(new V3(EX,EY+CK+.03,p.z*.5),th);
+          if(e===1&&!hit[i]){hit[i]=1;sndPlip();}
+          const q=leave[i],x=Math.min(1,e*1.6);return new V3(lerp(q.x,ps[i].x,x)+.6*Math.sin(Math.PI*x),lerp(q.y,ps[i].y,e*e),lerp(q.z,ps[i].z,x));}));
+      },()=>{dropIn(C,ps);tween(.35,k=>pose(.95*(1-k)),()=>fly(g,h,.6,4));},t=>t);});}});},1,new V3(0,2,0),new THREE.CylinderGeometry(4.2,4.2,5.4,14));return o;});
 // 이름표
 const TORD=[1,2,0];
 const tags=TORD.map((st,q)=>{const g=new THREE.Group(),h=new V3([-16,-7,2][q],1.6,13.5);g.position.copy(h);GB.add(g);g.visible=false;const tx=canvasTex(384,160,(c,w,H)=>{c.fillStyle=['#ffd9a0','#a9dcff','#ffb5cf'][st];c.fillRect(0,0,w,H);c.fillStyle='#1b1c1e';c.textAlign='center';c.textBaseline='middle';c.font='700 104px '+KF;c.fillText(STN[st],w/2,H/2+6);});

@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -779,7 +779,6 @@ const BK={};
   const g=new THREE.Group();g.position.set(x,0,14.5);GB.add(g);
   addM(g,lathe([[0,0],[3.2,0],[3.4,.3],[3.4,7.6],[3.7,8],[3.5,8],[3.25,7.6],[3.25,.4],[0,.3]]),M.glass);
   const wg=new THREE.CylinderGeometry(3.22,3.22,1,40);wg.translate(0,.5,0);const w=addM(g,wg,liq(c,.55),0,.35,0);w.scale.y=5.6;const cut=new THREE.Plane(new V3(0,-1,0),1e4);w.material.clippingPlanes=[cut];w.material.side=THREE.DoubleSide;
-  const band=addM(g,new THREE.CylinderGeometry(3.45,3.45,1.3,40,1,true),pm(k==='hot'?'#d8502e':'#2f7fc9',{side:THREE.DoubleSide,roughness:.5}),0,2.4,0);band.castShadow=true;
   const st=addM(GB,new THREE.CylinderGeometry(.28,.2,1,14),liq(c,.75),0,0,0);st.visible=false;
   BK[k]={g,w,st,cut,fill:5.6,home:g.position.clone(),n,c,lab:anchor(g,0,9.4,0),steam:k==='hot'?makeSteam(GB,x,6,14.5,4,4,5):null};
   addPick(g,'B',e=>{if(BS.busy)return null;return dragFree(g,e,{onUp(ev,tap,e0){
@@ -1236,6 +1235,5 @@ window.__app={AS,BS,CS,DS,ALL,solved,QUIZ,scene,camera,controls,renderer,labels,
   tick(n,dt){for(let i=0;i<n;i++)step1(dt||1/60);},get tab(){return tab;}};
 })();
 </script>
-
 </body>
 </html>
