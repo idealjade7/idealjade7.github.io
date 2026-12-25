@@ -361,8 +361,8 @@ sim('simL',({o,dis})=>{let p=0;const S={};
   S.get=()=>''+(+p.toFixed(3));S.set=(s,x)=>{p=x?+s:near(p,+s,.35)};
   S.act=a=>{if(a==='reset')p=0;if(a==='go'&&!p)p=.001};
   S.ui=()=>{dis('go',p>0);o('w',p<.02?'없음':'찬물');o('f',p<.62?'차갑다':p<1?'데워지는 중':'따뜻하다');
-    o('m',!p?'불도 전기도 없는 도시락에 찬물을 부으면 음식은 어떻게 될까요?':p<.4?'산화 칼슘이 들어 있는 바닥에 찬물을 붓고 있어요.':p<1?'산화 칼슘과 물이 반응하고 있어요.':'산화 칼슘과 물이 반응할 때 <b>열에너지를 방출</b>해서 음식이 따뜻해졌어요.')};
-  S.draw=(g,dt,t)=>{if(p&&p<1){p=Math.min(1,p+dt/7);if(p>=1&&!S.quiet)cel('도시락이 따뜻해졌어요')}const w=cl(p/.4),r=ez(cl((p-.4)/.45));
+    o('m',!p?'불도 전기도 없는 도시락에 찬물을 부으면 음식은 어떻게 될까요?':p<.43?'산화 칼슘이 들어 있는 바닥에 찬물을 붓고 있어요.':p<1?'산화 칼슘과 물이 반응하고 있어요.':'산화 칼슘과 물이 반응할 때 <b>열에너지를 방출</b>해서 음식이 따뜻해졌어요.')};
+  S.draw=(g,dt,t)=>{if(p&&p<1){p=Math.min(1,p+dt/7);if(p>=1&&!S.quiet)cel('도시락이 따뜻해졌어요')}const w=cl((p-.09)/.31),r=ez(cl((p-.42)/.43));
     room(g,585);shadow(g,430,622,330,22);
     /* 바깥 용기(속이 보이는 단면) */
     g.fillStyle='#5b4a42';g.beginPath();g.moveTo(130,270);g.lineTo(730,270);g.lineTo(690,618);g.lineTo(170,618);g.closePath();g.fill();
@@ -375,14 +375,18 @@ sim('simL',({o,dis})=>{let p=0;const S={};
     g.fillStyle='#f3f3ef';g.strokeStyle='#a9a79d';g.lineWidth=3;rr(g,232,556,396,40,12);g.fill();g.stroke();txt(g,'산화 칼슘',430,585,25,'#5a5648','center','900');
     if(r>0){const m=(t*30)%16;[270,350,430,510,590].forEach(x=>heat(g,x,546-m*.5,-Math.PI/2,70,r))}
     /* 음식 그릇 */
-    g.fillStyle='#d98a3a';g.beginPath();g.moveTo(150,300);g.lineTo(710,300);g.lineTo(668,446);g.lineTo(192,446);g.closePath();g.fill();g.fillStyle='#f3b264';rr(g,136,286,588,24,8);g.fill();
-    g.save();g.beginPath();g.rect(150,180,560,112);g.clip();g.fillStyle='#fff';g.strokeStyle='#d8d8d0';g.lineWidth=2;for(let i=0;i<46;i++){const x=186+(i*53%230),y=292-Math.abs(Math.sin(i*2.1))*44*(1-Math.abs((x-300)/160));g.beginPath();g.ellipse(x,y,15,10,i,0,TAU);g.fill();g.stroke()}
-    [['#c94b2f',470,268],['#8b4a24',520,262],['#c94b2f',500,284],['#5d9c3c',592,266],['#7bb84d',624,274],['#5d9c3c',650,284],['#f0b432',566,284],['#8b4a24',455,288]].forEach(([c,x,y])=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,30,20,0,0,TAU);g.fill()});g.restore();
-    const f=cl((p-.55)/.3);if(f>0)[230,310,390,500,580,650].forEach((x,i)=>steam(g,x,226-(t*14+i*9)%24,t,f,i));
-    /* 물 붓기 */
-    if(p>0&&w<1){g.fillStyle='rgba(95,180,235,.85)';g.fillRect(716,150,14,60);g.beginPath();g.moveTo(716,205);g.quadraticCurveTo(706,250,690,600);g.lineTo(702,600);g.quadraticCurveTo(724,250,730,205);g.closePath();g.fill()}
-    if(w<1){g.save();g.translate(770,120);g.rotate(p>0?-.9:0);g.fillStyle='rgba(255,255,255,.8)';g.strokeStyle='#8ea3b4';g.lineWidth=4;rr(g,-42,-56,84,112,10);g.fill();g.fillStyle='#8fcdf0';const q=62*(1-w);rr(g,-38,52-q,76,q,6);g.fill();rr(g,-42,-56,84,112,10);g.stroke();g.restore();if(!p)txt(g,'찬물',770,212,25,INK,'center','900')}
-    if(r>0)txt(g,'열에너지 방출',430,414,31,'#fff','center','900');else txt(g,'음식 그릇',430,392,26,'#fff','center','800')};return S});
+    g.fillStyle='#d98a3a';g.beginPath();g.moveTo(150,300);g.lineTo(638,300);g.lineTo(600,446);g.lineTo(192,446);g.closePath();g.fill();g.fillStyle='#f3b264';rr(g,136,286,512,24,8);g.fill();
+    g.save();g.beginPath();g.rect(150,180,488,112);g.clip();g.fillStyle='#fff';g.strokeStyle='#d8d8d0';g.lineWidth=2;for(let i=0;i<46;i++){const x=186+(i*53%230),y=292-Math.abs(Math.sin(i*2.1))*44*(1-Math.abs((x-300)/160));g.beginPath();g.ellipse(x,y,15,10,i,0,TAU);g.fill();g.stroke()}
+    [['#c94b2f',470,268],['#8b4a24',520,262],['#c94b2f',500,284],['#5d9c3c',592,266],['#7bb84d',624,274],['#5d9c3c',650,284],['#f0b432',566,284],['#8b4a24',455,288]].forEach(([c,x,y])=>{g.fillStyle=c;g.beginPath();g.ellipse(448+(x-455)*.79,y,29,20,0,0,TAU);g.fill()});g.restore();
+    const f=cl((p-.55)/.3);if(f>0)[220,290,360,450,525,595].forEach((x,i)=>steam(g,x,226-(t*14+i*9)%24,t,f,i));
+    /* 물 붓기: 컵을 기울이면 입구에서 나온 물이 그릇 옆 틈으로 떨어져요 */
+    const LX=674,LY=172,sf=602-lv,k=ez(cl(p/.08))*(1-ez(cl((p-.43)/.08))),an=w<=0?-.872*k:w<1?-mix(.872,1.57,w):-1.57*k;
+    const h0=ez(cl((p-.085)/.03)),t0=cl((p-.4)/.025);if(h0>0&&t0<1){const y0=mix(LY-2,sf,t0*t0),y1=mix(LY,sf,h0);g.fillStyle='rgba(95,180,235,.88)';g.beginPath();if(t0>0){g.rect(658,y0,10,Math.max(0,y1-y0))}else{g.moveTo(LX+8,LY-9);g.quadraticCurveTo(657,LY-6,657,LY+34);g.lineTo(658,Math.max(y1,LY+34));g.lineTo(668,Math.max(y1,LY+34));g.lineTo(670,LY+36);g.quadraticCurveTo(670,LY+6,LX+8,LY+3);g.closePath()}g.fill();
+      if(h0>=1){g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;const q=(t*3)%1;g.beginPath();g.ellipse(656,sf+1,8+q*9,2+q*2,0,0,TAU);g.stroke();g.fillStyle='rgba(95,180,235,.9)';for(let i=0;i<4;i++){const u=(t*2.6+i*.25)%1;g.beginPath();g.arc(662+(i-2.2)*9*u,sf-26*u*(1-u)*(2+i%2),3,0,TAU);g.fill()}}}
+    {const c=Math.cos(an),n=Math.sin(an),cx=mix(770,LX+42*c-56*n,k),cy=mix(112,LY+42*n+56*c,k),ly=cy-42*n-56*c;g.save();g.translate(cx,cy);g.rotate(an);const cup=()=>{g.beginPath();g.moveTo(-42,-56);g.lineTo(-42,46);g.quadraticCurveTo(-42,56,-32,56);g.lineTo(32,56);g.quadraticCurveTo(42,56,42,46);g.lineTo(42,-56)};cup();g.fillStyle='rgba(255,255,255,.75)';g.fill();
+      if(w<1){g.save();cup();g.clip();g.rotate(-an);g.translate(-cx,-cy);/* 수면은 늘 수평 */const top=Math.max(ly,w>0?ly:cy-6*c);g.fillStyle='#8fcdf0';g.fillRect(cx-90,top,180,180);g.fillStyle='rgba(255,255,255,.8)';g.fillRect(cx-90,top,180,3);g.restore()}
+      cup();g.strokeStyle='#8ea3b4';g.lineWidth=4;g.lineJoin='round';g.stroke();g.restore();if(!p)txt(g,'찬물',770,204,25,INK,'center','900')}
+    if(r>0)txt(g,'열에너지 방출',396,414,31,'#fff','center','900');else txt(g,'음식 그릇',396,392,26,'#fff','center','800')};return S});
 
 /* ───── 조사 사례: 빵 굽기·화력 발전소·운동 ───── */
 sim('simR',({o,dis,btn})=>{const S={},R=[
