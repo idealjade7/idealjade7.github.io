@@ -416,6 +416,18 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 const sm=(t,a,b)=>ease(clamp((t-a)/(b-a),0,1));
 const stage=$('#stage'), canvas=$('#gl');
+/* 밝은 곳이 형광색으로 날아가지 않게, 색조를 지키며 부드럽게 눌러 줌 */
+['standard','physical','lambert'].forEach(k=>{const L=THREE.ShaderLib[k];L.fragmentShader=L.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=max(gl_FragColor.rgb,vec3(0.));float m=max(c.r,max(c.g,c.b));if(m>.58){float s=.58+.42*(1.-exp(-(m-.58)/.62));c*=s/m;c=mix(c,vec3(s),smoothstep(1.1,3.2,m)*.55);gl_FragColor.rgb=c;}}`);});
+/* 부드러운 무늬를 만드는 잡음(가로세로로 이어짐) */
+function vnoise(seed){const P=new Uint8Array(512),F=new Float32Array(256);let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<256;i++){P[i]=i;F[i]=r()}for(let i=255;i>0;i--){const j=(r()*(i+1))|0,t=P[i];P[i]=P[j];P[j]=t}for(let i=0;i<256;i++)P[i+256]=P[i];
+  const n=(x,y,p)=>{let xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi,x0=((xi%p)+p)%p,x1=(x0+1)%p,y0=((yi%p)+p)%p,y1=(y0+1)%p,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),h=(a,b)=>F[P[(P[a&255]+b)&255]],a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+  n.f=(x,y,o)=>{let t=0,a=.5,k=1;for(let i=0;i<(o||5);i++){t+=a*n(x*k+i*17.3,y*k+i*9.1,256);k*=2.03;a*=.5}return t};return n}
+function pix(w,h,f){return cnv(w,h,(g,W,H)=>{const im=g.createImageData(W,H),d=im.data,o=[0,0,0,255];for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){o[3]=255;f(x/W,y/H,o);d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2];d[i+3]=o[3]}g.putImageData(im,0,0)})}
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+/* 결이 곧은 원목 판자 */
+function plankTex(rx,ry,K,base,rng0){const N=vnoise(23),t=pix(1024,512,(u,v,o)=>{const k=Math.floor(v*K),pv=v*K-k,tone=[.1,.46,.24,.62,.02,.36,.54,.18][k%8],w=N(u*3+k*11,v*14,256),br=N(u*2+k*7,v*36,256),fi=N(u*9+k*5,v*260,256),po=N(u*30+k*3,v*420,256),ri=.5+.5*Math.sin((pv*4+w*2.4)*6.283);
+    let q=tone*.42+br*.26+ri*ri*.2+fi*.26;if(po>.8)q+=(po-.8)*1.1;const e=Math.min(pv,1-pv)*512/K,s=e<1?.5:e<3?.82:1;o[0]=(base[0]-q*62)*s;o[1]=(base[1]-q*54)*s;o[2]=(base[2]-q*42)*s});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const scene=new THREE.Scene();
@@ -580,16 +592,16 @@ scene.add(GX.g);
   const WARM=[hex('#ffd59a'),hex('#ffc27a'),hex('#ffe6c4'),hex('#ffb066')], BLUE=[hex('#9fc0ff'),hex('#c6d8ff'),hex('#e8efff'),hex('#7fa6ff')];
   const pick=a=>a[Math.floor(R()*a.length)];
   // 중앙 팽대부
-  for(let i=0;i<14000;i++){const p=new V(gs()*1.05,gs()*1.25,gs()*1.05);if(p.length()>3.9)continue;const b=1-Math.min(1,p.length()/3.4);push(p,mixc(pick(WARM),[1,1,1],.15*b),.085+.05*b)}
+  for(let i=0;i<14000;i++){const p=new V(gs()*.82,gs()*.8,gs()*.82);if(p.length()>3.2)continue;const b=1-Math.min(1,p.length()/2.6);push(p,mixc(pick(WARM),[1,.8,.52],.5).map(v=>v*(.12+.07*b)),.075+.03*b)}
   // 막대 구조
-  for(let i=0;i<15000;i++){const u=(R()*2-1)*BAR_L,tp=1-Math.abs(u)/BAR_L*.55,p=BAR_U.clone().multiplyScalar(u).addScaledVector(BAR_V,gs()*.48*tp);p.y=gs()*.8*tp;push(p,pick(WARM),.08)}
+  for(let i=0;i<15000;i++){const u=(R()*2-1)*BAR_L,tp=1-Math.abs(u)/BAR_L*.55,p=BAR_U.clone().multiplyScalar(u).addScaledVector(BAR_V,gs()*.4*tp);p.y=gs()*.42*tp;push(p,mixc(pick(WARM),[1,.74,.42],.35).map(v=>v*.19),.075)}
   // 은하 원반(나선팔 사이)
   for(let i=0;i<24000;i++){let r=-3.6*Math.log(1-R()*.985);if(r<2.6||r>RMAX)continue;const f=R()*Math.PI*2,p=pos(r,f,gs()*(.45+.07*r));push(p,mixc(pick(WARM),[.95,.95,1],.5),.07)}
   // 두꺼운 원반(옆에서 볼 때 부피감)
   for(let i=0;i<9000;i++){let r=-4.2*Math.log(1-R()*.98);if(r<2.2||r>RMAX)continue;const f=R()*Math.PI*2;push(pos(r,f,gs()*(1.2+.07*r)),mixc(pick(WARM),[.9,.9,.9],.3).map(v=>v*.75),.065)}
   // 은은한 빛 안개: 원반과 팽대부를 감싸는 흐린 빛
   for(let i=0;i<3200;i++){let r=-4*Math.log(1-R()*.97);if(r>RMAX)continue;const f=R()*Math.PI*2;push(pos(r,f,gs()*(.9+.07*r)),[.05,.047,.045],.9)}
-  for(let i=0;i<1600;i++){push(new V(gs()*1.4,gs()*1.4,gs()*1.4),[.1,.075,.045],1.0)}
+  for(let i=0;i<1600;i++){push(new V(gs()*1.1,gs()*.95,gs()*1.1),[.02,.0135,.007],1.0)}
   // 나선팔: 젊고 파란 별 + 붉은 성운(HII 영역) + 안쪽 가장자리의 성간 티끌
   ARMS.forEach(a=>{
     const N=a.major?15000:9500;
@@ -618,11 +630,11 @@ scene.add(GX.g);
       for(let y=0;y<N;y++)for(let x=0;x<N;x++){let r0=0,g0=0,b0=0;for(let k=-r;k<=r;k++){const yy=Math.max(0,Math.min(N-1,y+k)),o=(yy*N+x)*3;r0+=t[o];g0+=t[o+1];b0+=t[o+2]}const o=(y*N+x)*3,q=(2*r+1)*(2*r+1);a[o]=r0/q;a[o+1]=g0/q;a[o+2]=b0/q}};
     blur(A3,3);blur(A3,3);
     let mx=0;for(let i=0;i<A3.length;i++)mx=Math.max(mx,A3[i]);const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N);
-    for(let i=0;i<N*N;i++){const x=(i%N+.5)/N*2*E-E,z=(Math.floor(i/N)+.5)/N*2*E-E,rr=Math.hypot(x,z),mk=clamp((16.3-rr)/3,0,1);for(let k=0;k<3;k++)im.data[i*4+k]=255*mk*(1-Math.exp(-A3[i*3+k]/mx*9))}
+    for(let i=0;i<N*N;i++){const x=(i%N+.5)/N*2*E-E,z=(Math.floor(i/N)+.5)/N*2*E-E,rr=Math.hypot(x,z),mk=clamp((16.3-rr)/3,0,1);for(let k=0;k<3;k++)im.data[i*4+k]=255*mk*(1-Math.exp(-A3[i*3+k]/mx*4.2))*.85}
     for(let i=0;i<N*N;i++)im.data[i*4+3]=255;g.putImageData(im,0,0);
     const tex=new THREE.CanvasTexture(c);GX.glow=new THREE.Mesh(new THREE.PlaneGeometry(2*E,2*E),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
     GX.glow.rotation.x=-Math.PI/2;GX.glow.renderOrder=0;GX.g.add(GX.glow)})();
-  const cg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,225,170,.9)','rgba(255,180,90,0)'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:.55}));cg.scale.set(7.5,7.5,1);cg.renderOrder=0;GX.core=cg;GX.g.add(cg);
+  const cg=new THREE.Sprite(new THREE.SpriteMaterial({map:cnv(128,128,(g)=>{const q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(255,214,150,.75)');q.addColorStop(.18,'rgba(255,196,120,.34)');q.addColorStop(.5,'rgba(255,170,90,.09)');q.addColorStop(1,'rgba(255,150,70,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:.55}));cg.scale.set(7.5,7.5,1);cg.renderOrder=0;GX.core=cg;GX.g.add(cg);
   GX.stars=makePoints(S,starMat({max:22,gain:1.25}));GX.stars.renderOrder=1;
   GX.dust=makePoints(D,starMat({dark:true,max:40,op:.13}));GX.dust.renderOrder=2;
   GX.g.add(GX.stars,GX.dust);
@@ -985,6 +997,22 @@ function segSet(sel,key,val){$$(sel+' button').forEach(b=>b.setAttribute('aria-p
 /* =====================================================
    ④ 우리은하를 구성하는 천체: 성단과 성운
    ===================================================== */
+/* 성운 그림: 실제 사진의 모습을 본떠 잡음으로 그림(장미 성운, M78, 말머리성운) */
+const NEB=(()=>{const N=vnoise(63),S=512,dots=(t,n,f,seed)=>{const g=t.image.getContext('2d'),r=rng(seed);for(let i=0;i<n;i++){const [x,y,s,c]=f(r,i);const q=g.createRadialGradient(x,y,0,x,y,s*3);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.22,'rgba('+c+',.8)');q.addColorStop(1,'rgba('+c+',0)');g.fillStyle=q;g.fillRect(x-s*3,y-s*3,s*6,s*6)}t.needsUpdate=true;return t};
+  const spr=(t,add)=>{const g=new THREE.Group(),s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));s.scale.setScalar(2.75);s.renderOrder=2;g.add(s);return g};
+  return {
+    em(){const t=pix(S,S,(u,v,o)=>{const x=u*2-1,y=v*2-1,w=N.f(x*2.2+20,y*2.2+20,4)-.48,w2=N.f(x*2.2+50,y*2.2+9,4)-.48,X=x+w*.42,Y=y+w2*.42,r=Math.hypot(X,Y),f=N.f(X*4.5+30,Y*4.5+30,6),rg=1-Math.abs(2*N.f(X*5+70,Y*5+3,5)-.97),ring=Math.exp(-Math.pow((r-.45)/.25,2)),cav=sstep(.02,.42,r),e=1-sstep(.42,.97,Math.hypot(x,y)+(f-.5)*.55)*(1-sstep(.8,.99,Math.max(Math.abs(x),Math.abs(y))));
+        let d=(ring*(.45+1.1*f)+.22*Math.exp(-r*r*3))*(.25+.75*cav)*e;d*=1-.42*sstep(.78,1,rg)*ring;const h=sstep(.55,1.05,d);o[0]=255*Math.min(1,d*1.12);o[1]=255*(d*.2+h*.34);o[2]=255*(d*.27+h*.3)});
+      dots(t,150,r=>{const a=r()*6.28,d=Math.sqrt(r())*235;return[256+Math.cos(a)*d,256+Math.sin(a)*d,.5+r()*.9,'255,226,214']},4);return spr(dots(t,13,(r,i)=>{const a=i*2.4,d=8+i*4.6;return[256+Math.cos(a)*d,256+Math.sin(a)*d,1.8+r()*1.7,'190,212,255']},5),true)},
+    re(){const L=[[-.1,-.1,1],[.2,.16,.72]],t=pix(S,S,(u,v,o)=>{const x=u*2-1,y=v*2-1,w=N.f(x*2+11,y*2+31,4)-.48,w2=N.f(x*2+60,y*2+21,4)-.48,X=x+w*.55,Y=y+w2*.55,f=N.f(X*4+30,Y*4+30,6),rg=1-Math.abs(2*N.f(X*3.2+80,Y*3.2+13,5)-.97),e=1-sstep(.4,.97,Math.hypot(x,y)+(f-.5)*.6);let b=0;L.forEach(l=>{const d=Math.hypot(X-l[0],Y-l[1]);b+=l[2]/(1+Math.pow(d/.26,2))});
+        let d=b*(.28+1.15*f)*e;d*=1-.4*sstep(.74,1,rg);const h=sstep(.6,1.25,d);o[0]=255*(d*.26+h*.5);o[1]=255*(d*.47+h*.42);o[2]=255*Math.min(1,d*1.02)});
+      dots(t,110,r=>{const a=r()*6.28,d=Math.sqrt(r())*235;return[256+Math.cos(a)*d,256+Math.sin(a)*d,.5+r()*.9,'214,226,255']},8);return spr(dots(t,2,(r,i)=>[256+L[i][0]*256,256+L[i][1]*256,i?6:8,'190,214,255'],9),true)},
+    dk(){const m=document.createElement('canvas');m.width=m.height=S;const c=m.getContext('2d');c.filter='blur(5px)';c.fillStyle='#fff';c.beginPath();[[-.1,.8],[.2,.79],[.34,.74],[.405,.62],[.41,.5],[.375,.4],[.385,.31],[.43,.245],[.49,.2],[.51,.165],[.535,.205],[.585,.225],[.64,.285],[.715,.335],[.755,.385],[.745,.44],[.69,.46],[.625,.445],[.585,.475],[.58,.55],[.605,.66],[.68,.745],[.82,.78],[1.1,.8],[1.1,1.1],[-.1,1.1]].forEach((p,i)=>i?c.lineTo(p[0]*S,p[1]*S):c.moveTo(p[0]*S,p[1]*S));c.fill();const M=c.getImageData(0,0,S,S).data;
+      const msk=(u,v)=>{const x=Math.max(0,Math.min(S-1,(u*S)|0)),y=Math.max(0,Math.min(S-1,(v*S)|0));return M[(y*S+x)*4+3]/255},at=(u,v)=>msk(u+(N.f(u*9+20,v*9+20,4)-.47)*.075,v+(N.f(u*9+50,v*9+5,4)-.47)*.075);
+      const t=pix(S,S,(u,v,o)=>{const x=u*2-1,y=v*2-1,s=at(u,v),f=N.f(u*3+N.f(u*4,v*4,3)*1.2+9,v*1.6+5,5),st=N.f(u*26+f*3,v*3+7,3),b=(.34+.62*f)*(.72+.42*st)*(1.05-.35*Math.abs(v-.45)),rim=Math.max(0,s-msk(u,v+.02))*.0,d=N.f(u*7+3,v*7+33,5);
+        o[0]=(222*b)*(1-s)+(20+34*d)*s;o[1]=(66*b)*(1-s)+(13+18*d)*s;o[2]=(74*b)*(1-s)+(14+17*d)*s;o[3]=255*(1-sstep(.4,.97,Math.hypot(x,y)+(N.f(u*5+60,v*5+44,5)-.48)*.75))*(1-sstep(.8,.99,Math.max(Math.abs(x),Math.abs(y))))});
+      return spr(dots(t,120,r=>{let x,y,k=0;do{const a=r()*6.28,d=Math.sqrt(r())*205;x=256+Math.cos(a)*d;y=256+Math.sin(a)*d}while(at(x/S,y/S)>.1&&++k<30);return[x,y,.5+r()*1.1,'255,228,214']},21))}
+  }})();
 const D={g:new THREE.Group(),mode:'obj',done:new Set()};
 scene.add(D.g);
 const KINDS={
@@ -992,7 +1020,7 @@ const KINDS={
   oc:{n:'산개 성단',c:'#a9c6ff',m:'수십~수만 개의 별이 <b>비교적 엉성하게</b> 모여 있어요. 주로 <b>젊고 파란 별</b>로 이루어져 있고, <b>나선팔(은하 원반)</b>에 분포해요. (예: 플레이아데스 성단)'},
   em:{n:'방출 성운',c:'#ff7a9a',m:'주변의 뜨거운 별에서 에너지를 받아 <b>온도가 높아진 성간 기체가 스스로 빛을 내요</b>. 주로 <b>붉은색</b>으로 보여요. (예: 장미 성운, 오리온 대성운)'},
   re:{n:'반사 성운',c:'#7fb2ff',m:'성간 티끌이 <b>주변 별빛을 반사</b>해서 주로 <b>파란색</b>으로 보여요. 성운 자체의 색이 아니라 반사된 빛의 색이에요. (예: M78)'},
-  dk:{n:'암흑 성운',c:'#c9c3d8',m:'성간 물질이 <b>뒤에서 오는 별빛을 가려서</b> 어둡게 보여요. 별이 없는 것이 아니에요. (예: 말머리성운, 바너드 68)'}
+  dk:{n:'암흑 성운',c:'#c9c3d8',m:'성간 물질이 <b>뒤에서 오는 별빛을 가려서</b> 어둡게 보여요. 별이 없는 것이 아니에요. 이 그림은 뒤쪽 붉은 성운의 빛을 가린 말머리성운이에요. (예: 말머리성운, 바너드 68)'}
 };
 const KORD=['gc','oc','em','re','dk'];
 const NUMS=['①','②','③','④','⑤'];
@@ -1010,24 +1038,7 @@ const SLOTS=[new V(-3.5,1.35,0),new V(0,1.35,0),new V(3.5,1.35,0),new V(-1.75,-1
     // 희미한 푸른 빛(티끌)
     const H=[];for(let i=0;i<50;i++){const d=new V(g2()*.5,g2()*.4,g2()*.5);H.push(d.x,d.y,d.z,.08,.2,.6,.5)}
     g.add(makePoints(H,starMat({max:80,op:.4})));return g};
-  mk.em=()=>{const g=new THREE.Group(),H=[];
-    for(let i=0;i<1500;i++){const d=new V(g2(),g2(),g2()).normalize(),r=.55+.38*Math.abs(g2())*.6;d.multiplyScalar(r);d.y*=.9;
-      const c=R2()<.75?[.9,.16,.3]:[.95,.35,.55];H.push(d.x,d.y,d.z,c[0]*.5,c[1]*.5,c[2]*.5,.22+R2()*.25)}
-    g.add(makePoints(H,starMat({max:120,op:.6})));
-    const S=[];for(let i=0;i<14;i++){const d=new V(g2()*.22,g2()*.22,g2()*.22);S.push(d.x,d.y,d.z,.8,.88,1,.13)}
-    g.add(makePoints(S,starMat({max:20})));return g};
-  mk.re=()=>{const g=new THREE.Group(),H=[];
-    for(let i=0;i<900;i++){const d=new V(g2()*.55+.25,g2()*.6,g2()*.45);const r=d.distanceTo(new V(0,.05,0)),b=Math.exp(-r*1.6);
-      H.push(d.x,d.y,d.z,.2*b,.42*b,.95*b,.25+R2()*.3)}
-    g.add(makePoints(H,starMat({max:120,op:.75})));
-    const S=[0,.05,0,1,1,1,.26, .5,-.35,.1,.85,.9,1,.14];g.add(makePoints(S,starMat({max:34})));
-    const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(235,245,255,1)','rgba(120,170,255,0)'),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));fl.scale.setScalar(.7);fl.position.set(0,.05,0);g.add(fl);return g};
-  mk.dk=()=>{const g=new THREE.Group(),S=[],K=[];
-    for(let i=0;i<2600;i++){const a=R2()*Math.PI*2,r=1.25*Math.sqrt(R2());if(R2()>Math.exp(-Math.pow(r/1.0,4)))continue;const c=R2()<.5?[.95,.9,.85]:[.8,.86,1];S.push(Math.cos(a)*r,Math.sin(a)*r,-.5,c[0],c[1],c[2],.03+R2()*.03)}
-    g.add(makePoints(S,starMat({max:8})));
-    for(let i=0;i<1400;i++){const r=Math.abs(g2())*.3,a=R2()*Math.PI*2;K.push(Math.cos(a)*r*1.05+.04,Math.sin(a)*r*.95,0,.012,.01,.016,.2+R2()*.12)}
-    const dk=makePoints(K,starMat({dark:true,max:120,op:.5}));dk.renderOrder=3;g.add(dk);
-    const F=[];for(let i=0;i<9;i++)F.push((R2()*2-1)*.95,(R2()*2-1)*.85,.3,.95,.95,1,.055);g.add(makePoints(F,starMat({max:10})));return g};
+  mk.em=NEB.em;mk.re=NEB.re;mk.dk=NEB.dk;
   D.obj={};
   KORD.forEach(k=>{const w=new THREE.Group(),inner=mk[k]();w.add(inner);
     const h=hitSphere(1.25);h.userData={tap:()=>D.tapObj(k)};w.add(h);

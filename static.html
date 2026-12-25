@@ -444,6 +444,18 @@ const stage=$('#stage'), canvas=$('#gl');
     }
   };
 });
+/* 밝은 곳이 형광색으로 날아가지 않게, 색조를 지키며 부드럽게 눌러 줌 */
+['standard','physical','lambert'].forEach(k=>{const L=THREE.ShaderLib[k];L.fragmentShader=L.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=max(gl_FragColor.rgb,vec3(0.));float m=max(c.r,max(c.g,c.b));if(m>.58){float s=.58+.42*(1.-exp(-(m-.58)/.62));c*=s/m;c=mix(c,vec3(s),smoothstep(1.1,3.2,m)*.55);gl_FragColor.rgb=c;}}`);});
+/* 부드러운 무늬를 만드는 잡음(가로세로로 이어짐) */
+function vnoise(seed){const P=new Uint8Array(512),F=new Float32Array(256);let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<256;i++){P[i]=i;F[i]=r()}for(let i=255;i>0;i--){const j=(r()*(i+1))|0,t=P[i];P[i]=P[j];P[j]=t}for(let i=0;i<256;i++)P[i+256]=P[i];
+  const n=(x,y,p)=>{let xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi,x0=((xi%p)+p)%p,x1=(x0+1)%p,y0=((yi%p)+p)%p,y1=(y0+1)%p,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),h=(a,b)=>F[P[(P[a&255]+b)&255]],a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+  n.f=(x,y,o)=>{let t=0,a=.5,k=1;for(let i=0;i<(o||5);i++){t+=a*n(x*k+i*17.3,y*k+i*9.1,256);k*=2.03;a*=.5}return t};return n}
+function pix(w,h,f){return cnv(w,h,(g,W,H)=>{const im=g.createImageData(W,H),d=im.data,o=[0,0,0,255];for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){o[3]=255;f(x/W,y/H,o);d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2];d[i+3]=o[3]}g.putImageData(im,0,0)})}
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+/* 결이 곧은 원목 판자 */
+function plankTex(rx,ry,K,base,rng0){const N=vnoise(23),t=pix(1024,512,(u,v,o)=>{const k=Math.floor(v*K),pv=v*K-k,tone=[.1,.46,.24,.62,.02,.36,.54,.18][k%8],w=N(u*3+k*11,v*14,256),br=N(u*2+k*7,v*36,256),fi=N(u*9+k*5,v*260,256),po=N(u*30+k*3,v*420,256),ri=.5+.5*Math.sin((pv*4+w*2.4)*6.283);
+    let q=tone*.42+br*.26+ri*ri*.2+fi*.26;if(po>.8)q+=(po-.8)*1.1;const e=Math.min(pv,1-pv)*512/K,s=e<1?.5:e<3?.82:1;o[0]=(base[0]-q*62)*s;o[1]=(base[1]-q*54)*s;o[2]=(base[2]-q*42)*s});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const scene=new THREE.Scene();
@@ -567,7 +579,7 @@ function line(a,b,col,op){const g=new THREE.BufferGeometry().setFromPoints([a,b]
 function dashed(a,b,col,ds){const l=line(a,b,col);l.material=new THREE.LineDashedMaterial({color:col,dashSize:ds||.2,gapSize:ds||.2,transparent:true,depthWrite:false});l.computeLineDistances();const f=l.userData.set;l.userData.set=(p,q)=>{f(p,q);l.computeLineDistances()};return l}
 function segSet(sel,key,val){$$(sel+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]===val))}
 function line(a,b,col,op){const g=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op===undefined?1:op,depthWrite:false}));l.userData.set=(p,q)=>{const at=g.attributes.position;at.setXYZ(0,p.x,p.y,p.z);at.setXYZ(1,q.x,q.y,q.z);at.needsUpdate=true;g.computeBoundingSphere()};return l}
-const LAB=cnv(512,512,(g,W,H)=>{const gr=g.createRadialGradient(W/2,H*.4,0,W/2,H*.45,W*.75);gr.addColorStop(0,'#1d2740');gr.addColorStop(1,'#070a14');g.fillStyle=gr;g.fillRect(0,0,W,H)});
+const LAB=cnv(512,512,(g,W,H)=>{const gr=g.createRadialGradient(W/2,H*.4,0,W/2,H*.45,W*.75);gr.addColorStop(0,'#46566f');gr.addColorStop(.55,'#2b384f');gr.addColorStop(1,'#141b2a');g.fillStyle=gr;g.fillRect(0,0,W,H)});
 scene.background=LAB;
 
 /* ---------- 전하 표시: 전자(−)와 (+)전하 ---------- */
@@ -613,10 +625,8 @@ scene.children.filter(o=>o.isHemisphereLight).forEach(h=>h.intensity=.45);
 function canvasTex(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);t.anisotropy=8;return t}
 const R2=rng(7);
 /* 나무 책상 */
-const WOOD=canvasTex(1024,512,(g,W,H)=>{g.fillStyle='#8b5a33';g.fillRect(0,0,W,H);
-  for(let i=0;i<220;i++){const y=R2()*H,a=4+R2()*14,f=.004+R2()*.01,ph=R2()*6;g.strokeStyle='rgba('+(R2()<.5?'60,32,14':'176,120,72')+','+(.08+R2()*.18)+')';g.lineWidth=.6+R2()*2.4;g.beginPath();for(let x=0;x<=W;x+=8){const yy=y+Math.sin(x*f+ph)*a+Math.sin(x*f*3.1+ph)*a*.3;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
-  for(let i=0;i<5;i++){const cx=R2()*W,cy=R2()*H;for(let r=4;r<40;r+=3){g.strokeStyle='rgba(70,38,16,.18)';g.beginPath();g.ellipse(cx,cy,r*2.4,r,0,0,7);g.stroke()}}},[1.5,1]);
-function woodTable(w,d,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),new THREE.MeshStandardMaterial({map:WOOD,color:0x9c7a5c,roughness:.7,metalness:0,envMapIntensity:.4}));m.position.y=y-.08;m.receiveShadow=true;return m}
+const WOOD=plankTex(1.2,1,6,[176,126,82]);
+function woodTable(w,d,y){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),new THREE.MeshStandardMaterial({map:WOOD,color:0xc4b8ac,roughness:.62,metalness:0,envMapIntensity:.35}));m.position.y=y-.08;m.receiveShadow=true;return m}
 /* 수건: 고리 모양 올(테리 조직) */
 function terryTex(base,dark,light){return canvasTex(512,512,(g,W,H)=>{g.fillStyle=base;g.fillRect(0,0,W,H);
   for(let i=0;i<9000;i++){const x=R2()*W,y=R2()*H,r=1.4+R2()*2.6;g.fillStyle=R2()<.5?dark:light;g.globalAlpha=.25+R2()*.5;g.beginPath();g.arc(x,y,r,0,7);g.fill()}

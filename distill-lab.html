@@ -284,21 +284,19 @@ function makeNoise(seed){
   };
 }
 function woodTexture(){
-  const N=makeNoise(23);
+  // 결이 곧고 가는 원목 판자. 판자마다 색과 결을 조금씩 다르게
+  const N=makeNoise(23),K=8;
   return canvasTex(1024,1024,(g,w,h)=>{
-    const img=g.createImageData(w,h),d=img.data;
+    const img=g.createImageData(w,h),d=img.data,ph=h/K;
     for(let y=0;y<h;y++){
-      const plank=Math.floor(y/256),py=y%256;
+      const k=Math.floor(y/ph),py=y%ph,pv=py/ph,v=y/h,tone=[.1,.46,.24,.62,.02,.36,.54,.18][k];
       for(let x=0;x<w;x++){
-        const u=x/w,v=y/h;
-        let n=0,a=1,f=1,tot=0;
-        for(let o=0;o<3;o++){n+=a*N(u*3*f+plank*13.1,v*24*f,3*f,24*f);tot+=a;a*=.5;f*=2;}
-        n/=tot;
-        const grain=Math.sin((py/256*9+n*5.5+N(u*6,plank*3.3,6,4)*2)*Math.PI*2);
-        let t=Math.pow(.5+.5*grain,2.2)*.55+N(u*40,v*180,40,180)*.25+n*.2;
-        const seam=py<3||py>253?.55:1;
-        const r=(150-t*62)*seam,gg=(98-t*44)*seam,b=(60-t*28)*seam;
-        const i=(y*w+x)*4;d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255;
+        const u=x/w,o=k*11;
+        const warp=N(u*3+o,v*16,3,16),broad=N(u*2+o,v*40,2,40),fib=N(u*9+o,v*300,9,300),pore=N(u*26+o,v*512,26,512);
+        const ring=.5+.5*Math.sin((pv*4.2+warp*2.4)*Math.PI*2);
+        let t=tone*.42+broad*.26+ring*ring*.2+fib*.26;if(pore>.8)t+=(pore-.8)*1.1;
+        const e=Math.min(py,ph-1-py),seam=e<1?.5:e<3?.82:1;
+        const i=(y*w+x)*4;d[i]=(152-t*58)*seam;d[i+1]=(105-t*49)*seam;d[i+2]=(66-t*36)*seam;d[i+3]=255;
       }
     }
     g.putImageData(img,0,0);
@@ -366,7 +364,7 @@ const M={
   grey:new THREE.MeshStandardMaterial({color:0x5b6068,roughness:.4,metalness:.1}),
   rubber:new THREE.MeshStandardMaterial({color:0x2b2725,roughness:.75}),
   tubing:new THREE.MeshPhysicalMaterial({color:0xd99a52,roughness:.35,transmission:0,transparent:true,opacity:.88,clearcoat:.4}),
-  water:new THREE.MeshPhysicalMaterial({color:0xd9f0fb,roughness:.05,transparent:true,opacity:.6,clearcoat:1,envMapIntensity:1.4,depthWrite:false}),
+  water:new THREE.MeshPhysicalMaterial({color:0x5aa6d2,roughness:.05,transparent:true,opacity:.5,clearcoat:1,envMapIntensity:1.4,depthWrite:false}),
   ice:new THREE.MeshPhysicalMaterial({color:0xf2fbff,roughness:.12,transparent:true,opacity:.72,clearcoat:1,envMapIntensity:1.5,depthWrite:false}),
   hit:new THREE.MeshBasicMaterial({visible:false})
 };
@@ -374,7 +372,13 @@ const M={
 const blockMap=new THREE.CanvasTexture(woodMap.image);blockMap.encoding=THREE.sRGBEncoding;blockMap.anisotropy=woodMap.anisotropy;
 blockMap.wrapS=blockMap.wrapT=THREE.RepeatWrapping;blockMap.repeat.set(.3,.2);blockMap.offset.set(.1,.025);
 const woodBlockMat=new THREE.MeshStandardMaterial({map:blockMap,color:0xd9b58c,roughness:.6});
-function liquidMat(color,op){return new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:op,roughness:.08,metalness:0,clearcoat:.5,envMapIntensity:.9,depthWrite:false,side:THREE.DoubleSide});}
+function liquidMat(color,op){
+  if(typeof color!=='object')color=new THREE.Color(color).convertSRGBToLinear();
+  return new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:op,roughness:.08,metalness:0,clearcoat:.5,envMapIntensity:.5,depthWrite:false,side:THREE.DoubleSide});}
+/* 유리: 가운데는 맑고 비스듬히 보이는 가장자리만 밝게 */
+function clearGlass(m,base,rim){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+  {float fr=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.4);float sp=max(max(reflectedLight.directSpecular.r,reflectedLight.indirectSpecular.r),0.);gl_FragColor.a=clamp(${base.toFixed(3)}+fr*${rim.toFixed(3)}+min(sp,1.)*.32,0.,.92);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.86,.94,.97),fr*.5);}`);};m.needsUpdate=true;}
+clearGlass(M.glass,.04,.62);
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 /* 회전체 — cut이면 앞쪽(카메라 쪽) 1/4을 잘라 단면을 보여 줌 */
 function lathe(pts,mat,cut,capMat,seg){
@@ -469,7 +473,7 @@ function makeBeaker(o){
     const dec=new THREE.Mesh(new THREE.CylinderGeometry(o.r+wall+.012,o.r+wall+.012,dh,32,1,true,-.42,.84),new THREE.MeshBasicMaterial({map:gradTex({cap:o.cap,step:o.step||50,major:o.major||100}),transparent:true,depthWrite:false}));
     dec.position.y=.32+dh/2;dec.renderOrder=5;g.add(dec);
   }
-  const liq=new THREE.Mesh(new THREE.CylinderGeometry(o.r-.01,o.r-.01,1,64),liquidMat(o.color==null?0xd8eef8:o.color,o.op||.35));liq.renderOrder=1;g.add(liq);
+  const liq=new THREE.Mesh(new THREE.CylinderGeometry(o.r-.01,o.r-.01,1,64),liquidMat(o.color==null?0x9fd3f0:o.color,o.op||.35));liq.renderOrder=1;g.add(liq);
   const api={group:g,r:o.r,h:o.h,base:.32,area:Math.PI*o.r*o.r,liq,vol:0,
     setVol(v){this.vol=v;const hh=Math.max(.001,v/this.area);liq.scale.y=hh;liq.position.y=this.base+hh/2;liq.visible=v>.05;},
     surfaceY(){return this.group.position.y+this.base+this.vol/this.area;}};
@@ -665,7 +669,7 @@ const bowlY=r=>3.36-Math.sqrt(BOWL_RS*BOWL_RS-r*r); // 그릇 테두리(0) 기�
   A.juiceMesh=new THREE.Mesh(A.juiceFull,A.juiceMat);A.juiceMesh.renderOrder=1;big.group.add(A.juiceMesh);
   addLabel('큰 비커',big.group,new V3(-5.6,9.5,0),'A');
   // 작은 비커
-  const small=makeBeaker({r:2.5,h:6.5,cap:100,step:10,major:50,vol:0,color:0xe4f3fb,op:.45});
+  const small=makeBeaker({r:2.5,h:6.5,cap:100,step:10,major:50,vol:0,color:0xa8d8f2,op:.45});
   small.group.position.set(sx+14,0,3);scene.add(small.group);A.small=small;
   A.smallIt=makeItem({mesh:small.group,station:'A',kind:'small',lift:17,hitR:3.4,hitOff:new V3(0,3.3,0)});
   A.smallIt.onPick=()=>{if(A.smallIn){A.smallIn=false;refreshA();}};
@@ -797,7 +801,7 @@ function flaskH(vol){let lo=.25,hi=9;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(
   B.inlet=W(18,5.3);
   addLabel('고무관',new V3(fx+10,B.hp.topY+14.6,fz),new V3(0,1.4,0),'B');
   // 찬물이 담긴 비커와 시험관
-  const bk=makeBeaker({r:3.8,h:9.5,cap:300,step:50,major:100,vol:200,color:0xbfe4f6,op:.35});bk.group.position.set(bx,0,bz);scene.add(bk.group);B.beaker=bk;
+  const bk=makeBeaker({r:3.8,h:9.5,cap:300,step:50,major:100,vol:200,color:0x7cc2e8,op:.45});bk.group.position.set(bx,0,bz);scene.add(bk.group);B.beaker=bk;
   for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,1.1),M.ice);const a=i*1.7+.4;c.position.set(Math.cos(a)*2.6,bk.base+200/bk.area-.15,Math.sin(a)*2.6);c.rotation.set(i,i*.5,i*1.3);c.renderOrder=2;bk.group.add(c);}
   addLabel('찬물',bk.group,new V3(4.6,3,2),'B');
   // 시험관대

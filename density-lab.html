@@ -277,21 +277,19 @@ function makeNoise(seed){
   };
 }
 function woodTexture(){
-  const N=makeNoise(11);
+  // 결이 곧고 가는 원목 판자. 판자마다 색과 결을 조금씩 다르게
+  const N=makeNoise(23),K=8;
   return canvasTex(1024,1024,(g,w,h)=>{
-    const img=g.createImageData(w,h),d=img.data;
+    const img=g.createImageData(w,h),d=img.data,ph=h/K;
     for(let y=0;y<h;y++){
-      const plank=Math.floor(y/256),py=y%256;
+      const k=Math.floor(y/ph),py=y%ph,pv=py/ph,v=y/h,tone=[.1,.46,.24,.62,.02,.36,.54,.18][k];
       for(let x=0;x<w;x++){
-        const u=x/w,v=y/h;
-        let n=0,a=1,f=1,tot=0;
-        for(let o=0;o<3;o++){n+=a*N(u*3*f+plank*13.1,v*24*f,3*f,24*f);tot+=a;a*=.5;f*=2;}
-        n/=tot;
-        const grain=Math.sin((py/256*9+n*5.5+N(u*6,plank*3.3,6,4)*2)*Math.PI*2);
-        let t=Math.pow(.5+.5*grain,2.2)*.55+N(u*40,v*180,40,180)*.25+n*.2;
-        const seam=py<3||py>253?.55:1;
-        const r=(150-t*62)*seam,gg=(98-t*44)*seam,b=(60-t*28)*seam;
-        const i=(y*w+x)*4;d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255;
+        const u=x/w,o=k*11;
+        const warp=N(u*3+o,v*16,3,16),broad=N(u*2+o,v*40,2,40),fib=N(u*9+o,v*300,9,300),pore=N(u*26+o,v*512,26,512);
+        const ring=.5+.5*Math.sin((pv*4.2+warp*2.4)*Math.PI*2);
+        let t=tone*.42+broad*.26+ring*ring*.2+fib*.26;if(pore>.8)t+=(pore-.8)*1.1;
+        const e=Math.min(py,ph-1-py),seam=e<1?.5:e<3?.82:1;
+        const i=(y*w+x)*4;d[i]=(152-t*58)*seam;d[i+1]=(105-t*49)*seam;d[i+2]=(66-t*36)*seam;d[i+3]=255;
       }
     }
     g.putImageData(img,0,0);
@@ -351,8 +349,13 @@ const M={
   thread:new THREE.LineBasicMaterial({color:0xf2ede2})
 };
 function liquidMat(color,op){
-  return new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:op,roughness:.08,metalness:0,clearcoat:.5,envMapIntensity:.9,depthWrite:false,side:THREE.DoubleSide});
+  if(typeof color!=='object')color=new THREE.Color(color).convertSRGBToLinear();
+  return new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:op,roughness:.08,metalness:0,clearcoat:.5,envMapIntensity:.5,depthWrite:false,side:THREE.DoubleSide});
 }
+/* 유리: 가운데는 맑고 비스듬히 보이는 가장자리만 밝게 */
+function clearGlass(m,base,rim){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+  {float fr=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.4);float sp=max(max(reflectedLight.directSpecular.r,reflectedLight.indirectSpecular.r),0.);gl_FragColor.a=clamp(${base.toFixed(3)}+fr*${rim.toFixed(3)}+min(sp,1.)*.32,0.,.92);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.86,.94,.97),fr*.5);}`);};m.needsUpdate=true;}
+clearGlass(M.glass,.04,.62);
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 
 /* ---------- 라벨(HTML) ---------- */
@@ -818,7 +821,7 @@ const RHO_EGG={fresh:1.08,old:1.03};
 function rhoSalt(){const d=Math.min(C.salt,C.sat);const w=d/(C.water+d);return 1+.72*w;}
 (function buildC(){
   const sx=SX.C;
-  const b=makeBeaker({r:5.5,h:14.5,cap:1000,step:100,major:200,vol:600,color:0x9fd6f3,op:.3});
+  const b=makeBeaker({r:5.5,h:14.5,cap:1000,step:100,major:200,vol:600,color:0x74bde6,op:.42});
   b.group.position.set(sx-3,0,-2);scene.add(b.group);
   const t=makeTank(b,1.0,1.1,'C');C.tank=t;C.b=b;
   addLabel('1 L 비커 · 물 600 g',new V3(sx-3,0,4),new V3(0,-1.3,0),'C');
@@ -1161,7 +1164,7 @@ function stepPour(dt){
   drawRB(r);refreshEReadout();
   const mouth=E.F.localToWorld(new V3(0,FB+15.5,0));const sy=surfTop(r);
   E.pStream.visible=true;E.pStream.scale.y=Math.max(.1,mouth.y-sy);E.pStream.position.set(mouth.x,(mouth.y+sy)/2,mouth.z);
-  E.pStream.material.color.setHex(fw>0?0x86c8ef:0xf0bf3e);
+  E.pStream.material.color.setHex(fw>0?0x86c8ef:0xf0bf3e).convertSRGBToLinear();
   if(E.oil+E.water<=.01){
     E.pouring=null;E.pStream.visible=false;E.water=0;E.oil=0;redrawFunnel();
     const p0=E.F.position.clone();
@@ -1202,7 +1205,7 @@ function redrawFunnel(){
   // 줄기 속 액체(꼭지 위쪽)
   const full=E.water+E.oil>.05;
   E.stemW.visible=full&&!E.hideFill;E.stemW.scale.y=4;E.stemW.position.y=FB-2;
-  E.stemW.material.color.setHex(E.water>.05?0x86c8ef:0xf0bf3e);
+  E.stemW.material.color.setHex(E.water>.05?0x86c8ef:0xf0bf3e).convertSRGBToLinear();
 }
 function stepE(dt){
   E.fLbl.visible=E.tapLbl.visible=!E.away;
@@ -1222,7 +1225,7 @@ function stepE(dt){
     const sy=surfTop(r);
     E.stream.visible=true;const top=FB-10;E.stream.scale.y=Math.max(.1,top-sy);E.stream.position.set(SX.E,(top+sy)/2,0);
     E.stream.scale.x=E.stream.scale.z=.5+Math.sin(E.tap)*.7;
-    E.stream.material.color.setHex(fo>0?0xf0bf3e:0x86c8ef);
+    E.stream.material.color.setHex(fo>0?0xf0bf3e:0x86c8ef).convertSRGBToLinear();
     redrawFunnel();refreshEReadout();
     if(E.water<4&&E.water>0&&!E.hintNear){E.hintNear=true;say('경계면이 꼭지 가까이 왔어요. 꼭지를 잠그고 <b>② 경계면 비커</b>를 꼭지 아래로 바꿔 놓아요.',4600);}
     if(r.key==='low'&&r.o>.3&&!E.warnLow){E.warnLow=true;say('① 아래층 비커에 식용유가 섞이기 시작했어요. 꼭지를 잠가요.',3600);}

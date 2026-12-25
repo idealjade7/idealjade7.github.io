@@ -290,21 +290,19 @@ function makeNoise(seed){
   };
 }
 function woodTexture(){
-  const N=makeNoise(23);
+  // 결이 곧고 가는 원목 판자. 판자마다 색과 결을 조금씩 다르게
+  const N=makeNoise(23),K=8;
   return canvasTex(1024,1024,(g,w,h)=>{
-    const img=g.createImageData(w,h),d=img.data;
+    const img=g.createImageData(w,h),d=img.data,ph=h/K;
     for(let y=0;y<h;y++){
-      const plank=Math.floor(y/256),py=y%256;
+      const k=Math.floor(y/ph),py=y%ph,pv=py/ph,v=y/h,tone=[.1,.46,.24,.62,.02,.36,.54,.18][k];
       for(let x=0;x<w;x++){
-        const u=x/w,v=y/h;
-        let n=0,a=1,f=1,tot=0;
-        for(let o=0;o<3;o++){n+=a*N(u*3*f+plank*13.1,v*24*f,3*f,24*f);tot+=a;a*=.5;f*=2;}
-        n/=tot;
-        const grain=Math.sin((py/256*9+n*5.5+N(u*6,plank*3.3,6,4)*2)*Math.PI*2);
-        let t=Math.pow(.5+.5*grain,2.2)*.55+N(u*40,v*180,40,180)*.25+n*.2;
-        const seam=py<3||py>253?.55:1;
-        const r=(150-t*62)*seam,gg=(98-t*44)*seam,b=(60-t*28)*seam;
-        const i=(y*w+x)*4;d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255;
+        const u=x/w,o=k*11;
+        const warp=N(u*3+o,v*16,3,16),broad=N(u*2+o,v*40,2,40),fib=N(u*9+o,v*300,9,300),pore=N(u*26+o,v*512,26,512);
+        const ring=.5+.5*Math.sin((pv*4.2+warp*2.4)*Math.PI*2);
+        let t=tone*.42+broad*.26+ring*ring*.2+fib*.26;if(pore>.8)t+=(pore-.8)*1.1;
+        const e=Math.min(py,ph-1-py),seam=e<1?.5:e<3?.82:1;
+        const i=(y*w+x)*4;d[i]=(152-t*58)*seam;d[i+1]=(105-t*49)*seam;d[i+2]=(66-t*36)*seam;d[i+3]=255;
       }
     }
     g.putImageData(img,0,0);
@@ -363,7 +361,13 @@ const M={
 const blockMap=new THREE.CanvasTexture(woodMap.image);blockMap.encoding=THREE.sRGBEncoding;blockMap.anisotropy=woodMap.anisotropy;
 blockMap.wrapS=blockMap.wrapT=THREE.RepeatWrapping;blockMap.repeat.set(.3,.2);blockMap.offset.set(.1,.025);
 const woodBlockMat=new THREE.MeshStandardMaterial({map:blockMap,color:0xd9b58c,roughness:.6});
-function liquidMat(color,op){return new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:op,roughness:.08,metalness:0,clearcoat:.5,envMapIntensity:.9,depthWrite:false,side:THREE.DoubleSide});}
+function liquidMat(color,op){
+  if(typeof color!=='object')color=new THREE.Color(color).convertSRGBToLinear();
+  return new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:op,roughness:.08,metalness:0,clearcoat:.5,envMapIntensity:.5,depthWrite:false,side:THREE.DoubleSide});}
+/* 유리: 가운데는 맑고 비스듬히 보이는 가장자리만 밝게 */
+function clearGlass(m,base,rim){m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+  {float fr=pow(1.-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.4);float sp=max(max(reflectedLight.directSpecular.r,reflectedLight.indirectSpecular.r),0.);gl_FragColor.a=clamp(${base.toFixed(3)}+fr*${rim.toFixed(3)}+min(sp,1.)*.32,0.,.92);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.86,.94,.97),fr*.5);}`);};m.needsUpdate=true;}
+clearGlass(M.glass,.04,.62);
 function shadowAll(o,cast=true,recv=true){o.traverse(m=>{if(m.isMesh&&m.material!==M.hit&&!(m.material&&m.material.transparent)){m.castShadow=cast;m.receiveShadow=recv;}});}
 
 /* ---------- 라벨 ---------- */
@@ -428,7 +432,7 @@ function makeBeaker(o){
     const dec=new THREE.Mesh(new THREE.CylinderGeometry(o.r+wall+.012,o.r+wall+.012,dh,32,1,true,-.42,.84),new THREE.MeshBasicMaterial({map:gradTex({cap:o.cap,step:o.step||50,major:o.major||100}),transparent:true,depthWrite:false}));
     dec.position.y=.32+dh/2;dec.renderOrder=5;g.add(dec);
   }
-  const liq=new THREE.Mesh(new THREE.CylinderGeometry(o.r-.01,o.r-.01,1,64),liquidMat(o.color==null?0xd8eef8:o.color,o.op||.35));liq.renderOrder=1;g.add(liq);
+  const liq=new THREE.Mesh(new THREE.CylinderGeometry(o.r-.01,o.r-.01,1,64),liquidMat(o.color==null?0x9fd3f0:o.color,o.op||.35));liq.renderOrder=1;g.add(liq);
   const api={group:g,r:o.r,h:o.h,base:.32,area:Math.PI*o.r*o.r,liq,vol:0,
     setVol(v){this.vol=v;const hh=Math.max(.001,v/this.area);liq.scale.y=hh;liq.position.y=this.base+hh/2;liq.visible=v>.05;},
     surfaceY(){return this.group.position.y+this.base+this.vol/this.area;},
@@ -611,7 +615,7 @@ function makeBath(x,z,kind,station){
   const side=new THREE.Mesh(new THREE.CylinderGeometry(R+.2,R,H,64,1,true),M.glass);side.position.y=H/2;side.renderOrder=3;g.add(side);
   const bot=new THREE.Mesh(new THREE.CylinderGeometry(R,R,.3,64),M.glass);bot.position.y=.15;g.add(bot);
   const lip=new THREE.Mesh(new THREE.TorusGeometry(R+.2,.15,8,64),M.rim);lip.rotation.x=Math.PI/2;lip.position.y=H;g.add(lip);
-  const w=new THREE.Mesh(new THREE.CylinderGeometry(R-.02,R-.02,4,64),liquidMat(kind==='ice'?0xbfe4f6:0xa9d8f2,.38));w.position.y=2.3;w.renderOrder=1;g.add(w);
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(R-.02,R-.02,4,64),liquidMat(kind==='ice'?0x8accee:0x74bde6,.45));w.position.y=2.3;w.renderOrder=1;g.add(w);
   if(kind==='ice'){
     const im=new THREE.MeshPhysicalMaterial({color:0xf2fbff,roughness:.15,transparent:true,opacity:.75,clearcoat:1,depthWrite:false});
     for(let i=0;i<9;i++){const a=i/9*Math.PI*2+.3,r=R-1.4;const c=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.3,1.6),im);c.position.set(Math.cos(a)*r,4.05,Math.sin(a)*r);c.rotation.set(.3*i,.7*i,.2*i);c.renderOrder=2;g.add(c);}
@@ -707,7 +711,7 @@ const ROOM=20;
     const side=new THREE.Mesh(new THREE.CylinderGeometry(r+.1,r+.1,h-r,40,1,true),M.glass);side.position.y=r+(h-r)/2;side.renderOrder=3;g.add(side);
     const bot=new THREE.Mesh(new THREE.SphereGeometry(r+.1,40,16,0,Math.PI*2,Math.PI/2,Math.PI/2),M.glass);bot.position.y=r;bot.renderOrder=3;g.add(bot);
     const lip=new THREE.Mesh(new THREE.TorusGeometry(r+.1,.1,8,40),M.rim);lip.rotation.x=Math.PI/2;lip.position.y=h;g.add(lip);
-    const lm=liquidMat(0xdff1fb,.42);
+    const lm=liquidMat(0x9fd3f0,.42);
     const lb=new THREE.Mesh(new THREE.SphereGeometry(r-.03,32,12,0,Math.PI*2,Math.PI/2,Math.PI/2),lm);lb.position.y=r;lb.renderOrder=1;g.add(lb);
     const lc=new THREE.Mesh(new THREE.CylinderGeometry(r-.03,r-.03,1,32),lm);lc.renderOrder=1;g.add(lc);
     const vol=c.w;const capV=2/3*Math.PI*r*r*r;const hc=Math.max(.01,(vol-capV)/(Math.PI*r*r));
@@ -830,7 +834,7 @@ const PRESET={cu:40,kn:80,nn:120,na:38};
   B.bath=makeBath(sx+11,0,'ice','B');
   addLabel('얼음물 수조',new V3(sx+11,0,7.5),new V3(),'B');
   addLabel('핫플레이트',new V3(sx-6,0,8.5),new V3(0,-.4,0),'B');
-  const b=makeBeaker({r:3.3,h:8.5,cap:200,step:50,major:100,vol:100,color:0xdff1fb,op:.4});
+  const b=makeBeaker({r:3.3,h:8.5,cap:200,step:50,major:100,vol:100,color:0x9fd3f0,op:.42});
   b.group.position.set(sx-6,B.hp.topY,-.6);scene.add(b.group);B.b=b;
   B.pile=makePile(b.group,2.6,700,.32);B.pile.im.position.y=.33;
   const th=makeThermo(b.group,11);th.g.position.set(1.6,.5,-1.2);th.g.rotation.z=-.12;B.th=th;
@@ -882,7 +886,7 @@ B.step=function(dt){
   B.pile.set(und*8,SOL[B.k].crystal);
   B.th.set(B.T);B.tlbl.el.textContent=`${B.T.toFixed(1)} ℃`;
   if(B.k==='cu'){const f=Math.min(1,B.dis/45);B.b.liq.material.color.setRGB(.87-.72*f,.94-.42*f,.98-.12*f);B.b.liq.material.opacity=.4+.3*f;}
-  else{B.b.liq.material.color.setHex(0xdff1fb);B.b.liq.material.opacity=.4;}
+  else{B.b.liq.material.color.setHex(0x9fd3f0).convertSRGBToLinear();B.b.liq.material.opacity=.4;}
   // 관찰 기록
   const s=B.seen[B.k]=B.seen[B.k]||{};
   if(!s.melt&&und<.05&&B.T>25){s.melt=true;say(`${B.T.toFixed(0)} ℃에서 남아 있던 ${SOL[B.k].name}이 모두 녹았어요.`);refreshB();}
@@ -922,7 +926,7 @@ const C={T:20,place:'table',na:20,kn:60,disNa:20,disKn:31.6,filtered:false,maxT:
   // 거름종이 위 결정: 바늘 모양, 젖은 거름종이(회갈색) 위에서 하얗게 빛나 보이게
   C.crystMesh=makePile(fun,1.25,320,.3,true);C.crystMesh.im.position.y=16.75;C.crystMesh.set(0,0xffffff);
   C.crystMesh.mat.emissive=new THREE.Color(0x3a3a3a);
-  C.pStream=new THREE.Mesh(new THREE.CylinderGeometry(.12,.09,1,10),liquidMat(0xdff1fb,.75));C.pStream.visible=false;C.pStream.renderOrder=2;scene.add(C.pStream);
+  C.pStream=new THREE.Mesh(new THREE.CylinderGeometry(.12,.09,1,10),liquidMat(0x9fd3f0,.75));C.pStream.visible=false;C.pStream.renderOrder=2;scene.add(C.pStream);
   // 거른 뒤 거름종이를 펼쳐 놓을 시계 접시
   const wg=new THREE.Group();wg.position.set(sx+6.5,0,9.5);scene.add(wg);
   const wglass=M.glass.clone();wglass.opacity=.08;wglass.envMapIntensity=.35;wglass.clearcoat=.2;
@@ -936,11 +940,11 @@ const C={T:20,place:'table',na:20,kn:60,disNa:20,disKn:31.6,filtered:false,maxT:
   C.flat=flat;C.flatPos=new V3(sx+6.5,.75,9.5);
   C.crLbl=addLabel('거름종이 위 질산 칼륨 결정',flat,new V3(0,2.2,0),'C','card');C.crLbl.visible=false;
   // 받는 비커
-  const rb=makeBeaker({r:3,h:8,cap:200,step:50,major:100,vol:0,color:0xdff1fb,op:.4});rb.group.position.set(sx+14,.9,-1);scene.add(rb.group);C.rb=rb;
-  C.drip=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1,8),liquidMat(0xdff1fb,.7));C.drip.visible=false;scene.add(C.drip);
+  const rb=makeBeaker({r:3,h:8,cap:200,step:50,major:100,vol:0,color:0x9fd3f0,op:.42});rb.group.position.set(sx+14,.9,-1);scene.add(rb.group);C.rb=rb;
+  C.drip=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1,8),liquidMat(0x9fd3f0,.7));C.drip.visible=false;scene.add(C.drip);
   addLabel('거름 장치',new V3(sx+14,0,4),new V3(0,-.6,0),'C');
   // 혼합물 비커
-  const b=makeBeaker({r:3.3,h:8.5,cap:200,step:50,major:100,vol:100,color:0xdff1fb,op:.4});
+  const b=makeBeaker({r:3.3,h:8.5,cap:200,step:50,major:100,vol:100,color:0x9fd3f0,op:.42});
   b.group.position.set(sx-13,C.hp.topY,-.6);scene.add(b.group);C.b=b;
   C.pileKn=makePile(b.group,2.6,600,.3,true);C.pileKn.im.position.y=.33;
   const th=makeThermo(b.group,11);th.g.position.set(1.6,.5,-1.2);th.g.rotation.z=-.12;C.th=th;
@@ -1075,7 +1079,7 @@ const SODA=0x3a1c0c;
   // 찬물(얼음물)·뜨거운 물 비커와, 탄산음료 시험관 2개(시험관대에서 집어 직접 담금)
   D.places={};
   const mkBath=(x,kind,label)=>{
-    const wb=makeBeaker({r:3.4,h:8.5,cap:250,step:50,major:100,vol:170,color:kind==='ice'?0xbfe4f6:0xaad6f0,op:.32});wb.group.position.set(x,0,-4);scene.add(wb.group);
+    const wb=makeBeaker({r:3.4,h:8.5,cap:250,step:50,major:100,vol:170,color:kind==='ice'?0x8accee:0x74bde6,op:.42});wb.group.position.set(x,0,-4);scene.add(wb.group);
     if(kind==='ice'){const im=new THREE.MeshPhysicalMaterial({color:0xf2fbff,roughness:.15,transparent:true,opacity:.8,clearcoat:1,depthWrite:false});for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.6;const c=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.1,1.3),im);c.position.set(Math.cos(a)*2.3,4.6,Math.sin(a)*2.3);c.rotation.set(i,i*.7,i*.3);c.renderOrder=2;wb.group.add(c);}}
     addLabel(label,wb.group,new V3(0,-1.1,4.6),'D');
     const pl={key:kind,name:label,T:kind==='ice'?4:60,pos:new V3(x,1.2,-4),tube:null,group:wb.group};

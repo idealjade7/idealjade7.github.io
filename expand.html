@@ -434,14 +434,26 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 const sm=(t,a,b)=>ease(clamp((t-a)/(b-a),0,1));
 const stage=$('#stage'), canvas=$('#gl');
+/* 밝은 곳이 형광색으로 날아가지 않게, 색조를 지키며 부드럽게 눌러 줌 */
+['standard','physical','lambert'].forEach(k=>{const L=THREE.ShaderLib[k];L.fragmentShader=L.fragmentShader.replace('#include <tonemapping_fragment>',`{vec3 c=max(gl_FragColor.rgb,vec3(0.));float m=max(c.r,max(c.g,c.b));if(m>.58){float s=.58+.42*(1.-exp(-(m-.58)/.62));c*=s/m;c=mix(c,vec3(s),smoothstep(1.1,3.2,m)*.55);gl_FragColor.rgb=c;}}`);});
+/* 부드러운 무늬를 만드는 잡음(가로세로로 이어짐) */
+function vnoise(seed){const P=new Uint8Array(512),F=new Float32Array(256);let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<256;i++){P[i]=i;F[i]=r()}for(let i=255;i>0;i--){const j=(r()*(i+1))|0,t=P[i];P[i]=P[j];P[j]=t}for(let i=0;i<256;i++)P[i+256]=P[i];
+  const n=(x,y,p)=>{let xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi,x0=((xi%p)+p)%p,x1=(x0+1)%p,y0=((yi%p)+p)%p,y1=(y0+1)%p,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),h=(a,b)=>F[P[(P[a&255]+b)&255]],a=h(x0,y0),b=h(x1,y0),c=h(x0,y1),d=h(x1,y1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+  n.f=(x,y,o)=>{let t=0,a=.5,k=1;for(let i=0;i<(o||5);i++){t+=a*n(x*k+i*17.3,y*k+i*9.1,256);k*=2.03;a*=.5}return t};return n}
+function pix(w,h,f){return cnv(w,h,(g,W,H)=>{const im=g.createImageData(W,H),d=im.data,o=[0,0,0,255];for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){o[3]=255;f(x/W,y/H,o);d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2];d[i+3]=o[3]}g.putImageData(im,0,0)})}
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+/* 결이 곧은 원목 판자 */
+function plankTex(rx,ry,K,base,rng0){const N=vnoise(23),t=pix(1024,512,(u,v,o)=>{const k=Math.floor(v*K),pv=v*K-k,tone=[.1,.46,.24,.62,.02,.36,.54,.18][k%8],w=N(u*3+k*11,v*14,256),br=N(u*2+k*7,v*36,256),fi=N(u*9+k*5,v*260,256),po=N(u*30+k*3,v*420,256),ri=.5+.5*Math.sin((pv*4+w*2.4)*6.283);
+    let q=tone*.42+br*.26+ri*ri*.2+fi*.26;if(po>.8)q+=(po-.8)*1.1;const e=Math.min(pv,1-pv)*512/K,s=e<1?.5:e<3?.82:1;o[0]=(base[0]-q*62)*s;o[1]=(base[1]-q*54)*s;o[2]=(base[2]-q*42)*s});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(40,1,.1,200);
 const controls=new THREE.OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;controls.maxDistance=40;controls.rotateSpeed=.8;
-scene.add(new THREE.HemisphereLight(0xf2ffe8,0x1d2a14,.85));
-const dl=new THREE.DirectionalLight(0xffffff,.95);dl.position.set(4,8,7);scene.add(dl);
+scene.add(new THREE.HemisphereLight(0xeaf3ff,0x4a4434,.62));
+const dl=new THREE.DirectionalLight(0xfff4e2,.92);dl.position.set(4,8,7);scene.add(dl);
 const dl2=new THREE.DirectionalLight(0xbfe0ff,.35);dl2.position.set(-6,-2,-4);scene.add(dl2);
 
 const tweens=[];
@@ -623,6 +635,62 @@ const galTex=GALS[0];
    ① 스티커를 붙인 풍선으로 우주 팽창 실험하기
    (단위: 1 = 10 cm)
    ===================================================== */
+/* 학생 모형(키 1, 앞은 +z). sit=true면 의자에 앉은 자세 */
+const makeKid=(()=>{
+  const V3=THREE.Vector3,TAU=Math.PI*2,SPH=new THREE.SphereGeometry(1,24,16),SPHL=new THREE.SphereGeometry(1,12,8),YUP=new V3(0,1,0),MM={};
+  const kidMat=(c,r)=>MM[c+r]||(MM[c+r]=new THREE.MeshStandardMaterial({color:c,roughness:r}));
+  const addM=(p,g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x||0,y||0,z||0);p.add(o);return o};
+  const lathe=(a,n)=>new THREE.LatheGeometry(a.map(q=>new THREE.Vector2(Math.max(q[0],.0001),q[1])),n);
+  function kidLimb(par,pts,rad,mat){const c=new THREE.CatmullRomCurve3(pts,false,'centripetal'),n=14,m=12,g=new THREE.TubeGeometry(c,n,1,m,false),p=g.attributes.position,q=new V3(),v=new V3();
+    const R=t=>{const f=t*(rad.length-1),i=Math.min(rad.length-2,f|0),k=f-i,s=k*k*(3-2*k);return rad[i]+(rad[i+1]-rad[i])*s};
+    for(let i=0;i<=n;i++){c.getPointAt(i/n,q);const r=R(i/n);for(let j=0;j<=m;j++){const o=i*(m+1)+j;v.fromBufferAttribute(p,o).sub(q).multiplyScalar(r).add(q);p.setXYZ(o,v.x,v.y,v.z)}}
+    g.computeVertexNormals();addM(par,g,mat);[[pts[0],rad[0]],[pts[pts.length-1],rad[rad.length-1]]].forEach(([a,r])=>addM(par,SPH,mat,a.x,a.y,a.z).scale.setScalar(r))}
+  function kidHair(girl){const g=new THREE.SphereGeometry(1,72,28),p=g.attributes.position,W=73;
+    for(let j=0;j<=28;j++)for(let i=0;i<W;i++){const o=j*W+i,az=i/72*TAU,f=Math.sin(az),front=Math.pow(Math.max(0,f),1.4),side=1-Math.abs(f);
+      const T=Math.PI*((girl?.74:.66)-front*(girl?.36:.29)-side*(girl?.03:.1)+(f>.1?.022*Math.sin(az*11+.6):.012*Math.sin(az*17))),th=j/28*T,r=1.075+.018*Math.sin(az*26+j*.25)*Math.min(1,j/6)+(j>25?-.03*(j-25):0);
+      p.setXYZ(o,-Math.cos(az)*Math.sin(th)*r,Math.cos(th)*r*1.02,Math.sin(az)*Math.sin(th)*r)}
+    g.computeVertexNormals();return g}
+  const KHAIR=[kidHair(false),kidHair(true)];
+  function bake(g){g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),by=new Map();g.traverse(o=>{if(o.isMesh){if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(o)}});const out=new THREE.Group();
+    by.forEach((L,mat)=>{const P=[],N=[],p=new V3(),nm=new THREE.Matrix3(),mx=new THREE.Matrix4();L.forEach(o=>{mx.multiplyMatrices(inv,o.matrixWorld);nm.getNormalMatrix(mx);const G=o.geometry.index?o.geometry.toNonIndexed():o.geometry,a=G.attributes;for(let j=0;j<a.position.count;j++){p.fromBufferAttribute(a.position,j).applyMatrix4(mx);P.push(p.x,p.y,p.z);p.fromBufferAttribute(a.normal,j).applyMatrix3(nm).normalize();N.push(p.x,p.y,p.z)}});
+      const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(P,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));out.add(new THREE.Mesh(b,mat))});return out}
+  return o=>{const g=new THREE.Group(),P=(x,y,z)=>new V3(x,y,z);
+    const sk=kidMat(o.skin||'#eec09c',.62),sh=kidMat(o.shirt,.86),pt=kidMat(o.pants||'#35507e',.88),hr=kidMat(o.hair||'#33221a',.5),so=kidMat('#f4f4f0',.6),sl=kidMat(o.shoe||'#d9534a',.6),dk=kidMat('#1d1a1c',.25),wh=kidMat('#ffffff',.25);
+    [-1,1].forEach(s=>{const fz=o.sit?.27:0,fx=s*(o.sit?.075:.064);
+      if(o.sit)kidLimb(g,[P(s*.049,.445,.0),P(s*.066,.45,.14),P(s*.072,.43,.262),P(s*.074,.25,.272),P(s*.075,.065,.262)],[.053,.05,.046,.042,.036],pt);else kidLimb(g,[P(s*.049,.435,0),P(s*.056,.26,.008),P(s*.06,.065,-.004)],[.051,.045,.038],pt);
+      addM(g,SPH,so,fx,.016,.026+fz).scale.set(.044,.017,.077);addM(g,SPH,sl,fx,.036,.022+fz).scale.set(.04,.033,.068);addM(g,SPH,so,fx,.054,.036+fz).scale.set(.018,.014,.03)});
+    addM(g,lathe([[0,.428],[.1,.428],[.109,.436],[.107,.47],[.099,.55],[.095,.62],[.1,.69],[.092,.735],[.06,.765],[.034,.782],[0,.784]],40),sh).scale.z=.74;
+    addM(g,lathe([[0,.385],[.06,.39],[.092,.415],[.098,.445],[0,.45]],36),pt).scale.z=.66;
+    kidLimb(g,[P(0,.755,0),P(0,.825,.004)],[.036,.033],sk);
+    {const c=addM(g,new THREE.TorusGeometry(.042,.0095,10,32),kidMat(o.collar||'#ffffff',.9),0,.776,0);c.rotation.x=Math.PI/2;c.scale.y=.86}
+    const arm=(s,H)=>{const S=P(s*.092,.725,0),e=S.clone().lerp(H,.52).add(o.sit?P(s*.03,-.045,-.03):P(s*.022,-.012,-.012)),m=S.clone().lerp(e,.72);
+      kidLimb(g,[S,S.clone().lerp(e,.4),m],[.04,.036,.038],sh);kidLimb(g,[m,e,H],[.027,.027,.021],sk);
+      const d=H.clone().sub(e).normalize(),hn=addM(g,SPH,sk,H.x+d.x*.02,H.y+d.y*.02,H.z+d.z*.02);hn.scale.set(.025,.034,.018);hn.quaternion.setFromUnitVectors(YUP,d);addM(g,SPH,sk,H.x+d.x*.016-s*.012,H.y+d.y*.016,H.z+d.z*.016+.018).scale.setScalar(.0105)};
+    arm(1,o.hand||P(.142,.452,.03));arm(-1,o.handL||P(-.142,.452,.03));
+    const hd=new THREE.Group();hd.position.set(0,.895,.004);hd.scale.setScalar(.104);g.add(hd);
+    {const q=new THREE.SphereGeometry(1,40,30),p=q.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=y<0?1+y*.17:1;p.setXYZ(i,p.getX(i)*k*.97,y*1.08,p.getZ(i)*(y<0?1+y*.08:1)*.98)}q.computeVertexNormals();addM(hd,q,sk)}
+    addM(hd,KHAIR[o.girl?1:0],hr,0,.05,-.035).scale.set(.99,1.08,1);
+    if(o.girl)[-1,1].forEach(s=>{kidLimb(hd,[P(s*.9,.12,-.5),P(s*1.2,-.2,-.5),P(s*1.16,-.75,-.4),P(s*1.02,-1.02,-.34)],[.17,.23,.19,.05],hr);addM(hd,new THREE.TorusGeometry(.17,.055,8,20),sl,s*.97,.08,-.5).rotation.y=Math.PI/2});
+    [-1,1].forEach(s=>{addM(hd,SPH,sk,s*.97,-.06,-.04).scale.set(.13,.21,.16);
+      const e=new THREE.Group();e.position.set(s*.36,.02,.885);e.rotation.y=s*.34;hd.add(e);addM(e,SPH,wh).scale.set(.165,.195,.07);addM(e,SPH,kidMat('#4a2c1c',.25),-s*.02,-.005,.045).scale.set(.105,.135,.045);addM(e,SPH,dk,-s*.02,-.005,.066).scale.set(.06,.08,.035);addM(e,SPHL,wh,.022,.055,.098).scale.setScalar(.026);
+      kidLimb(hd,[P(s*.2,.33,.93),P(s*.36,.385,.88),P(s*.52,.33,.79)],[.022,.034,.018],hr)});
+    addM(hd,SPH,sk,0,-.2,.97).scale.set(.095,.085,.11);
+    const mo=new THREE.Group();mo.position.set(0,-.46,.885);mo.rotation.x=.22;hd.add(mo);addM(mo,new THREE.TorusGeometry(.19,.034,8,24,Math.PI),kidMat('#a2453a',.6)).rotation.z=Math.PI;
+    const b=bake(g);b.scale.setScalar(o.h||1);return b}})();
+/* 잎이 달린 나무: 잎 무늬 조각을 둥글게 겹쳐 만듦 */
+const LEAFT=cnv(256,256,(g,W)=>{const r=rng(5);for(let i=0;i<230;i++){const a=r()*6.283,d=Math.sqrt(r())*108,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,k=r(),s=9+r()*8;g.save();g.translate(x,y);g.rotate(r()*6.283);g.fillStyle='rgb('+(86+k*78|0)+','+(120+k*82|0)+','+(48+k*44|0)+')';g.beginPath();g.ellipse(0,0,s,s*.46,0,0,7);g.fill();g.strokeStyle='rgba(40,66,24,.45)';g.lineWidth=1;g.beginPath();g.moveTo(-s,0);g.lineTo(s,0);g.stroke();g.restore()}});
+const LEAFM=new THREE.MeshLambertMaterial({map:LEAFT,vertexColors:true,alphaTest:.32});
+const BARKT=cnv(128,256,(g,W,H)=>{const r=rng(8);g.fillStyle='#6d5a48';g.fillRect(0,0,W,H);for(let i=0;i<420;i++){g.fillStyle=r()<.55?'rgba(38,28,20,.35)':'rgba(170,150,126,.25)';g.fillRect(r()*W,r()*H,1+r()*3,8+r()*34)}});
+const BARKM=new THREE.MeshLambertMaterial({map:BARKT});
+function leafGeo(blobs,n,size,seed){const r=rng(seed),P=[],N=[],U=[],C=[],X=[],q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3();let top=-9,bot=9;blobs.forEach(b=>{top=Math.max(top,b[1]+b[3]);bot=Math.min(bot,b[1]-b[3])});
+  for(let i=0;i<n;i++){const b=blobs[i%blobs.length],a=r()*6.283,y=r()*2-1,s=Math.sqrt(1-y*y),d=.55+.45*Math.sqrt(r()),nx=Math.cos(a)*s,nz=Math.sin(a)*s,cx=b[0]+nx*b[3]*d,cy=b[1]+y*b[3]*d*.85,cz=b[2]+nz*b[3]*d,w=size*(.75+r()*.5);e.set((r()-.5)*1.5,(r()-.5)*2.2,r()*6.28);q.setFromEuler(e);
+    const sh=(.5+.5*sstep(bot,top,cy))*(.62+.38*d)*(.85+r()*.3),k=P.length/3;[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([p,t])=>{v.set(p*w/2,t*w/2,0).applyQuaternion(q);P.push(cx+v.x,cy+v.y,cz+v.z);const l=Math.hypot(nx,y+.35,nz);N.push(nx/l,(y+.35)/l,nz/l);U.push((p+1)/2,(t+1)/2);C.push(sh,sh,sh*.92)});X.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(X);return g}
+const TREEG=[[[0,4.7,0,1.45],[-.95,4.1,.2,1.05],[1,4.25,-.1,1.1],[.15,5.6,.1,1.05],[-.3,3.7,.7,.9]],[[0,4.4,0,1.5],[-1.15,4.5,0,1.1],[1.1,3.95,.3,1.05],[.5,5.5,-.2,1.05],[-.4,5.35,.3,.95]],[[0,5.1,0,1.25],[-.7,4.2,.2,1.15],[.85,4.5,.1,1.05],[0,6.1,0,.85],[.1,3.6,.5,.95]]].map((b,i)=>leafGeo(b.map(q=>[q[0]*1.25,q[1]*1.02,q[2]*1.25,q[3]*1.24]),270,1.2,31+i*7));
+function makeTree(i){const g=new THREE.Group(),L=(a,b,r0,r1)=>{const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,d.length(),9),BARKM);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(m)},P=(x,y,z)=>new THREE.Vector3(x,y,z);
+  L(P(0,-.1,0),P(.06,1.7,0),.21,.15);L(P(.06,1.65,0),P(0,4.4,0),.15,.07);L(P(.05,2,0),P(-.95,3.8,.1),.11,.05);L(P(.05,2.3,0),P(.95,4,0),.11,.05);g.add(new THREE.Mesh(TREEG[i%3],LEAFM));return g}
+const SHADEM=new THREE.MeshBasicMaterial({map:cnv(128,128,(g)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(16,26,10,.62)');r.addColorStop(.55,'rgba(16,26,10,.42)');r.addColorStop(1,'rgba(16,26,10,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}),transparent:true,depthWrite:false});
+function shade(w,d,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),SHADEM);m.rotation.x=-Math.PI/2;m.position.set(x||0,.03,z||0);m.renderOrder=1;m.raycast=()=>{};return m}
 const A={g:new THREE.Group(),stage:3,ref:'r',R:.9,rec:{},asked:0,done:false};
 scene.add(A.g);
 const AR={3:.9,4:1.52};                                   // 과정 1 반지름 9 cm, 과정 2 15.2 cm
@@ -631,7 +699,7 @@ const STK=.045;                                          // 스티커 반지름 
 (function buildA(){
   // 풍선
   A.bal=new THREE.Group();A.g.add(A.bal);
-  A.skin=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshPhysicalMaterial({color:0xffe14d,roughness:.28,metalness:0,clearcoat:.6,clearcoatRoughness:.25,transparent:true,opacity:.93}));
+  A.skin=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshPhysicalMaterial({color:0xffe04a,emissive:0x5a4300,roughness:.28,metalness:0,clearcoat:.6,clearcoatRoughness:.25,transparent:true,opacity:.93}));
   A.bal.add(A.skin);
   A.knot=new THREE.Mesh(new THREE.ConeGeometry(.06,.1,16),new THREE.MeshStandardMaterial({color:0xf2c218,roughness:.4}));A.g.add(A.knot);
   // 스티커
@@ -735,11 +803,11 @@ const bp0=(i,j)=>new V((i-(BN.nx-1)/2)*BN.s,0,(j-(BN.ny-1)/2)*BN.s);
 (function buildB(){
   const lam=c=>new THREE.MeshLambertMaterial({color:c});
   // 멀리 있는 운동장(늘어나지 않는 배경)
-  const gt=cnv(256,256,(g,W)=>{g.fillStyle='#8d7350';g.fillRect(0,0,W,W);for(let i=0;i<2500;i++){g.fillStyle=Math.random()<.5?'rgba(120,90,55,.3)':'rgba(200,175,130,.25)';g.fillRect(Math.random()*W,Math.random()*W,2,2)}});
-  gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(8,8);
+  const NG=vnoise(33),gt=pix(512,512,(u,v,o)=>{const a=NG(u*6,v*6,6),b=NG(u*60,v*60,60),c=NG(u*200,v*200,200),k=a*.35+b*.25+c*.4;o[0]=160+k*62;o[1]=136+k*58;o[2]=102+k*50});
+  gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(7,7);gt.anisotropy=8;
   const gr=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({map:gt}));gr.rotation.x=-Math.PI/2;gr.position.y=-.02;B.g.add(gr);
   // 고무 바닥: 격자 무늬가 그려진 늘어나는 매트
-  const C=96,mt=cnv(BN.mx*C,BN.my*C,(g,W,H)=>{g.fillStyle='#2f8f83';g.fillRect(0,0,W,H);
+  const C=96,mt=cnv(BN.mx*C,BN.my*C,(g,W,H)=>{g.fillStyle='#237468';g.fillRect(0,0,W,H);
     for(let x=0;x<BN.mx;x++)for(let y=0;y<BN.my;y++){g.fillStyle=(x+y)%2?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';g.fillRect(x*C,y*C,C,C)}
     g.strokeStyle='#e9fff9';g.lineWidth=4;for(let x=0;x<=BN.mx;x++){g.beginPath();g.moveTo(x*C,0);g.lineTo(x*C,H);g.stroke()}for(let y=0;y<=BN.my;y++){g.beginPath();g.moveTo(0,y*C);g.lineTo(W,y*C);g.stroke()}
     g.fillStyle='#e9fff9';for(let x=0;x<=BN.mx;x++)for(let y=0;y<=BN.my;y++){g.beginPath();g.arc(x*C,y*C,7,0,7);g.fill()}});
@@ -747,23 +815,17 @@ const bp0=(i,j)=>new V((i-(BN.nx-1)/2)*BN.s,0,(j-(BN.ny-1)/2)*BN.s);
   B.mat.userData.c0=new V(0,0,0);
   const edge=new THREE.Mesh(new THREE.BoxGeometry(BN.mx+.12,.06,BN.my+.12),lam(0x1d5f57));edge.rotation.x=Math.PI/2;edge.position.z=-.035;B.mat.add(edge);
   // 구령대(늘어나지 않아요)
-  const st=new THREE.Mesh(new THREE.BoxGeometry(2.4,.5,1),lam(0x8a5a3c));st.position.set(0,.25,-7.2);B.g.add(st);
-  const sl=label('구령대',Object.assign({size:.32},LTW));sl.position.set(0,.85,-7.2);B.g.add(sl);
+  {const cc=new THREE.MeshLambertMaterial({map:pix(256,128,(u,v,o)=>{const k=150+44*NG(u*70,v*40,256)+22*NG(u*9,v*6,256);o[0]=k;o[1]=k*.985;o[2]=k*.95})}),wh=lam(0xd9dcdf),rf=lam(0x3f6f9e),bx=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);B.g.add(q)};
+   bx(3.2,.6,1.5,cc,0,.3,-7.4);[0,1,2].forEach(i=>bx(.8,.15+i*.15,.26,cc,0,(.15+i*.15)/2,-6.0-i*.26-.12));[-1.45,1.45].forEach(x=>[-8.0,-6.8].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2,14),wh);p.position.set(x,1.6,z);B.g.add(p)}));bx(3.7,.12,2,rf,0,2.64,-7.4);bx(3.74,.18,.06,wh,0,2.58,-6.39)}
+  const sl=label('구령대',Object.assign({size:.32},LTW));sl.position.set(0,1.35,-6.6);B.g.add(sl);
   // 학생들(차렷 자세로 가만히 서 있어요)
-  const HAIR=[0x2b2230,0x3a2a1e,0x1c1c24,0x4a3020,0x2f2f38],SK=[0xffe0cc,0xf7d2b8,0xffe7d6];
-  const uni=lam(0x2c4a8a),uni2=lam(0xf2f2f2);
+  const KV=[['#eceae2','#2b2230',0,'#2f4676','#f0c4a0'],['#eceae2','#3a2a1e',1,'#2f4676','#eebb95'],['#eceae2','#1c1c24',0,'#2f4676','#e8b48c'],['#eceae2','#4a3020',1,'#2f4676','#f3ccac']].map(q=>makeKid({h:1.22,shirt:q[0],hair:q[1],girl:q[2],pants:q[3],skin:q[4],shoe:'#7d8894',collar:'#2f4676'}));
   B.st=[];
-  for(let j=0;j<BN.ny;j++)for(let i=0;i<BN.nx;i++){const g=new THREE.Group(),r=rng(i*7+j*13+3);
-    const legs=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.42,12),uni);legs.position.y=.21;
-    const body=new THREE.Mesh(new THREE.CylinderGeometry(.15,.18,.42,14),uni2);body.position.y=.62;
-    const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.155,.155,.06,14),uni);stripe.position.y=.74;
-    const head=new THREE.Mesh(new THREE.SphereGeometry(.17,20,14),lam(SK[Math.floor(r()*3)]));head.position.y=1.0;
-    const hair=new THREE.Mesh(new THREE.SphereGeometry(.18,20,14,0,Math.PI*2,0,Math.PI*.55),lam(HAIR[Math.floor(r()*5)]));hair.position.y=1.02;hair.rotation.x=.25;
-    [-1,1].forEach(s=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.38,8),uni2);a.position.set(s*.2,.62,0);g.add(a)});
-    const shoe=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,16),lam(0xffffff));shoe.position.y=.015;
-    g.add(legs,body,stripe,head,hair,shoe);
+  for(let j=0;j<BN.ny;j++)for(let i=0;i<BN.nx;i++){const g=new THREE.Group(),k=KV[(i*3+j*5+(i*j)%3)%4].clone();k.rotation.y=Math.PI;const sd=shade(.75,.6,.05,.05);sd.position.y=.012;g.add(k,sd);
     const h=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,1.2,10),hitMat);h.position.y=.6;g.add(h);
     const idx=B.st.length;h.userData={tap:()=>B.pick(idx)};g.userData={i,j,p0:bp0(i,j)};g.position.copy(g.userData.p0);B.g.add(g);B.st.push(g)}
+  // 운동장 둘레의 나무
+  for(let i=0;i<30;i++){const a=i/30*6.283+.1,r=25+(i*7)%5,t=makeTree(i);t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);t.rotation.y=i*1.3;t.scale.setScalar(1.1+(i%4)*.12);B.g.add(t);const s=shade(5,4,t.position.x,t.position.z);s.position.y=.0;B.g.add(s)}
   // '나' 표시
   B.meR=new THREE.Mesh(new THREE.RingGeometry(.32,.42,32),new THREE.MeshBasicMaterial({color:0xffd43b,side:THREE.DoubleSide}));B.meR.rotation.x=-Math.PI/2;B.meR.visible=false;B.g.add(B.meR);
   B.meL=label('나',{bg:'rgba(255,212,59,.98)',fg:'#3a2a00',size:.34});B.meL.visible=false;B.g.add(B.meL);
@@ -783,7 +845,7 @@ B.apply=function(){
     t.scale.set(L,1,1);t.position.copy(a).add(b).multiplyScalar(.5).setY(.04+q*.01);t.rotation.y=Math.atan2(-(b.z-a.z),b.x-a.x);
     const cells=Math.round(B.st[n].userData.p0.distanceTo(B.st[B.me].userData.p0));
     B.tL[q].userData.set(cells+'칸 · '+L.toFixed(1)+' m');B.tL[q].position.copy(b).add(new V(0,1.55,0))});
-  const on=B.pair.length&&!B.fp;B.tape.forEach(t=>t.visible=on);B.tL.forEach(l=>l.visible=on);
+  const on=B.pair.length>0&&!B.fp;B.tape.forEach(t=>t.visible=on);B.tL.forEach(l=>l.visible=on);
   B.cellL.visible=B.me>=0&&!B.fp;B.cellL.userData.set('바닥 한 칸 = '+k.toFixed(1)+' m');
   B.cellL.position.copy(B.mat.position).add(new V(0,.35,BN.my/2*k+.45));
   if(B.fp)B.fpCam();
@@ -852,7 +914,8 @@ const OVEN=cnv(512,512,(g,W,H)=>{const gr=g.createRadialGradient(W/2,H*.55,0,W/2
   // ---- 건포도 빵 ----
   C.bread=new THREE.Group();C.g.add(C.bread);
   const dt=cnv(256,256,(g)=>{g.fillStyle='#e8c07c';g.fillRect(0,0,256,256);for(let i=0;i<3000;i++){g.fillStyle=Math.random()<.5?'rgba(170,110,45,.22)':'rgba(255,240,200,.3)';g.beginPath();g.arc(Math.random()*256,Math.random()*256,1+Math.random()*2.5,0,7);g.fill()}});
-  C.loaf=new THREE.Mesh(new THREE.SphereGeometry(1,64,40),new THREE.ShaderMaterial({uniforms:{map:{value:dt}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  const lg=new THREE.SphereGeometry(1,96,64);{const p=lg.attributes.position,q=6;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1.05/Math.pow(Math.pow(Math.abs(x),q)+Math.pow(Math.abs(y),q)+Math.pow(Math.abs(z),q),1/q);p.setXYZ(i,x*k,y*k,z*k)}lg.computeVertexNormals()}
+  C.loaf=new THREE.Mesh(lg,new THREE.ShaderMaterial({uniforms:{map:{value:dt}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
     vertexShader:'varying vec2 vU;varying vec3 vN;varying vec3 vV;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
     fragmentShader:'uniform sampler2D map;varying vec2 vU;varying vec3 vN;varying vec3 vV;void main(){vec3 c=texture2D(map,vU*3.0).rgb;float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2);vec3 crust=mix(c,vec3(0.62,0.34,0.12),0.55);gl_FragColor=vec4(mix(c,crust,f),0.16+0.62*f);}'}));
   C.loaf.renderOrder=2;C.bread.add(C.loaf);
@@ -905,7 +968,7 @@ C.update=function(){
   pr.forEach((o,q)=>{const l=C.dL[q],d0=o.d*sc,d1=o.d*a*sc;l.userData.set(o.name+' '+d0.toFixed(1)+C.unit()+'에서 '+d1.toFixed(1)+C.unit()+'로');
     l.position.copy(C.rs[o.i].position).add(new V(0,.42,0));l.visible=a>1.01&&!C.fp});
   C.note.userData.set(C.mode==='bread'?'건포도는 스스로 움직이지 않아요 · 반죽(격자)이 부풀어 함께 멀어져요':'은하는 스스로 움직이지 않아요 · 은하 사이의 공간(격자)이 늘어나요');
-  C.note.position.copy(cen).add(new V(0,-ex[1]*a-.75,0));C.note.visible=!C.fp;
+  C.note.position.copy(cen).add(new V(0,-ex[1]*a*1.35-2.6,0));C.note.visible=!C.fp;
   C.timeL.userData.set(C.mode==='bread'?'굽는 시간 '+Math.round((a-1)/(CA-1)*30)+'분':'시간이 흐르면 우주가 팽창해요');C.timeL.position.copy(cen).add(new V(0,ex[1]*a+.55,0));C.timeL.visible=!C.fp&&C.mode==='bread';
   $('#cAv').textContent=a.toFixed(1)+'배';
   if(C.fp)C.fpCam();
