@@ -20,17 +20,30 @@ const Scene = (() => {
     document.body.prepend(box);
   }
   return {
-    PL, set(mode, k = 0, goal = 1, fest = 0) {
-      if (!box) init(); const n = Math.min(AT.length, Math.round(k / goal * AT.length)), key = mode + n + !!fest; if (key === was) return; was = key; box.className = mode + (fest ? ' fest' : ''); const p = $('.plants', box);
+    PL, now: [0, 1, 0], set(mode, k = 0, goal = 1, fest = 0) {
+      this.now = [k, goal, fest]; if (!box) init(); const n = Math.min(AT.length, Math.round(k / goal * AT.length)), key = mode + n + !!fest; if (key === was) return; was = key; box.className = mode + (fest ? ' fest' : ''); const p = $('.plants', box);
       while (p.children.length > n) p.lastChild.remove();
       for (let i = p.children.length; i < n; i++) { const [x, b, h, t] = AT[i], e = document.createElement('div'); e.style.cssText = `left:${x}%;bottom:${b}%;height:${h}vh;z-index:${100 - Math.round(b)};animation-delay:${Math.min(.5, (i % 6) * .09)}s`; e.innerHTML = PL[t]; p.append(e); }
     }
   };
 })();
 const forest = f => f ? `${Scene.PL[0]}<span><i style="width:${Math.min(100, f[0] / f[1] * 100)}%"></i></span><b>${f[2] ? '숲 완성!' : `${f[0]}/${f[1]}`}</b>` : '';
-// 목표를 채운 순간의 축제
+// 숲 전체 풍경: 앞을 가리는 것 없이 지금까지 자란 만큼 보여 줘요. 뒤쪽부터 [가로 %, 바닥에서 %, 크기, 종류]
+const VIEW = [[12, 40, 17, 1], [86, 41, 17, 0], [50, 43, 15, 5], [30, 42, 16, 0], [69, 42, 16, 1], [4, 36, 20, 5], [96, 36, 20, 1], [21, 34, 20, 5], [79, 34, 20, 5], [40, 36, 17, 1], [60, 36, 17, 0], [50, 32, 11, 4], [10, 25, 23, 0], [90, 25, 23, 0], [31, 27, 11, 2], [69, 27, 11, 3], [20, 20, 11, 4], [80, 20, 11, 2], [42, 25, 9, 3], [59, 25, 9, 2], [3, 14, 13, 3], [97, 14, 13, 4], [14, 9, 12, 2], [87, 9, 12, 2]];
+function woods(k, goal, sec = 1.6) {
+  const n = Math.min(VIEW.length, Math.round(k / goal * VIEW.length));
+  return `<div class="wd"><svg class="hill" viewBox="0 0 1366 460" preserveAspectRatio="none" aria-hidden="true"><path d="M0 110Q230 10 520 90T1050 70T1366 50V460H0Z" fill="#a9dc8a"/><path d="M0 230Q330 150 700 220T1366 196V460H0Z" fill="#86c96a"/></svg>${VIEW.slice(0, n).map(([x, b, h, t], i) => `<div style="left:${x}%;bottom:${b}%;--h:${h};animation-delay:${(.15 + i / n * sec).toFixed(2)}s">${Scene.PL[t]}</div>`).join('')}</div>`;
+}
+// 게임 중 아무 때나 숲 막대를 누르면 열려요
+function forestView(root) {
+  $$('.fview', root).forEach(x => x.remove()); const [k, goal, fest] = Scene.now, e = document.createElement('div'); e.className = 'fes fview'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', '우리 반 숲');
+  e.innerHTML = `${woods(k, goal, .8)}<div class="fin2"><h2>${fest ? '우리 반이 완성한 숲' : k ? '우리 반 숲이 자라고 있어요' : '아직 빈 땅이에요'}</h2><p>${fest ? `함께 ${k}문제를 맞혔어요!` : `${k} / ${goal} · ${goal - k}문제만 더 맞히면 완성!`}</p><button class="btn">닫기</button></div>`;
+  root.append(e); const t = setTimeout(() => e.remove(), 9000); e.onclick = () => { clearTimeout(t); e.remove(); };
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.fom,[data-fv]'), r = b && b.closest('#host,#stu'); if (r) forestView(r); });
+// 목표를 채운 순간의 축제: 나무가 차례로 솟아 숲이 완성돼요
 function festival(root, who, gift) {
-  const e = document.createElement('div'), C = ['#ff5a7a', '#ffd75e', '#5cc4ff', '#8ad06a', '#c9a0ff']; e.className = 'fes';
-  e.innerHTML = `${RAYS}${[...Array(46)].map((_, i) => `<i class="cf" style="left:${(i * 23.7) % 100}%;background:${C[i % 5]};animation-delay:${(i % 9) * .12}s;animation-duration:${1.9 + (i % 5) * .28}s"></i>`).join('')}<div class="fin2"><b>성공!</b><h2>우리 반이 숲을 완성했어요</h2>${gift ? '<p>빈손인 친구들에게 아이템 선물!</p>' : ''}<div class="dance">${shuffle(who).slice(0, 8).map(c => avatar(c, { nobg: 1 })).join('')}</div></div>`;
-  root.append(e); setTimeout(() => e.remove(), 4200);
+  const e = document.createElement('div'), C = ['#ff5a7a', '#ffd75e', '#5cc4ff', '#8ad06a', '#c9a0ff']; $$('.fview', root).forEach(x => x.remove()); e.className = 'fes go';
+  e.innerHTML = `${woods(1, 1)}${[...Array(46)].map((_, i) => `<i class="cf" style="left:${(i * 23.7) % 100}%;background:${C[i % 5]};animation-delay:${1.5 + (i % 9) * .12}s;animation-duration:${1.9 + (i % 5) * .28}s"></i>`).join('')}<div class="fin2"><b>성공!</b><h2>우리 반이 숲을 완성했어요</h2>${gift ? '<p>빈손인 친구들에게 아이템 선물!</p>' : ''}</div><div class="dance">${shuffle(who).slice(0, 8).map(c => avatar(c, { nobg: 1 })).join('')}</div>`;
+  root.append(e); setTimeout(() => e.remove(), 6600);
 }

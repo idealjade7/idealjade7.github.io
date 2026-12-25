@@ -146,6 +146,10 @@ function avatar(code, opt={}) {
     p('M100 44 Q98 26 101 12','none','stroke="#2a2036" stroke-width="11" stroke-linecap="round"')+p('M100 44 Q98 26 101 12','none','stroke="#4da34f" stroke-width="5" stroke-linecap="round"')+p('M101 16 Q72 20 62 -4 Q92 -12 101 16Z M101 14 Q106 -14 138 -8 Q132 18 101 14Z','#7fd66b')][hat];
   if(an===7){ o+=[64,136].map(x=>el(x,50,19,18,F)+el(x,50,12,12,'#fff',no)).join('')+`<g class="ey">${[64,136].map(x=>el(x,51,7.5,8.5,O,no)+el(x+2.5,48,2.6,2.6,'#fff',no)).join('')}</g>`+mood([64,136],50,O)+FA(); }
   const tag = `aria-hidden="true" focusable="false"`;
+  if(opt.face) return `<svg class="fc" viewBox="12 -16 176 176" ${tag}><rect x="12" y="-16" width="176" height="176" fill="${AV_BG[bg]}"/>${o}</svg>`;
   if(opt.nobg) return `<svg viewBox="0 -16 200 238" ${tag}>${o}</svg>`;
   return `<svg viewBox="0 0 200 230" ${tag}><rect width="200" height="230" rx="26" fill="${AV_BG[bg]}"/>${bg===8?`<g fill="#fff">${[[24,30,3],[52,14,2],[170,24,3],[184,80,2],[16,96,2],[178,140,3],[22,160,3],[150,54,2]].map(s=>`<circle cx="${s[0]}" cy="${s[1]}" r="${s[2]}"/>`).join('')}</g><circle cx="168" cy="196" r="14" fill="#ffb78a"/><ellipse cx="168" cy="196" rx="24" ry="6" fill="none" stroke="#ffd23f" stroke-width="3"/>`:bg===9?`<clipPath id="${id}b"><rect width="200" height="230" rx="26"/></clipPath><g clip-path="url(#${id}b)">${['#ffc38a','#ffe98a','#b6efa0','#9adfff','#b9b3ff'].map((c,i)=>`<rect y="${38*(i+1)}" width="200" height="40" fill="${c}"/>`).join('')}</g>`:''}<ellipse cx="100" cy="212" rx="52" ry="8" fill="${O}" opacity=".14"/><g transform="translate(9 17) scale(.91)">${o}</g></svg>`;
 }
+
+// 친구들의 답 한 줄: 얼굴 + 이름 + 답
+function feedRow(m, p) { const r = document.createElement('p'), s = document.createElement('span'), b = document.createElement('b'); r.innerHTML = p.c ? avatar(p.c, { face: 1 }) : ''; b.textContent = p.n; s.append(b, m.k === 'ok' ? '정답!' : m.t); r.append(s); if (m.k !== 'no') r.className = m.k === 'it' ? 'it' : 'ok'; return r; }

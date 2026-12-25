@@ -9,3 +9,5 @@
 - Firebase 규칙에 `catch_science` 항목이 있어야 접속돼요(내용은 main.js의 RULE).
 
 made by 한광여중 이상민
+- 배경 음악: `bgm.js`에 악보, `lib/catch-science/snd.js`에 악기 소리(FluidR3 GM, Frank Wen, CC BY 3.0 — 출처 표시 필요)
+- 그림 한 토막: `선번호|색|굵기|좌표|종류` — 종류는 a 화살표, r 네모, o 동그라미, t 세모, s 별, b 채우기(없으면 선). 채우기는 화면마다 1200×900에서 똑같은 순서로 다시 칠해요

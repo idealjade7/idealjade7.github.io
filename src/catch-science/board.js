@@ -5,33 +5,71 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('sd_' + k)
 const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 3200); };
 const PENS = ['#2a2036', '#f2483d', '#ff9a3d', '#ffd23f', '#3fae5a', '#4cb8f0', '#3451d1', '#a45fd6', '#9a6240', '#f7b7a3'];
 
+// 다섯째 칸은 종류: 없으면 선, a 화살표, r 네모, o 동그라미, t 세모, s 별(가로·세로 두 점), b 채우기(누른 점)
 function inkLine(g, str, w = 1000) {
-  const [, c, lw, pts] = String(str).split('|'); if (!pts) return; const a = pts.split(',').map(Number), k = w / 1000; if (a.length < 2 || a.some(isNaN)) return;
-  g.strokeStyle = /^#[0-9a-f]{6}$/i.test(c) ? c : '#2a2036'; g.lineWidth = Math.min(80, +lw || 6) * k; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(a[0] * k, a[1] * k);
-  if (a.length === 2) g.lineTo(a[0] * k + .1, a[1] * k); for (let i = 2; i < a.length; i += 2) g.lineTo(a[i] * k, a[i + 1] * k); g.stroke();
+  const [, c, lw, pts, kind] = String(str).split('|'); if (!pts) return; const a = pts.split(',').map(Number), k = w / 1000; if (a.length < 2 || a.some(isNaN)) return; const col = /^#[0-9a-f]{6}$/i.test(c) ? c : '#2a2036';
+  if (kind === 'b') return flood(g, Math.round(a[0] * k), Math.round(a[1] * k), col);
+  g.strokeStyle = col; g.lineWidth = Math.min(80, +lw || 6) * k; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  if (kind && a.length === 4) {
+    const [x, y, X, Y] = a.map(v => v * k), mx = (x + X) / 2, my = (y + Y) / 2, rx = Math.abs(X - x) / 2, ry = Math.abs(Y - y) / 2;
+    if (kind === 'r') g.rect(Math.min(x, X), Math.min(y, Y), rx * 2, ry * 2); else if (kind === 'o') g.ellipse(mx, my, rx, ry, 0, 0, 7);
+    else if (kind === 't') { g.moveTo(mx, y); g.lineTo(X, Y); g.lineTo(x, Y); g.closePath(); }
+    else if (kind === 's') { const f = Y < y ? -1 : 1; for (let i = 0; i < 10; i++) { const t = i * Math.PI / 5, q = i % 2 ? .42 : 1; g.lineTo(mx + Math.sin(t) * rx * q, my - Math.cos(t) * ry * q * f); } g.closePath(); }
+    else { const t = Math.atan2(Y - y, X - x), h = Math.min(Math.hypot(X - x, Y - y) * .45, 26 * k + g.lineWidth * 1.8); g.moveTo(x, y); g.lineTo(X, Y); [2.6, -2.6].forEach(d => { g.moveTo(X, Y); g.lineTo(X + Math.cos(t + d) * h, Y + Math.sin(t + d) * h); }); }
+    g.stroke(); return;
+  }
+  g.moveTo(a[0] * k, a[1] * k); if (a.length === 2) g.lineTo(a[0] * k + .1, a[1] * k); for (let i = 2; i < a.length; i += 2) g.lineTo(a[i] * k, a[i + 1] * k); g.stroke();
 }
+// 채우기: 누른 곳과 비슷한 색으로 이어진 곳을 모두 칠해요. 선 가장자리의 흐린 점까지 한 칸 더 칠해 틈이 안 보여요
+function flood(g, sx, sy, col) {
+  const W = g.canvas.width, H = g.canvas.height; if (sx < 0 || sy < 0 || sx >= W || sy >= H) return;
+  const im = g.getImageData(0, 0, W, H), d = im.data, px = new Uint32Array(d.buffer), s0 = px[sy * W + sx], r = s0 & 255, gr = s0 >> 8 & 255, b = s0 >> 16 & 255, on = new Uint8Array(W * H), n = parseInt(col.slice(1), 16), F = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; if (F === s0) return;
+  let lc = s0, lv = true; const ok = i => { const v = px[i]; if (v === s0) return true; if (v !== lc) { lc = v; const x = (v & 255) - r, y = (v >> 8 & 255) - gr, z = (v >> 16 & 255) - b; lv = x * x + y * y + z * z < 3600; } return lv; };
+  const st = [sy * W + sx]; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  while (st.length) {
+    let i = st.pop(); if (on[i] || !ok(i)) continue; const y = i / W | 0, lo = y * W, hi = lo + W; while (i > lo && !on[i - 1] && ok(i - 1)) i--; let up = false, dn = false; if (i - lo < x0) x0 = i - lo; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    for (; i < hi && !on[i] && ok(i); i++) { on[i] = 1; if (y > 0) { const q = !on[i - W] && ok(i - W); if (q && !up) st.push(i - W); up = q; } if (y < H - 1) { const q = !on[i + W] && ok(i + W); if (q && !dn) st.push(i + W); dn = q; } } if (i - lo > x1) x1 = i - lo;
+  }
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) { const i = y * W + x; if (on[i] || x > 0 && on[i - 1] || x < W - 1 && on[i + 1] || y > 0 && on[i - W] || y < H - 1 && on[i + W]) px[i] = F; }
+  g.putImageData(im, 0, 0);
+}
+const paper = (cv, w, h) => { cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); return g; };
 function Board(cv) {
-  cv.width = 1200; cv.height = 900; const g = cv.getContext('2d'), M = new Map(); let raf = 0;
-  const all = () => { raf = 0; g.clearRect(0, 0, 1200, 900); M.forEach(s => inkLine(g, s, 1200)); };
-  return {
-    cv, M, add(k, s) { M.set(k, s); if (!raf) inkLine(g, s, 1200); }, rem(k) { M.delete(k); if (!raf) raf = requestAnimationFrame(all); },
+  const g = paper(cv, 1200, 900), M = new Map(), O = { cv, g, M, gone: 0 }; let raf = 0;
+  const all = () => { raf = 0; g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 900); M.forEach(s => inkLine(g, s, 1200)); };
+  return Object.assign(O, {
+    add(k, s) { M.set(k, s); if (!raf) inkLine(g, s, 1200); }, rem(k) { M.delete(k); O.gone++; if (!raf) raf = requestAnimationFrame(all); }, all,
     seg(c, w, a) { inkLine(g, 'x|' + c + '|' + w + '|' + a.join(','), 1200); },
     lastSid() { let s = ''; M.forEach(v => s = v.split('|')[0]); return s; }
-  };
+  });
 }
-function paint(cv, list) { cv.width = 480; cv.height = 360; const g = cv.getContext('2d'); list.forEach(s => inkLine(g, s, 480)); }
-// 손가락·펜·마우스로 그리기
+// 작은 그림도 같은 크기로 그린 뒤 줄여야 채우기가 똑같이 나와요
+function paint(cv, list) { const b = document.createElement('canvas'), g = paper(b, 1200, 900); list.forEach(s => inkLine(g, s, 1200)); cv.width = 480; cv.height = 360; const q = cv.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(b, 0, 0, 480, 360); }
+// 손가락·펜·마우스로 그리기. P.k = 도구 (없음 펜, l 직선, a·r·o·t·s 도형, b 채우기)
 function Pen(board, push) {
-  const cv = board.cv, P = { c: PENS[0], w: 8 }; let sid = 0, a = null, sent = 0, id = null, t = 0;
+  const cv = board.cv, P = { c: PENS[0], w: 8, k: '' }; let sid = 0, a = null, sent = 0, id = null, t = 0, k = '', snap = null, gone = 0, lastB = 0;
   const at = e => { const r = cv.getBoundingClientRect(), b = cv.clientLeft; return [Math.round((e.clientX - r.left - b) / cv.clientWidth * 1000), Math.round((e.clientY - r.top - b) / cv.clientHeight * 750)]; };
-  const flush = end => { if (!a) return; const n = a.length; if (n > sent || (end && sent === 0)) { push(`${sid}|${P.c}|${P.w}|${a.slice(Math.max(0, sent - 2)).join(',')}`); sent = n; } };
-  cv.onpointerdown = e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; try { cv.setPointerCapture(id); } catch (x) {} sid = Date.now().toString(36); a = at(e); sent = 0; board.seg(P.c, P.w, a); t = setInterval(flush, 120); };
-  cv.onpointermove = e => { if (e.pointerId !== id) return; const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => { const p = at(x), n = a.length; if (Math.hypot(p[0] - a[n - 2], p[1] - a[n - 1]) < 4) return; board.seg(P.c, P.w, [a[n - 2], a[n - 1], ...p]); a.push(...p); }); };
-  const up = e => { if (e.pointerId !== id) return; flush(true); clearInterval(t); a = null; id = null; };
+  const flush = end => { if (!a || k) return; const n = a.length; if (n > sent || (end && sent === 0)) { push(`${sid}|${P.c}|${P.w}|${a.slice(Math.max(0, sent - 2)).join(',')}`); sent = n; } };
+  // 거의 똑바르거나 거의 같은 길이면 반듯하게 맞춰요
+  const fit = p => { let dx = p[0] - a[0], dy = p[1] - a[1]; const X = Math.abs(dx), Y = Math.abs(dy); if (k === 'l' || k === 'a') { if (Y < X * .06) dy = 0; else if (X < Y * .06) dx = 0; } else if (Math.abs(X - Y) < Math.max(X, Y) * .1) { const m = Math.max(X, Y); dx = Math.sign(dx) * m; dy = Math.sign(dy) * m; } return [a[0], a[1], a[0] + dx, a[1] + dy]; };
+  const back = () => board.gone === gone ? board.g.drawImage(snap, 0, 0) : board.all(), shape = q => `${sid}|${P.c}|${P.w}|${q.join(',')}${k === 'l' ? '' : '|' + k}`;
+  cv.onpointerdown = e => {
+    if (id !== null) return; e.preventDefault(); k = P.k; sid = Date.now().toString(36);
+    if (k === 'b') { if (Date.now() - lastB < 250) return; lastB = Date.now(); const p = at(e); if (p[0] >= 0 && p[1] >= 0 && p[0] < 1000 && p[1] < 750) { board.all(); push(`${sid}|${P.c}|1|${p.join(',')}|b`); } return; }
+    id = e.pointerId; try { cv.setPointerCapture(id); } catch (x) {} a = at(e); sent = 0;
+    if (k) { snap = snap || document.createElement('canvas'); snap.width = 1200; snap.height = 900; snap.getContext('2d').drawImage(cv, 0, 0); gone = board.gone; } else { board.seg(P.c, P.w, a); t = setInterval(flush, 120); }
+  };
+  cv.onpointermove = e => { if (e.pointerId !== id) return; if (k) { back(); inkLine(board.g, shape(fit(at(e))), 1200); return; } const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => { const p = at(x), n = a.length; if (Math.hypot(p[0] - a[n - 2], p[1] - a[n - 1]) < 4) return; board.seg(P.c, P.w, [a[n - 2], a[n - 1], ...p]); a.push(...p); }); };
+  const up = e => { if (e.pointerId !== id) return; if (k) { back(); const q = fit(at(e)); if (e.type === 'pointerup' && Math.hypot(q[2] - q[0], q[3] - q[1]) > 8) push(shape(q)); } else flush(true); clearInterval(t); a = null; id = null; };
   cv.onpointerup = up; cv.onpointercancel = up;
-  P.off = () => { flush(true); clearInterval(t); a = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; cv.style.cursor = ''; }; cv.style.cursor = 'crosshair';
+  P.off = () => { flush(true); if (a && k) back(); clearInterval(t); a = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = cv.onpointercancel = null; cv.style.cursor = ''; }; cv.style.cursor = 'crosshair';
   return P;
 }
+const TI = (() => { const w = s => `<svg viewBox="0 0 32 32" fill="none" stroke="#2a2036" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`; return [
+  ['', '펜', w('<path d="M6 26L8 19L22 5L27 10L13 24Z" fill="#ffd23f"/><path d="M19 8L24 13"/>')], ['l', '직선', w('<path d="M6 26L26 6"/>')], ['a', '화살표', w('<path d="M5 27L25 7M13 6H26V19"/>')],
+  ['o', '동그라미', w('<circle cx="16" cy="16" r="11"/>')], ['r', '네모', w('<path d="M5 7H27V25H5Z"/>')], ['t', '세모', w('<path d="M16 5L28 26H4Z"/>')], ['s', '별', w('<path d="M16 4L19.6 12L28 13L21.700 18.700L23.500 27L16 22.600L8.500 27L10.300 18.700L4 13L12.400 12Z"/>')],
+  ['b', '채우기', w('<path d="M5 16L15 6L26 17L16 27Q14 28 12 27L5 20Q3 18 5 16Z" fill="#fff"/><path d="M5.500 17H26L16 27Q14 28 12 27L5 20Z" fill="#4cb8f0"/><path d="M15 6L11 2"/><path d="M28 21Q31 26 28 27.500Q25 26 28 21Z" fill="#4cb8f0" stroke-width="2"/>')],
+  ['e', '지우개', w('<path d="M4 20L17 7Q19 5 21 7L27 13Q29 15 27 17L18 26H10L4 20Z" fill="#fff"/><path d="M11 13L21 23L18 26H10L4 20Z" fill="#ff9fb5"/>')]]; })();
 // 정답 순간 연출과 불꽃
 const FLAME = '<svg class="fl" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 4 Q58 30 78 44 Q98 62 90 88 Q82 116 50 116 Q18 116 10 88 Q4 64 24 48 Q26 62 36 64 Q30 32 50 4Z" fill="#ff6b2c" stroke="#2a2036" stroke-width="5" stroke-linejoin="round"/><path d="M52 48 Q58 66 70 78 Q76 104 50 108 Q26 104 32 82 Q38 86 44 84 Q42 64 52 48Z" fill="#ffd23f"/></svg>';
 const RAYS = `<svg class="rays" viewBox="-100 -100 200 200" aria-hidden="true">${[...Array(12)].map((_, i) => `<path d="M0 0L-14 -150H14Z" transform="rotate(${i * 30})"/>`).join('')}</svg>`;
