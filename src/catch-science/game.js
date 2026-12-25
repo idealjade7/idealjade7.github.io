@@ -24,7 +24,7 @@ function makeHint(word, lv, mask) {
   return [...word].map((c, i) => c === ' ' ? ' ' : lv >= 3 && i === mask.one ? c : lv >= 2 || (lv === 1 && mask.half.includes(i)) ? choOf(c) : '○');
 }
 
-function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => true) {
+function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => true, hold = () => false) {
   // P: 학생별 기록 {n 닉네임, c 캐릭터, no 번호, k 맞힌 개수, s 점수, ms 걸린 시간, d 그린 횟수, x 패스 사용}
   const G = Object.assign({ code, cfg, ph: 'lobby', r: 0, rid: '', dr: '', cand: [], word: null, end: 0, left: 0, solved: [], tries: 0, lv: 0, mask: null, used: [], P: {}, log: [], votes: {}, win: null, last: '', out: [], chat: true, gold: [], stk: { u: '', n: 0 }, hit: null, eLv: 0 }, saved || {});
   const TN = () => G.cfg.team || 0, lock = {}, rxAt = {}, chAt = {}; let onRx = () => {}, onFx = () => {}, on = {}, offs = [], timer = 0, rosterT = 0, botWords = null; const R = p => code + '/' + p;
@@ -33,12 +33,13 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
   const emit = () => onChange(G);
   const pool = () => { const c = G.cfg, w = []; UNITS.forEach(u => { if (c.units.includes(u.key)) u.words.forEach(x => { if (c.lv.includes(x.lv)) w.push(x); }); }); const seen = new Set(); return [...(c.own || []), ...w].filter(x => !seen.has(norm(x.w)) && seen.add(norm(x.w))); };
 
+  let heard = false;
   function pub() {
-    const s = { ph: G.ph, r: G.r, R: G.cfg.rounds, dr: G.dr, rid: G.rid, end: G.end, left: G.left, sec: G.cfg.sec, solved: G.solved.map(x => x.u), chat: G.chat, mul: G.r ? mult() : 1, stk: G.stk.n >= 2 ? G.stk : null, team: TN(), cls: G.cfg.cls || '', items: !!G.cfg.items, snap: G.snap || 0, fo: G.r ? [grown(), goal(), G.fest ? 1 : 0] : null };
+    const s = { cap: G.cfg.cap || '', ph: G.ph, r: G.r, R: G.cfg.rounds, dr: G.dr, rid: G.rid, end: G.end, left: G.left, sec: G.cfg.sec, solved: G.solved.map(x => x.u), chat: G.chat, mul: G.r ? mult() : 1, stk: G.stk.n >= 2 ? G.stk : null, team: TN(), cls: G.cfg.cls || '', items: !!G.cfg.items, snap: G.snap || 0, fo: G.r ? [grown(), goal(), G.fest ? 1 : 0] : null };
     if (G.ph === 'draw') { s.hint = makeHint(G.word.w, G.lv, G.mask); s.lv = G.lv; s.pt = base() * mult(); s.unit = G.word.unit || ''; }
     if (G.ph === 'show') s.ans = { w: G.word.w, e: G.word.e, hit: G.hit, grow: G.grow, last: G.log.length >= G.cfg.rounds };
     if (G.ph === 'vote') { s.gal = G.log.filter(l => l.drawn).map(l => ({ rid: l.rid, w: l.w, u: l.u })); s.voted = Object.keys(G.votes).length; }
-    if (G.ph === 'end') { s.win = G.win; s.gid = G.gid; s.tt = G.tt; s.un = G.cfg.units.length <= 2 ? G.cfg.units : []; s.words = G.log.map(l => ({ w: l.w, e: l.e })); }
+    if (G.ph === 'end') { s.win = G.win; s.gid = G.gid; s.tt = G.tt; s.un = G.cfg.units.length <= 2 ? G.cfg.units.filter(x => !x.startsWith('자유')) : []; s.words = G.log.map(l => ({ w: l.w, e: l.e })); }
     db.set(R('pub'), JSON.stringify(s)).catch(() => {}); emit();
   }
   // 협동 목표: 전체 문제의 4분의 3을 맞히면 숲이 완성돼요
@@ -113,6 +114,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
   const smallTeam = () => { const n = TN(); if (!n) return 0; const c = Array(n).fill(0); Object.keys(G.P).forEach(u => { if (!G.out.includes(u)) c[G.P[u].t || 0]++; }); return c.indexOf(Math.min(...c)); };
   const plan = () => { const g = [], R = G.cfg.rounds; for (let a = 1; a < R; a += 5) { const c = []; for (let i = Math.max(2, a); i < Math.min(R, a + 5); i++) if (!g.includes(i - 1)) c.push(i); if (c.length) g.push(pickOne(c)); } G.gid = Math.random().toString(36).slice(2, 10); G.gold = g; G.stk = { u: '', n: 0 }; };
   function inbox(k, m) {
+    if (hold()) return;
     db.set(R('in/' + k), null).catch(() => {}); if (!m || typeof m !== 'object') return; const p = G.P[m.u]; if (!p || G.out.includes(m.u)) return;
     if (m.a === 'vote') { if (G.ph === 'vote' && G.log.some(l => l.rid === m.v && l.u !== m.u)) { G.votes[m.u] = m.v; pub(); if (Object.keys(G.votes).length >= online().length) over(); } return; }
     if (m.a === 'chat') { const t = db.now(), x = clean(m.t, 20); if (!G.chat || !x || !['lobby', 'yard'].includes(G.ph) || t < (chAt[m.u] || 0)) return; chAt[m.u] = t + 900; const k = db.push(R('feed/yard'), { u: m.u, t: BAD.test(x) ? '♡♡♡' : x, k: 'c' }); setTimeout(() => db.set(R('feed/yard/' + k), null).catch(() => {}), 9000); return; }
@@ -129,7 +131,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
     } else if (m.a === 'say' && G.ph === 'show' && G.hit && m.u !== G.dr && m.u !== G.hit.u && db.now() - G.shown < 1500 && judge(clean(m.t, 20), G.word) === 'ok') tell(m.u, { late: 1, rid: G.rid });
   }
   function tick() {
-    if (G.left) return; const t = db.now();
+    if (G.left || !heard || hold()) return; const t = db.now();
     if (G.ph === 'pick' && t > G.end) return on[G.dr] ? begin(Math.floor(Math.random() * G.cand.length)) : choose(G.dr);
     if (G.ph === 'draw') {
       if (t > G.end) return finish(); if (!G.cfg.hint) return;
@@ -147,7 +149,7 @@ function Game(db, code, cfg, onChange = () => {}, saved = null, inked = () => tr
       if (!p) { G.P[u] = { n, c, no, tt, k: 0, s: 0, ms: 0, d: Object.keys(G.P).length && G.log.length ? Math.min(...Object.values(G.P).map(q => q.d)) : 0, x: 0, t: smallTeam() }; ch = true; }
       else if ((p.n !== n && !p.fix) || p.c !== c || p.no !== no || (p.tt || 0) !== tt) { p.tt = tt; if (!p.fix) p.n = n; p.c = c; p.no = no; ch = true; } }
     if (ch) roster(); }));
-  offs.push(db.on(R('on'), v => { on = v || {}; roster(); }));
+  offs.push(db.on(R('on'), v => { on = v || {}; heard = true; roster(); }));
   offs.push(db.kids(R('in'), inbox));
   timer = setInterval(tick, 250); if (saved) { roster(true); pub(); } else { db.set(R('at'), db.now()).catch(() => {}); pub(); }
 
