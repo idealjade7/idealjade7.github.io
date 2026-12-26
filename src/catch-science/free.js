@@ -132,7 +132,7 @@ function freeSetup(cur, done, back) {
   const upd = () => $('#sm').textContent = `한 판에 ${Math.max(2, Math.round(c.rounds * (c.sec * .55 + 14) / 60))}분쯤 걸려요.`; upd();
   [['kd', 'kind'], ['rn', 'rounds'], ['sc', 'sec']].forEach(([id, k]) => $('#' + id).onclick = e => { const b = e.target.closest('button'); if (!b) return; c[k] = +b.dataset.v; $$('button', $('#' + id)).forEach(x => x.setAttribute('aria-pressed', x === b)); upd(); });
   $('#bk', el).onclick = () => back ? back() : home();
-  $('#mk2').onclick = () => { store.set('fcfg', c); const cfg = { ...c, units: FREE_UNITS.filter((_, i) => !c.kind || c.kind === i + 1).map(u => u.key), lv: [1, 2, 3], team: 0, items: true, hint: true, auto: true, own: [], cls: '' }; done ? done(cfg) : freeCreate(cfg); };
+  $('#mk2').onclick = () => { store.set('fcfg', c); const cfg = { ...c, units: FREE_UNITS.filter((_, i) => !c.kind || c.kind === i + 1).map(u => u.key), lv: [1, 2, 3], team: 0, items: true, hint: true, auto: true, own: [], cls: '', order: true }; done ? done(cfg) : freeCreate(cfg); };
 }
 function freeCreate(cfg) {
   look({}, 'free', async v => {
