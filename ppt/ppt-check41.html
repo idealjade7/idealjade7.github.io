@@ -194,6 +194,11 @@ body.timed #wrap{top:62px}
 @media (prefers-reduced-motion:reduce){#tmr b{animation:none!important}}
 #tmr em{position:absolute;right:calc(50% + 90px);display:none;font-style:normal;font-size:22px;font-weight:800;color:#0b7a69}
 #tmr.fast em{display:block}
+#tmr button[data-k=ans]{background:var(--g);border-color:var(--g);color:#fff}
+.rchip,.sbar{bottom:4px;font-size:21px}
+.rchip{padding:3px 5px 3px 20px}
+.rchip button{font-size:19px;padding:4px 16px}
+.sbar b{padding:5px 22px;font-size:22px}
 </style></head><body>
 <div id="wrap"><div id="deck">
 <section class="sl" data-t="중단원 점검 · 물체의 운동" data-k="표지" >
@@ -433,7 +438,7 @@ addEventListener('hashchange',()=>{const k=parseInt(location.hash.slice(1));if(k
 (function(){
 const DB='https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app/ai_lesson',KEY='check41share';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],SL=$$('#deck .sl'),PEN=window.__PEN;
-const QZ=$$('#deck .qz'),multi=q=>q.dataset.a.includes(',')||/^\s*ㄱ\./.test($('.qo',q).textContent),clean=(v,q)=>/^\d(,\d)*$/.test(v)?[...new Set(v.split(',').map(Number))].filter(i=>i<$$('.qo',q).length).sort():[],right=(a,q)=>a.join()===q.dataset.a;
+const QZ=$$('#deck .qz'),multi=q=>q.dataset.a.includes(',')||/^\s*ㄱ\./.test($('.qo',q).textContent)||(/(있는 대로|모두) 고르시오/.test(q.closest('.sl').textContent)&&!/^\s*[①○]/.test($('.qo',q).textContent)&&!q.classList.contains('ox')),clean=(v,q)=>/^\d(,\d)*$/.test(v)?[...new Set(v.split(',').map(Number))].filter(i=>i<$$('.qo',q).length).sort():[],right=(a,q)=>a.join()===q.dataset.a;
 let mode=null,room=null,tree={},es=null,bc=null,cb=()=>{};
 function setAt(o,p,v){const k=String(p).split('/').filter(Boolean);if(!k.length)return v&&typeof v==='object'?v:{};let q=o;for(let i=0;i<k.length-1;i++){if(typeof q[k[i]]!=='object'||!q[k[i]])q[k[i]]={};q=q[k[i]]}if(v==null)delete q[k[k.length-1]];else q[k[k.length-1]]=v;return o}
 async function detect(){if(mode)return mode;if(/[?&]demo\b/.test(location.search))return mode='demo';try{const r=await fetch(DB+'/000000/state.json',{cache:'no-store'});if(r.ok)return mode='fb'}catch(e){}return mode='demo'}
@@ -450,7 +455,7 @@ function dec(t){const a=[];for(let i=2;i+4<=t.length;i+=4)a.push([parseInt(t.sub
 
 /* 제한 시간 띠: 문제 장(data-sec)에서만 슬라이드 위 가운데에 보여요 */
 const TB=document.createElement('div');TB.id='tmr';TB.innerHTML='<em>모두 답했어요</em><b></b><span class="tc"></span><i></i>';document.body.appendChild(TB);
-const secOf=n=>+((SL[n]||{dataset:{}}).dataset.sec||0),mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),openAll=n=>$$('[data-h0]',SL[n]).every(h=>!h.classList.contains('hid'));
+const secOf=n=>+((SL[n]||{dataset:{}}).dataset.sec||0),mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),openAll=n=>{const q=$$('.qz',SL[n]),h=q.length?q:$$('[data-h0]',SL[n]);return h.length>0&&h.every(e=>!e.classList.contains('hid'))};
 function strip(sec){const on=sec>0;if(document.body.classList.contains('timed')!==on){document.body.classList.toggle('timed',on);dispatchEvent(new Event('resize'))}}
 function face(left,sec,over){const s=Math.max(0,Math.ceil(left-.05));$('b',TB).textContent=over?'시간 끝':mmss(s);$('i',TB).style.width=(over?0:Math.min(100,left/sec*100))+'%';TB.classList.toggle('hot',!over&&s<=10);TB.classList.toggle('over',!!over)}
 if(window.__VIEW)viewer(window.__VIEW);else teacher();
@@ -483,7 +488,7 @@ function teacher(){
     qs.forEach((x,k)=>{const L=Object.values(A[k]),on=L.length&&(x.q.classList.contains('done')||show.has(n));$$('.qo',x.q).forEach((o,j)=>{$$('.rf,.rc',o).forEach(e=>e.remove());if(!on)return;const c=L.filter(a=>a.includes(j)).length,f=document.createElement('i'),r=document.createElement('i');f.className='rf';f.style.width=c/L.length*100+'%';r.className='rc';r.textContent=c+'명';o.append(f,r)})})}
   function stat(){const T=QZ.map((q,i)=>{const s=q.closest('.sl'),L=Object.values(ans(i)),ok=L.filter(a=>right(a,q)).length,key=q.dataset.a.split(',').map(Number),w=$$('.qo',q).map((o,j)=>[L.filter(a=>a.includes(j)).length,j]).filter(x=>!key.includes(x[1])).sort((a,b)=>b[0]-a[0])[0];
       const nm=j=>{const o=$$('.qo',q)[j].cloneNode(true);$$('.rf,.rc,svg',o).forEach(e=>e.remove());const x=o.textContent.trim(),m=x.match(/^[①-⑤]|^[ㄱ-ㅎ](?=\.)/);return m?m[0]:x};
-      return{i,s,t:q.classList.contains('ox')?$('.l p',q).textContent:($('h2',s)||{textContent:s.dataset.t}).textContent,n:L.length,p:L.length?Math.round(ok/L.length*100):null,w:q.classList.contains('done')&&w&&w[0]&&!q.classList.contains('ox')?`많이 고른 오답 ${nm(w[1])} (${w[0]}명)`:''}});
+      return{i,s,t:q.classList.contains('ox')?$('.l p',q).textContent:($('h2',s)||{textContent:s.dataset.t}).textContent,n:L.length,p:L.length?Math.round(ok/L.length*100):null,w:q.classList.contains('done')&&w&&w[0]&&$$('.qo',q).length>2?`많이 고른 오답 ${nm(w[1])} (${w[0]}명)`:''}});
     const low=Math.min(...T.filter(x=>x.p!=null).map(x=>x.p));
     panel.innerHTML='<div class="cd"><button class="x">닫기</button><h3>응답 통계</h3><div class="ls"></div></div>';T.forEach(x=>{const r=document.createElement('button');r.className='rw'+(x.p!=null&&x.p===low&&low<100?' low':'');r.innerHTML='<span class="t"></span><span class="g"><i></i></span><b></b><small></small>';$('.t',r).textContent=x.t;$('.g i',r).style.width=(x.p||0)+'%';$('b',r).textContent=x.p==null?'—':x.p+'%';$('small',r).textContent=x.p==null?'응답 없음':x.n+'명 답함'+(x.w?' · '+x.w:'');r.onclick=()=>{panel.classList.remove('on');window.__go(SL.indexOf(x.s))};$('.ls',panel).append(r)});
     $('.x',panel).onclick=()=>panel.classList.remove('on');panel.onclick=e=>{if(e.target===panel)panel.classList.remove('on')};panel.classList.add('on')}
@@ -492,12 +497,12 @@ function teacher(){
   function tstop(x){x.left=left(x);x.run=false}
   function tenter(){const n=curI(),o=TS[tn];if(tn!==n&&o&&o.run)tstop(o);tn=n;const sec=secOf(n);strip(sec);if(!sec){tpush(true);return}
     const x=TS[n]||(TS[n]={left:sec,sec,done:openAll(n)});if(room&&!x.done&&!x.hold&&!x.over&&!x.run)tgo(x);tface();tpush(true)}
-  function tface(){const x=TS[tn];if(!x)return;face(left(x),Math.max(x.sec,left(x)),x.over);TB.classList.toggle('stop',!x.run&&!x.over);TB.classList.toggle('fast',!!x.fast&&x.run);const h=x.done?'':x.over?'<button data-k="more">+30초</button>':`<button data-k="go">${x.run?'멈춤':x.left<x.sec?'이어서':'시작'}</button><button data-k="more">+30초</button>`,c=$('.tc',TB);if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}}
+  function tface(){const x=TS[tn];if(!x)return;face(left(x),Math.max(x.sec,left(x)),x.over);TB.classList.toggle('stop',!x.run&&!x.over);TB.classList.toggle('fast',!!x.fast&&x.run);const h=(x.done?'':x.over?'<button data-k="more">+30초</button>':`<button data-k="go">${x.run?'멈춤':x.left<x.sec?'이어서':'시작'}</button><button data-k="more">+30초</button>`)+($('.hid',SL[tn])?'<button data-k="ans">정답 보기</button>':''),c=$('.tc',TB);if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}}
   function tpush(f){if(!room)return;const x=TS[tn],sec=secOf(tn),k=!sec||!x?tn+'|x|0|0':`${tn}|${x.over?'e':x.run?(x.fast?'q':'r'):'p'}|${Math.round(left(x)*10)/10}|${Math.round(Math.max(x.sec,left(x)))}`,s=k.replace(/\|([rq])\|[^|]*/,'|$1');if(!f&&s===tl&&now()-tp<5)return;if(!sec&&s===tl)return;tl=s;tp=now();patch({'why/view_timer/all':k})}
-  TB.addEventListener('click',e=>{const b=e.target.closest('button'),x=TS[tn];if(!b||!x)return;b.blur();if(b.dataset.k==='go'){if(x.run){tstop(x);x.hold=true}else tgo(x)}else{const r=x.run||x.over;x.left=left(x)+30;x.run=x.over=x.fast=false;if(r)tgo(x)}tface();tpush(true)});
+  TB.addEventListener('click',e=>{const b=e.target.closest('button'),x=TS[tn];if(!b||!x)return;b.blur();if(b.dataset.k==='ans'){$$('.hid',SL[tn]).forEach(h=>h.classList.contains('qz')?window.__solve(h):h.classList.remove('hid'));return}if(b.dataset.k==='go'){if(x.run){tstop(x);x.hold=true}else tgo(x)}else{const r=x.run||x.over;x.left=left(x)+30;x.run=x.over=x.fast=false;if(r)tgo(x)}tface();tpush(true)});
   /* 들어온 학생이 모두 답하면 남은 시간을 5초로(그동안 답을 바꿀 수 있어요). 한 문제에 한 번만 */
   function allIn(){const us=Object.keys((tree.why||{}).view_in||{}),A=QZ.map((q,i)=>i).filter(i=>QZ[i].closest('.sl')===SL[tn]).map(ans);return us.length>0&&A.length>0&&us.every(k=>A.every(a=>a[k]))}
-  function tdone(){const x=TS[tn];if(!x)return;const d=openAll(tn);if(d===x.done)return;x.done=d;if(d)tstop(x);else{x.left=x.sec;x.run=x.over=x.fast=x.once=false;x.hold=true}tface();tpush(true)}
+  function tdone(){const x=TS[tn];if(!x)return;const d=openAll(tn);if(d===x.done){tface();return}x.done=d;if(d)tstop(x);else{x.left=x.sec;x.run=x.over=x.fast=x.once=false;x.hold=true}tface();tpush(true)}
   setInterval(()=>{const x=TS[tn];if(!x||!x.run)return;if(!x.once&&left(x)>5&&allIn()){x.once=x.fast=true;x.end=now()+5;tface();tpush(true)}if(left(x)<=0){x.left=0;x.run=false;x.over=true}tface();tpush()},200);
   document.addEventListener('slidechange',tenter);setTimeout(tenter,0);
   let dt=0;cb=()=>{cnt();clearTimeout(dt);dt=setTimeout(draw,120)};

@@ -162,18 +162,81 @@ sub{font-size:.66em;line-height:0}.im{display:block;flex:none;border-radius:20px
 .tt .stem{font-size:30px!important;line-height:1.42;margin-bottom:14px!important}.tt .opts{gap:9px!important}.tt .qo{font-size:29px!important;padding:8px 24px!important;line-height:1.35}.tt .qex{font-size:27px!important;line-height:1.45;margin-top:12px;padding:11px 24px!important}.tt .tb{margin-bottom:14px!important}.tt .tb th,.tt .tb td{padding:8px}.tt .bogi p{font-size:30px;line-height:1.45}.tt .ans{font-size:30px;line-height:1.45}.tt .rowm{gap:36px}#simD .pnl{gap:14px}#simD .tb td{height:48px;padding:6px 8px}#simD .msg{line-height:1.4}
 .tt .ans{padding:14px 26px;margin-top:22px}
 .bogi p:has(>i){padding-left:1.45em;text-indent:-1.45em}
-.stB .tray{grid-template-rows:200px 200px}.two .opts{flex-wrap:wrap}.jobs{display:grid;grid-template-columns:1fr 1fr;gap:30px 34px}.job{display:flex;gap:24px;background:#fff;border-radius:24px;padding:20px;box-shadow:var(--sh);align-items:center}.job img{width:270px;height:210px;object-fit:cover;border-radius:16px;flex:none}.job h3{font-size:33px;font-weight:900;margin:0 0 8px;color:var(--g)}.job p{font-size:27px;line-height:1.5;margin:0}.sbtn.ok,.sbtn.ok:disabled{background:#d8f5ea;border-color:#36c9a8;color:#0a6e5f;opacity:1}.stA .map{width:1182px;height:560px}.stA .side{width:296px;height:560px}.stA .msg{font-size:29px}.stB .map{width:958px}.slot.r{border-radius:50%}.slot.r img,.st.r img{border-radius:50%}.prs{display:grid;grid-template-columns:auto 1fr 1fr;gap:16px 12px;align-items:center}.prs p{font-size:29px;font-weight:800;margin:0;white-space:nowrap}.prs .sbtn{font-size:26px;padding:12px 6px}</style></head><body>
+.stB .tray{grid-template-rows:200px 200px}.two .opts{flex-wrap:wrap}.jobs{display:grid;grid-template-columns:1fr 1fr;gap:30px 34px}.job{display:flex;gap:24px;background:#fff;border-radius:24px;padding:20px;box-shadow:var(--sh);align-items:center}.job img{width:270px;height:210px;object-fit:cover;border-radius:16px;flex:none}.job h3{font-size:33px;font-weight:900;margin:0 0 8px;color:var(--g)}.job p{font-size:27px;line-height:1.5;margin:0}.sbtn.ok,.sbtn.ok:disabled{background:#d8f5ea;border-color:#36c9a8;color:#0a6e5f;opacity:1}.stA .map{width:1182px;height:560px}.stA .side{width:296px;height:560px}.stA .msg{font-size:29px}.stB .map{width:958px}.slot.r{border-radius:50%}.slot.r img,.st.r img{border-radius:50%}.prs{display:grid;grid-template-columns:auto 1fr 1fr;gap:16px 12px;align-items:center}.prs p{font-size:29px;font-weight:800;margin:0;white-space:nowrap}.prs .sbtn{font-size:26px;padding:12px 6px}
+/* 보기는 왼쪽 정렬, 마지막 줄에 한두 글자만 남지 않게 */
+.qv .qo,.q3w .qo,.q5c .qo{text-align:left}.qv .opts{align-items:flex-start}.f30 .qo{font-size:30px;padding:12px 26px}.upq{margin-bottom:16px}.upq .stem{margin-bottom:0!important}#deck p,#deck .stem,#deck .lead,#deck .qex,#deck .ans div,#deck .msg{text-wrap:pretty}
+
+/* 학생 접속: 큰 QR, 응답 수, 통계 */
+#share.big{right:50%;bottom:calc(50% + 26px);transform:translate(50%,50%);width:560px;text-align:center;max-height:calc(100% - 72px);overflow:auto;padding:18px 24px}
+#share.big p{font-size:19px}
+#share.big .qr,#share.big .qr img,#share.big .qr canvas{width:min(420px,40vh)!important;height:min(420px,40vh)!important}
+#share .cn{font-size:24px;font-weight:800;margin:0 0 14px}
+.qo{position:relative;isolation:isolate}
+.qo .rf{position:absolute;left:0;top:0;bottom:0;z-index:-1;border-radius:14px;background:rgba(31,120,209,.2)}
+.qo.ok .rf{background:rgba(13,143,124,.24)}
+.qo .rc{position:absolute;right:-16px;top:-15px;padding:2px 12px;border-radius:99px;background:#1f6fc5;color:#fff;font-size:22px;font-weight:800;line-height:1.35;font-style:normal;white-space:nowrap}
+.qo:disabled:not(.ok):has(.rc){opacity:1;color:#8794a5}
+.rchip,.sbar{position:absolute;left:40px;bottom:12px;z-index:6;display:none;align-items:center;gap:14px;font-size:24px}
+.rchip.on,.sbar.on{display:flex}
+.rchip{background:#fff;border-radius:99px;padding:6px 8px 6px 24px;box-shadow:0 4px 16px rgba(50,70,100,.2)}
+.rchip span{color:var(--mut);font-weight:600}
+.rchip button{font:inherit;font-size:21px;font-weight:800;border:0;border-radius:99px;padding:7px 20px;background:#e6eef5;color:var(--ink);cursor:pointer}
+.rchip button.v{background:#1f6fc5;color:#fff}
+.sbar b{background:#fff;border-radius:99px;padding:9px 26px;box-shadow:0 4px 16px rgba(50,70,100,.2)}
+.sbar .er{color:var(--r)}
+.sbar .ssend{font:inherit;font-size:32px;font-weight:900;border:0;border-radius:99px;padding:14px 58px;background:#1f6fc5;color:#fff;box-shadow:0 6px 20px rgba(31,111,197,.4)}
+body.viewer .qo{touch-action:none}
+.vbadge{left:auto;right:10px;bottom:6px;transform:none;font-size:13px;padding:3px 4px 3px 12px}
+.vbadge button{min-height:32px;padding:0 13px}
+body.viewer .qo.mine{background:#dcecfc;border-color:#1f6fc5;box-shadow:0 0 0 3px #1f6fc5}
+body.viewer .qz.done .qo.mine{opacity:1}
+body.viewer .qz.done .qo.mine.ok{background:#d9f5ea}
+#stat{position:fixed;inset:0 0 52px;z-index:13;display:none;align-items:center;justify-content:center;background:rgba(40,60,90,.35)}
+#stat.on{display:flex}
+#stat .cd{position:relative;width:min(1080px,94vw);max-height:92%;overflow:auto;background:#fff;border-radius:24px;padding:26px 32px}
+#stat h3{margin:0 0 14px;font-size:28px}
+#stat .x{position:absolute;right:24px;top:22px;font:inherit;font-size:17px;font-weight:800;border:2px solid #bfd0de;border-radius:13px;background:#fff;color:var(--ink);padding:8px 18px;cursor:pointer}
+#stat .rw{display:grid;grid-template-columns:minmax(0,1fr) 240px 78px;gap:2px 18px;align-items:center;width:100%;text-align:left;font:inherit;font-size:20px;font-weight:700;color:var(--ink);border:0;border-top:1px solid var(--line);background:none;padding:11px 10px;cursor:pointer;word-break:keep-all}
+#stat .rw:hover{background:#f3f8fb}
+#stat .rw.low{background:#fff3e6}
+#stat .g{height:16px;border-radius:99px;background:#e6eef5;overflow:hidden}
+#stat .g i{display:block;height:100%;background:#1f6fc5}
+#stat .low .g i{background:#e2571a}
+#stat .rw b{text-align:right;font-size:23px}
+#stat small{grid-column:1/-1;font-size:16px;font-weight:600;color:var(--mut)}
+/* 제한 시간 띠 */
+#tmr{position:fixed;left:0;right:0;top:0;height:62px;z-index:8;display:none;align-items:center;justify-content:center;background:#fff;box-shadow:0 2px 10px rgba(50,70,100,.14)}
+body.timed #tmr{display:flex}
+body.timed #wrap{top:62px}
+#tmr b{font-size:42px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink)}
+#tmr i{position:absolute;left:0;bottom:0;height:6px;background:#1f6fc5;transition:width .2s linear}
+#tmr .tc{position:absolute;left:calc(50% + 96px);display:flex;gap:8px}
+#tmr button{font:inherit;font-size:15px;font-weight:800;min-height:38px;padding:0 15px;border-radius:11px;border:1px solid var(--line);background:#f5f9fb;color:var(--ink);cursor:pointer}
+#tmr.stop b{color:#8794a5}
+#tmr.hot b,#tmr.over b{color:var(--r)}
+#tmr.hot i{background:var(--r)}
+#tmr.hot:not(.stop) b{animation:tmr 1s infinite}
+@keyframes tmr{0%{transform:scale(1.18)}40%{transform:none}}
+@media (prefers-reduced-motion:reduce){#tmr b{animation:none!important}}
+#tmr em{position:absolute;right:calc(50% + 90px);display:none;font-style:normal;font-size:22px;font-weight:800;color:#0b7a69}
+#tmr.fast em{display:block}
+#tmr button[data-k=ans]{background:var(--g);border-color:var(--g);color:#fff}
+.rchip,.sbar{bottom:4px;font-size:21px}
+.rchip{padding:3px 5px 3px 20px}
+.rchip button{font-size:19px;padding:4px 16px}
+.sbar b{padding:5px 22px;font-size:22px}
+</style></head><body>
 <div id="wrap"><div id="deck">
 <section class="sl" data-t="대단원 마무리 · Ⅱ. 날씨와 기후 변화" data-k="표지" ><div class="coverbg" style="background-image:url(a45/cover.jpg);background-position:50% 50%"></div><div class="cover"><div class="unit">Ⅱ. 날씨와 기후 변화</div><h1 style="margin-top:26px">대단원<br><em>마무리</em></h1><div class="sub">중학교 3학년 과학 · 교과서 106~110쪽</div></div>
 <div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="대기권과 대기 대순환" data-k="생각 그물 쓱쓱" data-st="생각 그물"><div class="hd"><span class="tag p">생각 그물 쓱쓱</span><h2>대기권과 대기 대순환</h2><span class="pg">교과서 106쪽</span></div>
 <div class="sim stk stA" id="simA"><div class="map" style="background-image:url(a45/mapa.jpg)"><button class="slot " data-a="p0" style="left:3.23%;top:23.02%;width:5.41%;height:7.46%" aria-label="1번 자리"></button><button class="slot " data-a="p1" style="left:3.23%;top:33.65%;width:5.41%;height:7.62%" aria-label="2번 자리"></button><button class="slot r" data-a="p2" style="left:87.29%;top:68.25%;width:5.56%;height:10.48%" aria-label="3번 자리"></button><button class="slot r" data-a="p3" style="left:88.8%;top:80.16%;width:5.64%;height:10.63%" aria-label="4번 자리"></button></div><div class="side"><div class="msg" data-o="m"></div><button class="sbtn s" data-a="reset">처음부터 다시</button></div><div class="tray"><button class="st " data-a="s0"><b>ㄱ</b><img src="a45/s1.jpg" alt="성층권"></button><button class="st " data-a="s1"><b>ㄴ</b><img src="a45/s2.jpg" alt="중간권"></button><button class="st r" data-a="s2"><b>ㄷ</b><img src="a45/s3.jpg" alt="무역풍"></button><button class="st r" data-a="s3"><b>ㄹ</b><img src="a45/s4.jpg" alt="편서풍"></button><button class="st " data-a="s4"><b>ㅁ</b><img src="a45/s5.jpg" alt="크고 작은 물방울이 합쳐져 비로 내리는 구름"></button><button class="st " data-a="s5"><b>ㅂ</b><img src="a45/s6.jpg" alt="빙정이 있는 구름"></button><button class="st " data-a="s6"><b>ㅅ</b><img src="a45/s7.jpg" alt="찬 기단이 따뜻한 기단 아래로 파고드는 전선"></button><button class="st " data-a="s7"><b>ㅇ</b><img src="a45/s8.jpg" alt="따뜻한 기단이 찬 기단 위로 올라가는 전선"></button></div></div>
 <div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="대기 중의 물과 날씨 변화" data-k="생각 그물 쓱쓱" data-st="생각 그물"><div class="hd"><span class="tag p">생각 그물 쓱쓱</span><h2>대기 중의 물과 날씨 변화</h2><span class="pg">교과서 106쪽</span></div>
 <div class="sim stk stB" id="simB"><div class="map" style="background-image:url(a45/mapb.jpg)"><button class="slot " data-a="p0" style="left:3.16%;top:78.28%;width:17.74%;height:19.86%" aria-label="5번 자리"></button><button class="slot " data-a="p1" style="left:21.58%;top:78.28%;width:17.89%;height:19.86%" aria-label="6번 자리"></button><button class="slot " data-a="p2" style="left:85.79%;top:64.87%;width:12.56%;height:12.92%" aria-label="7번 자리"></button><button class="slot " data-a="p3" style="left:85.64%;top:84.64%;width:12.56%;height:12.82%" aria-label="8번 자리"></button></div><div class="side"><div class="tray"><button class="st " data-a="s0"><b>ㅁ</b><img src="a45/s5.jpg" alt="크고 작은 물방울이 합쳐져 비로 내리는 구름"></button><button class="st " data-a="s1"><b>ㅂ</b><img src="a45/s6.jpg" alt="빙정이 있는 구름"></button><button class="st " data-a="s2"><b>ㅅ</b><img src="a45/s7.jpg" alt="찬 기단이 따뜻한 기단 아래로 파고드는 전선"></button><button class="st " data-a="s3"><b>ㅇ</b><img src="a45/s8.jpg" alt="따뜻한 기단이 찬 기단 위로 올라가는 전선"></button></div><div class="msg" data-o="m"></div><button class="sbtn s" data-a="reset">처음부터 다시</button></div></div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 1" data-k="실력 향상 쑥쑥" data-st="실력 향상"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>1. 대기권의 층상 구조</h2><span class="pg">교과서 107쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 1" data-k="실력 향상 쑥쑥" data-st="실력 향상" data-sec="60"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>1. 대기권의 층상 구조</h2><span class="pg">교과서 107쪽</span></div>
 <div class="bd mid"><p class="stem">그림은 높이에 따른 기온 분포를 나타낸 것이다. A층에 대한 설명으로 옳은 것은?</p>
 <div class="qz hid qv" data-a="1"><div class="row"><div class="opts"><button class="qo">① 오존층이 분포한다.</button><button class="qo">② 오로라가 나타난다.</button><button class="qo">③ 대류 현상이 나타난다.</button><button class="qo">④ 비와 같은 기상 현상이 나타난다.</button><button class="qo">⑤ 높이 올라갈수록 기온이 낮아진다.</button></div><img src="a45/q1.jpg" class="im" style="width:540px;padding:10px" alt=""></div><div class="qex">A층은 공기가 매우 희박한 <b>열권</b>으로, 고위도 지역에서는 오로라가 나타나기도 한다. ①은 성층권, ③은 대류권과 중간권, ④는 대류권, ⑤는 대류권과 중간권에 대한 설명이다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 2" data-k="실력 향상 쑥쑥" data-st="실력 향상"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>2. 복사 평형 모형실험</h2><span class="pg">교과서 107쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 2" data-k="실력 향상 쑥쑥" data-st="실력 향상" data-sec="90"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>2. 복사 평형 모형실험</h2><span class="pg">교과서 107쪽</span></div>
 <div class="bd mid"><div class="rowm" style="margin-bottom:18px"><div class="col"><p class="stem" style="font-size:32px;margin-bottom:16px">그림과 같이 장치하고 적외선등을 켠 후 컵 속의 온도 변화를 측정하였다. 이에 대한 설명으로 옳은 것만을 [보기]에서 있는 대로 고른 것은?</p>
 <div class="bogi"><b>보기</b><p><i>ㄱ</i>컵 속의 온도는 일정 시간이 지난 후 일정하게 유지된다.</p><p><i>ㄴ</i>처음에 온도가 올라가는 것은 컵이 방출하는 복사 에너지양이 흡수하는 복사 에너지양보다 많기 때문이다.</p><p><i>ㄷ</i>지구의 평균 기온이 일정하게 유지되는 까닭을 설명할 수 있는 실험이다.</p></div>
 </div>
@@ -181,31 +244,31 @@ sub{font-size:.66em;line-height:0}.im{display:block;flex:none;border-radius:20px
 </div>
 <div class="qz hid of qs" data-a="3"><div class="opts"><button class="qo">① ㄱ</button><button class="qo">② ㄴ</button><button class="qo">③ ㄷ</button><button class="qo">④ ㄱ, ㄷ</button><button class="qo">⑤ ㄱ, ㄴ, ㄷ</button></div><div class="qex">처음에 컵의 온도가 올라가는 것은 컵이 <b>흡수하는</b> 복사 에너지양이 <b>방출하는</b> 복사 에너지양보다 많기 때문이다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 3" data-k="실력 향상 쑥쑥" data-st="실력 향상"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>3. 지구 온난화</h2><span class="pg">교과서 107쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 3" data-k="실력 향상 쑥쑥" data-st="실력 향상" data-sec="30"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>3. 지구 온난화</h2><span class="pg">교과서 107쪽</span></div>
 <div class="bd mid"><p class="stem">지구 온난화로 나타나는 현상으로 옳지 <u>않은</u> 것은?</p>
 <div class="qz hid q5c" data-a="2"><div class="opts"><button class="qo">① 해수면이 상승한다.</button><button class="qo">② 사막화가 진행된다.</button><button class="qo">③ 빙하의 면적이 증가한다.</button><button class="qo">④ 이상 기후 현상이 증가한다.</button><button class="qo">⑤ 자연재해가 자주 발생한다.</button></div><div class="qex">지구 온난화로 지구의 평균 기온이 높아지면 빙하가 녹아 <b>빙하의 면적이 감소</b>한다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 4" data-k="실력 향상 쑥쑥" data-st="실력 향상"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>4. 대기 대순환</h2><span class="pg">교과서 107쪽</span></div>
-<div class="bd mid"><div class="rowm"><div class="col"><p class="stem">그림은 대기 대순환의 모형을 나타낸 것이다. 이에 대한 설명으로 옳은 것만을 있는 대로 고르시오.</p>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 4" data-k="실력 향상 쑥쑥" data-st="실력 향상" data-sec="60"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>4. 대기 대순환</h2><span class="pg">교과서 107쪽</span></div>
+<div class="bd mid f30"><div class="rowm"><div class="col"><p class="stem">그림은 대기 대순환의 모형을 나타낸 것이다. 이에 대한 설명으로 옳은 것만을 있는 대로 고르시오.</p>
 <div class="qz hid q5c" data-a="1,2"><div class="opts"><button class="qo">ㄱ. A는 무역풍, B는 편서풍, C는 극동풍이다.</button><button class="qo">ㄴ. 우리나라는 B의 영향을 많이 받는다.</button><button class="qo">ㄷ. 대기 대순환은 지구 전체에 에너지를 분배하는 역할을 한다.</button></div><div class="qex">A는 <b>극동풍</b>, B는 <b>편서풍</b>, C는 <b>무역풍</b>이다.</div></div>
 </div>
-<img src="a45/q4.jpg" class="im" style="width:620px;padding:12px" alt="">
+<img src="a45/q4.jpg" class="im" style="width:550px;padding:12px" alt="">
 </div></div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 5" data-k="실력 향상 쑥쑥" data-st="실력 향상"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>5. 포화 수증기압과 상대 습도</h2><span class="pg">교과서 107쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 5" data-k="실력 향상 쑥쑥" data-st="실력 향상" data-sec="120"><div class="hd"><span class="tag b">실력 향상 쑥쑥</span><h2>5. 포화 수증기압과 상대 습도</h2><span class="pg">교과서 107쪽</span></div>
 <div class="bd mid tt"><p class="stem">그림은 포화 수증기압 곡선을 나타낸 것이다. 공기 A에 대한 설명으로 옳지 <u>않은</u> 것은?</p>
 <div class="qz hid qv" data-a="2"><div class="row"><div class="opts"><button class="qo">① 현재 공기의 수증기압은 10.0 hPa이다.</button><button class="qo">② 이슬점은 약 7 ℃이다.</button><button class="qo">③ 상대 습도가 50 % 이상이다.</button><button class="qo">④ 불포화 상태이다.</button><button class="qo">⑤ 포화 수증기압은 23.4 hPa이다.</button></div><img src="a45/q5.jpg" class="im" style="width:720px;padding:10px" alt=""></div><div class="qex">공기 A의 상대 습도는 <span class="fra"><i>10.0 hPa</i><i>23.4 hPa</i></span> × 100 ≒ <b>42.7 %</b>로 50 %보다 낮다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 6" data-k="과학 역량 쑥쑥" data-st="과학 역량"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>6. 우리나라에 영향을 주는 기단</h2><span class="pg">교과서 108쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 6" data-k="과학 역량 쑥쑥" data-st="과학 역량" data-sec="60"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>6. 우리나라에 영향을 주는 기단</h2><span class="pg">교과서 108쪽</span></div>
 <div class="bd mid"><p class="stem">그림은 우리나라에 영향을 주는 기단을 분류하는 과정을 나타낸 것이다. A~D에 해당하는 기단을 순서대로 옳게 짝 지은 것은?</p>
 <div class="qz hid qv" data-a="2"><div class="row"><div class="opts"><button class="qo">① 시베리아, 북태평양, 양쯔강, 오호츠크해</button><button class="qo">② 시베리아, 오호츠크해, 북태평양, 양쯔강</button><button class="qo">③ 시베리아, 오호츠크해, 양쯔강, 북태평양</button><button class="qo">④ 오호츠크해, 북태평양, 시베리아, 양쯔강</button><button class="qo">⑤ 오호츠크해, 시베리아, 양쯔강, 북태평양</button></div><img src="a45/q6.jpg" class="im" style="width:560px;padding:10px" alt=""></div><div class="qex">A는 한랭 건조한 <b>시베리아 기단</b>, B는 한랭 다습한 <b>오호츠크해 기단</b>, C는 온난 건조한 <b>양쯔강 기단</b>, D는 고온 다습한 <b>북태평양 기단</b>이다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 7" data-k="과학 역량 쑥쑥" data-st="과학 역량"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>7. 강수 과정</h2><span class="pg">교과서 108쪽</span></div>
-<div class="bd mid tt"><div class="rowm"><div class="col"><p class="stem" style="font-size:33px">그림은 어느 지역에서 발달한 구름의 모습을 나타낸 것이다. 이에 대한 설명으로 옳은 것만을 있는 대로 고르시오.</p>
-<div class="qz hid q5c" data-a="0,1,3"><div class="opts"><button class="qo">ㄱ. A층에는 얼음 알갱이가 있다.</button><button class="qo">ㄴ. B층에는 얼음 알갱이와 물방울이 있다.</button><button class="qo">ㄷ. 기온이 0 ℃보다 낮은 층에서는 크고 작은 물방울들이 충돌에 의해 커져서 비로 내린다.</button><button class="qo">ㄹ. 지표 부근의 온도가 높으면 눈이 녹아서 비로 내린다.</button></div><div class="qex">수증기가 빙정에 달라붙어 무거워져 떨어지면 눈이 되고, 녹으면 비가 된다는 <b>빙정설</b>이다. ㄷ은 <b>병합설</b>에 대한 설명이다.</div></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 7" data-k="과학 역량 쑥쑥" data-st="과학 역량" data-sec="90"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>7. 강수 과정</h2><span class="pg">교과서 108쪽</span></div>
+<div class="bd mid tt"><div class="rowm upq"><div class="col"><p class="stem" style="font-size:33px">그림은 어느 지역에서 발달한 구름의 모습을 나타낸 것이다. 이에 대한 설명으로 옳은 것만을 있는 대로 고르시오.</p></div>
+<img src="a45/q7.jpg" class="im" style="width:350px;padding:10px" alt="">
 </div>
-<img src="a45/q7.jpg" class="im" style="width:500px;padding:10px" alt="">
-</div></div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 8" data-k="과학 역량 쑥쑥" data-st="과학 역량"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>8. 계절풍</h2><span class="pg">교과서 108쪽</span></div>
+<div class="qz hid qv" data-a="0,1,3"><div class="opts"><button class="qo">ㄱ. A층에는 얼음 알갱이가 있다.</button><button class="qo">ㄴ. B층에는 얼음 알갱이와 물방울이 있다.</button><button class="qo">ㄷ. 기온이 0 ℃보다 낮은 층에서는 크고 작은 물방울들이 충돌에 의해 커져서 비로 내린다.</button><button class="qo">ㄹ. 지표 부근의 온도가 높으면 눈이 녹아서 비로 내린다.</button></div><div class="qex">수증기가 빙정에 달라붙어 무거워져 떨어지면 눈이 되고, 녹으면 비가 된다는 <b>빙정설</b>이다. ㄷ은 <b>병합설</b>에 대한 설명이다.</div></div>
+</div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 8" data-k="과학 역량 쑥쑥" data-st="과학 역량" data-sec="60"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>8. 계절풍</h2><span class="pg">교과서 108쪽</span></div>
 <div class="bd mid tt"><p class="stem" style="font-size:31px;margin-bottom:14px">그림은 계절에 따른 바람과, 이를 보고 학생들이 나눈 대화를 나타낸 것이다. 옳지 <u>않은</u> 설명을 하는 학생을 고르고, 틀린 부분을 옳게 고치시오.</p><div class="rowm" style="justify-content:center;gap:26px;margin-bottom:16px">
 <img src="a45/q8a.jpg" class="im" style="width:660px;padding:10px" alt="">
 <img src="a45/q8b.jpg" class="im" style="width:530px;padding:8px" alt="">
@@ -213,24 +276,24 @@ sub{font-size:.66em;line-height:0}.im{display:block;flex:none;border-radius:20px
 <div class="qz hid of qs" data-a="1"><div class="opts"><button class="qo">학생 A</button><button class="qo">학생 B</button><button class="qo">학생 C</button></div><div class="qex">겨울철에는 대륙에서 해양으로 부는 <b>북서 계절풍</b>이 주로 분다.</div></div>
 <div class="ans ansm hid"><div>(나)는 겨울철에 부는 바람으로, <b>북서 계절풍</b>이야.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 9" data-k="과학 역량 쑥쑥" data-st="과학 역량"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>9. 전선의 형성 모형실험</h2><span class="pg">교과서 108쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 9" data-k="과학 역량 쑥쑥" data-st="과학 역량" data-sec="90"><div class="hd"><span class="tag g">과학 역량 쑥쑥</span><h2>9. 전선의 형성 모형실험</h2><span class="pg">교과서 108쪽</span></div>
 <div class="bd mid tt"><p class="stem" style="font-size:33px">그림과 같이 칸막이가 있는 수조에 찬물과 따뜻한 물을 넣고 칸막이를 들어 올렸다. 이에 대한 설명으로 옳지 <u>않은</u> 것은?</p>
 <div class="qz hid qv" data-a="1"><div class="row"><div class="opts"><button class="qo">① 전선의 형성 과정을 알 수 있는 모형실험이다.</button><button class="qo">② 칸막이를 들어 올리면 따뜻한 물이 찬물의 아래로 파고든다.</button><button class="qo">③ 찬물이 따뜻한 물보다 밀도가 더 크다.</button><button class="qo">④ 찬물과 따뜻한 물 사이에 경계면이 생긴다.</button><button class="qo">⑤ 찬물과 따뜻한 물은 바로 섞이지 않는다.</button></div><img src="a45/q9.jpg" class="im" style="width:480px;padding:10px" alt=""></div><div class="qex">찬물이 따뜻한 물보다 밀도가 더 크므로 <b>찬물이 따뜻한 물의 아래로</b> 파고든다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 10" data-k="서술형" data-st="서술형"><div class="hd"><span class="tag ">서술형</span><h2>10. 중위도 저기압의 이동</h2><span class="pg">교과서 109쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 10" data-k="서술형" data-st="서술형" data-sec="120"><div class="hd"><span class="tag ">서술형</span><h2>10. 중위도 저기압의 이동</h2><span class="pg">교과서 109쪽</span></div>
 <div class="bd mid tt"><p class="lead" style="font-size:33px">그림 (가)~(다)는 우리나라 부근의 일기도를 순서 없이 나타낸 것이다. <b>오래된 것부터 순서대로</b> 나열하고, 그렇게 생각한 까닭을 <b>중위도 저기압의 이동 방향</b>과 관련지어 서술하시오.</p>
 <img src="a45/q10.jpg" class="im" style="width:740px;padding:10px;align-self:center;margin:12px 0 16px" alt="">
 <div class="ans ansm hid"><div><b>(다) → (가) → (나)</b></div></div>
 <div class="ans ansm hid"><div>중위도 저기압은 <b>편서풍</b>의 영향으로 <b>서쪽에서 (북)동쪽</b>으로 이동한다. 중위도 저기압이 가장 서쪽에 있는 것은 (다), 가장 (북)동쪽에 있는 것은 (나)이다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 11" data-k="서술형" data-st="서술형"><div class="hd"><span class="tag ">서술형</span><h2>11. 저기압에서의 날씨</h2><span class="pg">교과서 109쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 11" data-k="서술형" data-st="서술형" data-sec="120"><div class="hd"><span class="tag ">서술형</span><h2>11. 저기압에서의 날씨</h2><span class="pg">교과서 109쪽</span></div>
 <div class="bd mid"><div class="rowm"><div class="col"><p class="lead" style="font-size:36px">그림 (가)와 (나)는 고기압과 저기압에서의 공기의 흐름을 순서 없이 나타낸 것이다.</p><p class="lead" style="font-size:36px;margin-top:20px"><b>저기압</b>의 모습을 고르고, 저기압에서 나타나는 <b>날씨</b>를 공기의 흐름과 관련지어 서술하시오.</p></div>
 <img src="a45/q11.jpg" class="im" style="width:720px;padding:12px" alt="">
 </div><div style="height:24px"></div>
 <div class="ans ansm hid"><div><b>(가)</b></div></div>
 <div class="ans ansm hid"><div>저기압에서는 주변보다 기압이 낮아 지표면 부근에서 주변으로부터 공기가 불어 들어온다. 모인 공기가 <b>상승 기류</b>를 만들며 <b>구름이 생성</b>되므로 <b>흐리고 비나 눈</b>이 내린다.</div></div>
 </div>
-<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 12" data-k="서술형" data-st="서술형"><div class="hd"><span class="tag ">서술형</span><h2>12. 대기 대순환이 일어나지 않는다면?</h2><span class="pg">교과서 109쪽</span></div>
+<div class="credit">made by 한광여중 이상민</div></section><section class="sl" data-t="문제 12" data-k="서술형" data-st="서술형" data-sec="120"><div class="hd"><span class="tag ">서술형</span><h2>12. 대기 대순환이 일어나지 않는다면?</h2><span class="pg">교과서 109쪽</span></div>
 <div class="bd mid"><p class="lead" style="font-size:33px">그림 (가)는 위도에 따른 복사 에너지양을, (나)는 대기 대순환을 나타낸 것이다. 만약 <b>대기 대순환이 일어나지 않는다면</b> 지구에 어떤 변화가 생길지 서술하시오.</p><div class="rowm" style="justify-content:center;gap:40px;margin:16px 0 18px">
 <img src="a45/q12a.jpg" class="im" style="height:315px;padding:10px" alt="">
 <img src="a45/q12b.jpg" class="im" style="height:315px;padding:10px" alt="">
@@ -355,7 +418,7 @@ addEventListener('resize',fit);fit();const appUrl=s=>/\/ppt\//.test(location.pat
 let ord=0;function reveal(el){el.__o=++ord;if(el.classList.contains('qz')){qzSolve(el,false);return}el.classList.remove('hid')}
 /* 확인 문제: 고르면 바로 맞음·틀림. 한 장의 문제를 모두 맞히면 성공 표지 */
 function qzSolve(q,byClick){q.__o=++ord;q.classList.remove('hid');q.classList.add('done');const a=q.dataset.a.split(',').map(Number);$$('.qo',q).forEach((b,i)=>{b.disabled=true;b.classList.toggle('ok',a.includes(i))});const ex=$('.qex',q);if(ex)ex.classList.add('on');
-  const s=q.closest('.sl'),all=$$('.qz',s);if(byClick&&all.every(x=>x.classList.contains('done'))&&!s.dataset.cel){s.dataset.cel=1;celebrate('성공!',all.length>1?'모두 맞혔어요':'정답이에요')}}
+  const D=document.body.dataset;if(byClick&&!D.cel&&$$('.qz').every(x=>x.classList.contains('done'))){D.cel=1;celebrate('성공!','문제를 모두 풀었어요')}}
 $$('.qz').forEach(q=>$$('.qo',q).forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();if(q.classList.contains('done'))return;
   if(q.dataset.a.split(',').map(Number).includes(i)){b.classList.add('ok');b.disabled=true;if($$('.qo.ok',q).length===q.dataset.a.split(',').length)qzSolve(q,true)}else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');b.disabled=true}})));
 $$('.hid',deck).forEach(el=>{if(el.classList.contains('qz'))return;el.addEventListener('click',e=>{if(el.classList.contains('hid')){e.stopPropagation();reveal(el)}})});
@@ -397,11 +460,11 @@ function go(n){n=Math.max(0,Math.min(SL.length-1,n));if(n===cur)return;
 /* 다시 가리기: 지금 장에서 연 답·빈칸·퀴즈를 처음 상태로 */
 $$('.hid',deck).forEach(el=>el.dataset.h0=1);
 function rehide(){const s=SL[cur];$$('[data-h0]',s).forEach(el=>el.classList.add('hid'));
-  $$('.qz',s).forEach(q=>{q.classList.remove('done');$$('.qo',q).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const ex=$('.qex',q);if(ex)ex.classList.remove('on')});delete s.dataset.cel}
+  $$('.qz',s).forEach(q=>{q.classList.remove('done');$$('.qo',q).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const ex=$('.qex',q);if(ex)ex.classList.remove('on')});if(!$$('.qz.done').length)delete document.body.dataset.cel}
 function next(){const h=$$('.hid',SL[cur]);if(h.length){reveal(h[0]);return}go(cur+1)}
 /* 뒤로: 마지막에 연 답부터 하나씩 다시 가리고, 모두 가려지면 이전 장으로 */
 function unreveal(){const s=SL[cur],o=$$('[data-h0]',s).filter(e=>!e.classList.contains('hid'));if(!o.length)return false;const el=o.reduce((a,b)=>(b.__o||0)>=(a.__o||0)?b:a);el.classList.add('hid');
-  if(el.classList.contains('qz')){el.classList.remove('done');$$('.qo',el).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const ex=$('.qex',el);if(ex)ex.classList.remove('on');delete s.dataset.cel}return true}
+  if(el.classList.contains('qz')){el.classList.remove('done');$$('.qo',el).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const ex=$('.qex',el);if(ex)ex.classList.remove('on');if(!$$('.qz.done').length)delete document.body.dataset.cel}return true}
 function prev(){if(!unreveal())go(cur-1)}
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
@@ -424,17 +487,19 @@ window.__go=go;window.__solve=q=>qzSolve(q,false);window.__PEN=PEN;const h=parse
 addEventListener('hashchange',()=>{const k=parseInt(location.hash.slice(1));if(k>0&&k-1!==cur)go(k-1)});
 })();
 </script><script>
-/* ── 모둠 화면: 선생님 화면을 모둠 태블릿이 그대로 따라가요 ──
-   보내는 것: 지금 장 번호·공개한 답(view_sync), 가상 실험 상태(view_sim), 판서(view_ink). 학생 정보는 다루지 않아요. */
+/* ── 학생 접속: 태블릿마다 선생님 화면을 따라가고, 문제가 나오면 답을 골라 보내요 ──
+   받는 것: 고른 답(ans_q번호)과 들어온 태블릿 수(view_in). 이름·번호는 받지 않고 태블릿마다 임의의 표식만 써요.
+   보내는 것: 지금 장 번호·공개한 답(view_sync), 가상 실험 상태(view_sim), 판서(view_ink). */
 (function(){
 const DB='https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app/ai_lesson',KEY='final2share';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],SL=$$('#deck .sl'),PEN=window.__PEN;
+const QZ=$$('#deck .qz'),multi=q=>q.dataset.a.includes(',')||/^\s*ㄱ\./.test($('.qo',q).textContent)||(/(있는 대로|모두) 고르시오/.test(q.closest('.sl').textContent)&&!/^\s*[①○]/.test($('.qo',q).textContent)&&!q.classList.contains('ox')),clean=(v,q)=>/^\d(,\d)*$/.test(v)?[...new Set(v.split(',').map(Number))].filter(i=>i<$$('.qo',q).length).sort():[],right=(a,q)=>a.join()===q.dataset.a;
 let mode=null,room=null,tree={},es=null,bc=null,cb=()=>{};
 function setAt(o,p,v){const k=String(p).split('/').filter(Boolean);if(!k.length)return v&&typeof v==='object'?v:{};let q=o;for(let i=0;i<k.length-1;i++){if(typeof q[k[i]]!=='object'||!q[k[i]])q[k[i]]={};q=q[k[i]]}if(v==null)delete q[k[k.length-1]];else q[k[k.length-1]]=v;return o}
 async function detect(){if(mode)return mode;if(/[?&]demo\b/.test(location.search))return mode='demo';try{const r=await fetch(DB+'/000000/state.json',{cache:'no-store'});if(r.ok)return mode='fb'}catch(e){}return mode='demo'}
 function patch(o){if(!room)return;if(mode==='fb'){fetch(DB+'/'+room+'.json',{method:'PATCH',body:JSON.stringify(o)}).catch(()=>{});return}
   Object.entries(o).forEach(([p,v])=>tree=setAt(tree,p,v));try{bc.postMessage(o)}catch(e){}}
-function connect(r,view){room=r;tree={};if(mode==='fb'){if(!view)return;es=new EventSource(DB+'/'+r+'.json');const h=e=>{const d=JSON.parse(e.data);if(e.type==='put')tree=setAt(tree,d.path,d.data);else Object.entries(d.data||{}).forEach(([k,v])=>tree=setAt(tree,d.path.replace(/\/$/,'')+'/'+k,v));cb()};es.addEventListener('put',h);es.addEventListener('patch',h)}
+function connect(r,view){room=r;tree={};if(mode==='fb'){es=new EventSource(DB+'/'+r+'.json');const h=e=>{const d=JSON.parse(e.data);if(e.type==='put')tree=setAt(tree,d.path,d.data);else Object.entries(d.data||{}).forEach(([k,v])=>tree=setAt(tree,d.path.replace(/\/$/,'')+'/'+k,v));cb()};es.addEventListener('put',h);es.addEventListener('patch',h)}
   else{bc=new BroadcastChannel(KEY+r);bc.onmessage=m=>{if(m.data.hello){if(!view)bc.postMessage(flat(tree));return}Object.entries(m.data).forEach(([p,v])=>tree=setAt(tree,p,v));cb()};if(view)bc.postMessage({hello:1})}}
 function flat(t){const o={};if(t.state)o.state=t.state;Object.entries(t.why||{}).forEach(([k,c])=>Object.entries(c).forEach(([i,v])=>o['why/'+k+'/'+i]=v));return o}
 const curI=()=>SL.findIndex(s=>s.classList.contains('on'));
@@ -443,53 +508,113 @@ const P2=n=>Math.max(0,Math.min(1295,Math.round(n))).toString(36).padStart(2,'0'
 function enc(s){let l=null;const p=s.p.filter((q,i)=>{if(!l||i===s.p.length-1||Math.hypot(q[0]-l[0],q[1]-l[1])>7){l=q;return true}});const t=Math.max(0,CO.indexOf(s.c))+(s.a<1?'h':'p')+p.map(q=>P2(q[0]*.8)+P2(q[1]*.8)).join('');return t.match(/.{1,58}/g)}
 function dec(t){const a=[];for(let i=2;i+4<=t.length;i+=4)a.push([parseInt(t.substr(i,2),36)/.8,parseInt(t.substr(i+2,2),36)/.8]);const h=t[1]==='h';return{c:CO[+t[0]]||CO[0],w:h?26:5,a:h?.35:1,p:a}}
 
+/* 제한 시간 띠: 문제 장(data-sec)에서만 슬라이드 위 가운데에 보여요 */
+const TB=document.createElement('div');TB.id='tmr';TB.innerHTML='<em>모두 답했어요</em><b></b><span class="tc"></span><i></i>';document.body.appendChild(TB);
+const secOf=n=>+((SL[n]||{dataset:{}}).dataset.sec||0),mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),openAll=n=>{const q=$$('.qz',SL[n]),h=q.length?q:$$('[data-h0]',SL[n]);return h.length>0&&h.every(e=>!e.classList.contains('hid'))};
+function strip(sec){const on=sec>0;if(document.body.classList.contains('timed')!==on){document.body.classList.toggle('timed',on);dispatchEvent(new Event('resize'))}}
+function face(left,sec,over){const s=Math.max(0,Math.ceil(left-.05));$('b',TB).textContent=over?'시간 끝':mmss(s);$('i',TB).style.width=(over?0:Math.min(100,left/sec*100))+'%';TB.classList.toggle('hot',!over&&s<=10);TB.classList.toggle('over',!!over)}
 if(window.__VIEW)viewer(window.__VIEW);else teacher();
 
 /* ════ 선생님 ════ */
 function teacher(){
-  const b=document.createElement('button');b.id='bShare';b.textContent='모둠 화면';$('#bFull').before(b);
+  const b=document.createElement('button');b.id='bShare';b.textContent='학생 접속';$('#bFull').before(b);
   const box=document.createElement('div');box.id='share';document.body.appendChild(box);
   ['pointerdown','pointerup','keydown'].forEach(t=>box.addEventListener(t,e=>e.stopPropagation()));
   const url=()=>location.href.split('#')[0]+'#view-'+room;
-  function paint(){b.classList.toggle('on',!!room);b.textContent=room?'모둠 화면 '+room:'모둠 화면';
-    box.innerHTML='<button class="x">닫기</button><h3>모둠 화면</h3>'+(room?`<p>모둠 태블릿으로 QR을 찍으면 이 화면이 보여요.</p><div class="qr"></div><div class="rn">${room}</div>${mode==='demo'?'<p>미리보기에서는 같은 브라우저의 다른 창에서만 볼 수 있어요.</p>':''}<button class="end" style="width:100%">화면 공유 끝내기</button>`
-      :`<p>선생님 화면을 모둠 태블릿에 보여 줘요.</p><button class="go">화면 공유 시작</button><div class="in"><input inputmode="numeric" maxlength="6" placeholder="방 번호 6자리" aria-label="방 번호"><button class="rc">이 기기로 보기</button></div>`);
+  function paint(){b.classList.toggle('on',!!room);b.textContent=room?'학생 접속 '+inN()+'명':'학생 접속';box.classList.toggle('big',!!room);
+    box.innerHTML='<button class="x">닫기</button><h3>학생 접속</h3>'+(room?`<p>태블릿으로 QR을 찍으면 바로 들어와요.</p><div class="qr"></div><div class="rn">${room}</div><div class="cn"></div>${mode==='demo'?'<p>미리보기에서는 같은 브라우저의 다른 창에서만 볼 수 있어요.</p>':''}<button class="end" style="width:100%">접속 끝내기</button>`
+      :`<p>학생 태블릿에 문제를 보여 주고 답을 모아요.</p><button class="go">접속 시작</button>${hasAns()?'<button class="st" style="width:100%;margin-top:10px">지난 응답 통계</button>':''}<div class="in"><input inputmode="numeric" maxlength="6" placeholder="방 번호 6자리" aria-label="방 번호"><button class="rc">이 기기로 보기</button></div>`);
     $('.x',box).onclick=()=>box.classList.remove('on');
-    if(room){try{new QRCode($('.qr',box),{text:url(),width:520,height:520,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('.qr',box).textContent=url()}
-      $('.end',box).onclick=()=>{patch({state:{k:'__closed',ti:'',t:Date.now()},'why/view_sync':null,'why/view_sim':null,'why/view_ink':null});room=null;try{sessionStorage.removeItem(KEY)}catch(e){}if(bc){bc.close();bc=null}paint()}}
-    else{$('.go',box).onclick=()=>open(String(100000+Math.floor(Math.random()*900000)));const go=()=>{const r=$('input',box).value.trim();if(/^\d{6}$/.test(r)){location.hash='#view-'+r}else $('input',box).focus()};$('.rc',box).onclick=go;$('input',box).onkeydown=e=>{if(e.key==='Enter')go()}}}
+    if($('.st',box))$('.st',box).onclick=()=>{box.classList.remove('on');stat()};if(room){cnt();try{new QRCode($('.qr',box),{text:url(),width:520,height:520,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('.qr',box).textContent=url()}
+      $('.end',box).onclick=()=>{if(es){es.close();es=null}const keep=JSON.parse(JSON.stringify(tree)),o={state:{k:'__closed',ti:'',t:Date.now()},'why/view_sync':null,'why/view_sim':null,'why/view_ink':null,'why/view_in':null,'why/view_timer':null};QZ.forEach((_,i)=>{if((keep.why||{})['ans_q'+i])o['why/ans_q'+i]=null});patch(o);tree=keep;room=null;try{sessionStorage.removeItem(KEY)}catch(e){}if(bc){bc.close();bc=null}paint();draw();if(TS[tn]&&TS[tn].run){tstop(TS[tn]);TS[tn].hold=true;tface()}}}
+    else{$('.go',box).onclick=()=>{QZ.forEach(q=>{q.classList.remove('done');q.classList.add('hid');$$('.qo',q).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const e=$('.qex',q);if(e)e.classList.remove('on')});delete document.body.dataset.cel;show.clear();TS={};tn=-1;open(String(100000+Math.floor(Math.random()*900000)))};const go=()=>{const r=$('input',box).value.trim();if(/^\d{6}$/.test(r)){location.hash='#view-'+r}else $('input',box).focus()};$('.rc',box).onclick=go;$('input',box).onkeydown=e=>{if(e.key==='Enter')go()}}}
   b.onclick=()=>box.classList.toggle('on');
-  async function open(r){await detect();connect(r);try{sessionStorage.setItem(KEY,r)}catch(e){}last='';lastSim={};sentInk={};inkIds=0;patch({state:{k:'',ti:'',t:Date.now()},'why/view_ink':null});sync();SL.forEach((_,i)=>ink(i));paint()}
+  /* 응답 모으기 */
+  const chip=document.createElement('div');chip.className='rchip';$('#deck').appendChild(chip);const panel=document.createElement('div');panel.id='stat';document.body.appendChild(panel);
+  ['pointerdown','pointerup'].forEach(t=>chip.addEventListener(t,e=>e.stopPropagation()));const show=new Set();
+  function inN(){return Object.keys((tree.why||{}).view_in||{}).length}
+  function hasAns(){return QZ.some((_,i)=>(tree.why||{})['ans_q'+i])}
+  const ans=i=>{const m={};Object.entries((tree.why||{})['ans_q'+i]||{}).forEach(([u,v])=>{const a=clean(String(v),QZ[i]);if(a.length)m[u]=a});return m};
+  function cnt(){const c=$('.cn',box);if(c)c.textContent='들어온 학생 '+inN()+'명';if(room)b.textContent='학생 접속 '+inN()+'명'}
+  function draw(){const n=curI(),qs=QZ.map((q,i)=>({q,i})).filter(x=>x.q.closest('.sl')===SL[n]);chip.classList.toggle('on',!!qs.length&&(!!room||hasAns()));if(!qs.length)return;
+    const A=qs.map(x=>ans(x.i)),us=Object.keys(A[0]).filter(u=>A.every(a=>a[u])),done=qs.every(x=>x.q.classList.contains('done')),ok=us.filter(u=>A.every((a,k)=>right(a[u],qs[k].q))).length;
+    chip.innerHTML=(done&&us.length?`<b>${qs.length>1?'모두 맞힌':'맞힌'} 학생 ${ok}명</b><span>${us.length}명 중 ${Math.round(ok/us.length*100)}%</span>`:`<b>답한 학생 ${us.length}명</b><span>${inN()}명 접속</span>`)+(done?'':`<button class="v">${show.has(n)?'응답 가리기':'응답 보기'}</button>`)+'<button class="s">통계</button>';
+    if($('.v',chip))$('.v',chip).onclick=()=>{show.has(n)?show.delete(n):show.add(n);draw()};$('.s',chip).onclick=stat;
+    qs.forEach((x,k)=>{const L=Object.values(A[k]),on=L.length&&(x.q.classList.contains('done')||show.has(n));$$('.qo',x.q).forEach((o,j)=>{$$('.rf,.rc',o).forEach(e=>e.remove());if(!on)return;const c=L.filter(a=>a.includes(j)).length,f=document.createElement('i'),r=document.createElement('i');f.className='rf';f.style.width=c/L.length*100+'%';r.className='rc';r.textContent=c+'명';o.append(f,r)})})}
+  function stat(){const T=QZ.map((q,i)=>{const s=q.closest('.sl'),L=Object.values(ans(i)),ok=L.filter(a=>right(a,q)).length,key=q.dataset.a.split(',').map(Number),w=$$('.qo',q).map((o,j)=>[L.filter(a=>a.includes(j)).length,j]).filter(x=>!key.includes(x[1])).sort((a,b)=>b[0]-a[0])[0];
+      const nm=j=>{const o=$$('.qo',q)[j].cloneNode(true);$$('.rf,.rc,svg',o).forEach(e=>e.remove());const x=o.textContent.trim(),m=x.match(/^[①-⑤]|^[ㄱ-ㅎ](?=\.)/);return m?m[0]:x};
+      return{i,s,t:q.classList.contains('ox')?$('.l p',q).textContent:($('h2',s)||{textContent:s.dataset.t}).textContent,n:L.length,p:L.length?Math.round(ok/L.length*100):null,w:q.classList.contains('done')&&w&&w[0]&&$$('.qo',q).length>2?`많이 고른 오답 ${nm(w[1])} (${w[0]}명)`:''}});
+    const low=Math.min(...T.filter(x=>x.p!=null).map(x=>x.p));
+    panel.innerHTML='<div class="cd"><button class="x">닫기</button><h3>응답 통계</h3><div class="ls"></div></div>';T.forEach(x=>{const r=document.createElement('button');r.className='rw'+(x.p!=null&&x.p===low&&low<100?' low':'');r.innerHTML='<span class="t"></span><span class="g"><i></i></span><b></b><small></small>';$('.t',r).textContent=x.t;$('.g i',r).style.width=(x.p||0)+'%';$('b',r).textContent=x.p==null?'—':x.p+'%';$('small',r).textContent=x.p==null?'응답 없음':x.n+'명 답함'+(x.w?' · '+x.w:'');r.onclick=()=>{panel.classList.remove('on');window.__go(SL.indexOf(x.s))};$('.ls',panel).append(r)});
+    $('.x',panel).onclick=()=>panel.classList.remove('on');panel.onclick=e=>{if(e.target===panel)panel.classList.remove('on')};panel.classList.add('on')}
+  let TS={},tn=-1,tl='',tp=0;const now=()=>performance.now()/1000,left=x=>x.run?Math.max(0,x.end-now()):x.left;
+  function tgo(x){if(x.over||x.left<=0)return;x.end=now()+x.left;x.run=true;x.hold=false}
+  function tstop(x){x.left=left(x);x.run=false}
+  function tenter(){const n=curI(),o=TS[tn];if(tn!==n&&o&&o.run)tstop(o);tn=n;const sec=secOf(n);strip(sec);if(!sec){tpush(true);return}
+    const x=TS[n]||(TS[n]={left:sec,sec,done:openAll(n)});if(room&&!x.done&&!x.hold&&!x.over&&!x.run)tgo(x);tface();tpush(true)}
+  function tface(){const x=TS[tn];if(!x)return;face(left(x),Math.max(x.sec,left(x)),x.over);TB.classList.toggle('stop',!x.run&&!x.over);TB.classList.toggle('fast',!!x.fast&&x.run);const h=(x.done?'':x.over?'<button data-k="more">+30초</button>':`<button data-k="go">${x.run?'멈춤':x.left<x.sec?'이어서':'시작'}</button><button data-k="more">+30초</button>`)+($('.hid',SL[tn])?'<button data-k="ans">정답 보기</button>':''),c=$('.tc',TB);if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}}
+  function tpush(f){if(!room)return;const x=TS[tn],sec=secOf(tn),k=!sec||!x?tn+'|x|0|0':`${tn}|${x.over?'e':x.run?(x.fast?'q':'r'):'p'}|${Math.round(left(x)*10)/10}|${Math.round(Math.max(x.sec,left(x)))}`,s=k.replace(/\|([rq])\|[^|]*/,'|$1');if(!f&&s===tl&&now()-tp<5)return;if(!sec&&s===tl)return;tl=s;tp=now();patch({'why/view_timer/all':k})}
+  TB.addEventListener('click',e=>{const b=e.target.closest('button'),x=TS[tn];if(!b||!x)return;b.blur();if(b.dataset.k==='ans'){$$('.hid',SL[tn]).forEach(h=>h.classList.contains('qz')?window.__solve(h):h.classList.remove('hid'));return}if(b.dataset.k==='go'){if(x.run){tstop(x);x.hold=true}else tgo(x)}else{const r=x.run||x.over;x.left=left(x)+30;x.run=x.over=x.fast=false;if(r)tgo(x)}tface();tpush(true)});
+  /* 들어온 학생이 모두 답하면 남은 시간을 5초로(그동안 답을 바꿀 수 있어요). 한 문제에 한 번만 */
+  function allIn(){const us=Object.keys((tree.why||{}).view_in||{}),A=QZ.map((q,i)=>i).filter(i=>QZ[i].closest('.sl')===SL[tn]).map(ans);return us.length>0&&A.length>0&&us.every(k=>A.every(a=>a[k]))}
+  function tdone(){const x=TS[tn];if(!x)return;const d=openAll(tn);if(d===x.done){tface();return}x.done=d;if(d)tstop(x);else{x.left=x.sec;x.run=x.over=x.fast=x.once=false;x.hold=true}tface();tpush(true)}
+  setInterval(()=>{const x=TS[tn];if(!x||!x.run)return;if(!x.once&&left(x)>5&&allIn()){x.once=x.fast=true;x.end=now()+5;tface();tpush(true)}if(left(x)<=0){x.left=0;x.run=false;x.over=true}tface();tpush()},200);
+  document.addEventListener('slidechange',tenter);setTimeout(tenter,0);
+  let dt=0;cb=()=>{cnt();clearTimeout(dt);dt=setTimeout(draw,120)};
+  async function open(r){await detect();connect(r);try{sessionStorage.setItem(KEY,r)}catch(e){}last='';lastSim={};sentInk={};inkIds=0;patch({state:{k:'',ti:'',t:Date.now()},'why/view_ink':null});sync();SL.forEach((_,i)=>ink(i));paint();draw();tl='';tenter()}
   let last='',lastSim={},sentInk={},inkIds=0,tm=0;
   function sync(){if(!room)return;const n=curI(),s=SL[n],bits=$$('[data-h0]',s).map(h=>h.classList.contains('hid')?0:1).join(''),v=n+'|'+(bits?BigInt('0b1'+bits).toString(36):''),o={};
     if(v!==last){last=v;o['why/view_sync/all']=v}
     const sm=$('.sim',s);if(sm){const x=sm.id+'|'+SIMS[sm.id].get();if(x!==lastSim[sm.id]){lastSim[sm.id]=x;o['why/view_sim/'+sm.id]=x}}
     if(Object.keys(o).length)patch(o)}
   const soon=()=>{clearTimeout(tm);tm=setTimeout(sync,50)};
-  document.addEventListener('slidechange',soon);document.addEventListener('simact',soon);setInterval(sync,2500);
-  new MutationObserver(m=>{if(m.some(x=>x.target.dataset&&x.target.dataset.h0))soon()}).observe($('#deck'),{subtree:true,attributes:true,attributeFilter:['class']});
+  document.addEventListener('slidechange',soon);document.addEventListener('simact',soon);setInterval(sync,2500);document.addEventListener('slidechange',()=>{panel.classList.remove('on');draw()});
+  new MutationObserver(m=>{if(m.some(x=>x.target.dataset&&x.target.dataset.h0)){soon();draw();tdone()}}).observe($('#deck'),{subtree:true,attributes:true,attributeFilter:['class']});
   function ink(n){if(!room)return;const o={},L=PEN.S[n]||[],live=new Set();L.forEach(s=>{if(!s._id||!sentInk[s._id]){s._id=++inkIds;const c=enc(s);sentInk[s._id]={n,k:c.length};c.forEach((x,i)=>o['why/view_ink/'+n+'-'+s._id+'-'+i]=x)}live.add(s._id)});
     Object.keys(sentInk).forEach(id=>{const q=sentInk[id];if(q.n===n&&!live.has(+id)){for(let i=0;i<q.k;i++)o['why/view_ink/'+n+'-'+id+'-'+i]=null;delete sentInk[id]}});if(Object.keys(o).length)patch(o)}
   document.addEventListener('inkchange',()=>ink(curI()));
   paint();try{const r=sessionStorage.getItem(KEY);if(r)open(r)}catch(e){}}
 
-/* ════ 모둠 태블릿 ════ */
+/* ════ 학생 태블릿 ════ */
 function viewer(r){document.body.classList.add('viewer');dispatchEvent(new Event('resize'));
   const bd=document.createElement('div');bd.className='vbadge';bd.innerHTML='<span>방 '+r+'</span><button>전체 화면</button>';document.body.appendChild(bd);const en=document.createElement('div');en.className='vend on';en.textContent='선생님 화면을 기다리고 있어요.';document.body.appendChild(en);
-  const stop=e=>{const c=e.target.closest&&e.target.closest('.vbadge');if(c)return;e.stopPropagation();if(e.cancelable)e.preventDefault()};
+  const stop=e=>{const c=e.target.closest&&e.target.closest('.vbadge');if(c)return;const hit=e.target.closest&&e.target.closest('.qo,.ssend');if(e.type==='pointerdown')dn=hit;if(e.type==='pointerup'&&hit&&hit===dn)tap(hit);e.stopPropagation();if(e.cancelable)e.preventDefault()};
   ['keydown','keyup','pointerdown','pointerup','mousedown','mouseup','click','dblclick','wheel','touchstart','touchmove','touchend','contextmenu'].forEach(t=>window.addEventListener(t,stop,{capture:true,passive:false}));
+  let dn=null;const uid=new URLSearchParams(location.search).get('u')||(()=>{try{const k='pptTablet';let v=localStorage.getItem(k);if(!v)localStorage.setItem(k,v='t'+Math.random().toString(36).slice(2,10));return v}catch(e){return't'+Math.random().toString(36).slice(2,10)}})();
+  const MK=KEY+'_'+r+'_'+uid,sel={};let sent={},st={};try{sent=JSON.parse(localStorage.getItem(MK))||{}}catch(e){}Object.entries(sent).forEach(([i,v])=>sel[i]=clean(v,QZ[i]));
+  const bar=document.createElement('div');bar.className='sbar';$('#deck').appendChild(bar);
+  async function put(o){if(mode!=='fb'){patch(o);return true}for(let k=0;k<3;k++){try{const x=await fetch(DB+'/'+room+'.json',{method:'PATCH',body:JSON.stringify(o)});if(x.ok)return true;if(x.status===401)return false}catch(e){}await new Promise(z=>setTimeout(z,500*(k+1)))}return false}
+  async function send(i){const v=(sel[i]||[]).join();if(!v||v===sent[i])return;st[i]='ing';look();const ok=await put({['why/ans_q'+i+'/'+uid]:v});if((sel[i]||[]).join()!==v&&!multi(QZ[i]))return;st[i]=ok?'':'err';if(ok){sent[i]=v;try{localStorage.setItem(MK,JSON.stringify(sent))}catch(e){}}look()}
+  function tap(t){if(en.classList.contains('on'))return;if(t.classList.contains('ssend')){send(+t.dataset.i);return}const q=t.closest('.qz'),i=QZ.indexOf(q),j=$$('.qo',q).indexOf(t);if(i<0||q.classList.contains('done')||tover())return;
+    if(multi(q)){const a=sel[i]||[];sel[i]=(a.includes(j)?a.filter(x=>x!==j):[...a,j]).sort();look()}else{sel[i]=[j];send(i);look()}}
+  function look(){QZ.forEach((q,i)=>$$('.qo',q).forEach((o,j)=>o.classList.toggle('mine',(sel[i]||[]).includes(j))));
+    const qs=QZ.map((q,i)=>({q,i})).filter(x=>x.q.closest('.sl')===SL[curI()]);let h='';
+    if(qs.length){const m=qs.find(x=>multi(x.q)),un=x=>(sel[x.i]||[]).join()!==(sent[x.i]||''),done=qs.every(x=>x.q.classList.contains('done')),got=qs.filter(x=>sent[x.i]);
+      if(done)h=got.length?`<b>${qs.length>1?qs.length+'문제 중 '+got.filter(x=>right(clean(sent[x.i],x.q),x.q)).length+'개 맞혔어요':right(clean(sent[qs[0].i],qs[0].q),qs[0].q)?'맞혔어요!':'정답을 확인해 보세요'}</b>`:'';
+      else if(qs.some(x=>st[x.i]==='err'))h='<b class="er">답을 보내지 못했어요. 다시 눌러 주세요.</b>'+(m?`<button class="ssend" data-i="${m.i}">보내기</button>`:'');
+      else if(m&&(sel[m.i]||[]).length&&un(m))h=`<button class="ssend" data-i="${m.i}">보내기</button>`;
+      else if(tover())h=got.length?'<b>시간이 끝났어요. 답을 보냈어요</b>':'<b class="er">시간이 끝났어요</b>';
+      else if(got.length===qs.length)h='<b>답을 보냈어요</b>';
+      else h=`<b>${m?'알맞은 것을 모두 골라요':qs.length>1?'문제마다 답을 골라요':'답을 하나 골라요'}</b>`}
+    bar.innerHTML=h;bar.classList.toggle('on',!!h)}
+  let vt={n:-1},tk='';const tover=()=>vt.n===curI()&&vt.s==='e',tnow=()=>performance.now()/1000;
+  function finish(){vt.s='e';QZ.forEach((q,i)=>{if(q.closest('.sl')===SL[vt.n])send(i)});look();tshow()}
+  function tshow(){const n=curI(),sec=secOf(n);strip(sec);if(!sec)return;const m=vt.n===n&&vt.s!=='x';face(m?(vt.s==='r'?Math.max(0,vt.end-tnow()):vt.left):sec,m?vt.sec:sec,m&&vt.s==='e');TB.classList.toggle('stop',!m||vt.s==='p');TB.classList.toggle('fast',m&&vt.s==='r'&&!!vt.fast)}
+  function trecv(v){if(!v||v===tk)return;tk=v;const[n,s,l,c]=v.split('|'),was=tover();vt={n:+n,s:s==='q'?'r':s,fast:s==='q',left:+l,sec:+c||1,end:tnow()+ +l};if(s==='e'&&!was)finish();else if(was!==tover())look();tshow()}
+  setInterval(()=>{if(vt.s==='r'&&vt.n===curI()){if(vt.end<=tnow())finish();else tshow()}},200);
+  document.addEventListener('slidechange',()=>{look();tshow()});let vk='';
   let lock=null;const wake=()=>{try{navigator.wakeLock.request('screen').then(l=>lock=l,()=>{})}catch(e){}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});wake();
   bd.lastChild.onclick=()=>{(document.documentElement.requestFullscreen||function(){}).call(document.documentElement);wake()};document.addEventListener('fullscreenchange',()=>bd.classList.toggle('full',!!document.fullscreenElement));
   /* 뒤로 가기로 수업 화면을 벗어나지 않게 해요 */
   window.addEventListener('pointerdown',()=>{if(!history.state)history.pushState(1,'',location.href)},{capture:true,once:true});window.addEventListener('popstate',()=>history.pushState(1,'',location.href));
   const simL={};let inkL='';
-  cb=()=>{const w=tree.why||{},v=(w.view_sync||{}).all,closed=(tree.state||{}).k==='__closed';en.classList.toggle('on',closed||!v);en.textContent=closed?'화면 공유가 끝났어요.':'선생님 화면을 기다리고 있어요.';if(closed||!v)return;
-    const[n,m]=v.split('|');if(!SL[+n])return;window.__go(+n);mask(SL[+n],m);
+  cb=()=>{const w0=tree.why||{};trecv((w0.view_timer||{}).all);const k0=JSON.stringify([tree.state,w0.view_sync,w0.view_sim,w0.view_ink]);if(k0===vk)return;vk=k0;const w=w0,v=(w.view_sync||{}).all,closed=(tree.state||{}).k==='__closed';en.classList.toggle('on',closed||!v);en.textContent=closed?'수업이 끝났어요.':'선생님 화면을 기다리고 있어요.';if(closed||!v)return;
+    const[n,m]=v.split('|');if(!SL[+n])return;window.__go(+n);mask(SL[+n],m);look();
     Object.entries(w.view_sim||{}).forEach(([id,x])=>{if(simL[id]!==x&&SIMS[id]){simL[id]=x;SIMS[id].set(x.split('|')[1])}});
     const I=w.view_ink||{},key=JSON.stringify(I);if(key!==inkL){inkL=key;const g={};Object.entries(I).forEach(([k,x])=>{const[a,b,c]=k.split('-');((g[a]=g[a]||{})[b]=g[a][b]||[])[+c]=x});Object.keys(PEN.S).forEach(k=>delete PEN.S[k]);Object.entries(g).forEach(([a,s])=>PEN.S[a]=Object.keys(s).sort((x,y)=>x-y).map(b=>dec(s[b].join(''))));PEN.draw()}};
   function mask(sl,m){let bits='';if(m){let b=0n;for(const c of m)b=b*36n+BigInt(parseInt(c,36));bits=b.toString(2).slice(1)}
     $$('[data-h0]',sl).forEach((h,i)=>{const on=bits[i]==='1';if(h.classList.contains('hid')===!on)return;if(!h.classList.contains('qz')){h.classList.toggle('hid',!on);return}
-      if(on)window.__solve(h);else{h.classList.add('hid');h.classList.remove('done');$$('.qo',h).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const e=$('.qex',h);if(e)e.classList.remove('on')}})}
-  detect().then(()=>connect(r,true))}
+      if(on){const i=QZ.indexOf(h);send(i);window.__solve(h)}else{h.classList.add('hid');h.classList.remove('done');$$('.qo',h).forEach(b=>{b.disabled=false;b.classList.remove('ok','no')});const e=$('.qex',h);if(e)e.classList.remove('on')}})}
+  detect().then(()=>{connect(r,true);put({['why/view_in/'+uid]:'1'})})}
 })();
 </script></body></html>
