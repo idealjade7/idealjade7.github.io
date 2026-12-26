@@ -437,6 +437,8 @@ function bootApp(run){
 <script>
 bootApp(function(){
 'use strict';
+/* 반올림: 0.245가 0.24499…로 저장되어 0.24로 표시되지 않게, 아주 작은 오차를 없앤 뒤 반올림해요 (0.245 → 0.25) */
+{const o=Number.prototype.toFixed;Number.prototype.toFixed=function(d){return o.call(this*(1+1e-12),d)}}
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 
 /* ================= 공통: QR · 퀴즈 ================= */
