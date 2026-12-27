@@ -247,6 +247,7 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 .aw b{font-size:20px;color:#8a92a0;margin-right:8px}
 .aw.full{max-height:none;background:#fff6e6;box-shadow:0 0 0 3px var(--hot) inset}
 .punch{background:var(--a);color:#fff;font-size:40px;font-weight:900;text-align:center;margin-top:22px;padding:26px 40px}
+#netErr{position:fixed;left:16px;right:16px;bottom:20px;margin:0 auto;max-width:520px;background:#b33;color:#fff;font-size:17px;font-weight:700;line-height:1.45;padding:14px 18px;border-radius:14px;text-align:center;z-index:50;display:none}#netErr.on{display:block}
 /* 생각 열기 */
 .rome{flex:1;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 8px 26px rgba(20,33,61,.09)}
 .rome svg{display:block;width:100%;height:auto}
@@ -892,7 +893,13 @@ function togDraw(){document.body.classList.toggle('draw');document.getElementByI
 const DB="https://hkgms-820ff-default-rtdb.asia-southeast1.firebasedatabase.app";
 function setAt(o,path,v){const ks=String(path).split('/').filter(Boolean);if(!ks.length)return(v&&typeof v==='object')?v:{};if(typeof o!=='object'||!o)o={};let q=o;for(let i=0;i<ks.length-1;i++){if(typeof q[ks[i]]!=='object'||!q[ks[i]])q[ks[i]]={};q=q[ks[i]]}if(v==null)delete q[ks[ks.length-1]];else q[ks[ks.length-1]]=v;return o}
 async function detect(){if(L.mode)return L.mode;try{const r=await fetch(DB+'/ai_lesson/000000/state.json',{cache:'no-store'});if(r.ok)return L.mode='fb';if(r.status===401||r.status===403)return L.mode='norules'}catch(e){}return L.mode='demo'}
-function fire(){L.cbs.forEach(f=>{try{f(L.tree)}catch(e){console.error(e)}})}
+/* AI 답변은 서버 규칙(한 칸 60자)에 맞춰 why/ans_번호 칸에 나눠 저장하고 여기서 다시 합침 */
+const cut60=t=>{const o=[];let c='';for(const ch of t){if((c+ch).length>60){o.push(c);c=''}c+=ch}if(c)o.push(c);return o};
+function joinAns(){const w=(L.tree||{}).why||{},h=w.ans_q||{},o={};Object.entries(h).forEach(([c,x])=>{const [q,n]=String(x).split('|');let t='';for(let i=0;i<+n;i++)t+=(w['ans_'+i]||{})[c]||'';if(t)o[c]={q,t}});if(Object.keys(o).length)L.tree.aians=o}
+const getAt=(o,p)=>String(p).split('/').reduce((q,k)=>q==null?q:q[k],o);
+let lastIn={};function refillIn(){Object.entries(lastIn).forEach(([id,v])=>{const e=document.getElementById(id);if(e&&v)e.value=v})}
+let netT=null;function netErr(){let e=document.getElementById('netErr');if(!e){e=document.createElement('div');e.id='netErr';e.setAttribute('role','alert');document.body.appendChild(e)}e.textContent='보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';e.classList.add('on');clearTimeout(netT);netT=setTimeout(()=>e.classList.remove('on'),5000)}
+function fire(){joinAns();L.cbs.forEach(f=>{try{f(L.tree)}catch(e){console.error(e)}})}
 function Lconnect(room){L.room=room;L.tree={};if(L.es){L.es.close();L.es=null}if(L.bc){L.bc.close();L.bc=null}
   if(L.mode==='fb'){const es=L.es=new EventSource(`${DB}/ai_lesson/${room}.json`);const h=e=>{try{const d=JSON.parse(e.data);if(e.type==='put')L.tree=setAt(L.tree,d.path,d.data);else Object.entries(d.data||{}).forEach(([k,v])=>{L.tree=setAt(L.tree,d.path.replace(/\/$/,'')+'/'+k,v)});fire()}catch(x){}};es.addEventListener('put',h);es.addEventListener('patch',h)}
   else{try{L.tree=JSON.parse(localStorage.getItem('ailive'+room)||'{}')||{}}catch(e){L.tree={}}try{L.bc=new BroadcastChannel('ailive'+room);L.bc.onmessage=m=>{L.tree=setAt(L.tree,m.data.p,m.data.v);fire()}}catch(e){}setTimeout(fire,0)}}
@@ -900,9 +907,12 @@ let Lhid=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Lhid=Date.now();return}
   if(!L.room||L.mode!=='fb')return;const dead=!L.es||L.es.readyState===2;if(dead||Date.now()-Lhid>15000){const r=L.room;Lconnect(r)}});
 addEventListener('pageshow',e=>{if(e.persisted&&L.room&&L.mode==='fb')Lconnect(L.room)});
-function Lput(path,v){if(!L.room)return;
-  if(L.mode==='fb'){fetch(`${DB}/ai_lesson/${L.room}/${path}.json`,{method:'PUT',body:JSON.stringify(v)}).catch(()=>{});return}
-  L.tree=setAt(L.tree,path,v);try{localStorage.setItem('ailive'+L.room,JSON.stringify(L.tree))}catch(e){}try{L.bc&&L.bc.postMessage({p:path,v})}catch(e){}fire()}
+function Lput(path,v){Lmulti({[path]:v})}
+function Lmulti(m){if(!L.room)return;const room=L.room,ks=Object.keys(m);
+  if(L.mode==='fb'){const old=ks.map(k=>getAt(L.tree,k));ks.forEach(k=>{L.tree=setAt(L.tree,k,m[k])});fire();
+    const one=ks.length===1,send=()=>fetch(`${DB}/ai_lesson/${room}${one?'/'+ks[0]:''}.json`,{method:one?'PUT':'PATCH',body:JSON.stringify(one?m[ks[0]]:m)});
+    send().catch(()=>new Promise(ok=>setTimeout(ok,800)).then(send)).then(r=>{if(!r.ok)throw 0}).catch(()=>{if(L.room!==room)return;ks.forEach((k,i)=>{if(JSON.stringify(getAt(L.tree,k))===JSON.stringify(m[k]))L.tree=setAt(L.tree,k,old[i]===undefined?null:old[i])});if(ks.includes('why/ans_q/'+ks[0].split('/').pop())&&L.tree.aians)delete L.tree.aians[ks[0].split('/').pop()];fire();if(STU){const keep=lastIn;netErr();setTimeout(()=>{if(lastIn===keep)refillIn()},200)}});return}
+  ks.forEach(k=>{L.tree=setAt(L.tree,k,m[k]);try{L.bc&&L.bc.postMessage({p:k,v:m[k]})}catch(e){}});try{localStorage.setItem('ailive'+room,JSON.stringify(L.tree))}catch(e){}fire()}
 function Lclose(){if(!L.room)return;if(L.mode==='fb')fetch(`${DB}/ai_lesson/${L.room}.json`,{method:'DELETE'}).catch(()=>{});else{try{localStorage.removeItem('ailive'+L.room)}catch(e){}try{L.bc&&L.bc.postMessage({p:'',v:null})}catch(e){}}
   if(L.es)L.es.close();L.es=null;L.room=null;L.tree={}}
 const T=()=>L.tree||{};
@@ -1062,12 +1072,13 @@ function stuApp(room){
     const keep={};['whyIn','why2In','numIn','dGive','dKeep','aiA','aiB','aiTxt','inTxt'].forEach(id=>{const e=document.getElementById(id);if(e&&!force)keep[id]=e.value});
     body.innerHTML=screen();Object.entries(keep).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=v})}
   body.addEventListener('click',e=>{
+    lastIn={};body.querySelectorAll('input[id],textarea[id],select[id]').forEach(x=>{lastIn[x.id]=x.value});
     const g=e.target.closest('[data-g]');if(g&&!grp){grp=+g.dataset.g;SS('aiStuG'+room,grp);Lput('who/'+cid,grp);render(true);return}
     if(e.target.id==='numGo'){const n=parseInt(document.getElementById('numIn').value,10);if(n>=1&&n<=45){num=n;SS('aiStuN'+room,n);Lput('num/'+cid,n);render(true)}else document.getElementById('numIn').focus();return}
     if(e.target.id==='reG'){grp=0;SR('aiStuG'+room);render(true);return}
     if(e.target.id==='reJ'){grp=0;num=0;SR('aiStuG'+room);SR('aiStuN'+room);render(true);return}
     const cp=e.target.closest('[data-cp]');if(cp){const txt=cp.dataset.cp==='a'?PA:PB;const q=document.getElementById('aiQ');if(q)q.value=cp.dataset.cp;const done=ok=>{document.getElementById('cpMsg').textContent=ok?'복사됐어요. AI 앱에 붙여 넣으세요.':'복사가 안 되면 위 문장을 길게 눌러 직접 복사하세요.'};try{navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(false))}catch(x){done(false)}return}
-    if(e.target.id==='aiSend'){const t=document.getElementById('aiTxt').value.trim().slice(0,1500),q=(document.getElementById('aiQ')||{}).value||'a';if(t.length>=5){Lput('aians/'+cid,{q,t});setTimeout(()=>render(true),80)}else document.getElementById('aiTxt').focus();return}
+    if(e.target.id==='aiSend'){const t=document.getElementById('aiTxt').value.trim().slice(0,1500),q=(document.getElementById('aiQ')||{}).value||'a';if(t.length>=5){const p=cut60(t),m={};p.forEach((x,i)=>m[`why/ans_${i}/${cid}`]=x);m['why/ans_q/'+cid]=q+'|'+p.length;Lmulti(m);setTimeout(()=>render(true),80)}else document.getElementById('aiTxt').focus();return}
     if(e.target.id==='inGo'){const t=document.getElementById('inTxt').value.trim().slice(0,60),k=st().k;if(t&&(k==='in0'||k==='in1')){Lput(`why/${k==='in0'?5:6}/${cid}`,t);setTimeout(()=>render(true),80)}else document.getElementById('inTxt').focus();return}
     if(e.target.id==='aiGo'){const a=document.getElementById('aiA').value.trim().slice(0,15),b=document.getElementById('aiB').value.trim().slice(0,15);if(a)Lput(`why/3/${cid}`,a);if(b)Lput(`why/4/${cid}`,b);if(a||b)setTimeout(()=>render(true),80);return}
     if(e.target.id==='why2Go'){const t=document.getElementById('why2In').value.trim().slice(0,60);const m=(st().k||'').match(/^t([0-2])$/);if(t&&m){Lput(`why2/${m[1]}/${cid}`,t);setTimeout(()=>render(true),80)}return}
