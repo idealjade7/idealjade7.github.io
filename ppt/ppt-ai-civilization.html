@@ -231,6 +231,7 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 /* AI 질문 실험 */
 .story{background:var(--navy);color:var(--light);border-radius:22px;padding:24px 36px;font-size:32px;line-height:1.5}
 .story b{color:var(--hot)}
+.awall,.cond{position:relative}
 .cond{flex:1;background:#fff;border-radius:26px;padding:28px 40px;border-top:14px solid var(--a);box-shadow:0 8px 26px rgba(20,33,61,.09);display:flex;flex-direction:column}
 .cond.b{border-top-color:var(--b)}
 .cond .who{font-size:32px;font-weight:900;color:var(--a);margin-bottom:14px}
@@ -241,11 +242,12 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 .bl i{font-style:normal;font-family:"Black Han Sans";font-size:44px}
 .ans{font-size:31px;line-height:1.6;background:#f4f6f9;border-radius:18px;padding:22px 28px;flex:1}
 .lbl{font-size:24px;color:#8a92a0;margin-top:10px}
-.awall{display:flex;flex-direction:column;gap:10px;overflow:hidden;flex:1;min-height:0}
+.awall{display:flex;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;flex:1;min-height:0;padding-right:14px;scrollbar-width:auto;scrollbar-color:#9aa5b8 #e6e9ef}
 .aw{background:#f4f6f9;border-radius:14px;padding:12px 18px;font-size:23px;line-height:1.5;cursor:pointer;color:var(--ink);max-height:calc(4.5em + 24px);overflow:hidden;flex:none;position:relative}
-.aw:not(.full)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:12px;background:#f4f6f9}
+.aw:not(.full)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:15px;background:#f4f6f9}
 .aw b{font-size:20px;color:#8a92a0;margin-right:8px}
-.aw.full{max-height:none;background:#fff6e6;box-shadow:0 0 0 3px var(--hot) inset}
+.aw.full{max-height:none;overflow:visible;white-space:pre-line;font-size:27px;line-height:1.6;background:#fff6e6;box-shadow:0 0 0 3px var(--hot) inset}
+.aw .hd{display:flex;justify-content:flex-end;gap:12px;position:sticky;top:0;margin:-9px -15px 6px;padding:9px 15px 8px;background:#fff6e6;border-radius:12px 12px 0 0;z-index:1}.aw .hd button{border:2px solid #c3c9d4;background:#fff;border-radius:999px;padding:4px 20px;font-size:22px;font-weight:700;color:var(--ink);cursor:pointer}
 .punch{background:var(--a);color:#fff;font-size:40px;font-weight:900;text-align:center;margin-top:22px;padding:26px 40px}
 #netErr{position:fixed;left:16px;right:16px;bottom:20px;margin:0 auto;max-width:520px;background:#b33;color:#fff;font-size:17px;font-weight:700;line-height:1.45;padding:14px 18px;border-radius:14px;text-align:center;z-index:50;display:none}#netErr.on{display:block}
 /* 생각 열기 */
@@ -405,7 +407,7 @@ body.stu #stu{display:block}body.stu #view,body.stu #bar{display:none}
 <div class="cond b" style="min-height:0"><p class="who">질문 B · “에이, 화가 나! 짜증 나!” <span class="ac" data-q="b" style="font-weight:400;font-size:26px"></span></p><div class="awall" data-q="b"></div></div>
 </div>
 <div class="tools" style="padding-top:18px"><button class="btn o" data-cd>4분 시작</button><button class="btn g" data-cdr>시간 되돌리기</button></div>
-<aside>(약 4분) "이제 진짜로 해 보자. 홀수 모둠은 질문 A, 짝수 모둠은 질문 B. 태블릿 화면에 있는 ‘질문 복사’를 누르고 AI 앱에 붙여 넣어 물어봐. AI가 답하면 그 답을 길게 눌러 복사해서 다시 이 화면으로 돌아와 붙여 넣고 보내." 들어온 답이 질문별로 쌓여요(누르면 전체 보기, 다시 누르면 숨김). 시간이 끝나면 A·B에서 하나씩 골라 소리 내 읽기: "같은 고민인데 첫 마디만 바꿨더니 어떻게 달라졌어?" → 다음 장(정리)으로. 수업 전 확인: 학생 태블릿에서 쓸 AI 앱·사이트(나이 제한·학교 계정 여부)와 복사·붙여넣기가 되는지 한 번 해 보기.</aside>
+<aside>(약 4분) "이제 진짜로 해 보자. 홀수 모둠은 질문 A, 짝수 모둠은 질문 B. 태블릿 화면에 있는 ‘질문 복사’를 누르고 AI 앱에 붙여 넣어 물어봐. AI가 답하면 그 답을 길게 눌러 복사해서 다시 이 화면으로 돌아와 붙여 넣고 보내." 들어온 답이 질문별로 쌓여요(누르면 전체 보기, 길면 위아래로 스크롤, 접기·숨기기 버튼). 시간이 끝나면 A·B에서 하나씩 골라 소리 내 읽기: "같은 고민인데 첫 마디만 바꿨더니 어떻게 달라졌어?" → 다음 장(정리)으로. 수업 전 확인: 학생 태블릿에서 쓸 AI 앱·사이트(나이 제한·학교 계정 여부)와 복사·붙여넣기가 되는지 한 번 해 보기.</aside>
 </section>
 
 <section class="slide" data-stage="1" data-title="같은 이야기, 다른 질문">
@@ -940,7 +942,9 @@ let AWOPEN='';
 function renderAI2(sl){const o=T().aians||{},hid=S.hidAns||{},nm=T().num||{};
   ['a','b'].forEach(q=>{const it=Object.entries(o).filter(([c,x])=>x&&x.q===q&&!hid[c]);
     sl.querySelector(`.ac[data-q="${q}"]`).textContent=it.length?`· ${it.length}개`:'';
-    sl.querySelector(`.awall[data-q="${q}"]`).innerHTML=it.slice(-6).reverse().map(([c,x])=>`<div class="aw${AWOPEN===c?' full':''}" data-c="${esc(c)}"><b>${nm[c]?esc(nm[c])+'번':''}</b>${esc(String(x.t||'').slice(0,1500))}</div>`).join('')||'<p class="sm">아직 없어요</p>'})}
+const box=sl.querySelector(`.awall[data-q="${q}"]`),of=box.querySelector('.aw.full'),d0=of?box.scrollTop-of.offsetTop:null,top0=box.scrollTop;
+    box.innerHTML=it.slice().reverse().map(([c,x])=>{const op=AWOPEN===c;return`<div class="aw${op?' full':''}" data-c="${esc(c)}">${op?'<div class="hd"><button data-aw="close">접기</button><button data-aw="hide">숨기기</button></div>':''}<b>${nm[c]?esc(nm[c])+'번':''}</b>${esc(String(x.t||''))}</div>`}).join('')||'<p class="sm">아직 없어요</p>';
+    const nf=box.querySelector('.aw.full');box.scrollTop=nf?nf.offsetTop+(d0==null?0:d0):top0})}
 function liveRender(){
   const sl=slides[cur],k=sl.dataset.key,tr=T(),who=tr.who||{},n=Object.keys(who).length;
   const ind=document.getElementById('liveInd');ind.classList.toggle('on',!!L.room);ind.textContent=L.room?`● 실시간 ${n}명`:'';
@@ -979,7 +983,7 @@ function secCards(d){const C=d.cards||{};const gs=Object.keys(C).map(Number).sor
     return`<tr><td class="c">${g}</td><td>${mem}</td><td>${nm(c[0])}</td><td>${nm(c[1])}</td><td>${nm(c[2])}</td><td><b>${kp}</b></td></tr>`}).join('');
   return`<h2>모둠별 카드 선택 (인간 역량 버리기)</h2><table><tr><th style="width:6%">모둠</th><th style="width:13%">모둠원 번호</th><th>2028 버림</th><th>2033 버림</th><th>2040 버림</th><th>최후의 2장</th></tr>${rows||'<tr><td colspan="6" class="empty">응답 없음</td></tr>'}</table>`}
 function secAI(d){const A=(d.why||{})[3]||{},B=(d.why||{})[4]||{},P=((d.v||{}).q2||{}).pre||{},X=d.aians||{};const ids=byNum(d,new Set([...Object.keys(A),...Object.keys(B),...Object.keys(P),...Object.keys(X)]));
-  const rows=ids.map(c=>`<tr><td class="c">${numOf(d,c)??'-'}</td><td class="c">${(d.who||{})[c]||''}</td><td>${A[c]?'( '+esc(A[c])+' ) AI':''}</td><td>${B[c]?'( '+esc(B[c])+' ) AI':''}</td></tr>${X[c]&&X[c].t?`<tr><td></td><td colspan="3" style="font-size:11.5px;color:#333"><b>받은 AI 답변 (질문 ${X[c].q==='b'?'B':'A'})</b> ${esc(String(X[c].t).slice(0,1500))}</td></tr>`:''}`).join('');
+  const rows=ids.map(c=>`<tr><td class="c">${numOf(d,c)??'-'}</td><td class="c">${(d.who||{})[c]||''}</td><td>${A[c]?'( '+esc(A[c])+' ) AI':''}</td><td>${B[c]?'( '+esc(B[c])+' ) AI':''}</td></tr>${X[c]&&X[c].t?`<tr><td></td><td colspan="3" style="font-size:11.5px;color:#333"><b>받은 AI 답변 (질문 ${X[c].q==='b'?'B':'A'})</b> ${esc(String(X[c].t).slice(0,5000))}</td></tr>`:''}`).join('');
   return`<h2>AI 질문 실험 · 같은 고민, 다른 첫 마디</h2><p class="rp-sub">갈등 상황: 친한 친구가 나의 비밀을 다른 친구에게 이야기함 · 질문 A “어떻게 할지 모르겠어.” / 질문 B “에이, 화가 나! 짜증 나!”</p><table><tr><th style="width:7%">번호</th><th style="width:7%">모둠</th><th>질문 A에 예상한 AI</th><th>질문 B에 예상한 AI</th></tr>${rows||'<tr><td colspan="4" class="empty">응답 없음</td></tr>'}</table>`}
 function secStu(d){const ids=new Set([...Object.keys(d.num||{}),...Object.keys(d.decl||{}),...Object.keys((d.why||{})[3]||{})]);[0,1].forEach(r=>{const V=(d.v||{})[r]||{};Object.keys(V.pre||{}).forEach(c=>ids.add(c));Object.keys((d.why||{})[r]||{}).forEach(c=>ids.add(c))});
   const rows=byNum(d,ids).map(c=>{const cell=r=>{const V=(d.v||{})[r]||{},p=(V.pre||{})[c],q=(V.post||{})[c],w=((d.why||{})[r]||{})[c],w2=((d.why2||{})[r]||{})[c];if(!p&&!w)return'';return`${chName(r,p)}${q&&p&&q!==p?' → '+chName(r,q):''}${w?'<br>'+esc(w):''}${w2?'<br>(바꾼 이유) '+esc(w2):''}`};
@@ -1017,7 +1021,7 @@ async function openRoom(room){const m=await detect();const msg=document.getEleme
   document.getElementById('mkRoom').textContent='새 방 만들기';Lput('state',{k:slides[cur].dataset.key,ti:slides[cur].dataset.title,g:S.groups,t:Date.now()});liveRender()}
 document.getElementById('mkRoom').onclick=e=>{e.stopPropagation();if(L.room)Lclose();S.ex={};S.mv={};S.hid={};S.hidD={};openRoom(String(100000+Math.floor(Math.random()*900000)))};
 document.getElementById('sClose').onclick=()=>{Lclose();S.room=null;save();document.getElementById('roomNo').textContent='------';document.getElementById('qrBox').innerHTML='QR 준비 전';document.getElementById('mkRoom').textContent='실시간 방 만들기';document.getElementById('sLive').textContent='방을 닫았어요.';liveRender()};
-slides.filter(x=>x.dataset.key==='ai2').forEach(sl=>sl.addEventListener('click',e=>{const it=e.target.closest('.aw[data-c]');if(!it)return;e.stopPropagation();const c=it.dataset.c;if(AWOPEN===c){AWOPEN='';(S.hidAns=S.hidAns||{})[c]=1;save()}else AWOPEN=c;renderAI2(sl)}));
+slides.filter(x=>x.dataset.key==='ai2').forEach(sl=>sl.addEventListener('click',e=>{if(e.target.closest('.awall'))e.stopPropagation();const it=e.target.closest('.aw[data-c]');if(!it)return;const c=it.dataset.c,bt=e.target.closest('[data-aw]');if(bt){AWOPEN='';if(bt.dataset.aw==='hide'){(S.hidAns=S.hidAns||{})[c]=1;save()}renderAI2(sl);return}if(AWOPEN===c)return;sl.querySelectorAll('.aw.full').forEach(x=>x.classList.remove('full'));AWOPEN=c;renderAI2(sl)}));
 slides.filter(x=>x.dataset.key==='in0'||x.dataset.key==='in1').forEach(sl=>sl.addEventListener('click',e=>{const it=e.target.closest('.id[data-h]');if(!it)return;e.stopPropagation();(S.hidIn=S.hidIn||{})[it.dataset.h]=1;save();renderIdeas(sl)}));
 slides.filter(x=>x.dataset.key==='ai0').forEach(sl=>sl.addEventListener('click',e=>{const it=e.target.closest('.bl[data-h]');if(!it)return;e.stopPropagation();(S.hidAI=S.hidAI||{})[it.dataset.h]=1;save();renderAI0(sl)}));
 document.querySelector('[data-dwall]').addEventListener('click',e=>{e.stopPropagation();document.getElementById('dwall').classList.toggle('on');renderDwall()});
@@ -1060,9 +1064,9 @@ function stuApp(room){
       return`<p class="ebs">AI 질문 실험 · 직접 해 보기</p><h3>첫 마디만 바꿔서 AI에게 물어보기</h3><p class="t">${grp%2?'홀수':'짝수'} 모둠은 <b>질문 ${grp%2?'A':'B'}</b>. ① 질문 복사 → ② AI 앱에 붙여 넣고 물어보기 → ③ 받은 답을 복사해서 이 화면으로 돌아와 붙여 넣기</p>
       <div class="ab"><button class="A${dq==='a'?' sel':''}" data-cp="a"><b>질문 A 복사</b>${PA}</button><button class="B${dq==='b'?' sel':''}" data-cp="b"><b>질문 B 복사</b>${PB}</button></div><p class="ok2" id="cpMsg"></p>
       <p style="margin-top:14px"><b>AI가 준 답</b> (질문 <select id="aiQ" style="font-size:16px;padding:4px 8px;border-radius:8px"><option value="a"${dq==='a'?' selected':''}>A</option><option value="b"${dq==='b'?' selected':''}>B</option></select>로 물어봄)</p>
-      <textarea id="aiTxt" rows="7" maxlength="1500" placeholder="AI 답변을 길게 눌러 복사한 뒤 여기에 붙여 넣기">${my?esc(my.t||''):''}</textarea>
+      <textarea id="aiTxt" rows="7" maxlength="5000" placeholder="AI 답변을 길게 눌러 복사한 뒤 여기에 붙여 넣기">${my?esc(my.t||''):''}</textarea>
       <p style="margin-top:10px"><button class="sbtn o" id="aiSend">${my?'고쳐서 다시 보내기':'보내기'}</button></p>${my?'<p class="ok2">보냈어요! 선생님 화면에 올라갔어요.</p>':''}`}
-    if(k==='ai1')return`<p class="ebs">AI 질문 실험 · 정리</p><h3>선생님 화면을 봐 주세요</h3>${(T().aians||{})[cid]?'<p class="ok2">AI 답변을 보냈어요.</p>':`<p class="t" style="margin-top:22px">아직 AI 답을 못 보냈다면 여기에 붙여 넣어도 돼요.</p><textarea id="aiTxt" rows="4" maxlength="1500" placeholder="AI 답변 붙여 넣기"></textarea><p style="margin-top:8px"><select id="aiQ" style="font-size:16px;padding:4px 8px;border-radius:8px"><option value="a"${grp%2?' selected':''}>질문 A</option><option value="b"${grp%2?'':' selected'}>질문 B</option></select> <button class="sbtn" id="aiSend">보내기</button></p>`}`;
+    if(k==='ai1')return`<p class="ebs">AI 질문 실험 · 정리</p><h3>선생님 화면을 봐 주세요</h3>${(T().aians||{})[cid]?'<p class="ok2">AI 답변을 보냈어요.</p>':`<p class="t" style="margin-top:22px">아직 AI 답을 못 보냈다면 여기에 붙여 넣어도 돼요.</p><textarea id="aiTxt" rows="4" maxlength="5000" placeholder="AI 답변 붙여 넣기"></textarea><p style="margin-top:8px"><select id="aiQ" style="font-size:16px;padding:4px 8px;border-radius:8px"><option value="a"${grp%2?' selected':''}>질문 A</option><option value="b"${grp%2?'':' selected'}>질문 B</option></select> <button class="sbtn" id="aiSend">보내기</button></p>`}`;
     if(k==='tally'||k==='att'){const d=groupDisc(grp);if(d.every(Boolean)){const all=d.flat(),kp=CARDS.filter(c=>!all.includes(c[0]));return`<h3>${grp}모둠이 끝까지 지킨 2장</h3><div class="keep2">${kp.map(c=>`<span style="background:${c[3]}">${c[0]}. ${c[1]}</span>`).join('')}</div><p class="t" style="margin-top:14px">왜 이 둘인지, 발표할 친구가 한 문장으로 말할 수 있게 같이 정리해 봐.</p>`}return`<div class="wait"><b>선생님 화면을 봐 주세요</b>모둠 카드가 다 정해지지 않았어요.</div>`}
     if(k==='decl'){const my=(T().decl||{})[cid];return`<p class="ebs">개인 마무리</p><h3>나의 AI 공존 한 줄 선언문</h3><p class="t">포스트잇에도 똑같이 써서 붙여 주세요.</p><p><b>AI에게 쿨하게 넘길 것 1가지</b></p><textarea id="dGive" maxlength="40" rows="2">${my?esc(my.give||''):''}</textarea><p style="margin-top:12px"><b>내가 절대 안 뺏길 것 1가지</b></p><textarea id="dKeep" maxlength="40" rows="2">${my?esc(my.keep||''):''}</textarea><p style="margin-top:12px"><button class="sbtn o" id="dGo">${my?'고쳐서 다시 보내기':'보내기'}</button></p>${my?'<p class="ok2">보냈어요!</p>':''}`}
     if(k==='close'||k==='rec')return`<div class="wait"><b>수고했어요</b>AI한테 “잠깐, 그거 맞아?”라고 물을 수 있는 사람으로.</div>`;
@@ -1078,7 +1082,7 @@ function stuApp(room){
     if(e.target.id==='reG'){grp=0;SR('aiStuG'+room);render(true);return}
     if(e.target.id==='reJ'){grp=0;num=0;SR('aiStuG'+room);SR('aiStuN'+room);render(true);return}
     const cp=e.target.closest('[data-cp]');if(cp){const txt=cp.dataset.cp==='a'?PA:PB;const q=document.getElementById('aiQ');if(q)q.value=cp.dataset.cp;const done=ok=>{document.getElementById('cpMsg').textContent=ok?'복사됐어요. AI 앱에 붙여 넣으세요.':'복사가 안 되면 위 문장을 길게 눌러 직접 복사하세요.'};try{navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(false))}catch(x){done(false)}return}
-    if(e.target.id==='aiSend'){const t=document.getElementById('aiTxt').value.trim().slice(0,1500),q=(document.getElementById('aiQ')||{}).value||'a';if(t.length>=5){const p=cut60(t),m={};p.forEach((x,i)=>m[`why/ans_${i}/${cid}`]=x);m['why/ans_q/'+cid]=q+'|'+p.length;Lmulti(m);setTimeout(()=>render(true),80)}else document.getElementById('aiTxt').focus();return}
+    if(e.target.id==='aiSend'){const t=document.getElementById('aiTxt').value.trim().slice(0,5000),q=(document.getElementById('aiQ')||{}).value||'a';if(t.length>=5){const p=cut60(t),m={};p.forEach((x,i)=>m[`why/ans_${i}/${cid}`]=x);m['why/ans_q/'+cid]=q+'|'+p.length;Lmulti(m);setTimeout(()=>render(true),80)}else document.getElementById('aiTxt').focus();return}
     if(e.target.id==='inGo'){const t=document.getElementById('inTxt').value.trim().slice(0,60),k=st().k;if(t&&(k==='in0'||k==='in1')){Lput(`why/${k==='in0'?5:6}/${cid}`,t);setTimeout(()=>render(true),80)}else document.getElementById('inTxt').focus();return}
     if(e.target.id==='aiGo'){const a=document.getElementById('aiA').value.trim().slice(0,15),b=document.getElementById('aiB').value.trim().slice(0,15);if(a)Lput(`why/3/${cid}`,a);if(b)Lput(`why/4/${cid}`,b);if(a||b)setTimeout(()=>render(true),80);return}
     if(e.target.id==='why2Go'){const t=document.getElementById('why2In').value.trim().slice(0,60);const m=(st().k||'').match(/^t([0-2])$/);if(t&&m){Lput(`why2/${m[1]}/${cid}`,t);setTimeout(()=>render(true),80)}return}
