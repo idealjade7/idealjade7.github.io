@@ -213,6 +213,8 @@ h1.logo{font-family:'Do Hyeon',sans-serif;color:var(--gold);font-size:54px;lette
   <div class="sub" id="menuSub">실험실을 지켜라! — 중3 과학 개념 서바이벌</div>
   <div class="row" style="gap:8px;justify-content:center;margin:4px 0 2px"><button class="btn sec2" id="storyBtn" style="font-size:15px;margin:0;padding:5px 14px">📜 이야기 보기</button><button class="btn sec2 hidden" id="endingBtn" style="font-size:15px;margin:0;padding:5px 14px">🎬 엔딩 다시 보기</button></div>
   <div id="resumeBox"></div>
+  <div class="sec">수호자 이름 <small>(클리어하면 엔딩 칠판에 새겨져요)</small></div>
+  <div class="rankform" style="margin:2px 0"><input id="playerName" maxlength="10" placeholder="번호 이름 (예: 7 홍길동)" autocomplete="off"></div>
   <div class="sec">학년</div>
   <div class="row" id="gradeRow"></div>
   <div class="sec">단원 (여러 개 선택 가능)</div>
@@ -1530,7 +1532,7 @@ function resumeRun(){
  }
  if(!G.qpool.length) G.qpool=shuffle(pool());
  G.stage=STAGES[G.stageIdx]; G.bounds = G.stage.corridor ? {y1:-290, y2:290} : undefined;
- G.resumes=(g.resumes||0)+1;
+ G.resumes=(g.resumes||0)+1; G.pname=G.pname||menuName();
  G.p.inv=3; G.p.hp=Math.max(1,G.p.hp);
  for(const b of S.bosses||[]){ const fa=G.finalAt; spawnBoss(b.k); G.finalAt=fa; const e=G.enemies[G.enemies.length-1]; e.hp=Math.min(e.maxhp,b.hp); }
  quizQueue=S.queue||[];
@@ -1564,6 +1566,12 @@ function renderResume(){
  document.getElementById("rsNo").onclick=()=>{ if(confirmClear()){ clearSave(); renderResume(); } };
 }
 function confirmClear(){ const b=document.getElementById("rsNo"); if(b.dataset.sure){ return true; } b.dataset.sure=1; b.textContent="한 번 더 누르면 삭제"; return false; }
+// 메뉴에서 적은 이름: 엔딩 칠판과 기록 등록 칸에 그대로 써요
+function cleanName(v){ return String(v||"").trim().replace(/\s+/g," ").slice(0,10); }
+function savedName(){ try{ return cleanName(localStorage.getItem("germ-name")); }catch(e){ return ""; } }
+function menuName(){ const n=cleanName(document.getElementById("playerName").value); try{ localStorage.setItem("germ-name",n); }catch(e){} return n; }
+function boardName(){ const n=(G&&G.pname)||savedName(); return n ? (n.replace(/^\d+\s*번?\s*/,"")||n) : ""; }   // 칠판에는 번호를 빼고 이름만
+{ const el=document.getElementById("playerName"); el.value=savedName(); el.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); el.blur(); } }); }
 function startGame(resuming){
  audioInit();
  if(!resuming) clearSave();
@@ -1571,7 +1579,7 @@ function startGame(resuming){
  if(!p.length){ buildMenu(); return; }
  const st = STAGES[sel.stage];
  G = {
-  mode:"play", t:0, grade:sel.grade, stage:st, stageIdx:sel.stage,
+  mode:"play", t:0, pname:menuName(), grade:sel.grade, stage:st, stageIdx:sel.stage,
   p:{x:0,y:0,r:14,hp:120,maxhp:120,spd:170,inv:0,face:{x:1,y:0},flip:false,regen:.6,walk:0},
   lvl:1, xp:0, need:xpNeed(1), pendingLv:0,
   weapons:{}, passives:{}, evolved:{},
@@ -2153,7 +2161,7 @@ function showResult(win){
  if(win){ const mt=document.getElementById("rankMap"); mt.innerHTML="";
   try{ const c=document.createElement("canvas"); c.width=240; c.height=112; const x=c.getContext("2d"); const cx=Math.floor(G.p.x/CHUNK), cy=Math.floor(G.p.y/CHUNK), ch=getChunk(cx,cy), sx=((G.p.x%CHUNK)+CHUNK)%CHUNK, sy=((G.p.y%CHUNK)+CHUNK)%CHUNK; x.drawImage(ch.cv, 16, 144, 480,224, 0,0,240,112); mt.appendChild(c); }catch(e){}
   const sp=document.createElement("span"); sp.innerHTML=`🗺️ 맵: <b style="color:var(--gold)">${esc(G.stage.name.replace(/^\d+\.\s*/,""))}</b>`; mt.appendChild(sp);
-  rb.classList.remove("hidden"); document.getElementById("rankMsg").textContent=`클리어 타임 ${fmtT(totalT())} (문제 풀이 ${fmtT(G.quizTime)} 포함) · 정답률 ${rate}%${G.contest?" · 🏆 대회 기록":" · 연습 기록(대회 조건 아님)"} · 반과 이름을 적고 등록하세요`; document.getElementById("rankMini").innerHTML=""; const inp=document.getElementById("rankName"); const cs=document.getElementById("rankClass"); cs.innerHTML=`<option value="">반 선택</option>`+Array.from({length:CLASS_COUNT},(_,i)=>`<option value="${i+1}">${i+1===QA_CLS?"👩‍🏫 QA팀(선생님)":`${G.grade}학년 ${i+1}반`}</option>`).join(""); try{ inp.value=localStorage.getItem("germ-name")||""; cs.value=localStorage.getItem("germ-class")||""; }catch(e){} document.getElementById("rankSave").disabled=false; setTimeout(()=>inp.focus(),300); }
+  rb.classList.remove("hidden"); document.getElementById("rankMsg").textContent=`클리어 타임 ${fmtT(totalT())} (문제 풀이 ${fmtT(G.quizTime)} 포함) · 정답률 ${rate}%${G.contest?" · 🏆 대회 기록":" · 연습 기록(대회 조건 아님)"} · 반과 이름을 적고 등록하세요`; document.getElementById("rankMini").innerHTML=""; const inp=document.getElementById("rankName"); const cs=document.getElementById("rankClass"); cs.innerHTML=`<option value="">반 선택</option>`+Array.from({length:CLASS_COUNT},(_,i)=>`<option value="${i+1}">${i+1===QA_CLS?"👩‍🏫 QA팀(선생님)":`${G.grade}학년 ${i+1}반`}</option>`).join(""); try{ inp.value=G.pname||savedName(); cs.value=localStorage.getItem("germ-class")||""; }catch(e){} document.getElementById("rankSave").disabled=false; setTimeout(()=>inp.focus(),300); }
  else { rb.classList.add("hidden"); }
  document.getElementById("resultOv").classList.remove("hidden");
 }
@@ -2212,7 +2220,7 @@ document.getElementById("rankSave").onclick=async ()=>{
  if(!name){ msg.textContent="번호와 이름을 적어 주세요."; inp.focus(); return; }
  if(!G||!G.cleared||G.saved) return;
  btn.disabled=true; msg.textContent="등록하는 중…";
- try{ localStorage.setItem("germ-name",name); localStorage.setItem("germ-class",cls); }catch(e){}
+ try{ localStorage.setItem("germ-name",name); localStorage.setItem("germ-class",cls); document.getElementById("playerName").value=name; }catch(e){}
  const rec={grade:G.grade, cls, name, time:Math.round(totalT()*10)/10, play:Math.round(G.t*10)/10, qtime:Math.round(G.quizTime*10)/10, acc:Math.round(accNow()*100), stage:G.stageIdx+1, weapon:sel.weapon, quiz:G.quizTotal, at:new Date().toISOString()};
  if(G.contest) rec.contest=1;
  if(G.resumes) rec.resumes=G.resumes;
@@ -3174,7 +3182,7 @@ function finalScenes(){ return [
    x.save(); x.globalAlpha=.25+.15*Math.sin(t*5); x.fillStyle="#ffffff"; x.beginPath(); x.arc(160,96,56*k,0,7); x.fill(); x.restore();
    const sc=.6*k+.01; cSprite(x,img,160,96+168*sc/2+40*(1-k),sc);
    MISCON.forEach((m,i)=>{ const a=t*.5+i/6*6.28; x.globalAlpha=Math.min(1,Math.max(0,t-1)); cText(x,m,160+Math.cos(a)*118,94+Math.sin(a)*50,8,"#bff0ff","#08202a"); x.globalAlpha=1; });
-   if(t>3.6) cText(x,"정답을 맞힐수록 오개념 껍질이 깨진다!",160,138,12,"#ffd84a");
+   if(t>3.6) cText(x,"정답을 맞힐수록 오개념 껍질이 깨진다!",160,171,12,"#ffd84a");
    x.restore(); }},
 ]; }
 
@@ -3191,7 +3199,7 @@ function endingScenes(){ const H=cHero(sel.hero), gname=`중${G?G.grade:sel.grad
  {dur:6.2, text:"칠판에 오늘의 수호자 이름이 적혔다.", draw(x,t){ cLab(x,t,false);
    x.fillStyle="#5a3e26"; x.fillRect(46,14,228,92); x.fillStyle="#1f4a36"; x.fillRect(50,18,220,84);
    const full="1대 과학실 수호자", n=Math.floor(Math.min(1,t/1.6)*full.length); x.font="16px 'Do Hyeon', sans-serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillStyle="#f4f4ea"; x.fillText(full.slice(0,n),160,40);
-   if(t>1.8){ const s2=`${gname} ${H.name}`; const n2=Math.floor(Math.min(1,(t-1.8)/1.2)*s2.length); x.font="22px 'Do Hyeon', sans-serif"; x.fillStyle="#ffe680"; x.fillText(s2.slice(0,n2),160,70); }
+   if(t>1.8){ const s2=`${gname} ${boardName()||H.name}`; const n2=Math.floor(Math.min(1,(t-1.8)/1.2)*s2.length); x.font="22px 'Do Hyeon', sans-serif"; x.fillStyle="#ffe680"; x.fillText(s2.slice(0,n2),160,70,210); }
    if(t>3.2){ x.font="9px 'Gowun Dodum', sans-serif"; x.fillStyle="#cfe9d6"; x.fillText("함께한 수호대: 상민 · 재경 · 성근 · 지연 · 여림 · 호선",160,92); }
    cSprite(x,cHeroImg(sel.hero,"down",-1,{breath:Math.floor(t*2)%2}),160,168,2); }},
  {dur:5.4, who:"상민", text:"오늘 실험 끝. 다들 수고했어.", draw(x,t){ cLab(x,t,false); cIncubator(x,t,false);
@@ -3217,7 +3225,7 @@ function endingScenes(){ const H=cHero(sel.hero), gname=`중${G?G.grade:sel.grad
 function cineEl(){ return document.getElementById("cineOv"); }
 function playCine(kind, scenes, onEnd, opt={}){
  const ov=cineEl(), cv=document.getElementById("cineCv");
- CINE.on=true; CINE.kind=kind; CINE.scenes=scenes; CINE.i=0; CINE.t=0; CINE.last=performance.now(); CINE.onEnd=onEnd; CINE.cv=cv; CINE.x=cv.getContext("2d"); CINE.x.imageSmoothingEnabled=false;
+ CINE.on=true; CINE.hold=!!opt.hold; CINE.kind=kind; CINE.scenes=scenes; CINE.i=0; CINE.t=0; CINE.last=performance.now(); CINE.onEnd=onEnd; CINE.cv=cv; CINE.x=cv.getContext("2d"); CINE.x.imageSmoothingEnabled=false;
  document.getElementById("cineSkip").textContent = opt.skipLabel || "건너뛰기 ▶▶";
  document.getElementById("cineNext").classList.toggle("hidden", !!opt.noNext);
  ov.classList.remove("hidden");
@@ -3235,9 +3243,9 @@ function cineLoop(now){
  if(!CINE.on) return;
  const dt=Math.min(.05,(now-CINE.last)/1000); CINE.last=now; CINE.t+=dt;
  const S=CINE.scenes[CINE.i];
- try{ CINE.x.setTransform(1,0,0,1,0,0); CINE.x.clearRect(0,0,CW,CHH); S.draw(CINE.x,CINE.t); if(CINE.t<.35) cFade(CINE.x,1-CINE.t/.35); if(S.dur-CINE.t<.3) cFade(CINE.x,1-(S.dur-CINE.t)/.3); }catch(e){ logErr&&logErr("cine",e); }
+ try{ CINE.x.setTransform(1,0,0,1,0,0); CINE.x.clearRect(0,0,CW,CHH); S.draw(CINE.x,CINE.t); if(CINE.t<.35) cFade(CINE.x,1-CINE.t/.35); if(!CINE.hold && S.dur-CINE.t<.3) cFade(CINE.x,1-(S.dur-CINE.t)/.3); }catch(e){ logErr&&logErr("cine",e); }
  const txt=S.text||"", n=Math.min(txt.length, Math.floor(CINE.t*16)); const cap=document.getElementById("cineCap"); if(cap.textContent.length!==n) cap.textContent=txt.slice(0,n);
- if(CINE.t>=S.dur){ if(CINE.i+1<CINE.scenes.length) cineScene(CINE.i+1); else { endCine(); return; } }
+ if(CINE.t>=S.dur && !CINE.hold){ if(CINE.i+1<CINE.scenes.length) cineScene(CINE.i+1); else { endCine(); return; } }
  requestAnimationFrame(cineLoop);
 }
 function cineNext(){ if(!CINE.on) return; const S=CINE.scenes[CINE.i], txt=S.text||"";
@@ -3246,8 +3254,10 @@ function cineNext(){ if(!CINE.on) return; const S=CINE.scenes[CINE.i], txt=S.tex
 function endCine(){ if(!CINE.on) return; CINE.on=false; cineEl().classList.add("hidden"); const f=CINE.onEnd; CINE.onEnd=null; if(f) f(); }
 document.getElementById("cineSkip").onclick=e=>{ e.stopPropagation(); endCine(); };
 document.getElementById("cineNext").onclick=e=>{ e.stopPropagation(); cineNext(); };
-document.getElementById("cineOv").addEventListener("pointerdown",e=>{ if(e.target.closest("button")) return; cineNext(); });
-addEventListener("keydown",e=>{ if(!CINE.on) return; if(e.key==="Escape"){ endCine(); e.stopImmediatePropagation(); e.preventDefault(); } else if(e.key===" "||e.key==="Enter"||e.key==="ArrowRight"){ cineNext(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+document.getElementById("cineOv").addEventListener("pointerdown",e=>{ if(e.target.closest("button")) return; if(CINE.hold && !e.target.closest("#cineBox")) return; cineNext(); });   // 최종 보스 장면은 대화창을 직접 눌러야 넘어가요
+addEventListener("keydown",e=>{ if(!CINE.on) return;
+ if(e.repeat || (CINE.hold && e.key!=="Enter")){ e.stopImmediatePropagation(); e.preventDefault(); return; }   // 누르고 있던 이동 키로는 넘어가지 않아요
+ if(e.key==="Escape"){ endCine(); e.stopImmediatePropagation(); e.preventDefault(); } else if(e.key===" "||e.key==="Enter"||e.key==="ArrowRight"){ cineNext(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
 // 메뉴에서 보는 오프닝 (강제로 나오지 않아요)
 function openStory(){ try{ localStorage.setItem("germ-story-seen","1"); }catch(e){} storyBtnSync();
@@ -3260,7 +3270,7 @@ document.getElementById("endingBtn").onclick=()=>{ audioInit(); openEndingReplay
 storyBtnSync();
 
 function startFinalCut(){ if(!G) return; G.mode="cut"; clearKeys(); drag.on=false;
- playCine("final", finalScenes(), ()=>{ if(G && G.mode==="cut"){ G.mode="play"; last=performance.now(); nextModal(); } }, {skipLabel:"전투 시작 ▶"}); }
+ playCine("final", finalScenes(), ()=>{ if(G && G.mode==="cut"){ G.mode="play"; last=performance.now(); nextModal(); } }, {skipLabel:"전투 시작 ▶ (Enter)", hold:true, noNext:true}); }
 
 // 시작
 buildSprites(); buildMenu();
