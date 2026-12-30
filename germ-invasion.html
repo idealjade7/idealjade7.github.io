@@ -15,6 +15,17 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;image-re
 .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
 .overlay.dim{background:rgba(5,4,12,.72)}
 .hidden{display:none!important}
+#cineOv{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.cineWrap{width:min(96vw,calc((100vh - 150px)*16/9));display:flex;flex-direction:column;gap:8px}
+#cineCv{width:100%;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges;background:#000;border:2px solid #2a2440}
+#cineBox{min-height:66px;background:#120c1d;border:2px solid #3b3260;padding:10px 14px;font-family:'Gowun Dodum';font-weight:700;font-size:clamp(15px,2.4vw,21px);line-height:1.5;color:#fff}
+#cineBox.empty{visibility:hidden}
+#cineWho{display:inline-block;font-family:'Do Hyeon';color:#ffd84a;margin-right:8px;font-weight:400}
+.cineBar{display:flex;align-items:center;gap:8px}
+#cineDots{flex:1;display:flex;gap:5px}#cineDots i{width:8px;height:8px;background:#3b3260;display:block}#cineDots i.on{background:#ffd84a}
+.cineBar button{font-family:'Do Hyeon';font-size:16px;background:#221a38;color:#efe9ff;border:2px solid #4a3f78;padding:6px 14px;cursor:pointer}
+.newb{font-size:11px;background:#ff4b5c;color:#fff;padding:1px 5px;margin-left:4px;vertical-align:middle}
+
 .panel{background:var(--panel);border:3px solid var(--line);box-shadow:0 0 0 3px #120c1d,0 10px 40px rgba(0,0,0,.6);padding:16px 22px;max-width:780px;width:100%;max-height:96vh;overflow:auto;position:relative}
 .panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:var(--line)}
 h1.logo{font-family:'Do Hyeon',sans-serif;color:var(--gold);font-size:54px;letter-spacing:4px;text-shadow:-2px -2px 0 #2a1700,2px -2px 0 #2a1700,-2px 2px 0 #2a1700,2px 2px 0 #2a1700,4px 5px 0 #7a3b00,0 0 22px rgba(255,207,63,.4);line-height:1;font-weight:400}
@@ -195,10 +206,12 @@ h1.logo{font-family:'Do Hyeon',sans-serif;color:var(--gold);font-size:54px;lette
 <div class="topbtns hidden" id="topbtns"><button class="ibtn" id="bgmBtn" title="배경음악">🎵</button><button class="ibtn" id="muteBtn" title="효과음">🔊</button><button class="ibtn" id="pauseBtn">일시정지 (P)</button></div>
 
 <!-- 시작 화면 -->
+<div id="cineOv" class="hidden"><div class="cineWrap"><canvas id="cineCv" width="320" height="180"></canvas><div id="cineBox"><b id="cineWho"></b><span id="cineCap"></span></div><div class="cineBar"><div id="cineDots"></div><button id="cineNext">다음 ▶</button><button id="cineSkip">건너뛰기 ▶▶</button></div></div></div>
 <div class="overlay" id="menu">
  <div class="panel">
   <div class="logo-row"><canvas id="logoSprite" width="48" height="62"></canvas><h1 class="logo">세균 대침공</h1><canvas id="logoVirus" width="56" height="56"></canvas></div>
   <div class="sub" id="menuSub">실험실을 지켜라! — 중3 과학 개념 서바이벌</div>
+  <div class="row" style="gap:8px;justify-content:center;margin:4px 0 2px"><button class="btn sec2" id="storyBtn" style="font-size:15px;margin:0;padding:5px 14px">📜 이야기 보기</button><button class="btn sec2 hidden" id="endingBtn" style="font-size:15px;margin:0;padding:5px 14px">🎬 엔딩 다시 보기</button></div>
   <div id="resumeBox"></div>
   <div class="sec">학년</div>
   <div class="row" id="gradeRow"></div>
@@ -721,7 +734,7 @@ function musicTick(){
   if(MUSIC.want!==MUSIC.track && MUSIC.step%16===0){ MUSIC.track=MUSIC.want; MUSIC.step=0; MUSIC.pass=(MUSIC.track==="main"||MUSIC.track==="main2")?1:0; }
   const T=TRACKS[MUSIC.track], spb=60/T.bpm/4;
   if(MUSIC.on) T.play(MUSIC.step, MUSIC.next, spb);
-  MUSIC.step++; if(MUSIC.step>=128){ MUSIC.step=0; MUSIC.pass++; }
+  MUSIC.step++; if(MUSIC.step>=(T.len||128)){ MUSIC.step=0; MUSIC.pass++; }
   MUSIC.next+=spb;
  }
 }
@@ -1716,7 +1729,7 @@ function spawnBoss(k){
  if(G.stage.corridor){ x=p.x+(Math.random()<.5?-1:1)*(VW/2); y=0; }
  const hp = 150*Math.pow(k,1.45)*G.stage.hp*(k===BOSS_ROUNDS?2.4:1.12)*HP_TUNE;   // 최종 보스는 더 단단하게
  if(k===BOSS_ROUNDS) G.finalAt=G.t;
- G.enemies.push({x,y,type:"boss",k,r:34+k*2,hp,maxhp:hp,spd:(64+k*3)*Math.min(1.15,G.stage.spd),dmg:7+k*3.5,xp:0,hitT:0,slow:0,kb:{x:0,y:0},shootT:4,phase:0,name:BOSS_NAMES[k-1],col:BOSS_COLORS[k-1]});
+ G.enemies.push({x,y,type:"boss",k,r:34+k*2,hp,maxhp:hp,spd:(64+k*3)*Math.min(1.15,G.stage.spd),dmg:7+k*3.5,xp:0,hitT:0,slow:0,kb:{x:0,y:0},shootT:4,phase:0,name:BOSS_NAMES[k-1],col:BOSS_COLORS[k-1],born:G.t});
  const bb=document.getElementById("bossBanner"); bb.innerHTML=`ROUND ${k} BOSS<small>${BOSS_NAMES[k-1]} 등장!</small>`; bb.classList.remove("go"); void bb.offsetWidth; bb.classList.add("go");
  SFX.boss(); G.shake=.5;
 }
@@ -2101,7 +2114,8 @@ function winGame(){
  G.cleared=true; G.mode="end"; clearSave(); musicVictory();   // 축하곡 팡파르가 승리 효과음을 대신해요
  const f=document.getElementById("flash"), s=document.getElementById("successSign");
  f.classList.remove("go"); s.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); s.classList.add("go");
- setTimeout(()=>showResult(true), 2600);
+ setTimeout(()=>{ if(!G||!G.cleared) return; G.ending=true; try{ localStorage.setItem("germ-ending-seen","1"); }catch(e){}
+  playCine("ending", endingScenes(), ()=>{ if(!G) return; G.ending=false; musicVictory(); showResult(true); storyBtnSync(); }, {music:"ending"}); }, 2600);
  return false;
 }
 // 한 번 쓰러졌을 때 정답률에 따라 부활(게임당 1번): 90% 이상 → 체력 30%, 80% 이상 → 10%, 그 미만 → 게임 오버
@@ -2288,7 +2302,7 @@ function update(dt){
  const alive=G.enemies.length;
  const T=G.t*PACE; const rate = Math.min(20, (0.8 + T/70 + Math.pow(T/250,2)) * MOBMUL) * G.stage.mob;
  if(alive<230){ G.spawnAcc+=rate*dt; while(G.spawnAcc>1){ G.spawnAcc--; spawnEnemy(); } }
- if(G.t>=G.nextBoss && G.bossSpawned<BOSS_ROUNDS){ G.bossSpawned++; spawnBoss(G.bossSpawned); G.nextBoss+=BOSS_INTERVAL; }
+ if(G.t>=G.nextBoss && G.bossSpawned<BOSS_ROUNDS){ G.bossSpawned++; spawnBoss(G.bossSpawned); G.nextBoss+=BOSS_INTERVAL; if(G.bossSpawned===BOSS_ROUNDS) startFinalCut(); }
  G.chestTimer-=dt; if(G.chestTimer<=0){ if(G.chests.length<2) spawnChest(); G.chestTimer=rnd(45,58); }
 
  fireWeapons(dt);
@@ -2932,7 +2946,15 @@ function drawBoss(e){
  // 체력바
  const bw=r*2.4; ctx.fillStyle="#14101f"; ctx.fillRect(e.x-bw/2-2,hy-12,bw+4,10); ctx.fillStyle="#ff4b5c"; ctx.fillRect(e.x-bw/2,hy-10,bw*Math.max(0,e.hp/e.maxhp),6); ctx.fillStyle="rgba(255,255,255,.3)"; ctx.fillRect(e.x-bw/2,hy-10,bw*Math.max(0,e.hp/e.maxhp),2);
  ctx.font="15px 'Do Hyeon', sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#000"; ctx.fillText(e.name,e.x+1,hy-15); ctx.fillStyle="#ffd0d0"; ctx.fillText(e.name,e.x,hy-16);
+ if(e.born!==undefined && G.t-e.born<4.5) bossBubble(e, hy-30, G.t-e.born);
 }
+// 보스 등장 대사 말풍선 (4.5초)
+function bossBubble(e,by,age){ const txt=BOSS_LINES[e.k-1]; if(!txt) return; const a=Math.min(1,age/.25,(4.5-age)/.4); if(a<=0) return;
+ ctx.save(); ctx.globalAlpha=a; ctx.font="bold 14px 'Gowun Dodum', sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+ const n=Math.min(txt.length, Math.floor(age*22)), shown=txt.slice(0,n), w=ctx.measureText(txt).width+20, h=26, x0=e.x-w/2, y0=by-h-8;
+ ctx.fillStyle="#fffdf4"; ctx.strokeStyle="#120c1d"; ctx.lineWidth=3; ctx.beginPath(); ctx.rect(x0,y0,w,h); ctx.fill(); ctx.stroke();
+ ctx.beginPath(); ctx.moveTo(e.x-7,y0+h-1); ctx.lineTo(e.x,y0+h+9); ctx.lineTo(e.x+7,y0+h-1); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(e.x-7,y0+h); ctx.lineTo(e.x,y0+h+9); ctx.lineTo(e.x+7,y0+h); ctx.stroke();
+ ctx.fillStyle="#2a1730"; ctx.textAlign="left"; ctx.fillText(shown, x0+10, y0+h/2+1); ctx.restore(); }
 function drawOffscreenMarkers(camX,camY){
  const w=cv.width,h=cv.height,S=SCALE*DPR;
  const items=[...G.chests.map(c=>({x:c.x,y:c.y,col:"#ffd84a",ic:"📦"})), ...G.enemies.filter(e=>e.type==="boss").map(e=>({x:e.x,y:e.y,col:"#ff5a5a",ic:"💀"}))];
@@ -2993,8 +3015,9 @@ function loopBody(now){
  let dt=(now-last)/1000; last=now; dt=Math.max(0,Math.min(dt,.05));   // 음수 시간 방지
  if(G && G.mode==="play"){ try{ update(dt); }catch(e){ logErr("update",e); } }
  if(G) try{ watchdog(dt); }catch(e){ logErr("watchdog",e); }
- if(G && MUSIC.playing && G.cleared){ MUSIC.want="victory"; if(MUSIC.duck!==1){ MUSIC.duck=1; musicVol(); } }
- else if(G && MUSIC.playing){ const bs=G.enemies.filter(e=>e.type==="boss"); MUSIC.want = bs.some(e=>e.k===BOSS_ROUNDS) ? "final" : bs.length ? "boss" : (G.bossKilled>=5 ? "main2" : "main"); const d = G.mode==="play"?1:(G.mode==="pause"?0:.45); if(d!==MUSIC.duck){ MUSIC.duck=d; musicVol(); } }
+ if(G && G.ending){}
+ else if(G && MUSIC.playing && G.cleared){ MUSIC.want="victory"; if(MUSIC.duck!==1){ MUSIC.duck=1; musicVol(); } }
+ else if(G && MUSIC.playing){ const bs=G.enemies.filter(e=>e.type==="boss"); MUSIC.want = bs.some(e=>e.k===BOSS_ROUNDS) ? "final" : bs.length ? "boss" : (G.bossKilled>=5 ? "main2" : "main"); const d = (G.mode==="play"||G.mode==="cut")?1:(G.mode==="pause"?0:.45); if(d!==MUSIC.duck){ MUSIC.duck=d; musicVol(); } }
  try{ draw(); }catch(e){ logErr("draw",e); }
 }
 // 퀴즈·카드·슬롯 상태인데 해당 창이 안 보이는 채로 1.5초가 지나면 게임을 다시 진행시켜요(멈춤 방지)
@@ -3005,6 +3028,240 @@ function watchdog(dt){
  G.__stuck=(G.__stuck||0)+dt;
  if(G.__stuck>1.5){ logErr("stuck",G.mode); G.__stuck=0; if(G.mode==="slot"&&slot){ slot.done=true; closeSlot(); return; } G.mode="play"; clearKeys(); last=performance.now(); nextModal(); }
 }
+// ================= 이야기 영상 (도트 컷신) =================
+// 오프닝(메뉴에서 선택해서 보기) · 최종 보스 등장 장면 · 클리어 엔딩(+쿠키 영상, 건너뛰기 가능)
+const BOSS_LINES = [
+ "세포 하나로도 너희쯤은 삼킬 수 있다!",
+ "나는 세포가 아니야. 그러니 항생제도 안 듣지!",
+ "pH가 뭔지 모르는 아이들 덕분에 이만큼 컸다!",
+ "유전자를 섞으면 더 강해진다. 우성 형질만 남았지!",
+ "에너지는 사라진다고? 그 오개념이 내 먹이다!",
+ "전류와 자기장, 헷갈리지? 그 틈으로 움직인다!",
+ "지구 속은 텅 비었다고 믿는 녀석들이 많더군!",
+ "별은 다 똑같이 생겼다고? 내 꼬리를 보아라!",
+ "모든 개념을 빨아들여 주마!",
+ "과학은 외우는 것. 이해할 필요 없다!"
+];
+// --- 이야기 영상용 음악 (기존 칩튠 음악 체계를 그대로 써요) ---
+CH.Cs=[48,[0,4,7]]; CH.Gs=[55,[0,4,7]]; CH.Ams=[57,[0,3,7]]; CH.Fs=[53,[0,4,7]]; CH.Em2=[52,[0,3,7]]; CH.Dm2=[50,[0,3,7]];
+const STORY = {   // 오프닝: 어두운 과학실 → 수호대 등장
+ bpm:104, len:128,
+ bars:["Am","F","G","E","Am","F","G","E"],
+ lead:[[0,69,4],[4,72,4],[8,71,6],[14,67,2],[16,69,4],[20,65,4],[24,64,8],
+       [32,69,4],[36,72,4],[40,74,6],[46,72,2],[48,71,8],[56,68,8],
+       [64,76,4],[68,74,2],[70,72,2],[72,74,4],[76,71,4],[80,72,4],[84,69,4],[88,71,8],
+       [96,76,4],[100,77,2],[102,76,2],[104,74,4],[108,72,4],[112,71,4],[116,74,4],[120,76,8]],
+ play(step,t,spb){
+  const bar=Math.floor(step/16), s=step%16, [root,iv]=CH[this.bars[bar]];
+  if(s%2===0) mtone(t, root-12, spb*1.8, "triangle", .14);
+  if(bar>=4){ if(s%4===0) mdrum(t,"k"); if(s===4||s===12) mdrum(t,"s"); if(s%2===1) mdrum(t,"h"); }
+  else if(s===0) mdrum(t,"k");
+  if(s%4===0){ const i=iv[(s/4)%3]; mtone(t, root+12+i, spb*3.5, .5, .028); }
+  for(const [st,n,len] of this.lead) if(st===step){ mtone(t, n, spb*len*.92, .25, .08); mtone(t, n+12, spb*len*.5, .125, .02); }
+ }
+};
+const ENDING = {  // 엔딩: 따뜻하고 천천히 (C-G-Am-Em-F-C-F-G)
+ bpm:84, len:128,
+ bars:["C","G","Am","Em2","F","C","F","G"],
+ lead:[[0,76,4],[4,74,2],[6,72,2],[8,74,4],[12,79,4],
+       [16,79,4],[20,77,2],[22,76,2],[24,74,8],
+       [32,72,4],[36,74,2],[38,76,2],[40,76,4],[44,72,4],
+       [48,71,4],[52,72,2],[54,74,2],[56,67,8],
+       [64,69,4],[68,72,2],[70,77,2],[72,76,4],[76,72,4],
+       [80,79,4],[84,76,2],[86,74,2],[88,72,8],
+       [96,69,4],[100,72,2],[102,77,2],[104,81,4],[108,79,4],
+       [112,77,4],[116,76,2],[118,74,2],[120,74,8]],
+ play(step,t,spb){
+  const bar=Math.floor(step/16), s=step%16, [root,iv]=CH[this.bars[bar]];
+  if(s===0||s===8) mtone(t, root-12, spb*7, "triangle", .16);
+  if(s%2===0){ const ar=[0,1,2,1]; const i=iv[ar[(s/2)%4]]; mtone(t, root+12+i, spb*2.2, "sine", .05); }
+  if(s===0) for(const i of iv) mtone(t, root+i, spb*15, .5, .018);
+  if(bar>=4 && s===8) mdrum(t,"s");
+  if(bar>=4 && s%4===0) mdrum(t,"k");
+  for(const [st,n,len] of this.lead) if(st===step){ mtone(t, n, spb*len*.95, "triangle", .14); mtone(t, n+12, spb*len*.7, .25, .035, 0, true); }
+ }
+};
+const COOKIE = {  // 쿠키 영상: 낮게 웅웅거리는 불길한 소리
+ bpm:70, len:64,
+ bars:["Am","Am","Fm","Fm"],
+ play(step,t,spb){
+  const s=step%16, bar=Math.floor(step/16), [root]=CH[this.bars[bar]];
+  if(s===0) mtone(t, root-24, spb*16, "sawtooth", .05);
+  if(s===0||s===3) mtone(t, root-12, spb*1.2, "triangle", .18);
+  if(s===8 && bar%2===1) mtone(t, root+27, spb*6, "sine", .03, 1.02);
+ }
+};
+TRACKS.story=STORY; TRACKS.ending=ENDING; TRACKS.cookie=COOKIE;
+function musicPlay(track){
+ audioInit(); if(!AC) return;
+ if(MUSIC.bus){ const old=MUSIC.bus, g=old.gain, now=AC.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value,now); g.linearRampToValueAtTime(0,now+.25); setTimeout(()=>{ try{ old.disconnect(); }catch(e){} },500); MUSIC.bus=null; }
+ musicStart(); MUSIC.track=MUSIC.want=track; MUSIC.step=0; MUSIC.pass=0; MUSIC.next=AC.currentTime+.3; MUSIC.duck=1; musicVol();
+}
+
+// --- 그림 도구 (320×180 도트 화면) ---
+const CW=320, CHH=180;
+const CINE = {on:false, scenes:null, i:0, t:0, last:0, onEnd:null, kind:"", cv:null, x:null, typed:0};
+function cHero(id){ return HEROES.find(h=>h.id===id)||HEROES[0]; }
+const _cHeroCache={};
+function cHeroImg(id,dir="down",fr=-1,st={}){ const k=id+dir+fr+(st.blink?1:0)+(st.breath?1:0); return _cHeroCache[k]||(_cHeroCache[k]=heroPix(cHero(id),dir,fr,st).canvas(1)); }
+function cRand(seed){ return srand(seed); }
+function cStars(x,t,n=60,seed=7){ const r=cRand(seed); for(let i=0;i<n;i++){ const sx=r()*CW, sy=r()*CHH*.6, tw=.5+.5*Math.sin(t*3+i); x.fillStyle=`rgba(255,255,255,${.25+.6*tw*r()})`; x.fillRect(sx|0,sy|0,1,1); } }
+function cNightSchool(x,t){
+ const g=x.createLinearGradient(0,0,0,CHH); g.addColorStop(0,"#0a0b26"); g.addColorStop(1,"#232056"); x.fillStyle=g; x.fillRect(0,0,CW,CHH);
+ cStars(x,t); x.fillStyle="#fff6c8"; x.beginPath(); x.arc(262,34,13,0,7); x.fill(); x.fillStyle="#0e0f2e"; x.beginPath(); x.arc(268,30,12,0,7); x.fill();
+ x.fillStyle="#14122b"; x.fillRect(0,150,CW,30);
+ x.fillStyle="#2b2850"; x.fillRect(40,70,240,82); x.fillStyle="#232046"; x.fillRect(140,52,40,100); x.fillStyle="#35326a"; x.fillRect(40,66,240,6);
+ x.fillStyle="#ffd84a"; x.fillRect(153,60,14,10); x.fillStyle="#2b2850";
+ for(let r=0;r<3;r++) for(let c=0;c<9;c++){ const wx=52+c*25+(c>=4?14:0), wy=80+r*22; const lit=(r===1&&c===6); x.fillStyle=lit?(Math.sin(t*9)>-.3?"#ffe7a0":"#bfa95a"):"#1a183a"; x.fillRect(wx,wy,14,12); if(lit){ x.fillStyle="rgba(255,231,160,.18)"; x.fillRect(wx-6,wy-6,26,24); } }
+ x.fillStyle="#1d1b3c"; x.fillRect(150,124,20,28);
+}
+function cLab(x,t,dark=true){
+ x.fillStyle=dark?"#151a33":"#cfe6f2"; x.fillRect(0,0,CW,CHH);
+ x.fillStyle=dark?"#1d2445":"#e8f4fa"; x.fillRect(0,0,CW,110);
+ for(let i=0;i<CW;i+=16){ x.fillStyle=dark?((i/16)%2?"#121731":"#171d3a"):((i/16)%2?"#b9d3df":"#c8dfe9"); x.fillRect(i,110,16,70); }
+ // 창문
+ for(const wx of [20,250]){ x.fillStyle=dark?"#0b0e24":"#fff7d6"; x.fillRect(wx,16,50,40); x.fillStyle=dark?"#2a3160":"#9fb7c4"; x.fillRect(wx+24,16,2,40); x.fillRect(wx,35,50,2); }
+ // 선반과 비커
+ x.fillStyle=dark?"#3a2d22":"#8a6a4a"; x.fillRect(90,30,140,4); x.fillRect(90,58,140,4);
+ const cols=["#7ff59a","#4fb8ff","#ff7aa8","#ffd84a","#c39bff"];
+ for(let i=0;i<9;i++){ const bx=96+i*15; x.fillStyle=dark?"rgba(160,190,230,.35)":"rgba(255,255,255,.7)"; x.fillRect(bx,18,8,12); x.fillStyle=cols[i%5]; x.globalAlpha=dark?.55:.8; x.fillRect(bx+1,24,6,6); x.globalAlpha=1; }
+ for(let i=0;i<8;i++){ const bx=100+i*16; x.fillStyle=dark?"rgba(160,190,230,.3)":"rgba(255,255,255,.7)"; x.fillRect(bx,46,6,12); }
+ // 실험대
+ x.fillStyle=dark?"#3b2f25":"#9a7652"; x.fillRect(30,118,260,10); x.fillStyle=dark?"#2a211a":"#6f533a"; x.fillRect(36,128,8,40); x.fillRect(276,128,8,40); x.fillRect(150,128,8,40);
+}
+function cIncubator(x,t,alarm){
+ x.fillStyle="#9aa6bf"; x.fillRect(236,70,52,48); x.fillStyle="#6c7894"; x.fillRect(236,70,52,4); x.fillStyle="#1b2236"; x.fillRect(242,78,26,18);
+ if(alarm){ const on=Math.sin(t*14)>0; x.fillStyle=on?"#ff3b4e":"#5a1a22"; x.fillRect(244,80,22,14); x.fillStyle="#fff"; if(on){ x.fillRect(254,82,2,7); x.fillRect(254,91,2,2); } x.fillStyle=on?"rgba(255,60,80,.18)":"rgba(0,0,0,0)"; x.fillRect(0,0,CW,CHH); }
+ x.fillStyle="#cfd6e6"; x.fillRect(272,82,10,4); x.fillRect(272,90,10,4);
+}
+function cDish(x,cx,cy,t,shake){ const dx=shake?Math.round(Math.sin(t*40)*1.2):0, lid=shake?Math.max(0,Math.sin(t*16))*3:0;
+ x.fillStyle="rgba(190,225,255,.55)"; x.fillRect(cx-16+dx,cy,32,5); x.fillStyle="#9dffa8"; x.fillRect(cx-13+dx,cy+1,26,3);
+ x.fillStyle="rgba(220,240,255,.7)"; x.fillRect(cx-17,cy-2-lid,34,2); }
+function cSprite(x,img,cx,cy,s=1,flip=false){ const w=img.width*s, h=img.height*s; x.save(); x.translate(Math.round(cx),Math.round(cy)); if(flip) x.scale(-1,1); x.drawImage(img,-w/2,-h,w,h); x.restore(); }
+function cMob(type,f){ const m=SPR.mon[type]; return m.n[f%m.n.length]; }
+function cText(x,txt,cx,cy,size,col,stroke="#120c1d",font="Do Hyeon"){ x.font=`${size}px '${font}', sans-serif`; x.textAlign="center"; x.textBaseline="middle"; x.lineWidth=Math.max(2,size/6); x.strokeStyle=stroke; x.strokeText(txt,cx,cy); x.fillStyle=col; x.fillText(txt,cx,cy); }
+function cFade(x,a){ if(a<=0) return; x.fillStyle=`rgba(0,0,0,${Math.min(1,a)})`; x.fillRect(0,0,CW,CHH); }
+const TEACHERS=["sm","m1","m2","f1","f2","f3"];
+
+// --- 오프닝 ---
+function openingScenes(){ return [
+ {dur:4.2, text:"밤 10시, 모두가 떠난 학교 과학실.", draw(x,t){ cNightSchool(x,t); }},
+ {dur:4.2, text:"띠링, 띠링… [경고] 배양기 온도 이상", draw(x,t){ cLab(x,t); cIncubator(x,t,true); cDish(x,150,112,t,false); }},
+ {dur:4.6, who:"소희", text:"선생님! 배양 접시가… 움직여요!", draw(x,t){ cLab(x,t); cIncubator(x,t,true);
+   x.fillStyle="rgba(255,240,170,.22)"; x.beginPath(); x.moveTo(88,118); x.lineTo(160,102); x.lineTo(160,124); x.closePath(); x.fill();
+   cDish(x,152,112,t,true); cSprite(x,cHeroImg("sh","side",-1,{}),78,150,2); }},
+ {dur:4.8, text:"세균들은 아이들이 남긴 오답 쪽지를 먹을수록 점점 커졌다.", draw(x,t){ cLab(x,t); cIncubator(x,t,true);
+   const r=cRand(3); for(let i=0;i<14;i++){ const a=r()*6.28, sp=20+r()*50, d=Math.min(1,t/3)*sp, type=i%3===0?"virus":"bact"; const img=cMob(type,Math.floor(t*6+i)); const sc=.5+Math.min(1.1,t*.25)*(.6+r()*.4); cSprite(x,img,150+Math.cos(a)*d*2.2,118+Math.sin(a)*d*.6,sc*.6); }
+   for(let i=0;i<6;i++){ const p=(t*0.6+i/6)%1, px=40+i*45, py=10+p*100; x.fillStyle="#f4f0e0"; x.fillRect(px,py,12,9); x.fillStyle="#ff4b5c"; x.fillRect(px+3,py+2,2,2); x.fillRect(px+7,py+2,2,2); x.fillRect(px+5,py+4,2,1); x.fillRect(px+3,py+6,2,2); x.fillRect(px+7,py+6,2,2); }
+   cDish(x,150,116,t,true); }},
+ {dur:5.2, who:"상민", text:"오개념을 먹고 자랐다고? 그럼 정답으로 막으면 되지.", draw(x,t){ cLab(x,t,true);
+   TEACHERS.forEach((id,i)=>{ const at=i*.35; if(t<at) return; const k=Math.min(1,(t-at)/.25); const cx=40+i*48; x.globalAlpha=k; cSprite(x,cHeroImg(id,"down",-1,{breath:Math.floor(t*2)%2}),cx,156,2); x.globalAlpha=1;
+     if(t-at<.25){ x.fillStyle=`rgba(255,255,255,${.6*(1-k)})`; x.fillRect(cx-20,80,40,80); } });
+   if(t>2.4) cText(x,"과학실 수호대",160,40,24,"#ffd84a"); }},
+ {dur:4.6, text:"과학실 수호대, 출동!", draw(x,t){ const g=x.createLinearGradient(0,0,0,CHH); g.addColorStop(0,"#1b0f3a"); g.addColorStop(1,"#3b1f6a"); x.fillStyle=g; x.fillRect(0,0,CW,CHH); cStars(x,t,80,11);
+   const ic=["🔦","🧪","🌀","⚛️","⚡","🚀"]; x.font="18px sans-serif"; x.textAlign="center"; x.textBaseline="middle"; ic.forEach((c,i)=>{ const a=t*.8+i/6*6.28; x.fillText(c,160+Math.cos(a)*110,92+Math.sin(a)*48); });
+   const s=Math.min(1,t/.6); cText(x,"세균 대침공",160,82,40*s+1,"#ffd84a","#2a1700"); if(t>.8) cText(x,"실험실을 지켜라!",160,118,16,"#ffffff");
+   for(let i=0;i<3;i++) cSprite(x,cMob(i%2?"virus":"bact",Math.floor(t*6)),60+i*100,172,.5); }},
+]; }
+
+// --- 최종 보스 등장 ---
+const MISCON=["무거운 물체가 더 빨리 떨어진다","에너지는 쓰면 사라진다","겨울은 태양이 멀어서 춥다","식물은 흙을 먹고 자란다","전류는 쓰면 줄어든다","달은 스스로 빛난다"];
+function finalScenes(){ return [
+ {dur:5.2, who:"빅뱅 마왕", text:BOSS_LINES[9], draw(x,t){ x.fillStyle="#07040f"; x.fillRect(0,0,CW,CHH);
+   const sh=t<1.2?Math.round(Math.sin(t*60)*2):0; x.save(); x.translate(sh,0);
+   for(let i=0;i<2;i++){ const y=i?150:18; x.fillStyle=Math.floor(t*4)%2?"#ff2a3a":"#7a0d16"; x.fillRect(0,y,CW,12); cText(x,"WARNING · 최종 보스 · WARNING",160+((t*60)%40)-20,y+6,10,"#fff","#300"); }
+   const B=bossFrames(10), img=B.n[Math.floor(t*6)%4], k=Math.min(1,t/1.4);
+   x.save(); x.globalAlpha=.25+.15*Math.sin(t*5); x.fillStyle="#ffffff"; x.beginPath(); x.arc(160,96,56*k,0,7); x.fill(); x.restore();
+   const sc=.6*k+.01; cSprite(x,img,160,96+168*sc/2+40*(1-k),sc);
+   MISCON.forEach((m,i)=>{ const a=t*.5+i/6*6.28; x.globalAlpha=Math.min(1,Math.max(0,t-1)); cText(x,m,160+Math.cos(a)*118,94+Math.sin(a)*50,8,"#bff0ff","#08202a"); x.globalAlpha=1; });
+   if(t>3.6) cText(x,"정답을 맞힐수록 오개념 껍질이 깨진다!",160,138,12,"#ffd84a");
+   x.restore(); }},
+]; }
+
+// --- 엔딩 + 쿠키 영상 ---
+function endingScenes(){ const H=cHero(sel.hero), gname=`중${G?G.grade:sel.grade}`;
+ return [
+ {dur:5.4, who:"빅뱅 마왕", text:"이해하는… 아이들이… 이렇게 많았다니…", draw(x,t){ x.fillStyle="#0a0616"; x.fillRect(0,0,CW,CHH);
+   const B=bossFrames(10), img=B.n[Math.floor(t*4)%4]; x.globalAlpha=Math.max(0,1-t/3.2); cSprite(x,img,160,158,.68); x.globalAlpha=1;
+   const r=cRand(5); for(let i=0;i<70;i++){ const a=r()*6.28, v=10+r()*70, d=t*v; x.fillStyle=`hsla(${(i*37)%360},100%,75%,${Math.max(0,1-t/5)})`; x.fillRect(160+Math.cos(a)*d, 100+Math.sin(a)*d-t*10, 2,2); } }},
+ {dur:5.4, text:"아침 7시. 과학실은 아무 일도 없었던 것처럼 반짝였다.", draw(x,t){ cLab(x,t,false);
+   x.save(); x.globalAlpha=.25+.1*Math.sin(t); x.fillStyle="#fff3b0"; for(const wx of [20,250]){ x.beginPath(); x.moveTo(wx,16); x.lineTo(wx+50,16); x.lineTo(wx+110,170); x.lineTo(wx+20,170); x.closePath(); x.fill(); } x.restore();
+   const r=cRand(9); for(let i=0;i<20;i++){ const px=r()*CW, py=(r()*CHH+t*6)%CHH; x.fillStyle="rgba(255,255,255,.7)"; x.fillRect(px,py,1,1); }
+   cFade(x,1-t/1.2); }},
+ {dur:6.2, text:"칠판에 오늘의 수호자 이름이 적혔다.", draw(x,t){ cLab(x,t,false);
+   x.fillStyle="#5a3e26"; x.fillRect(46,14,228,92); x.fillStyle="#1f4a36"; x.fillRect(50,18,220,84);
+   const full="1대 과학실 수호자", n=Math.floor(Math.min(1,t/1.6)*full.length); x.font="16px 'Do Hyeon', sans-serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillStyle="#f4f4ea"; x.fillText(full.slice(0,n),160,40);
+   if(t>1.8){ const s2=`${gname} ${H.name}`; const n2=Math.floor(Math.min(1,(t-1.8)/1.2)*s2.length); x.font="22px 'Do Hyeon', sans-serif"; x.fillStyle="#ffe680"; x.fillText(s2.slice(0,n2),160,70); }
+   if(t>3.2){ x.font="9px 'Gowun Dodum', sans-serif"; x.fillStyle="#cfe9d6"; x.fillText("함께한 수호대: 상민 · 재경 · 성근 · 지연 · 여림 · 호선",160,92); }
+   cSprite(x,cHeroImg(sel.hero,"down",-1,{breath:Math.floor(t*2)%2}),160,168,2); }},
+ {dur:5.4, who:"상민", text:"오늘 실험 끝. 다들 수고했어.", draw(x,t){ cLab(x,t,false); cIncubator(x,t,false);
+   TEACHERS.forEach((id,i)=>{ cSprite(x,cHeroImg(id,"down",-1,{breath:Math.floor(t*2+i)%2}),36+i*44,166,2); });
+   const k=Math.min(1,t/2); x.fillStyle="#7b88a6"; x.fillRect(240,76,22*k,22);
+   cFade(x,(t-4.4)/1); }},
+ {dur:2.0, text:"", music:"cookie", draw(x,t){ x.fillStyle="#000"; x.fillRect(0,0,CW,CHH); if(t>.6) cText(x,"· · ·",160,90,14,"#555","#000"); }},
+ {dur:5.6, text:"모두 사라졌다고 생각했다. 하지만 단 하나, 살아남은 균이 있었다.", draw(x,t){ x.fillStyle="#0c1018"; x.fillRect(0,0,CW,CHH);
+   x.fillStyle="#5d6b80"; x.fillRect(40,60,240,100); x.fillStyle="#3a4558"; x.fillRect(56,72,208,80); x.fillStyle="#222a38"; x.beginPath(); x.ellipse(160,128,22,8,0,0,7); x.fill();
+   x.fillStyle="#1a2030"; for(let i=-2;i<=2;i++) x.fillRect(150+i*5,125,2,6);
+   x.fillStyle="rgba(90,170,255,.55)"; x.beginPath(); x.ellipse(176,136,22,6,0,0,7); x.fill(); cText(x,"소독약",210,150,8,"#9fd0ff","#0c1018");
+   const w=Math.sin(t*6)*1.5, img=cMob("bact",Math.floor(t*4)); cSprite(x,img,176+w,140,.45);
+   if(t>3){ x.strokeStyle="#ffd84a"; x.globalAlpha=.5+.5*Math.sin(t*8); x.strokeRect(166+w,126,20,15); x.globalAlpha=1; } }},
+ {dur:5.4, who:"???", text:"…이번엔, 똑같은 방법으론 안 될 거다.", draw(x,t){ x.fillStyle="#06080d"; x.fillRect(0,0,CW,CHH);
+   const n=Math.min(8, Math.pow(2,Math.floor(t/1.1))); for(let i=0;i<n;i++){ const a=i/n*6.28+t*.3, d=n>1?18+n*3:0; cSprite(x,cMob("bact",Math.floor(t*5+i)),160+Math.cos(a)*d,110+Math.sin(a)*d*.6,.6); }
+   if(t>.6){ x.fillStyle=`rgba(255,40,60,${.5+.5*Math.sin(t*7)})`; x.fillRect(150,96,4,3); x.fillRect(166,96,4,3); } }},
+ {dur:6.0, text:"", draw(x,t){ x.fillStyle="#000"; x.fillRect(0,0,CW,CHH);
+   const k=Math.min(1,t/1); x.globalAlpha=k; cText(x,"세균 대침공 2",160,70,30,"#ff5a5a","#2a0006"); cText(x,"내성균의 역습",160,104,20,"#ffffff","#2a0006");
+   if(t>1.6) cText(x,"Coming 2027",160,134,12,"#ffd84a"); if(t>2.6) cText(x,"made by 한광여중 이상민",160,166,8,"#8a86a0","#000","Gowun Dodum"); x.globalAlpha=1; }},
+]; }
+
+// --- 재생기 ---
+function cineEl(){ return document.getElementById("cineOv"); }
+function playCine(kind, scenes, onEnd, opt={}){
+ const ov=cineEl(), cv=document.getElementById("cineCv");
+ CINE.on=true; CINE.kind=kind; CINE.scenes=scenes; CINE.i=0; CINE.t=0; CINE.last=performance.now(); CINE.onEnd=onEnd; CINE.cv=cv; CINE.x=cv.getContext("2d"); CINE.x.imageSmoothingEnabled=false;
+ document.getElementById("cineSkip").textContent = opt.skipLabel || "건너뛰기 ▶▶";
+ document.getElementById("cineNext").classList.toggle("hidden", !!opt.noNext);
+ ov.classList.remove("hidden");
+ if(opt.music) musicPlay(opt.music);
+ cineScene(0);
+ requestAnimationFrame(cineLoop);
+}
+function cineScene(i){ CINE.i=i; CINE.t=0; const S=CINE.scenes[i]; if(!S) return;
+ if(S.music) musicPlay(S.music);
+ document.getElementById("cineWho").textContent=S.who||""; document.getElementById("cineWho").classList.toggle("hidden",!S.who);
+ document.getElementById("cineCap").textContent=""; document.getElementById("cineBox").classList.toggle("empty",!S.text&&!S.who);
+ document.getElementById("cineDots").innerHTML=CINE.scenes.map((_,j)=>`<i class="${j===i?"on":""}"></i>`).join("");
+}
+function cineLoop(now){
+ if(!CINE.on) return;
+ const dt=Math.min(.05,(now-CINE.last)/1000); CINE.last=now; CINE.t+=dt;
+ const S=CINE.scenes[CINE.i];
+ try{ CINE.x.setTransform(1,0,0,1,0,0); CINE.x.clearRect(0,0,CW,CHH); S.draw(CINE.x,CINE.t); if(CINE.t<.35) cFade(CINE.x,1-CINE.t/.35); if(S.dur-CINE.t<.3) cFade(CINE.x,1-(S.dur-CINE.t)/.3); }catch(e){ logErr&&logErr("cine",e); }
+ const txt=S.text||"", n=Math.min(txt.length, Math.floor(CINE.t*16)); const cap=document.getElementById("cineCap"); if(cap.textContent.length!==n) cap.textContent=txt.slice(0,n);
+ if(CINE.t>=S.dur){ if(CINE.i+1<CINE.scenes.length) cineScene(CINE.i+1); else { endCine(); return; } }
+ requestAnimationFrame(cineLoop);
+}
+function cineNext(){ if(!CINE.on) return; const S=CINE.scenes[CINE.i], txt=S.text||"";
+ if(Math.floor(CINE.t*16)<txt.length){ CINE.t=Math.max(CINE.t, txt.length/16); return; }   // 글자가 다 나오기 전에는 글자부터 모두 보여 줘요
+ if(CINE.i+1<CINE.scenes.length) cineScene(CINE.i+1); else endCine(); }
+function endCine(){ if(!CINE.on) return; CINE.on=false; cineEl().classList.add("hidden"); const f=CINE.onEnd; CINE.onEnd=null; if(f) f(); }
+document.getElementById("cineSkip").onclick=e=>{ e.stopPropagation(); endCine(); };
+document.getElementById("cineNext").onclick=e=>{ e.stopPropagation(); cineNext(); };
+document.getElementById("cineOv").addEventListener("pointerdown",e=>{ if(e.target.closest("button")) return; cineNext(); });
+addEventListener("keydown",e=>{ if(!CINE.on) return; if(e.key==="Escape"){ endCine(); e.stopImmediatePropagation(); e.preventDefault(); } else if(e.key===" "||e.key==="Enter"||e.key==="ArrowRight"){ cineNext(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
+// 메뉴에서 보는 오프닝 (강제로 나오지 않아요)
+function openStory(){ try{ localStorage.setItem("germ-story-seen","1"); }catch(e){} storyBtnSync();
+ playCine("opening", openingScenes(), ()=>{ musicStop(.6); }, {music:"story"}); }
+function openEndingReplay(){ playCine("ending", endingScenes(), ()=>{ musicStop(.8); }, {music:"ending"}); }
+function storyBtnSync(){ const b=document.getElementById("storyBtn"); if(!b) return; let seen=false, clr=false; try{ seen=!!localStorage.getItem("germ-story-seen"); clr=!!localStorage.getItem("germ-ending-seen"); }catch(e){}
+ b.innerHTML=`📜 이야기 보기${seen?"":' <span class="newb">NEW</span>'}`; document.getElementById("endingBtn").classList.toggle("hidden",!clr); }
+document.getElementById("storyBtn").onclick=()=>{ audioInit(); openStory(); };
+document.getElementById("endingBtn").onclick=()=>{ audioInit(); openEndingReplay(); };
+storyBtnSync();
+
+function startFinalCut(){ if(!G) return; G.mode="cut"; clearKeys(); drag.on=false;
+ playCine("final", finalScenes(), ()=>{ if(G && G.mode==="cut"){ G.mode="play"; last=performance.now(); nextModal(); } }, {skipLabel:"전투 시작 ▶"}); }
+
 // 시작
 buildSprites(); buildMenu();
 function menuStart(){ const b=document.getElementById("startBtn");
