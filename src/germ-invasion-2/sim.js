@@ -14,9 +14,9 @@ function simRun(o){ const V2=typeof RES!=="undefined"; const W0=1180/1.18,H0=820
   if(G.mode!=="play") { G.mode="play"; }
   if(steps%5===0) move();
   if(V2&&steps%24===0&&o.policy!=="never"){ const k=needSwap(); if(k) setMain(k); }
-  update(dt); if(steps%600===0){ G.fx.length=Math.min(G.fx.length,200); if(V2) tl.push([Math.round(G.t),G.main,...Object.values(G.res).map(v=>Math.round(v*100))].join("/")); }
+  { const b0=V2?G.enemies.filter(e=>e.type==="boss"):[]; update(dt); if(G) for(const b of b0) if(b.dead) (G.bt=G.bt||{})[b.k]=Math.round((G.t-b.born)*10)/10; } if(steps%600===0){ G.fx.length=Math.min(G.fx.length,200); if(V2) tl.push([Math.round(G.t),G.main,...Object.values(G.res).map(v=>Math.round(v*100))].join("/")); }
  }
- const r={win:!!G.cleared,t:Math.round(G.t),boss:G.bossKilled,lvl:G.lvl,q:G.quizTotal,right:G.quizRight,sw:V2?G.switches:0,mut:V2?G.mutFixed:0,hp:Math.round(G.p.hp),ev:Object.keys(G.evolved).length,hid:V2&&G.hidden?(G.hidden.win?2:1):0,ht:G.hidden?Math.round(G.t-G.clearT):0,rx:V2&&G.rx?G.rx.n:0,dmg:G.raid?Math.round(G.raid.dmg):0,tl:o.tl?tl:undefined}; G.over=true; G=null; quizQueue.length=0; return r; }
+ const r={bt:G.bt||{},lvl2:G.lvl,win:!!G.cleared,t:Math.round(G.t),boss:G.bossKilled,lvl:G.lvl,q:G.quizTotal,right:G.quizRight,sw:V2?G.switches:0,mut:V2?G.mutFixed:0,hp:Math.round(G.p.hp),ev:Object.keys(G.evolved).length,hid:V2&&G.hidden?(G.hidden.win?2:1):0,ht:G.hidden?Math.round(G.t-G.clearT):0,rx:V2&&G.rx?G.rx.n:0,dmg:G.raid?Math.round(G.raid.dmg):0,tl:o.tl?tl:undefined}; G.over=true; G=null; quizQueue.length=0; return r; }
 
 function bench(k,lv,evo,mode){ VW=1000;VH=690;SFXVOL=0;muted=true;sel.weapon=k;startGame();MUSIC.playing=false;G.weapons[k].lv=lv;if(evo)G.evolved[k]=true;G.nextBoss=1e9;G.need=1e12;G.chestTimer=1e9;G.t=300;G.mut=[];RES.speed=0;G.res[k]=0;let D=0;const h0=weaponRule;let n=0;
  if(mode==="boss"){G.bossSpawned=5;spawnBoss(5);const b=G.enemies[0];b.hp=b.maxhp=1e9;b.res=null;}

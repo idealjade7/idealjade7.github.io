@@ -109,14 +109,22 @@ function spawnEnemy(force){
  const r2=Math.random(), bk=G.raid?6:G.bossKilled;   // 보스를 2·4·6마리 잡은 뒤부터 새 몬스터가 섞여요
  if(bk>=6 && r2<.05) type="split"; else if(bk>=4 && r2<.12) type="phage"; else if(bk>=2 && r2<.21) type="spore";
  if(force) type=force; const b=MOB_BASE[type], hp=b.hp*growth(t)*st.hp*HP_TUNE*MOBHP*(D("swarm")?.72:D("giant")?1.8:D("react")?1.2:1);
- const e={x,y,type,seed:Math.random()*3,r:b.r,hp,maxhp:hp,spd:b.spd*st.spd*(1+Math.min(.35,t/1200)),dmg:b.dmg*(1+t/500),xp:(b.xp+(t>420&&type!=="amoeba"&&type!=="mutant"&&Math.random()<.25?4:0))*st.xp,hitT:0,slow:0,kb:{x:0,y:0},st:rnd(1.5,3),res:pickRes()};
+ const e={x,y,type,seed:Math.random()*3,r:b.r,hp,maxhp:hp,spd:b.spd*st.spd*(1+Math.min(.35,t/1200)),dmg:b.dmg*(1+t/500)*mobDmg(),xp:(b.xp+(t>420&&type!=="amoeba"&&type!=="mutant"&&Math.random()<.25?4:0))*st.xp,hitT:0,slow:0,kb:{x:0,y:0},st:rnd(1.5,3),res:pickRes()};
  if(D("giant")&&type!=="egg"){ e.r=Math.round(e.r*1.4); e.big=1.4; e.spd*=.9; e.xp*=1.6; } G.enemies.push(e); return e;
 }
 function hatchEgg(e){ e.dead=true; for(let i=0;i<3;i++){ const m=spawnEnemy("bact"); m.x=e.x+rnd(-16,16); m.y=e.y+rnd(-16,16); } if(fxLite()) G.fx.push({kind:"ring",x:e.x,y:e.y,r:6,R:40,life:.3,T:.3,col:"#fff3d0"}); }
 let MOBHP=1.02, BOSSHP=.87;            // 난이도 조절 손잡이(몹 체력·보스 체력)
+// 보스 체력 배율: 정답률과 상관없이 같아요. 정답률이 높으면 공격력(accMul)이 세서 더 빨리 잡아요. 루카와 레이드는 따로 정해요.
+const BOSSX={x:[9,3.4,3.1,3.1,3.6,4.2,3.4,3,4.6,4.6], minT:[5,7,8,9,10,11,12,13,14,26], mob:.5, rate:.3};
+let MOBDMG=[.9,.8];                                   // 일반 세균이 주는 피해: 정답률 100%일 때, 60% 이하일 때 (수는 그대로 두고 피해만 조절)
+function mobDmg(){ const f=G.quizTotal<3?1:clamp((accNow()-.6)/.4,0,1); return MOBDMG[1]+(MOBDMG[0]-MOBDMG[1])*f; }
+// 최종 보스는 정답률 80% 아래면 보호막이 피해를 줄이므로, 그만큼 체력을 낮춰 전투 시간을 비슷하게 맞춰요
+function bossX(k){ return k>BOSS_ROUNDS?1:BOSSX.x[k-1]*(k===BOSS_ROUNDS&&accNow()<CLEAR_ACC?shieldFactor():1); }
+// 한꺼번에 몰아치는 피해는 일부만 들어가서, 아무리 강해도 기술을 보기 전에 끝나지 않아요
+function bossGuard(e,d){ if(e.raid||e.k>BOSS_ROUNDS) return d; const r=e.maxhp/BOSSX.minT[e.k-1], cap=r*1.2; if(e.gt===undefined){ e.gt=G.t; e.gb=cap; } e.gb=Math.min(cap,e.gb+r*(G.t-e.gt)); e.gt=G.t; const full=Math.min(d,Math.max(0,e.gb)); e.gb-=full; return full+(d-full)*BOSSX.rate; }
 function spawnBoss(k){
  emote("boss",1.8); const p=G.p, a=Math.random()*6.2832, x=p.x+Math.cos(a)*(VW/2), y=p.y+Math.sin(a)*(VH/2), raid=!!G.raid;
- const hp=raid?1e9:150*Math.pow(k,1.45)*(k===BOSS_ROUNDS?2.4:1.12)*HP_TUNE*BOSSHP*(k<=6?.82:1.22)*(k===HID.k?HID.hp:1)*(D("rush")?.85:1); if(k===BOSS_ROUNDS) G.finalAt=G.t;
+ const hp=raid?1e9:150*Math.pow(k,1.45)*(k===BOSS_ROUNDS?2.4:1.12)*HP_TUNE*BOSSHP*(k<=6?.82:1.22)*(k===HID.k?HID.hp:1)*(raid?1:bossX(k))*(D("rush")?.85:1); if(k===BOSS_ROUNDS) G.finalAt=G.t;
  const e={x,y,type:"boss",k,raid,r:raid?62:34+k*2,hp,maxhp:hp,spd:raid?44:64+k*3,dmg:raid?16:7+k*3.5,xp:0,hitT:0,slow:0,kb:{x:0,y:0},shootT:4,phase:0,name:BOSS_NAMES[k-1],col:BOSS_COLORS[k-1],born:G.t,res:G.nWeap>1&&(k>=2||raid)?strongest():null,sh:1};
  G.enemies.push(e); const bb=document.getElementById("bossBanner"); bb.innerHTML=raid?`제로 군체<small>${RAID.time}초 동안 피해를 최대한 많이!</small>`:k===HID.k?`숨은 보스<small>${BOSS_NAMES[k-1]} 등장! 지구 모든 생물이 여기서 갈라져 나왔다</small>`:`ROUND ${k} BOSS<small>${BOSS_NAMES[k-1]} 등장!</small>`; bb.classList.remove("go"); void bb.offsetWidth; bb.classList.add("go"); SFX.boss(); G.shake=.5;
 }

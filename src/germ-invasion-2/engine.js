@@ -1174,6 +1174,7 @@ function hurtEnemy(e,dmg,kb,src,wk){
  dmg*=accMul(); if(G.buffs&&G.buffs.atk>0) dmg*=1.6; if(shielded(e)){ dmg*=shieldFactor(); e.shieldHit=.15; }
  // 치명타: 12% 확률로 1.5배
  const crit = Math.random()<.12+.05*(G.passives.goggles||0); if(crit) dmg*=CRIT_MUL;
+ if(e.type==="boss") dmg=bossGuard(e,dmg);
  if(e.raid){ G.raid.dmg+=dmg; e.hp=e.maxhp; } else e.hp-=dmg; const fresh=!(e.hitT>0); e.hitT=.12; e.squash=.14;
  if(kb && e.type!=="boss"){ const s=src||G.p; const a=Math.atan2(e.y-s.y,e.x-s.x), f=crit?240:170; e.kb.x+=Math.cos(a)*f; e.kb.y+=Math.sin(a)*f; }
  // 맞는 순간 작은 불꽃 + 섬광 + 톡 소리
@@ -1734,7 +1735,7 @@ function update(dt){
 
  // 스폰
  const alive=G.enemies.length;
- const T=(G.t+(G.raid?RAID.t0:0))*PACE; const rate = Math.min(20, (0.8 + T/70 + Math.pow(T/250,2)) * MOBMUL) * G.stage.mob * (D("swarm")?1.4:D("giant")?.62:G.hidden?.5:1);
+ const T=(G.t+(G.raid?RAID.t0:0))*PACE; const rate = Math.min(20, (0.8 + T/70 + Math.pow(T/250,2)) * MOBMUL) * G.stage.mob * (D("swarm")?1.4:D("giant")?.62:G.hidden?.5:G.enemies.some(e=>e.type==="boss"&&!e.raid)?BOSSX.mob:1);   // 보스전 중에는 일반 세균이 절반만 나와요
   if(alive<(G.raid?150:230)){ G.spawnAcc+=rate*dt; while(G.spawnAcc>1){ G.spawnAcc--; spawnEnemy(); } }
  if(!G.raid && G.t>=G.nextBoss && G.bossSpawned<BOSS_ROUNDS && !chapterHold()){ G.bossSpawned++; spawnBoss(G.bossSpawned); G.nextBoss+=D("rush")?45:BOSS_INTERVAL; if(G.bossSpawned===BOSS_ROUNDS) startFinalCut(); }
  G.chestTimer-=dt; if(G.chestTimer<=0){ if(G.chests.length<2) spawnChest(); G.chestTimer=rnd(45,58); }
@@ -2402,7 +2403,7 @@ function cineScene(i){ CINE.i=i; CINE.t=0; const S=CINE.scenes[i]; if(!S) return
 }
 function cineLoop(now){
  if(!CINE.on) return;
- const dt=Math.min(.05,(now-CINE.last)/1000); CINE.last=now; CINE.t+=dt;
+ const dt=Math.max(0,Math.min(.05,(now-CINE.last)/1000)); CINE.last=now; CINE.t+=dt;
  const S=CINE.scenes[CINE.i];
  try{ CINE.x.setTransform(1,0,0,1,0,0); CINE.x.clearRect(0,0,CW,CHH); S.draw(CINE.x,CINE.t); if(CINE.t<.35) cFade(CINE.x,1-CINE.t/.35); if(!CINE.hold && S.dur-CINE.t<.3) cFade(CINE.x,1-(S.dur-CINE.t)/.3); }catch(e){ logErr&&logErr("cine",e); }
  const txt=S.text||"", n=Math.min(txt.length, Math.floor(CINE.t*16)); const cap=document.getElementById("cineCap"); if(cap.textContent.length!==n) cap.textContent=txt.slice(0,n);

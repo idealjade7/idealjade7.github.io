@@ -24,3 +24,5 @@ made by 한광여중 이상민
 - 난이도(자동 플레이 60판씩): 정답률 100/90/80/70% → 클리어 50/45/30/25%. 숨은 보스는 약 절반 승리.
 - audio2.js: 녹음된 배경음악 재생기. 저장소 맨 위 `bgm/germ2-*.mp3` 13곡을 필요할 때 받아 돌리고, 못 받으면 8비트 음악으로 대신함. 곡 길이는 BGMF.
 - bgm/: 곡을 만드는 파이썬(numpy·scipy·numba·pyloudnorm). `python3 tracks.py ABCD`, `python3 tracks2.py Lobby Boss1 …` → wav → `ffmpeg -b:a 128k`.
+- 보스 세기: rules.js `BOSSX`(체력 배율은 정답률과 무관, 정답률이 높으면 공격력 accMul로 더 빨리 잡음. minT는 최소 전투 시간, mob은 보스전 중 일반 세균 비율). 일반 세균 피해는 `MOBDMG`.
+- 균형 재기: `python3 simbal.py 66 1,.9,.8,.6`(클리어율·보스별 시간·지는 이유). 정답률 100/90/80/60% 클리어 34/37/30/16%(2027. 1. 2.).
