@@ -22,3 +22,5 @@ made by 한광여중 이상민
 - extra.js: 무기 조합 반응 10가지(REACT, 세기는 RPOW), 오늘의 변이 7가지(DAILY, 순위 경로 germ2_daily/날짜), 숨은 보스 루카(HID: 정답률 90% 이상·10문제 이상 클리어), 칭호 16개(TITLES, 기기 저장 germ2-stats).
 - ending.js: 엔딩 영상 13장면(마무리 → 축하 → 3편 예고).
 - 난이도(자동 플레이 60판씩): 정답률 100/90/80/70% → 클리어 50/45/30/25%. 숨은 보스는 약 절반 승리.
+- audio2.js: 녹음된 배경음악 재생기. 저장소 맨 위 `bgm/germ2-*.mp3` 13곡을 필요할 때 받아 돌리고, 못 받으면 8비트 음악으로 대신함. 곡 길이는 BGMF.
+- bgm/: 곡을 만드는 파이썬(numpy·scipy·numba·pyloudnorm). `python3 tracks.py ABCD`, `python3 tracks2.py Lobby Boss1 …` → wav → `ffmpeg -b:a 128k`.

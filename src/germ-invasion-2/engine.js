@@ -370,7 +370,7 @@ function musicVol(){
  MUSIC.bus.gain.setTargetAtTime(target, AC.currentTime, .15);
 }
 function musicTick(){
- if(!AC||!MUSIC.playing||!MUSIC.bus) return;
+ if(bgmTick()||!AC||!MUSIC.playing||!MUSIC.bus) return;
  const now=AC.currentTime;
  if(MUSIC.next < now-.25) MUSIC.next = now+.05;   // 탭이 쉬었다 돌아오면 다시 맞춤
  let guard=0;
@@ -382,7 +382,7 @@ function musicTick(){
   MUSIC.next+=spb;
  }
 }
-setInterval(musicTick, 30);
+setInterval(()=>{ try{ musicTick(); }catch(e){ logErr("music",e); } }, 30);
 
 
 // ---- 무기 효과음 (쏘는 무기만) ----
@@ -1537,7 +1537,7 @@ document.querySelectorAll(".bgmVol").forEach(el=>el.addEventListener("input",()=
 document.querySelectorAll(".sfxVol").forEach(el=>{ el.addEventListener("input",()=>{ audioInit(); SFXVOL=el.value/100; syncSliders(); saveSound(); }); el.addEventListener("change",()=>SFX.gem()); });
 document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener("keydown",e=>e.stopPropagation()));
 syncSliders();
-function toMenu(){ hideWbar(); musicStop(.4); G=null; quizQueue=[]; hideAll(); document.getElementById("topbtns").classList.add("hidden"); document.getElementById("menu").classList.remove("hidden"); buildMenu(); }
+function toMenu(){ hideWbar(); musicStop(.4); G=null; setTimeout(lobbyMusic,500); quizQueue=[]; hideAll(); document.getElementById("topbtns").classList.add("hidden"); document.getElementById("menu").classList.remove("hidden"); buildMenu(); }
 document.getElementById("homeBtn").onclick=toMenu;
 document.getElementById("retryBtn").onclick=()=>{ quizQueue=[]; const d=G&&G.daily; if(d&&d.day===dayKey()) startDaily(d.cls); else startGame(); };
 
@@ -2267,7 +2267,7 @@ function loopBody(now){
  if(G && G.mode==="play"){ try{ update(dt); }catch(e){ logErr("update",e); } }
  if(G) try{ watchdog(dt); }catch(e){ logErr("watchdog",e); }
  if(G && G.ending){}
- else if(G && MUSIC.playing && G.cleared){ MUSIC.want="victory"; if(MUSIC.duck!==1){ MUSIC.duck=1; musicVol(); } }
+ else if(G && MUSIC.playing && (G.cleared||(G.raid&&G.over))){ MUSIC.want="victory"; if(MUSIC.duck!==1){ MUSIC.duck=1; musicVol(); } }
  else if(G && MUSIC.playing){ const bs=G.enemies.filter(e=>e.type==="boss"); MUSIC.want = G.raid ? "final" : bs.some(e=>e.k===HID.k) ? "hidden" : bs.some(e=>e.k===BOSS_ROUNDS) ? "final" : bs.length ? ["boss1","boss2","boss3"][G.stageIdx] : ["lab2","cafe","body"][G.stageIdx]; const d = (G.mode==="play"||G.mode==="cut")?1:(G.mode==="pause"?0:.45); if(d!==MUSIC.duck){ MUSIC.duck=d; musicVol(); } }
  try{ draw(); }catch(e){ logErr("draw",e); }
 }
@@ -2422,8 +2422,8 @@ addEventListener("keydown",e=>{ if(!CINE.on) return;
 
 // 메뉴에서 보는 오프닝 (강제로 나오지 않아요)
 function openStory(){ try{ localStorage.setItem("germ2-story-seen","1"); }catch(e){} storyBtnSync();
- playCine("opening", openingScenes(), ()=>{ musicStop(.6); }, {music:"story"}); }
-function openEndingReplay(){ playCine("ending", endingScenes(), ()=>{ musicStop(.8); }, {music:"ending"}); }
+ playCine("opening", openingScenes(), ()=>{ musicStop(.6); setTimeout(lobbyMusic,700); }, {music:"story"}); }
+function openEndingReplay(){ playCine("ending", endingScenes(), ()=>{ musicStop(.8); setTimeout(lobbyMusic,900); }, {music:"ending"}); }
 function storyBtnSync(){ const b=document.getElementById("storyBtn"); if(!b) return; let seen=false, clr=false; try{ seen=!!localStorage.getItem("germ2-story-seen"); clr=!!localStorage.getItem("germ2-ending-seen"); }catch(e){}
  b.innerHTML=`📜 이야기 보기${seen?"":' <span class="newb">NEW</span>'}`; document.getElementById("endingBtn").classList.toggle("hidden",!clr); }
 document.getElementById("storyBtn").onclick=()=>{ audioInit(); openStory(); };
