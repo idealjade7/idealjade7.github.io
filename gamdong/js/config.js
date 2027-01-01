@@ -7,7 +7,7 @@
 window.GAMDONG_CONFIG = {
   // Cloudflare 투표 서버 주소 (예: "https://gamdong-vote.아이디.workers.dev")
   // 진행자 비밀번호는 여기에 적지 마세요. Cloudflare 에만 등록합니다.
-  server: "",
+  server: "https://gamdong-vote.idealjade7.workers.dev",
 
   // 관객 투표 페이지 주소 (QR코드에 들어갈 주소)
   // 비워 두면 현재 사이트 주소의 index.html 을 자동으로 사용합니다.
