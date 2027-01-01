@@ -107,7 +107,20 @@ h1.logo{font-family:'Do Hyeon',sans-serif;color:var(--gold);font-size:54px;lette
 .card.new .lv{color:var(--ok)}
 .card.double{border-color:#ffd84a;background:linear-gradient(#4a3a12,#2e2342 70%);box-shadow:0 0 0 2px #7a5a00,0 0 22px rgba(255,216,74,.55);position:relative;animation:lucky 1.2s ease-in-out infinite alternate}
 .card.double .lv{color:#ffd84a;font-size:15px}
-.card.double .luck{position:absolute;left:50%;top:-13px;transform:translateX(-50%);background:#ffd84a;color:#2a1700;font-family:'Do Hyeon';font-size:14px;padding:2px 10px;border:2px solid #6b4b00;white-space:nowrap}
+.card.double .luck{position:absolute;left:50%;top:-25px;transform:translateX(-50%);background:#ffd84a;color:#2a1700;font-family:'Do Hyeon';font-size:14px;padding:2px 10px;border:2px solid #6b4b00;white-space:nowrap}
+.cards{margin-top:28px}
+/* 카드 종류 띠: 무기(주황) · 패시브(파랑) · 진화(분홍) + 진화 짝 표시 */
+.card .kind{margin:-12px -12px 10px;padding:5px 6px;font-family:'Do Hyeon';font-size:16px;letter-spacing:1px}
+.card.k-weapon{border-color:#c9662b}.card.k-weapon .kind{background:#e8803c;color:#2a1000}
+.card.k-passive{border-color:#2f7fb8}.card.k-passive .kind{background:#4fb4ee;color:#04202f}
+.card.k-evo .kind{background:#ff7bf3;color:#33052f}
+.card.k-etc .kind{background:#5a5078;color:#fff}
+.card.k-weapon:hover,.card.k-passive:hover,.card.k-etc:hover,.card.double{border-color:#ffd84a}
+.card .pair{margin-top:9px;padding:6px 4px;font-size:13px;line-height:1.4;border:1px dashed #5a5078;color:var(--dim)}
+.card .pair b{color:var(--text)}
+.card .pair.on{border:2px solid #ff9cf6;background:#4a1f4a;color:#ffd9fb}
+.card .pair.on b{color:#fff}
+@media (max-width:480px){ #cards{gap:16px 10px} #cards .card{width:280px;padding:8px 12px} .card .kind{margin:-8px -12px 6px;padding:3px} .card .ic{font-size:26px} .card .nm{margin:2px 0 0} .card .ds{margin-top:3px} .card .pair{margin-top:5px;padding:4px} .card .pair br{display:none} }
 @keyframes lucky{from{box-shadow:0 0 0 2px #7a5a00,0 0 12px rgba(255,216,74,.35)}to{box-shadow:0 0 0 2px #7a5a00,0 0 28px rgba(255,216,74,.85)}}
 .ctitle{font-family:'Do Hyeon';font-size:26px;color:var(--gold);text-align:center}
 .csub{text-align:center;color:var(--dim);font-size:14px}
@@ -1904,7 +1917,7 @@ function cardOptions(n, allowEvo){
  }
  for(const [k,ps] of Object.entries(PASSIVES)){
   const l=G.passives[k]||0;
-  if(l<5) pool.push({type:"pas",k,ic:ps.ic,nm:ps.name,lv:l?`Lv.${l} → ${l+1}`:"NEW",ds:ps.desc+(Object.values(WEAPONS).find(w=>w.pair===k)?`<br><span style="color:#ff9cf6">진화 짝: ${Object.values(WEAPONS).find(w=>w.pair===k).name}</span>`:""),cls:l?"":"new"});
+  if(l<5) pool.push({type:"pas",k,ic:ps.ic,nm:ps.name,lv:l?`Lv.${l} → ${l+1}`:"NEW",ds:ps.desc,cls:l?"":"new"});
  }
  shuffle(pool);
  // 진화 카드가 있으면 1장 보장
@@ -1940,11 +1953,22 @@ function showCards(n, allowEvo, title, done, lucky){
  }
  drawCards(title);
 }
+// 카드 종류(무기·패시브)와 진화 짝 표시
+const CARD_KIND={wnew:["weapon","⚔️ 무기"], wup:["weapon","⚔️ 무기"], pas:["passive","🛡️ 패시브"], evo:["evo","🌟 무기 진화"]};
+function cardPair(c){
+ const isW=c.type==="wnew"||c.type==="wup"; if(!isW && c.type!=="pas") return "";
+ const wk=isW?c.k:Object.keys(WEAPONS).find(k=>WEAPONS[k].pair===c.k);
+ if(!wk) return `<div class="pair">진화 짝 없음</div>`;
+ const o=isW?PASSIVES[WEAPONS[wk].pair]:WEAPONS[wk], name=`<b>${o.ic} ${o.name}</b>`;
+ if(!isW && G.evolved[wk]) return `<div class="pair">${name} <br>진화 완료</div>`;
+ const have=isW?G.passives[WEAPONS[wk].pair]:G.weapons[wk];
+ return have ? `<div class="pair on">✔ 내가 가진 ${isW?"패시브":"무기"}의 짝! <br>${name}</div>` : `<div class="pair">진화 짝 ${isW?"패시브":"무기"} <br>${name}</div>`;
+}
 function drawCards(title){
  document.getElementById("cTitle").textContent=title;
  document.getElementById("cSub").textContent= curCards.length===1 ? "오답 패널티: 이 카드 1장만 받을 수 있어요 (1)" : `카드를 하나 고르세요 (1~${curCards.length})`;
  const box=document.getElementById("cards"); box.innerHTML="";
- curCards.forEach((c,i)=>{ const d=document.createElement("div"); d.className="card "+(c.cls||""); d.innerHTML=(c.double?`<div class="luck">✨ 행운 카드</div>`:"")+`<div class="ic">${c.ic}</div><div class="nm">${c.nm}</div><div class="lv">${c.lv}</div><div class="ds">${c.ds}</div>`; d.onclick=()=>pickCard(i); box.appendChild(d); });
+ curCards.forEach((c,i)=>{ const d=document.createElement("div"); const [kc,kn]=CARD_KIND[c.type]||["etc","🎁 보너스"]; d.className=`card k-${kc} ${c.cls||""}`; d.innerHTML=(c.double?`<div class="luck">✨ 행운 카드</div>`:"")+`<div class="kind">${kn}</div><div class="ic">${c.ic}</div><div class="nm">${c.nm}</div><div class="lv">${c.lv}</div><div class="ds">${c.ds}</div>${cardPair(c)}`; d.onclick=()=>pickCard(i); box.appendChild(d); });
  document.getElementById("cardOv").classList.remove("hidden");
 }
 function cardKey(e){ const i=+e.key-1; if(i>=0&&i<curCards.length) pickCard(i); }
