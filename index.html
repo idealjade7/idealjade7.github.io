@@ -111,6 +111,13 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,60px);lin
 .thumb{display:block;position:relative;aspect-ratio:16/10;max-width:100%;background:var(--frame);overflow:hidden}
 .thumb img{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;object-fit:cover}
 .thumb .kind{position:absolute;right:10px;top:10px;z-index:2;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:#ffd24a;color:#2a2000;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.plock .ctabs,.plock .gtabs,.plock .units,.plock .tools,.plock .count{display:none}
+.lockbox{max-width:420px;margin:28px auto;padding:28px 24px;border-radius:16px;background:#fff;color:#10201b;box-shadow:0 6px 24px rgba(0,0,0,.12);text-align:center}
+.lockbox h2{margin:6px 0 4px;font-size:22px}.lockbox p{margin:0 0 16px;color:#4b5b55}
+.lockbox input[type=password]{width:100%;box-sizing:border-box;padding:13px 14px;font-size:18px;border:2px solid #b9c7c1;border-radius:10px;background:#fff;color:#10201b}
+.lockbox input[type=password]:focus{outline:none;border-color:#0f766e}
+.lockbox label.keep{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;font-size:15px;color:#33443d}
+.lockbox .btn{width:100%;justify-content:center}.lockbox .err{min-height:22px;margin:10px 0 0;color:#b42318;font-weight:700}
 .card.ppt{outline:2px solid rgba(255,210,74,.55);outline-offset:-2px}
 .card.game{outline:2px solid rgba(255,111,168,.55);outline-offset:-2px}
 .thumb .kind.game{background:#ff6fa8;color:#2a0014}
@@ -192,6 +199,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,60px);lin
       <input id="q" type="search" placeholder="제목이나 개념으로 찾기 (예: 분리의 법칙)" autocomplete="off">
     </label>
     <button class="btn" id="viewQR" type="button">지금 보는 목록 QR</button>
+    <button class="btn" id="pptLock" type="button" hidden>🔒 PPT 탭 잠그기</button>
   </div>
   <p class="count" id="count"></p>
 
@@ -249,6 +257,7 @@ const CURRICULA = [
   { id: '2015', name: '2015 개정' },
 ];
 const DEFAULT_CUR = '2015';
+const PPT_LOCK = '78d4964b3cda31f41127874b5e82187643877be8eff8697399f6fb762640aa69';   // 수업 PPT 탭 비밀번호(암호화한 값) — 빈 따옴표('')로 두면 잠금이 꺼져요
 const PPT_CUR = '2022';   // 수업 PPT 탭을 처음 열 때 보여 줄 교육과정
 const GAME_CUR = '2015';  // 과학 게임 탭을 처음 열 때 보여 줄 교육과정
 
@@ -1431,6 +1440,20 @@ const base=SITE.endsWith('/')?SITE:SITE+'/';
 const urlOf=a=>/^https?:/.test(a.file)?a.file:base+a.file;
 const ALLAPPS=APPS.filter(a=>a&&a.hidden!==true);
 let mode='lab',SHOWN=[];
+// 수업 PPT 탭 잠금: 맞게 넣으면 이 창에서만 열리고, '이 기기에서 기억하기'를 고르면 다음에도 열려요
+const store=(k)=>{try{return sessionStorage.getItem(k)||localStorage.getItem(k)}catch(e){return null}};
+let pptOpen=!PPT_LOCK||store('hub-ppt')===PPT_LOCK;
+const locked=()=>mode==='ppt'&&!pptOpen;
+async function pwHash(t){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(t),'PBKDF2',false,['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('hkgms-ppt-tab'),iterations:300000},k,256))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function lockForm(){
+  $('#count').textContent='';
+  $('#list').innerHTML='<form class="lockbox" id="lockF"><div style="font-size:34px" aria-hidden="true">🔒</div><h2>수업 PPT</h2><p>비밀번호를 넣으면 볼 수 있어요.</p><input type="password" id="lockP" autocomplete="off" aria-label="수업 PPT 비밀번호" placeholder="비밀번호"><label class="keep"><input type="checkbox" id="lockK"> 이 기기에서 기억하기</label><button class="btn primary" id="lockB">들어가기</button><p class="err" id="lockE" role="alert"></p></form>';
+  $('#lockF').onsubmit=async ev=>{ev.preventDefault();const v=$('#lockP').value.trim(),b=$('#lockB'),er=$('#lockE');if(!v){er.textContent='비밀번호를 넣어 주세요.';return}
+    b.disabled=true;er.textContent='';let h='';try{h=await pwHash(v)}catch(e){b.disabled=false;er.textContent='이 브라우저에서는 확인할 수 없어요. 크롬이나 엣지로 열어 주세요.';return}
+    b.disabled=false;if(h!==PPT_LOCK){er.textContent='비밀번호가 맞지 않아요.';$('#lockP').select();return}
+    pptOpen=true;try{($('#lockK').checked?localStorage:sessionStorage).setItem('hub-ppt',h)}catch(e){}nav();render()};
+  if(matchMedia('(hover:hover)').matches)$('#lockP').focus({preventScroll:true})}
 const kindOf=a=>a.kind==='ppt'||a.kind==='game'||a.kind==='tool'?a.kind:'lab';
 const MODES={ppt:'수업 PPT',game:'과학 게임',tool:'센서 프로그램'};
 const setShown=()=>{SHOWN=ALLAPPS.filter(a=>kindOf(a)===mode);document.body.classList.toggle('mppt',mode==='ppt');document.body.classList.toggle('mtool',mode==='tool')};
@@ -1451,6 +1474,7 @@ const gName=g=>g?gLabel(g):'기타';
 const uLabel=u=>(u.no?u.no+'. ':'')+u.name;
 let cur=DEFAULT_CUR,grade=0,unit='';
 try{mode=localStorage.getItem('hub-mode');if(!MODES[mode])mode='lab';cur=localStorage.getItem('hub-cur')||cur;grade=+(localStorage.getItem('hub-grade')||0);unit=localStorage.getItem('hub-unit')||''}catch(e){}
+if(locked()){mode='lab';grade=0;unit=''}   // 잠긴 상태로 다시 들어오면 3D 실험실부터 보여 줘요
 function fromHash(){let h=decodeURIComponent(location.hash.slice(1));let m;
   const pm=Object.keys(MODES).find(k=>h===k||h.startsWith(k+'-'));
   if(pm){mode=pm;cur=modeCur();grade=0;unit='';setUnits();h=h.slice(pm.length+1);if(!h)return;if((m=h.match(/^g(\d)$/))){grade=+m[1];return}}
@@ -1466,6 +1490,7 @@ const viewHash=()=>mode!=='lab'?(unit?'#'+mode+'-u-'+unit:'#'+mode+(grade?'-g'+g
 function save(){try{localStorage.setItem('hub-mode',mode);if(mode==='lab')localStorage.setItem('hub-cur',cur);localStorage.setItem('hub-grade',grade);localStorage.setItem('hub-unit',unit)}catch(e){}
   try{history.replaceState(null,'',location.pathname+location.search+viewHash())}catch(e){}}
 function nav(){
+  document.body.classList.toggle('plock',locked());$('#pptLock').hidden=!(PPT_LOCK&&mode==='ppt'&&pptOpen);
   document.querySelectorAll('#mtabs .mtab').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===mode);b.onclick=()=>{if(b.dataset.m===mode)return;mode=b.dataset.m;
     if(mode!=='lab'){cur=modeCur()}else{try{cur=localStorage.getItem('hub-cur')||DEFAULT_CUR}catch(e){cur=DEFAULT_CUR}}unit='';setUnits();if(grade&&!ALLU.some(u=>u.cur===cur&&u.grade===grade)||mode==='tool')grade=0;setShown();save();nav();render()}});
   $('#ctabs').innerHTML='<span class="clabel">교육과정</span>'+CURRICULA.map(c=>{const n=appsWhere(u=>u.cur===c.id);
@@ -1500,6 +1525,7 @@ function unitHTML(u,list,all){
 }
 document.getElementById('homeLink').addEventListener('click',e=>{e.preventDefault();goHome()});
 function render(){
+  if(locked()){lockForm();return}
   const q=$('#q').value.trim().toLowerCase();
   let h='';const seen=new Set();
   const CU=ALLU.filter(u=>u.cur===cur);
@@ -1540,6 +1566,7 @@ function showQR(title,url,from){
 function closeQR(){$('#qr').hidden=true;if(lastFocus)lastFocus.focus()}
 $('#qrClose').onclick=closeQR;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#qr').hidden)closeQR()});
+$('#pptLock').onclick=()=>{pptOpen=false;try{sessionStorage.removeItem('hub-ppt');localStorage.removeItem('hub-ppt')}catch(e){}nav();render()};
 $('#hubQR').onclick=e=>showQR('SM Science Hub',base,e.currentTarget);
 $('#viewQR').onclick=e=>{const t=mode==='tool'?'전체':curName(cur)+(unit?' · '+uLabel(unitOf(unit)):grade?' · '+gLabel(grade):'');showQR('SM Science Hub · '+(MODES[mode]?MODES[mode]+' · ':'')+t,base+viewHash(),e.currentTarget)};
 window.addEventListener('hashchange',()=>{fromHash();if(mode!=='lab')cur=modeCur();setShown();setUnits();nav();render()});
