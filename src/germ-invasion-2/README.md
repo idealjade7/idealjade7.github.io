@@ -1,0 +1,24 @@
+# 세균 대침공 2 - 내성균의 역습 (원본 소스)
+
+완성본은 저장소 맨 위의 `germ-invasion-2.html`이고, 이 폴더는 그걸 만드는 원본입니다.
+
+- 빌드: `python3 build.py`
+- template.html: 화면 틀(HTML·CSS)
+- questions.json: 문제은행(학년 → 단원·문제). 중3을 2022 개정으로 바꿀 때 "3"만 갈아 끼우면 됩니다
+- engine.js: 1편 엔진(이동, 무기, 퀴즈, 저장, 순위표)
+- rules.js: 2편 규칙. 내성(RES), 변이균, 장 이동, 반 레이드(RAID), 난이도 손잡이(STAGES의 hp, MOBHP, BOSSHP)
+- bio.js: 몹·보스·배경 그림 / story.js: 음악, 이야기 영상, 로비 / boot.js: 시작
+- sim.py, sim.js: 정답률별 클리어율 자동 시험. 예) `python3 sim.py 42 v2 1,.9,.8,.6 smart,never`
+
+Firebase 경로: 순위표 `germ2_ranks`, 반 레이드 `germ2_raid/{연도-W주차}` (규칙을 게시해야 저장돼요)
+
+made by 한광여중 이상민
+
+## 추가한 것 (2027. 1. 2.)
+- weapons.js: 무기 9종과 모든 무기 효과(전자 궤도·테슬라 번개·물로켓은 1편 무기를 되살림). 세기 손잡이는 WPOW. 빛은 glow()로 미리 그린 그림을 겹침.
+- bossfx.js: 보스별 고유 기술(SIG 표), 위험 지대 움직임과 그리기.
+- music2.js: 장별 보스 음악 3곡 + 최종 보스·레이드 음악.
+- rules.js passiveOk(): 무기 5개가 차면 없는 무기의 짝 보조 도구는 나오지 않음. wState()/needSwap(): '안 통함' 표시와 추천 무기.
+- extra.js: 무기 조합 반응 10가지(REACT, 세기는 RPOW), 오늘의 변이 7가지(DAILY, 순위 경로 germ2_daily/날짜), 숨은 보스 루카(HID: 정답률 90% 이상·10문제 이상 클리어), 칭호 16개(TITLES, 기기 저장 germ2-stats).
+- ending.js: 엔딩 영상 13장면(마무리 → 축하 → 3편 예고).
+- 난이도(자동 플레이 60판씩): 정답률 100/90/80/70% → 클리어 50/45/30/25%. 숨은 보스는 약 절반 승리.
