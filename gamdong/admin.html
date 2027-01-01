@@ -31,7 +31,7 @@
   .btn.sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
   .btn.xl { width: 100%; justify-content: center; padding: 18px; font-size: 19px; font-weight: 800; border-radius: 14px; }
 
-  input[type=text], input[type=number], select {
+  input[type=text], input[type=number], input[type=password], select {
     width: 100%; background: var(--bg-2); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px;
   }
   input:focus, select:focus { outline: 2px solid rgba(243,197,111,.5); outline-offset: 0; }
@@ -69,7 +69,10 @@
   .muted { color: var(--muted); font-size: 12px; }
 
   /* 로그인 */
+  .net-warn { margin: 12px 0; padding: 12px 16px; background: #b8205a; color: #fff; font-weight: 700; text-align: center; }
+  .net-warn.hidden { display: none; }
   .gate { max-width: 420px; margin: 14vh auto; text-align: center; }
+  .gate input { margin-bottom: 12px; text-align: center; }
   .gate p { color: var(--ink-2); line-height: 1.7; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 60; opacity: 0; transition: opacity .3s; pointer-events: none; }
   .toast.show { opacity: 1; }
@@ -87,10 +90,15 @@
     </div>
   </header>
 
+  <div id="netWarn" class="net-warn hidden" role="status">서버와 연결이 끊겼어요 · 다시 연결하는 중…</div>
+
   <div id="gate" class="gate card hidden">
     <h2 style="justify-content:center">진행자 로그인</h2>
-    <p id="gateMsg">투표를 진행하려면 진행자 구글 계정으로 로그인하세요.</p>
-    <button class="btn gold xl" id="loginBtn">구글 계정으로 로그인</button>
+    <p id="gateMsg">진행자 비밀번호를 입력하세요.</p>
+    <form id="loginForm">
+      <input type="password" id="loginKey" aria-label="진행자 비밀번호" autocomplete="current-password" required>
+      <button class="btn gold xl" id="loginBtn">로그인</button>
+    </form>
   </div>
 
   <div id="app" class="grid hidden">
@@ -115,7 +123,7 @@
       </section>
 
       <section class="card" id="demoCard">
-        <h2>데모 도구 <span class="muted">Firebase 연결 전 리허설용</span></h2>
+        <h2>데모 도구 <span class="muted">서버 연결 전 리허설용</span></h2>
         <p class="note" style="margin-top:0">지금은 이 컴퓨터의 브라우저 탭끼리만 연동됩니다. '관객 투표 화면'을 탭 여러 개로 열면 각 탭이 관객 1명입니다.</p>
         <div class="ctrl-row">
           <button class="btn" data-fake="1">가상 관객 표 +1</button>
@@ -161,7 +169,7 @@
       <section class="card">
         <h2>초기화</h2>
         <div class="ctrl-row" style="margin-top:0">
-          <button class="btn danger" id="resetPresence">접속 기기 수 초기화</button>
+          <button class="btn danger" id="resetPresence">접속 기기 수 다시 세기</button>
           <button class="btn danger" id="resetAll">모든 투표·결과 초기화</button>
         </div>
         <p class="note">리허설이 끝나면 '모든 투표·결과 초기화'를 눌러 본 행사를 시작하세요. 참가자 목록과 설정은 유지됩니다.</p>
@@ -171,12 +179,9 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-database-compat.js"></script>
-<script src="js/config.js?v=20261030"></script>
-<script src="js/store.js?v=20261030"></script>
-<script src="js/ranking.js?v=20261030"></script>
+<script src="js/config.js?v=20270102"></script>
+<script src="js/store.js?v=20270102"></script>
+<script src="js/ranking.js?v=20270102"></script>
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);
@@ -191,9 +196,9 @@
   ];
 
   if (!GD.isDemo) $("demoCard").classList.add("hidden");
-  else document.body.insertAdjacentHTML("beforeend", '<div class="demo-badge">데모 모드 · js/config.js에 Firebase 정보를 넣으면 실제 투표가 됩니다</div>');
+  else document.body.insertAdjacentHTML("beforeend", '<div class="demo-badge">데모 모드 · js/config.js에 서버 주소를 넣으면 실제 투표가 됩니다</div>');
 
-  await GD.init();
+  await GD.init({ role: "admin" });
 
   let started = false;
   GD.onAuth((u) => {
@@ -204,10 +209,18 @@
       if (!started) { started = true; start(); }
     } else {
       $("app").classList.add("hidden"); $("gate").classList.remove("hidden");
-      $("gateMsg").textContent = u ? `${u.email} 계정은 진행자로 등록되어 있지 않아요. js/config.js 와 보안 규칙의 진행자 이메일을 확인하세요.` : "투표를 진행하려면 진행자 구글 계정으로 로그인하세요.";
     }
   });
-  $("loginBtn").onclick = () => GD.adminSignIn().catch((e) => toast("로그인 실패: " + e.message));
+  $("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    $("loginBtn").disabled = true;
+    try { await GD.adminSignIn($("loginKey").value); $("loginKey").value = ""; }
+    catch (err) { toast("로그인 실패: " + err.message); }
+    $("loginBtn").disabled = false;
+  };
+  // 연결이 끊기면 진행자에게 바로 알리고, 실패한 조작은 다시 누르도록 안내
+  GD.onConnection((v) => $("netWarn").classList.toggle("hidden", v || $("app").classList.contains("hidden")));
+  window.addEventListener("unhandledrejection", (e) => { e.preventDefault(); toast(e.reason && e.reason.message === "offline" ? "연결이 끊겨 처리하지 못했어요. 다시 눌러 주세요" : "처리하지 못했어요. 다시 눌러 주세요"); });
 
   function start() {
     let state = {}, contestants = {}, config = {}, presence = 0, live = 0, unsubLive = null, liveFor = null;
@@ -216,14 +229,14 @@
     let ctlTimer = null;
     const scheduleControl = () => { if (!ctlTimer) ctlTimer = setTimeout(() => { ctlTimer = null; renderControl(); }, 150); };
     GD.on("config", (c) => { config = c || {}; fillSettings(); renderList(); renderControl(); });
-    GD.on("presence", (p) => { presence = p ? Object.keys(p).length : 0; $("presN").textContent = presence; $("liveSub").textContent = `지금 접속 중 ${presence}대 · 표 수는 진행자 화면에만 보입니다`; scheduleControl(); });
+    GD.onPresence((n) => { presence = n; $("presN").textContent = presence; $("liveSub").textContent = `지금 접속 중 ${presence}대 · 표 수는 진행자 화면에만 보입니다`; scheduleControl(); });
     GD.on("contestants", (c) => { contestants = c || {}; renderList(); renderControl(); });
     GD.on("state", (s) => {
       state = s || {};
       if (state.currentId !== liveFor) {
         if (unsubLive) unsubLive();
         liveFor = state.currentId; live = 0;
-        if (liveFor) unsubLive = GD.on(`votes/${liveFor}`, (v) => { live = v ? Object.keys(v).length : 0; $("liveN").textContent = live; scheduleControl(); });
+        if (liveFor) unsubLive = GD.onVotes(liveFor, (n) => { live = n; $("liveN").textContent = live; scheduleControl(); });
       }
       renderList(); renderControl();
     });
@@ -275,12 +288,7 @@
     const setState = (s) => GD.set("state", { ...s, updatedAt: Date.now() });
 
     // 투표 마감: 이 순간의 표 수와 기준 관객 수를 저장 (화면에는 공개하지 않음)
-    async function closeVoting() {
-      const cid = state.currentId;
-      await setState({ currentId: cid, phase: "closed" });
-      const base = Math.max(baseNow(), live);
-      await GD.update(`contestants/${cid}`, { result: live, base, revealedAt: Date.now() });
-    }
+    const closeVoting = () => GD.closeVoting(state.currentId);
     async function goFinal() {
       const notDone = list().filter((x) => typeof x.result !== "number");
       if (notDone.length && !confirm(`아직 투표를 마치지 않은 참가자가 ${notDone.length}명 있어요. 그래도 최종 결과를 발표할까요?`)) return;
@@ -380,7 +388,7 @@
     $("setQR").onchange = (e) => GD.update("config", { showQR: e.target.checked });
 
     // ---------- 초기화
-    $("resetPresence").onclick = async () => { if (confirm("접속 기기 수를 0으로 초기화할까요? 지금 켜 둔 기기는 몇 초 안에 다시 집계됩니다.")) { await GD.remove("presence"); toast("초기화했습니다"); } };
+    $("resetPresence").onclick = async () => { if (confirm("지금 접속 중인 기기 수를 다시 셀까요?")) { await GD.remove("presence"); toast("다시 셌습니다"); } };
     $("resetAll").onclick = async () => {
       if (!confirm("모든 표와 결과, 진행 상태를 지웁니다. 참가자 목록과 설정은 남습니다. 계속할까요?")) return;
       await GD.remove("votes"); await GD.remove("state");

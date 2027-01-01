@@ -1,7 +1,7 @@
-// 데이터 저장소 — Firebase 실시간 데이터베이스 또는 데모(브라우저 탭 간 연동)
+// 데이터 저장소 — Cloudflare 투표 서버 또는 데모(브라우저 탭 간 연동)
 (function () {
-  const CFG = window.GAMDONG_CONFIG || { firebase: {} };
-  const isDemo = !(CFG.firebase && CFG.firebase.apiKey);
+  const CFG = window.GAMDONG_CONFIG || {};
+  const isDemo = !CFG.server;
 
   const split = (p) => p.split("/").filter(Boolean);
   const newId = () =>
@@ -87,6 +87,18 @@
         setTimeout(fire, 0);
         return () => listeners.delete(l);
       },
+      onPresence(cb) { return this.on("presence", (p) => cb(p ? Object.keys(p).length : 0)); },
+      onVotes(cid, cb) { return this.on(`votes/${cid}`, (v) => cb(v ? Object.keys(v).length : 0)); },
+      closeVoting: async (cid) =>
+        mutate((t) => {
+          const n = (o) => (o ? Object.keys(o).length : 0);
+          const result = n(get(t, `votes/${cid}`));
+          const total = Number((t.config || {}).totalAudience) || 0;
+          setIn(t, "state", { currentId: cid, phase: "closed", updatedAt: Date.now() });
+          setIn(t, `contestants/${cid}/result`, result);
+          setIn(t, `contestants/${cid}/base`, Math.max(total > 0 ? total : n(t.presence), result));
+          setIn(t, `contestants/${cid}/revealedAt`, Date.now());
+        }),
       set: async (path, val) => mutate((t) => setIn(t, path, val)),
       update: async (path, obj) =>
         mutate((t) =>
@@ -124,108 +136,152 @@
     };
   }
 
-  // ---------------------------------------------------------- Firebase 백엔드
-  function FirebaseBackend() {
-    firebase.initializeApp(CFG.firebase);
-    const db = firebase.database();
-    const auth = firebase.auth();
-    const ref = (p) => db.ref(p);
-    const isAdmin = (u) =>
-      !!u &&
-      !!u.email &&
-      u.email.toLowerCase() === String(CFG.adminEmail || "").toLowerCase();
+  // ---------------------------------------------------------- Cloudflare 백엔드
+  //  서버와 WebSocket 하나로 계속 연결하고, 서버가 보내 주는 내용을 tree 에 담아 화면에 알려 줌
+  function CloudflareBackend() {
+    const KEY_UID = "gamdong-uid", KEY_ADMIN = "gamdong-admin";
+    const keep = (store, k, v) => {
+      try {
+        if (v === undefined) return window[store].getItem(k);
+        if (v === null) window[store].removeItem(k); else window[store].setItem(k, v);
+      } catch (e) {}
+      return null;
+    };
+    const url = String(CFG.server).replace(/^http/, "ws").replace(/\/+$/, "") + "/ws";
+    const SILENT = 75000;               // 서버 신호(30초마다)가 이만큼 없으면 끊긴 것으로 봄
+    let role = null, uid = null, adminKey = null;
+    let ws = null, connected = false, synced = false, tries = 0, retry = null, lastMsg = 0, seq = 0;
+    let tree = {}, counts = { presence: 0, live: 0, cid: null }, login = null;
+    const listeners = new Set(), connCbs = new Set(), countCbs = new Set(), authCbs = new Set(), waits = new Map();
 
-    // 서버와 실제로 연결돼 있는지 (.info/connected)
-    let connected = false;
-    const connCbs = new Set();
-    db.ref(".info/connected").on("value", (s) => {
-      connected = s.val() === true;
-      connCbs.forEach((cb) => cb(connected));
-    });
+    const get = (path) => split(path).reduce((n, k) => (n == null ? null : n[k] ?? null), tree);
+    function fire() {
+      if (!synced) return;
+      listeners.forEach((l) => {
+        const v = get(l.path), s = JSON.stringify(v);
+        if (s !== l.last) { l.last = s; l.cb(v == null ? null : JSON.parse(s)); }
+      });
+    }
+    const setConn = (v) => { if (v !== connected) { connected = v; connCbs.forEach((cb) => cb(v)); } };
+    const authNow = () => (role === "admin" && adminKey ? { email: "진행자", isAdmin: true } : null);
+    const tellAuth = () => authCbs.forEach((cb) => cb(authNow()));
+
+    function drop() {
+      if (ws) { const old = ws; ws = null; old.onopen = old.onmessage = old.onclose = null; try { old.close(); } catch (e) {} }
+      waits.forEach((w) => w.no(new Error("offline")));
+      waits.clear();
+      setConn(false);
+    }
+    function connect() {
+      clearTimeout(retry);
+      drop();
+      const me = (ws = new WebSocket(url));
+      lastMsg = Date.now();
+      me.onopen = () => me.send(JSON.stringify({ t: "hi", role, uid: uid || undefined, key: adminKey || (login && login.key) || undefined }));
+      me.onmessage = (e) => { if (me === ws) onMessage(JSON.parse(e.data)); };
+      me.onclose = () => { if (me === ws) again(); };
+    }
+    // 수백 대가 한꺼번에 다시 접속하지 않도록 무작위로 조금씩 나눠서 재접속
+    function again() {
+      drop();
+      if (login) { login.no(new Error("서버에 연결하지 못했어요")); login = null; }
+      if (role === "admin" && !adminKey) return;
+      const wait = Math.min(8000, 500 * 2 ** tries++) * (0.5 + Math.random());
+      retry = setTimeout(connect, wait);
+    }
+    setInterval(() => {
+      if (ws && Date.now() - lastMsg > (connected ? SILENT : 10000)) again();
+    }, 5000);
+    window.addEventListener("offline", () => { if (role && ws) again(); });
+    window.addEventListener("online", () => { if (role && !connected && (role !== "admin" || adminKey)) { tries = 0; connect(); } });
+
+    function onMessage(m) {
+      lastMsg = Date.now();
+      if (m.t === "snap") {
+        tries = 0;
+        const cid = m.state && m.state.currentId;
+        tree = { config: m.config, state: m.state, contestants: m.contestants,
+                 votes: m.mine && cid ? { [cid]: { [uid]: 1 } } : null };
+        synced = true;
+        if (login) { adminKey = login.key; keep("sessionStorage", KEY_ADMIN, adminKey); login.ok(); login = null; tellAuth(); }
+        fire();
+        setConn(true);
+      } else if (m.t === "count") {
+        counts = { ...counts, ...m };
+        countCbs.forEach((f) => f());
+      } else if (m.t === "ack") {
+        const w = waits.get(m.n);
+        if (w) { waits.delete(m.n); m.err ? w.no(new Error(m.err)) : w.ok(); }
+      } else if (m.t === "denied") {
+        const msg = { nokey: "서버에 진행자 비밀번호(ADMIN_KEY)가 등록되지 않았어요", locked: "여러 번 틀려서 10분 동안 잠겼어요" }[m.why] || "비밀번호가 맞지 않아요";
+        adminKey = null; keep("sessionStorage", KEY_ADMIN, null);
+        drop();
+        if (login) { login.no(new Error(msg)); login = null; }
+        tellAuth();
+      }
+    }
+    function ask(msg) {
+      if (!connected || !ws) return Promise.reject(new Error("offline"));
+      return new Promise((ok, no) => {
+        const n = ++seq;
+        const t = setTimeout(() => { if (waits.has(n)) again(); }, 6000); // 답이 없으면 새로 접속해서 최신 상태를 받음
+        waits.set(n, { ok: () => { clearTimeout(t); ok(); }, no: (e) => { clearTimeout(t); no(e); } });
+        ws.send(JSON.stringify({ ...msg, n }));
+      });
+    }
+    const onCount = (read, cb) => {
+      let last;
+      const f = () => { const v = read(); if (v !== last) { last = v; cb(v); } };
+      countCbs.add(f); f();
+      return () => countCbs.delete(f);
+    };
 
     return {
-      mode: "firebase",
+      mode: "cloudflare",
+      async init(opts = {}) {
+        role = opts.role;
+        if (role === "vote") {
+          uid = keep("localStorage", KEY_UID);
+          if (!uid) {
+            uid = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+            keep("localStorage", KEY_UID, uid);
+          }
+        }
+        if (role === "admin") adminKey = keep("sessionStorage", KEY_ADMIN);
+        if (role !== "admin" || adminKey) connect();
+        return { uid };
+      },
+      onAuth(cb) { authCbs.add(cb); cb(authNow()); },
+      adminSignIn: (key) => new Promise((ok, no) => { login = { key, ok, no }; connect(); }),
+      adminSignOut: async () => { adminKey = null; keep("sessionStorage", KEY_ADMIN, null); clearTimeout(retry); drop(); tellAuth(); },
       onConnection(cb) { connCbs.add(cb); cb(connected); return () => connCbs.delete(cb); },
       get connected() { return connected; },
       // 다른 앱에 갔다 돌아왔을 때: 연결을 새로 맺어 최신 상태를 다시 받음
-      refresh() { db.goOffline(); db.goOnline(); },
-      async init(opts = {}) {
-        if (opts.anonymous) {
-          // 저장된 로그인부터 복원한 뒤, 아무 계정도 없을 때만 익명 로그인
-          // (같은 브라우저의 진행자 구글 로그인을 익명 계정으로 덮어쓰지 않도록)
-          const restored = await new Promise((resolve) => {
-            const off = auth.onAuthStateChanged((u) => { off(); resolve(u); });
-          });
-          if (!restored) await auth.signInAnonymously();
-          return { uid: auth.currentUser.uid };
-        }
-        return { uid: null };
-      },
-      onAuth(cb) {
-        auth.onAuthStateChanged((u) =>
-          cb(u && !u.isAnonymous ? { email: u.email, isAdmin: isAdmin(u) } : null)
-        );
-      },
-      adminSignIn: () =>
-        auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()),
-      adminSignOut: () => auth.signOut(),
+      refresh() { tries = 0; connect(); },
       on(path, cb) {
-        const r = ref(path);
-        const h = (s) => cb(s.val());
-        r.on("value", h);
-        return () => r.off("value", h);
+        const l = { path, cb, last: undefined };
+        listeners.add(l);
+        setTimeout(fire, 0);
+        return () => listeners.delete(l);
       },
-      set: (p, v) => ref(p).set(v),
-      update: (p, o) => ref(p).update(o),
-      remove: (p) => ref(p).remove(),
-      // 결과: 성공이면 그대로 끝, 실패면 이유를 담은 오류
-      //   offline = 연결이 끊긴 상태 / already = 이미 투표함 / closed = 그 무대 투표가 끝남 / error = 그 밖의 실패
+      onPresence: (cb) => onCount(() => counts.presence, cb),
+      onVotes: (cid, cb) => onCount(() => (counts.cid === cid ? counts.live : 0), cb),
+      set: (path, val) => ask({ t: "op", op: "set", path, val: val ?? null }),
+      update: (path, val) => ask({ t: "op", op: "update", path, val }),
+      remove: (path) => ask({ t: "op", op: "set", path, val: null }),
+      closeVoting: (cid) => ask({ t: "op", op: "close", cid }),
+      // 실패 이유: offline = 연결 끊김 / already = 이미 투표함 / closed = 그 무대 투표가 끝남 / error = 그 밖
       async vote(cid) {
-        const uid = auth.currentUser && auth.currentUser.uid;
-        if (!uid || !connected) throw new Error("offline"); // 끊긴 상태에서는 표를 쌓아 두지 않음
-        const mine = ref(`votes/${cid}/${uid}`);
-        try {
-          await mine.set(Date.now());
-          return;
-        } catch (e) {}
-        // 서버가 거절함 → 서버의 지금 상태로 이유를 다시 확인
-        let snapMine, snapState;
-        try {
-          [snapMine, snapState] = await Promise.all([mine.get(), ref("state").get()]);
-        } catch (e) {
-          throw new Error("offline");
-        }
-        if (snapMine.exists()) throw new Error("already");
-        const st = snapState.val() || {};
-        if (st.phase === "open" && st.currentId === cid) {
-          // 아직 이 무대 투표 중 → 한 번 더 보냄
-          try {
-            await mine.set(Date.now());
-            return;
-          } catch (e) {
-            const again = await mine.get().catch(() => null);
-            throw new Error(again && again.exists() ? "already" : "error");
-          }
-        }
-        throw new Error("closed");
+        await ask({ t: "vote", cid });
+        tree.votes = { [cid]: { [uid]: 1 } };
+        fire();
       },
-      // 접속 중인 동안만 presence 에 남고, 연결이 끊기면 서버가 자동으로 지움
-      join() {
-        const uid = auth.currentUser && auth.currentUser.uid;
-        if (!uid) return;
-        const me = ref(`presence/${uid}`);
-        ref(".info/connected").on("value", (s) => {
-          if (s.val() !== true) return;
-          me.onDisconnect().remove().then(() => me.set(Date.now())).catch(() => {});
-        });
-      },
-      get uid() {
-        return auth.currentUser && auth.currentUser.uid;
-      }
+      join() {},                          // 접속 자체가 곧 입장이라 따로 할 일이 없음
+      get uid() { return uid; }
     };
   }
 
-  const backend = isDemo ? DemoBackend() : FirebaseBackend();
+  const backend = isDemo ? DemoBackend() : CloudflareBackend();
   backend.newId = newId;
   backend.voteUrl = voteUrl;
   backend.isDemo = isDemo;

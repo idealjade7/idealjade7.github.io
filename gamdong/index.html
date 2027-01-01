@@ -99,11 +99,8 @@
   <footer>한 기기에서 무대마다 한 번씩 투표할 수 있어요</footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-database-compat.js"></script>
-<script src="js/config.js?v=20261030"></script>
-<script src="js/store.js?v=20261030"></script>
+<script src="js/config.js?v=20270102"></script>
+<script src="js/store.js?v=20270102"></script>
 <script>
 (async function () {
   const view = document.getElementById("view");
@@ -119,7 +116,7 @@
 
   if (GD.isDemo) document.body.insertAdjacentHTML("beforeend", '<div class="demo-badge">데모 모드</div>');
 
-  try { await GD.init({ anonymous: true }); }
+  try { await GD.init({ role: "vote" }); }
   catch (e) {
     view.innerHTML = '<p class="msg">서버에 연결하지 못했어요.<br>잠시 후 새로고침해 주세요.</p>';
     return;

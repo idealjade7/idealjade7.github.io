@@ -159,12 +159,9 @@
 <button class="fs-btn" id="fsBtn">전체 화면 (F)</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-database-compat.js"></script>
-<script src="js/config.js?v=20261030"></script>
-<script src="js/store.js?v=20261030"></script>
-<script src="js/ranking.js?v=20261030"></script>
+<script src="js/config.js?v=20270102"></script>
+<script src="js/store.js?v=20270102"></script>
+<script src="js/ranking.js?v=20270102"></script>
 <script>
 (async function () {
   const center = document.getElementById("center");
@@ -381,7 +378,7 @@
   document.getElementById("qrUrl").textContent = url.replace(/^https?:\/\//, "");
   try { new QRCode(document.getElementById("qr"), { text: url, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
 
-  await GD.init();
+  await GD.init({ role: "stage" });
 
   let state = {}, contestants = {}, config = {}, presence = 0, lastKey = "", runId = 0;
 
@@ -394,8 +391,8 @@
     renderQR();
     if (isFinal()) render();
   });
-  GD.on("presence", (p) => {
-    presence = p ? Object.keys(p).length : 0;
+  GD.onPresence((n) => {
+    presence = n;
     const el = document.getElementById("joinedN");
     if (el) el.textContent = presence;
   });
