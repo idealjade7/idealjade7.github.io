@@ -52,6 +52,23 @@ function finalScenes(){ return [
 
 
 
+// ================= 시작 무기 미리보기 =================
+// 진짜 게임 규칙을 그대로 작은 화면에서 돌려요. 그리는 동안만 G와 화면을 바꿔 끼우고, 끝나면 반드시 되돌려요.
+// 진화 전 모습만 보여 줘요. 소리·칭호 기록·저장에는 영향을 주지 않아요.
+const PV={on:false,g:null,key:"",lv:1,at:0,seen:true,bad:false};
+function pvStart(){ const g=newState([],STAGES[0],{}); G=g; Object.assign(g,{rid:"pv",contest:false,gad2:[],rx:{cd:{},n:0}}); initRules({}); addWeapon(sel.weapon); g.weapons[sel.weapon].lv=PV.lv; Object.assign(g,{t:PV.lv>1?200:20,nextBoss:1e12,chestTimer:1e12,need:1e12,spawnAcc:-1e12,resT:1e12,wbT:1e12,magnet:0}); PV.g=g; PV.key=sel.weapon+PV.lv; for(let i=0;i<8;i++) pvMob(rnd(110,230)); }
+function pvMob(d){ const e=spawnEnemy(Math.random()<.65?"bact":"virus"), a=Math.random()*6.283; e.x=G.p.x+Math.cos(a)*d*1.25; e.y=G.p.y+Math.sin(a)*d*.8; e.res=null; e.xp=0; }
+function pvFrame(now){ const c=document.getElementById("weapPv"); if(PV.bad||!c||CINE.on||!SPR.sets||!PV.seen||document.getElementById("menu").classList.contains("hidden")||document.querySelector(".overlay.dim:not(.hidden)")) return;
+ let dt=(now-PV.at)/1000; if(dt<.03) return; PV.at=now; dt=Math.min(dt,.05);
+ const K=[G,cv,ctx,SCALE,DPR,VW,VH,muted];
+ try{ PV.on=true; muted=true; cv=c; ctx=c.getContext("2d"); DPR=1; SCALE=c.width/660; VW=660; VH=c.height/SCALE;
+  if(PV.key!==sel.weapon+PV.lv||PV.g.t>(PV.lv>1?245:65)) pvStart(); else G=PV.g;
+  const p=G.p; p.hp=p.maxhp; p.still=0; G.gems=[]; if(G.enemies.length<9) pvMob(rnd(190,250)); update(dt); G.gems=[]; draw(); }
+ catch(e){ PV.bad=true; logErr("preview",e); }
+ finally{ [G,cv,ctx,SCALE,DPR,VW,VH,muted]=K; PV.on=false; } }
+function pvSync(){ for(const b of document.querySelectorAll("#weapPvBox button")){ b.classList.toggle("on",+b.dataset.lv===PV.lv); b.onclick=()=>{ PV.lv=+b.dataset.lv; pvSync(); }; } }
+if(window.IntersectionObserver) new IntersectionObserver(r=>{ PV.seen=r[r.length-1].isIntersecting; }).observe(document.getElementById("weapPv"));
+
 // ================= 로비 =================
 const LB=document.createElement("canvas"); LB.width=320; LB.height=180; const lbx=LB.getContext("2d");
 function drawLobby(w,h){ if(CINE.on||!SPR.sets) return; const t=performance.now()/1000, x=lbx; x.imageSmoothingEnabled=false; cBody(x,t*.5); x.fillStyle="rgba(20,2,16,.45)"; x.fillRect(0,0,320,180);
@@ -69,7 +86,7 @@ function buildMenu(){
  if(sel.heroTab==="n") hr.innerHTML=`<div class="next2"><canvas width="48" height="62" id="shadowHero"></canvas><div><b>다음 주인공은 누구?</b><br>2편 반 대회 우승자가 2대 수호자로 이곳에 새겨져요.</div></div>`, (()=>{ const x=$("shadowHero").getContext("2d"); x.imageSmoothingEnabled=false; x.drawImage(heroSet("cw").down.idle[0],0,0); x.globalCompositeOperation="source-in"; x.fillStyle="#0b0614"; x.fillRect(0,0,48,62); x.globalCompositeOperation="source-over"; x.fillStyle="#ffd84a"; x.font="24px 'Do Hyeon'"; x.textAlign="center"; x.fillText("?",24,38); })();
  else HEROES.filter(H=>(sel.heroTab==="w")===!!H.winner).sort((a,b)=>wNo(a)-wNo(b)).forEach(H=>{ const b=chip(`<canvas width="48" height="62"></canvas><span>${H.name}</span>${H.winner?`<small class="wtag">${H.winner.replace(" 우승","")}</small>`:""}`,sel.hero===H.id,()=>{ sel.hero=H.id; try{ localStorage.setItem("germ2-hero",H.id); }catch(e){} buildMenu(); },"chip hero"); const cx=b.querySelector("canvas").getContext("2d"); cx.imageSmoothingEnabled=false; cx.drawImage(heroSet(H.id).down.idle[0],0,0); hr.appendChild(b); });
  const wr=$("weapRow"); wr.innerHTML=""; Object.entries(WEAPONS).forEach(([k,w])=>wr.appendChild(chip(`<span class="ic">${w.ic}</span><span>${w.name}</span>`,sel.weapon===k,()=>{ sel.weapon=k; buildMenu(); },"chip weap")));
- const w=WEAPONS[sel.weapon]; $("weapDesc").textContent=`${w.desc} · 진화 짝: ${PASSIVES[w.pair].ic} ${PASSIVES[w.pair].name}`;
+ pvSync(); const w=WEAPONS[sel.weapon]; $("weapDesc").textContent=`${w.desc} · 진화 짝: ${PASSIVES[w.pair].ic} ${PASSIVES[w.pair].name}`;
  const n=pool().length; $("poolCnt").textContent=`선택한 범위의 문제 ${n}개`; { const cn=$("contestNote"), ok=isContest(); cn.textContent=ok?"🏆 대회 조건 충족 · 이대로 클리어하면 대회 기록이 돼요":"대회 기록 조건: 단원 전체 · 기초·보통·도전 모두"; cn.style.color=ok?"#ffd84a":"#9a90b8"; }
  $("warn").textContent=n===0?"단원과 수준을 하나 이상 골라 주세요.":""; { const c=$("logoBoss").getContext("2d"); c.imageSmoothingEnabled=false; c.clearRect(0,0,168,168); c.drawImage(bossFrames(10).n[0],0,0); }
 }

@@ -57,7 +57,7 @@ function passiveOk(k){ if(G.passives[k]) return true; const wk=pairOf(k), full=O
  if(full && wk && !G.weapons[wk]) return false; return toolCount()<MAX_P || (full && !!wk && !!G.weapons[wk]); }
 function basicCards(){ return BASIC.filter(k=>(G.passives[k]||0)<5).map(k=>{ const ps=PASSIVES[k], l=G.passives[k]||0, w=pairOf(k), mine=w&&G.weapons[w]&&!G.evolved[w]&&!l; return {type:"pas",basic:true,k,ic:ps.ic,nm:ps.name,lv:l?`Lv.${l} → ${l+1}`:"NEW",ds:ps.desc+(mine?`<br><span style="color:#ff9cf6">내 무기의 진화 짝: ${WEAPONS[w].ic} ${WEAPONS[w].name}</span>`:""),cls:l?"":"new"}; }); }
 // 고를 것이 있으면 화면을 띄우고 true
-function openBasic(){ const c=basicCards(); if(!c.length) return false; G.mode="cards"; drag.on=false; curCards=c; cardDone=null; drawCards("💪 기본 체력 강화"); saveRun(); return true; }
+function openBasic(){ const c=basicCards(); if(!c.length) return false; G.mode="cards"; drag.on=false; curCards=c; cardDone=null; drawCards("🎁 추가 보너스!"); SFX.lucky(); saveRun(); return true; }
 
 // ---------- 내성: 자연선택 ----------
 // 세균 무리에는 처음부터 무기마다 내성균이 조금씩(4%) 섞여 있어요. 어떤 무기를 많이 쓰면 그 무기에 약한 균이 죽고
@@ -222,6 +222,6 @@ function drawResGraph(){ const box=document.getElementById("resGraph"); const L=
 function guideRules(sec,item){
  sec("🧫 내성: 이 게임의 핵심"); item("🛡️","내성균","색깔 껍질을 두른 세균이에요. 껍질과 같은 색 무기에는 피해를 15%만 받지만, 다른 무기에는 조금 더 약해요."); item("🎯","주력 무기","단추에 빨간색으로 '안 통함'이 뜨면 '이걸로!' 단추를 눌러요(또는 1~5, 스페이스). 주력은 더 세게, 나머지는 조금 약하게 공격해요. 한 무기를 오래 쓰면 그 무기의 내성균이 늘어요. 내성이 30% 넘게 쌓였을 때 바꾸면 허를 찔러 7초 동안 공격력 1.5배!"); item("👑","보스의 껍질","보스는 내가 가장 많이 쓴 무기에 내성 껍질을 둘러요. 체력이 줄면 껍질이 바뀌기도 해요.");
  sec("⚗️ 무기 조합"); item("⚗️","두 무기의 효과 겹치기","효과가 겹치면 특별한 반응이 일어나요. 조합 반응에는 내성이 통하지 않아요. 첫 화면의 칭호·조합 도감에서 12가지를 모아 보세요."); sec("🗓️ 오늘의 변이"); item("🗓️","날마다 바뀌는 규칙","하루에 하나씩 규칙이 바뀌는 연습 모드예요. 순위도 날마다 새로 시작해요."); sec("👹 보스의 고유 기술"); item("☣️","바닥 표시를 보세요","빨간 표시는 곧 위험해지는 곳, 하늘색 표시는 안전한 길이나 구역이에요. 보스마다 쓰는 기술이 달라요."); sec("🧬 변이균과 무대"); item(guideIcon(x=>x.drawImage(SPR.sets[0].mutant.n[0],0,0,80,72,0,2,44,40)),"변이균","틀린 문제가 잠시 뒤 변이균이 되어 돌아와요. 잡고 다시 맞히면 퀴즈 카드와 체력을 얻어요."); item(guideIcon(x=>x.drawImage(SPR.sink[0],0,0,64,60,0,2,44,41)),"손 씻기 (급식실)","닿으면 체력이 회복되고 잠깐 무적이 돼요."); item(guideIcon(x=>x.drawImage(SPR.wbc[0],0,0,68,64,0,2,44,41)),"백혈구 (몸속)","세균을 쫓아가 잡아먹는 아군이에요.");
- sec("💪 기본 체력"); item("👟","이속·체력·자석","보스를 2마리 잡을 때마다 셋 중 하나를 골라 올려요. 보조 도구 칸을 차지하지 않아요.");
+ sec("💪 기본 체력"); item("👟","이속·체력·자석","보스를 2마리 잡을 때마다 보스 보상과 별도로 보너스 카드를 한 장 더 골라요. 보조 도구 칸을 차지하지 않아요.");
  sec("⚔️ 무기와 짝 (무기 5개, 보조 도구 5개까지)"); for(const w of Object.values(WEAPONS)) item(w.ic,w.name,w.desc,`+ ${PASSIVES[w.pair].ic} ${PASSIVES[w.pair].name} → ${w.evoIc} ${w.evo}`);
 }

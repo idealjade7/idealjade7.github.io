@@ -5,8 +5,8 @@ function esc2(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;"
 const STAT={d:null,
  get(){ if(!this.d){ let o=null; try{ o=JSON.parse(localStorage.getItem("germ2-stats")||"null"); }catch(e){} this.d=Object.assign({n:{},s:{},got:[],title:""},o||{}); } return this.d; },
  save(){ try{ localStorage.setItem("germ2-stats",JSON.stringify(this.d)); }catch(e){} },
- add(k,v=1){ const d=this.get(); d.n[k]=(d.n[k]||0)+v; this.check(); }, max(k,v){ const d=this.get(); if(v>(d.n[k]||0)){ d.n[k]=v; this.check(); } },
- put(k,v){ const d=this.get(), a=d.s[k]||(d.s[k]=[]); if(a.includes(v)) return false; a.push(v); this.check(); return true; },
+ add(k,v=1){ if(PV.on) return false; const d=this.get(); d.n[k]=(d.n[k]||0)+v; this.check(); }, max(k,v){ if(PV.on) return false; const d=this.get(); if(v>(d.n[k]||0)){ d.n[k]=v; this.check(); } },
+ put(k,v){ if(PV.on) return false; const d=this.get(), a=d.s[k]||(d.s[k]=[]); if(a.includes(v)) return false; a.push(v); this.check(); return true; },
  n(k){ return this.get().n[k]||0; }, c(k){ return (this.get().s[k]||[]).length; }, has(k,v){ return (this.get().s[k]||[]).includes(v); },
  check(){ const d=this.d; for(const [id,T] of Object.entries(TITLES)) if(!d.got.includes(id) && T.val()>=T.goal){ d.got.push(id); if(!d.title) d.title=id; d.fresh=true; toast(`🏅 새 칭호 「${T.ic} ${T.name}」`,T.desc); } this.save(); } };
 const TITLES={

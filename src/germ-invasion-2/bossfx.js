@@ -1,18 +1,19 @@
 // ================= 2편 보스 패턴 =================
 // 보스마다 고유 기술이 있고, 1편에서 쓰던 기본 탄막은 가끔만 섞여요. 모든 기술은 바닥 표시로 먼저 알려 줘요.
-const SKILL={ colony:"세균 군집 배양", blink:"포자 순간이동", wall:"바이오필름 장벽", cluster:"포도알 폭탄", wave:"오한 파동", egg:"알 낳기", rain:"사탕 창 행렬", drill:"땅굴 파기", sweep:"회전 광선", safe:"전체 오염! 멸균 구역으로", meteor:"원시 지구의 운석", helix:"이중 나선" };
-const SIG={1:["colony"],2:["blink","colony"],3:["wall","colony"],4:["cluster","wall"],5:["wave","blink"],6:["egg","cluster"],7:["rain","dash"],8:["drill","wave"],9:["sweep","wall","dash"],10:["safe","sweep","drill","wave","cluster","egg"],12:["meteor","helix","safe","sweep","wall","blink"],11:["wave","sweep","cluster","rain","wall","colony"]};
+const SKILL={ colony:"세균 군집 배양", wall:"바이오필름 장벽", cluster:"포도알 폭탄", wave:"오한 파동", egg:"알 낳기", rain:"사탕 창 행렬", sweep:"회전 광선", dash:"돌진", safe:"전체 오염! 멸균 구역으로", meteor:"원시 지구의 운석", helix:"이중 나선" };
+// 한 번에 몇 번 돌진하는지(보스 번호별). 마지막 돌진이 끝나면 지쳐서 잠깐 멈춰요: 피한 사람에게 주는 공격 기회
+const DASHN={2:1,5:2,7:2,8:3,9:2,10:3,12:3}, TIRED={t:1.5,dmg:1.25};
+const SIG={1:["colony"],2:["dash","colony"],3:["wall","colony"],4:["cluster","wall"],5:["wave","dash"],6:["egg","cluster"],7:["rain","dash"],8:["dash","wave"],9:["sweep","wall","dash"],10:["safe","sweep","dash","wave","cluster","egg"],12:["meteor","helix","safe","sweep","wall","dash"],11:["wave","sweep","cluster","rain","wall","colony"]};
 function bossAttack(e,dt){
  const p=G.p, k=e.raid?6:e.k;
  if(e.later&&e.later.length){ for(const L of e.later) L.t-=dt; for(const L of e.later.filter(L=>L.t<=0)) L.fn(); e.later=e.later.filter(L=>L.t>0); }
- if(e.drill){ drillMove(e,dt); return; }
- if(e.blink){ const B=e.blink; B.t-=dt; if(B.t<=0){ e.x=B.x; e.y=B.y; e.blink=null; const n=8+k, o=Math.random()*6; for(let i=0;i<n;i++) eShot(e,o+i*6.2832/n,118+k*5); BSFX.boom(); G.fx.push({kind:"ring",x:e.x,y:e.y,r:10,R:e.r*2.4,life:.4,T:.4,col:e.col}); } return; }
+ if(e.tired>0){ e.tired-=dt; return; }
  if(e.spiral){ const S=e.spiral; S.t-=dt; S.acc+=dt; while(S.acc>=S.gap){ S.acc-=S.gap; S.ang+=S.turn; for(let j=0;j<S.arms;j++) eShot(e,S.ang+j*6.2832/S.arms,120+k*7); } if(S.t<=0) e.spiral=null; return; }
  if(e.dash) return; e.shootT-=dt; if(e.shootT>0) return;
  const fin=k===BOSS_ROUNDS, sig=SIG[e.k], aim=Math.atan2(p.y-e.y,p.x-e.x); let pat; e.n=(e.n||0)+1;
  if(e.n<=sig.length) pat=sig[e.n-1];                                   // 처음에는 고유 기술을 차례로 한 번씩
  else { const old=["ring"].concat(k>=2?["aim"]:[],k>=3?["spiral"]:[],k>=5?["laser"]:[],k>=7?["bomb"]:[]); const list=(Math.random()<.7?sig:old).filter(q=>q!==e.lastPat); pat=(list.length?list:old.concat(sig).filter(q=>q!==e.lastPat))[0|Math.random()*(list.length||1)]||"ring"; if(pat==="safe"&&G.t-(e.safeAt||-99)<16) pat="ring"; }
- e.lastPat=pat; if(SKILL[pat]){ G.texts.push({x:e.x,y:e.y-e.r-42,txt:SKILL[pat]+"!",life:1.5,col:"#ffe08a"}); }
+ e.lastPat=pat; if(SKILL[pat]&&pat!=="dash"){ G.texts.push({x:e.x,y:e.y-e.r-42,txt:SKILL[pat]+"!",life:1.5,col:"#ffe08a"}); }
  if(e.k===HID.k&&pat==="safe"&&e.n>6&&Math.random()<.5) pat="meteor";
  const extra=(SKILLFN[pat]||(()=>oldPattern(e,pat,k,fin,aim)))(e,k,fin,aim)||0;
  e.shootT=(e.raid?1.35:e.k===HID.k?HID.fast:1)*(fin?1:.9)*Math.max(fin?1.6:1.8,4.4-k*.27)+extra;
@@ -22,7 +23,7 @@ function oldPattern(e,pat,k,fin,aim){ const p=G.p, spd=(130+k*8)*(fin?1:1.1);
  else if(pat==="aim"){ const n=Math.min(9,3+Math.floor(k/2))|1; for(let i=0;i<n;i++) eShot(e,aim+(i-(n-1)/2)*.16,spd*1.25,{r:6}); }
  else if(pat==="spiral"){ e.spiral={t:1.6+k*.08,acc:0,gap:.11,ang:Math.random()*6,turn:(Math.random()<.5?1:-1)*.33,arms:k>=8?3:2}; return 1.2; }
  else if(pat==="laser"){ const n=fin?3:(k>=8?2:1); for(let i=0;i<n;i++) addLaser(e,aim+(i-(n-1)/2)*.42,1); e.hold=1.5; return .6; }
- else if(pat==="dash"){ startDash(e,k>=9?2:(k>=7?1:0)); return k>=9?1.4:.8; }
+ else if(pat==="dash"){ const n=DASHN[e.k]||1; startDash(e,n-1); return .6+n*.5+TIRED.t; }
  else if(pat==="bomb"){ for(let i=0;i<3;i++){ const a=Math.random()*6,d=i?rnd(70,170):0; bombAt(e,p.x+Math.cos(a)*d,p.y+Math.sin(a)*d,62,1.1+i*.12); } }
 }
 function bombAt(e,x,y,r,warn,end){ G.hazards.push({kind:"bomb",boss:e,x,y,r,warn,T:warn,dmg:8+Math.min(e.k,10)*1.4,end}); }
@@ -33,7 +34,6 @@ const SKILLFN={
  helix(e,k){ const a0=Math.atan2(G.p.y-e.y,G.p.x-e.x); for(let i=0;i<22;i++) (e.later=e.later||[]).push({t:i*.085,fn:()=>{ for(const arm of [-.9,0,.9]) for(const s of [-1,1]){ const a=a0+arm+s*.24*Math.sin(i*.62); eShot(e,a,190,{r:6,life:4}); } }}); e.hold=2; return 1.6; },
  // 자라나는 세균 군집: 바닥 얼룩이 커지며 한동안 남는다
  colony(e,k){ const p=G.p,n=3+Math.floor(k/2); for(let i=0;i<n;i++){ const a=Math.random()*6.28,d=i?rnd(80,230):rnd(0,40); G.hazards.push({kind:"zone",boss:e,x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:12,R:rnd(52,68)+k*2,warn:1,T:1,on:4.2,dmg:5+k,tick:0,seed:Math.random()*99}); } BSFX.bombWarn(); },
- blink(e){ const p=G.p,a=Math.random()*6.28,d=150+e.r; e.blink={t:.95,T:.95,x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d}; G.hazards.push({kind:"mark",boss:e,x:e.blink.x,y:e.blink.y,r:e.r*1.5,life:.95,T:.95}); BSFX.dashWarn(.8); },
  // 탄으로 된 벽이 다가온다. 빈틈으로 빠져나가야 한다
  wall(e,k){ const mk=()=>{ const p=G.p,a=Math.floor(Math.random()*4)*1.5708,cx=Math.cos(a),cy=Math.sin(a),x=p.x-cx*340,y=p.y-cy*340,gap=rnd(-110,110),v=112+k*5; for(let s=-380;s<=380;s+=36){ if(Math.abs(s-gap)<64) continue; G.ebullets.push({x:x-cy*s,y:y+cx*s,vx:cx*v,vy:cy*v,r:8,dmg:5+e.k*1.1,life:5.6,col:e.col}); } G.hazards.push({kind:"gap",boss:e,x:x-cy*gap,y:y+cx*gap,dx:cx,dy:cy,life:1.6,T:1.6}); }; mk(); if(k>=8) (e.later=e.later||[]).push({t:1.9,fn:mk}); BSFX.dashWarn(.6); return .8; },
  // 던진 알이 터지며 여덟 방향으로 흩어진다
@@ -43,14 +43,11 @@ const SKILLFN={
  egg(e,k,fin){ const n=fin?4:3+(k>=8?1:0); for(let i=0;i<n;i++){ const a=i/n*6.28+Math.random(), m=spawnEnemy("egg"); m.x=e.x+Math.cos(a)*(e.r+55); m.y=e.y+Math.sin(a)*(e.r+55); m.hatch=6; m.res=null; } },
  // 창이 줄지어 떨어지며 나를 향해 온다
  rain(e,k){ const line=(a0)=>{ const p=G.p,a=a0===undefined?Math.atan2(p.y-e.y,p.x-e.x):a0,cx=Math.cos(a),cy=Math.sin(a),x=p.x-cx*210,y=p.y-cy*210; for(let i=0;i<8;i++) bombAt(e,x+cx*i*62,y+cy*i*62,38,.75+i*.11); }; line(); if(k>=7) (e.later=e.later||[]).push({t:.9,fn:()=>line(Math.atan2(G.p.y-e.y,G.p.x-e.x)+1.57)}); BSFX.bombWarn(); return .5; },
- drill(e){ e.drill={t:2.3}; e.under=true; BSFX.dashWarn(.7); return .6; },
  // 광선 두 줄기가 천천히 돈다. 바깥으로 물러나거나 같이 돌아야 한다
  sweep(e,k,fin){ G.hazards.push({kind:"sweep",boss:e,ang:Math.random()*6.28,w:(Math.random()<.5?-1:1)*(fin?.85:.72),arms:fin?3:2,len:360,warn:1.1,T:1.1,on:fin?4:3.4,dmg:10+k*1.2}); e.hold=4.4; BSFX.laserCharge(1.1); return 2.6; },
  // 화면 전체 공격: 초록 멸균 구역 안에 있으면 막는다
  safe(e,k){ const p=G.p,a=Math.atan2(p.y-e.y,p.x-e.x)+rnd(-.5,.5)-.9; e.safeAt=G.t; G.hazards.push({kind:"safe",boss:e,warn:3,T:3,dmg:30,S:[0,1].map(i=>({x:p.x+Math.cos(a+i*1.8)*rnd(130,175),y:p.y+Math.sin(a+i*1.8)*rnd(130,175),r:76}))}); e.hold=3; banner("☣️ 전체 오염 경보!","하늘색 안전 구역으로 들어가요","#6feaff"); SFX.warn(); return 2.4; },
 };
-function drillMove(e,dt){ const D=e.drill,p=G.p; D.t-=dt; if(D.t>.7){ const d=Math.hypot(p.x-e.x,p.y-e.y)||1,v=Math.min(d,(p.spd*1.25)*dt); e.x+=(p.x-e.x)/d*v; e.y+=(p.y-e.y)/d*v; if(fxLite()&&Math.random()<.6) G.fx.push({kind:"smoke",x:e.x+rnd(-14,14),y:e.y+rnd(-8,8),r:7,life:.6,T:.6}); }
- else if(!D.w){ D.w=true; bombAt(e,e.x,e.y,e.r+34,.7); } if(D.t<=0){ e.drill=null; e.under=false; G.shake=.35; const n=12; for(let i=0;i<n;i++) eShot(e,i*6.2832/n,150); } }
 // 새 위험 지대 움직임: true를 돌려주면 처리한 것
 function hazardStep(h,dt){ const p=G.p;
  if(h.kind==="zone"){ if(h.warn>0){ h.warn-=dt; h.r=12+(h.R*.45-12)*(1-h.warn/h.T); return true; } h.on-=dt; h.r=Math.min(h.R,h.r+h.R*.3*dt); h.tick-=dt; if(h.on<=0) h.done=true; else if(h.tick<=0&&p.inv<=0&&Math.hypot(p.x-h.x,p.y-h.y)<h.r+p.r-9){ h.tick=.6; damagePlayer(h.dmg); } return true; }
@@ -75,9 +72,15 @@ function hazardDraw(h){ const t=G.t;
 const SAFE_C="#2fe6ff", SAFE_K="#06121f";
 function safeEdge(path,w=5){ for(const [lw,c] of [[w+10,SAFE_K],[w+5,"#ffffff"],[w,SAFE_C]]){ ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.beginPath(); path(); ctx.stroke(); } }
 function safeTop(){ const t=G.t,p=G.p;
+ for(const e of G.enemies) if(e.type==="boss"&&e.tired>0&&!e.dead){ ctx.save(); ctx.textAlign="center"; ctx.lineJoin="round"; ctx.font="bold 28px 'Do Hyeon', sans-serif"; ctx.lineWidth=7; ctx.strokeStyle=SAFE_K; const y=e.y+e.r+38; ctx.strokeText("💦 지쳤다! 지금 공격!",e.x,y); ctx.fillStyle="#7df0ff"; ctx.fillText("💦 지쳤다! 지금 공격!",e.x,y); ctx.restore(); }
  for(const h of G.hazards){
   if(h.done) continue;
-  if(h.kind==="gap"){ ctx.save(); ctx.translate(h.x,h.y); ctx.rotate(Math.atan2(h.dy,h.dx)); ctx.globalAlpha=Math.min(1,h.life)*.22; ctx.fillStyle=SAFE_C; ctx.fillRect(0,-46,640,92); ctx.globalAlpha=Math.min(1,h.life)*.9; for(const y of [-46,46]) safeEdge(()=>{ ctx.moveTo(0,y); ctx.lineTo(640,y); },2); ctx.restore(); }
+  if(h.kind==="dashwarn"){ const e=h.boss,D=e.dash; if(!D||e.dead) continue; const f=1-h.life/h.T, W=e.r*1.7, L=D.len+e.r; ctx.save(); ctx.translate(e.x,e.y); ctx.rotate(Math.atan2(D.dy,D.dx));
+   ctx.fillStyle="rgba(255,40,60,.2)"; ctx.fillRect(0,-W/2,L,W); ctx.fillStyle="rgba(255,60,70,.38)"; ctx.fillRect(0,-W/2,L*f,W);
+   for(const y of [-W/2,W/2]) for(const [lw,c] of [[9,SAFE_K],[5,"#ff4b5c"]]){ ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(L,y); ctx.stroke(); }
+   ctx.lineJoin="miter"; for(let x=(t*260)%70;x<L-16;x+=70){ ctx.beginPath(); ctx.moveTo(x,-W*.28); ctx.lineTo(x+20,0); ctx.lineTo(x,W*.28); for(const [lw,c] of [[12,SAFE_K],[7,"#ffd84a"]]){ ctx.strokeStyle=c; ctx.lineWidth=lw; ctx.stroke(); } }
+   ctx.restore(); ctx.save(); ctx.font="bold 34px 'Do Hyeon', sans-serif"; ctx.textAlign="center"; ctx.lineWidth=7; ctx.strokeStyle=SAFE_K; const s="돌진!"+(D.left>0?` ×${D.left+1}`:""); ctx.strokeText(s,e.x,e.y-e.r-20); ctx.fillStyle="#ffd84a"; ctx.fillText(s,e.x,e.y-e.r-20); ctx.restore(); }
+  else if(h.kind==="gap"){ ctx.save(); ctx.translate(h.x,h.y); ctx.rotate(Math.atan2(h.dy,h.dx)); ctx.globalAlpha=Math.min(1,h.life)*.22; ctx.fillStyle=SAFE_C; ctx.fillRect(0,-46,640,92); ctx.globalAlpha=Math.min(1,h.life)*.9; for(const y of [-46,46]) safeEdge(()=>{ ctx.moveTo(0,y); ctx.lineTo(640,y); },2); ctx.restore(); }
   else if(h.kind==="wave"){ ctx.save(); ctx.lineCap="round"; const w=h.warn>0; for(const g of h.gaps){ const a=g-h.gw,b=g+h.gw,r0=w?h.boss.r*1.2:Math.max(h.boss.r,h.r-26),r1=w?300:h.r+26;
     ctx.globalAlpha=w?.26+.1*Math.sin(t*16):.3; ctx.fillStyle=SAFE_C; ctx.beginPath(); ctx.arc(h.x,h.y,r1,a,b); ctx.arc(h.x,h.y,r0,b,a,true); ctx.fill(); ctx.globalAlpha=.95; for(const q of [a,b]) safeEdge(()=>{ ctx.moveTo(h.x+Math.cos(q)*r0,h.y+Math.sin(q)*r0); ctx.lineTo(h.x+Math.cos(q)*r1,h.y+Math.sin(q)*r1); },3); } ctx.restore(); }
   else if(h.kind==="safe"&&h.warn>0){ const f=1-h.warn/h.T, inn=h.S.some(s=>Math.hypot(p.x-s.x,p.y-s.y)<s.r+4); ctx.save();
