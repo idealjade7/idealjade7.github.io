@@ -1607,11 +1607,12 @@ document.getElementById("retryBtn").onclick=()=>{ quizQueue=[]; const d=G&&G.dai
 function winGame(){
  if(hiddenReady()){ startHidden(); return false; }
  statEnd(true);
- G.cleared=true; G.mode="end"; clearSave(); musicVictory();   // 축하곡 팡파르가 승리 효과음을 대신해요
+ G.cleared=true; G.mode="end"; clearSave();
+ const lost=!!(G.hidden&&!G.hidden.win), beat=!!(G.hidden&&G.hidden.win); if(lost){ musicStop(1); SFX.bad(); G.shake=.8; } else musicVictory();   // 축하곡 팡파르가 승리 효과음을 대신해요
  const f=document.getElementById("flash"), s=document.getElementById("successSign");
- f.classList.remove("go"); s.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); s.classList.add("go");
+ f.classList.remove("go"); s.classList.remove("go"); void f.offsetWidth; if(!lost){ s.textContent=beat?"👑 루카 격파!":"성공!"; s.style.fontSize=beat?"min(110px,13vw)":""; f.classList.add("go"); s.classList.add("go"); }
  setTimeout(()=>{ if(!G||!G.cleared) return; G.ending=true; try{ localStorage.setItem("germ2-ending-seen","1"); }catch(e){}
-  playCine("ending", endingScenes(), ()=>{ if(!G) return; G.ending=false; musicVictory(); showResult(true); storyBtnSync(); }, {music:"ending"}); }, 2600);
+  playCine("ending", endingScenes(), ()=>{ if(!G) return; G.ending=false; musicVictory(); showResult(true); storyBtnSync(); }, {music:lost?"hidden":"ending"}); }, lost?1100:2600);
  return false;
 }
 // 한 번 쓰러졌을 때 정답률에 따라 부활(게임당 1번): 90% 이상 → 체력 30%, 80% 이상 → 10%, 그 미만 → 게임 오버
@@ -1629,11 +1630,11 @@ function tryRevive(){
  const rf=document.getElementById("reviveFx"); rf.querySelector("small").textContent=`정답률 ${Math.round(acc*100)}% · 체력 ${Math.round(r.hp*100)}%로 부활`; rf.classList.remove("go"); void rf.offsetWidth; rf.classList.add("go");
  SFX.revive(); return true;
 }
-function loseGame(){ if(G.hidden){ hiddenEnd(false); return winGame(); } statEnd(false); G.over=true; G.mode="end"; clearSave(); musicStop(1.2); SFX.bad(); setTimeout(()=>showResult(false), 900); }
+function loseGame(){ if(G.hidden){ const b=G.enemies.find(e=>e.type==="boss"&&e.k===HID.k&&!e.dead); G.hidden.left=b?Math.max(1,Math.ceil(b.hp/b.maxhp*100)):100; hiddenEnd(false); return winGame(); } statEnd(false); G.over=true; G.mode="end"; clearSave(); musicStop(1.2); SFX.bad(); setTimeout(()=>showResult(false), 900); }
 function showResult(win){
  document.getElementById("topbtns").classList.add("hidden");
- document.getElementById("rTitle").textContent = win ? "클리어! 내성왕을 물리쳤어요" : "게임 오버";
- document.getElementById("rSub").textContent = win ? `10라운드 보스를 모두 물리쳤습니다 · 클리어 타임 = 플레이 ${fmtT(playT())} + 문제 풀이 ${fmtT(G.quizTime)}${G.hidden?(G.hidden.win?" · 👑 숨은 보스까지 격파!":" · 숨은 보스는 놓쳤지만 클리어 기록은 그대로예요"):""}` : `ROUND ${Math.min(BOSS_ROUNDS,G.bossKilled+1)}에서 쓰러졌어요 · 보스 ${G.bossKilled}마리 처치`;
+ document.getElementById("rTitle").textContent = win ? (G.hidden&&G.hidden.win?"👑 루카 격파! 완전한 승리":"클리어! 내성왕을 물리쳤어요") : "게임 오버";
+ document.getElementById("rSub").innerHTML = win ? `10라운드 보스를 모두 물리쳤습니다 · 클리어 타임 = 플레이 ${fmtT(playT())} + 문제 풀이 ${fmtT(G.quizTime)}${G.hidden?(G.hidden.win?"":`<br><b style="color:#ffb25a;font-weight:400">루카는 체력 ${G.hidden.left}%를 남긴 채 어둠 속으로 사라졌다…</b>`):""}` : `ROUND ${Math.min(BOSS_ROUNDS,G.bossKilled+1)}에서 쓰러졌어요 · 보스 ${G.bossKilled}마리 처치`;
  const rate = G.quizTotal?Math.round(G.quizRight/G.quizTotal*100):0;
  document.getElementById("rStats").innerHTML = [[win?"클리어 타임":"생존 시간",win?fmtT(totalT()):fmt(G.t)],["처치",G.kills],["퀴즈 정답",`${G.quizRight}/${G.quizTotal}`],["정답률",rate+"%"]].map(([a,b])=>`<div class="stat"><b>${b}</b><span>${a}</span></div>`).join("");
  { const tb=document.getElementById("rTier");
