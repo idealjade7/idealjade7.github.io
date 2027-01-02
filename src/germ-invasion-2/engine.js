@@ -1185,7 +1185,7 @@ function startGame(resuming, opt={}){
   kills:0, quizRight:0, quizTotal:0, quizTime:0, wrongs:[], qpool:shuffle(p.slice()), qused:new Set(),
   cdmul:1, dmgmul:1, areamul:1, durmul:1, magnet:110, buffs:{atk:0,spd:0,inv:0,rapid:0,coin2:0}, score:0, shake:0, cleared:false, over:false,
  };
- G.contest = isContest()&&!opt.daily; G.gad2=[]; G.rx={cd:{},n:0}; if(opt.daily){ G.daily=opt.daily; if(opt.daily.id==="rush") G.nextBoss=45; }
+ G.rid=Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36); G.contest = isContest()&&!opt.daily; G.gad2=[]; G.rx={cd:{},n:0}; if(opt.daily){ G.daily=opt.daily; if(opt.daily.id==="rush") G.nextBoss=45; }
  initRules(opt);
  addWeapon(sel.weapon);
  buildWbar();
@@ -1254,6 +1254,7 @@ function killEnemy(e,wk){
   if(big && e.type!=="boss") G.shake=Math.max(G.shake,.07); if(e.type!=="boss") SFX.pop(); }
  if(e.type==="split" && !e.small){ for(const s of [-1,1]) G.enemies.push({x:e.x+s*12,y:e.y,type:"split",small:true,res:e.res,seed:Math.random()*3,r:11,hp:e.maxhp*.3,maxhp:e.maxhp*.3,spd:e.spd*1.35,dmg:e.dmg*.6,xp:2,hitT:0,slow:0,kb:{x:s*160,y:0},st:2}); }
  if(e.type==="boss"){
+  if(e.born!==undefined) (G.bt=G.bt||{})[e.k]=Math.round((G.t-e.born)*10)/10;
   G.bossKilled++; G.shake=.6;
   for(let i=0;i<40;i++) G.fx.push({kind:"spark",x:e.x,y:e.y,vx:rnd(-300,300),vy:rnd(-300,300),life:.9,T:.9,col:e.col});
   for(let i=0;i<12;i++) G.gems.push({x:e.x+rnd(-50,50),y:e.y+rnd(-50,50),v:5});
@@ -1465,6 +1466,7 @@ function giveReward(){
  if(curQ.bonus){ curQ.bonus=false; G.bonusUp=(G.bonusUp||0)+1; }
  if(kind==="mutant"){ G.mode="play"; if(curQ.ok) mutantReward(); last=performance.now(); nextModal(); saveRun(); return; }
  const n = curQ.ok?3:((kind==="level"||kind==="prep")?1:2);
+ if(isBoss && k%BASIC_EVERY===0 && k<BOSS_ROUNDS) G.basicUp=(G.basicUp||0)+1;
 
  const lucky = curQ.ok && Math.random()<LUCKY_CHANCE;
  showCards(n, true, isBoss?`ROUND ${k} 보상`:kind==="level"?`레벨 업! Lv.${k}`:kind==="prep"?"출격 준비":"보급 상자 보상", ()=>{
@@ -1535,9 +1537,9 @@ function showCards(n, allowEvo, title, done, lucky){
 }
 function drawCards(title){ document.getElementById("buffBanner").classList.remove("go");
  document.getElementById("cTitle").textContent=title;
- document.getElementById("cSub").textContent= curCards.length===1 ? "오답 패널티: 이 카드 1장만 받을 수 있어요 (1)" : `카드를 하나 고르세요 (1~${curCards.length})`;
+ document.getElementById("cSub").textContent= curCards[0]&&curCards[0].basic ? `보스를 잡은 만큼 튼튼해졌어요! 하나를 골라 올리세요 (1~${curCards.length})` : curCards.length===1 ? "오답 패널티: 이 카드 1장만 받을 수 있어요 (1)" : `카드를 하나 고르세요 (1~${curCards.length})`;
  const box=document.getElementById("cards"); box.innerHTML="";
- curCards.forEach((c,i)=>{ const d=document.createElement("div"); const KT=c.type==="evo"?["ev","🌟 무기 진화"]:(c.type==="wnew"||c.type==="wup")?["ac","⚔️ 무기 · 액티브"]:c.type==="pas"?["pa","🛡️ 보조 · 패시브"]:["et","🎁 보너스"]; d.className=`card k-${KT[0]} `+(c.cls||""); d.innerHTML=`<div class="kt">${KT[1]}</div>`+(c.double?`<div class="luck">✨ 행운 카드</div>`:"")+`<div class="ic">${c.ic}</div><div class="nm">${c.nm}</div><div class="lv">${c.lv}</div><div class="ds">${c.ds}</div>${c.type==="wnew"?reactHint(c.k):""}`; d.onclick=()=>pickCard(i); box.appendChild(d); });
+ curCards.forEach((c,i)=>{ const d=document.createElement("div"); const KT=c.type==="evo"?["ev","🌟 무기 진화"]:(c.type==="wnew"||c.type==="wup")?["ac","⚔️ 무기 · 액티브"]:c.type==="pas"?(isBasic(c.k)?["ba","💪 기본 체력"]:["pa","🛡️ 보조 · 패시브"]):["et","🎁 보너스"]; d.className=`card k-${KT[0]} `+(c.cls||""); d.innerHTML=`<div class="kt">${KT[1]}</div>`+(c.double?`<div class="luck">✨ 행운 카드</div>`:"")+`<div class="ic">${c.ic}</div><div class="nm">${c.nm}</div><div class="lv">${c.lv}</div><div class="ds">${c.ds}</div>${c.type==="wnew"?reactHint(c.k):""}`; d.onclick=()=>pickCard(i); box.appendChild(d); });
  drawLoadout();
  document.getElementById("cardOv").classList.remove("hidden");
 }
@@ -1564,6 +1566,7 @@ function pickCard(i){
 }
 function nextModal(){
  if(G.mode!=="play") return;
+ if(G.basicUp>0){ G.basicUp--; if(openBasic()) return; }
  if(G.bonusUp>0 && !quizQueue.length && !G.pendingLv){ G.bonusUp=0; G.buffs.atk=Math.max(G.buffs.atk,12); SFX.lucky(); banner(`🔥 ${G.streak}문제 연속 정답!`,"12초 동안 공격력 1.6배","#ffb04a"); }
  if(quizQueue.length){ openQuiz(quizQueue.shift()); return; }
  if(G.pendingLv>0){
@@ -1593,7 +1596,7 @@ document.querySelectorAll(".bgmVol").forEach(el=>el.addEventListener("input",()=
 document.querySelectorAll(".sfxVol").forEach(el=>{ el.addEventListener("input",()=>{ audioInit(); SFXVOL=el.value/100; syncSliders(); saveSound(); }); el.addEventListener("change",()=>SFX.gem()); });
 document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener("keydown",e=>e.stopPropagation()));
 syncSliders();
-function toMenu(){ hideWbar(); musicStop(.4); G=null; setTimeout(lobbyMusic,500); quizQueue=[]; hideAll(); document.getElementById("topbtns").classList.add("hidden"); document.getElementById("menu").classList.remove("hidden"); buildMenu(); }
+function toMenu(){ if(G&&!G.counted) RUNLOG.add("quit"); hideWbar(); musicStop(.4); G=null; setTimeout(lobbyMusic,500); quizQueue=[]; hideAll(); document.getElementById("topbtns").classList.add("hidden"); document.getElementById("menu").classList.remove("hidden"); buildMenu(); }
 document.getElementById("homeBtn").onclick=toMenu;
 document.getElementById("retryBtn").onclick=()=>{ quizQueue=[]; const d=G&&G.daily; if(d&&d.day===dayKey()) startDaily(d.cls); else startGame(); };
 
@@ -1962,7 +1965,7 @@ function drawHazards(){
    ctx.globalAlpha=.9; ctx.fillStyle="#ffd84a"; ctx.font="bold 30px 'Do Hyeon'"; ctx.textAlign="center"; ctx.fillText("!!",e.x,e.y-e.r-18); ctx.restore(); }
  }
 }
-function damagePlayer(d){ const p=G.p; if(G.buffs && G.buffs.inv>0){ if(!(p.blockT>0)){ p.blockT=.3; G.texts.push({x:p.x,y:p.y-26,txt:"막음!",life:.5,col:"#9be7ff"}); } return; } if(G.hidden) d*=HID.dmg; p.hp-=d; p.inv=.6; p.hurtT=.18; G.shake=.15; SFX.hurt(); G.texts.push({x:p.x,y:p.y-24,txt:"-"+Math.round(d),life:.6,col:"#ff6b6b"}); }
+function damagePlayer(d){ const p=G.p; if(G.buffs && G.buffs.inv>0){ if(!(p.blockT>0)){ p.blockT=.3; G.texts.push({x:p.x,y:p.y-26,txt:"막음!",life:.5,col:"#9be7ff"}); } return; } if(G.hidden) d*=HID.dmg; { const by=G.enemies.find(e=>!e.dead&&!e.under&&dist2(e,p)<(e.r+p.r)**2); G.hitBy=by?(by.type==="boss"?"boss":by.type):"skill"; } p.hp-=d; p.inv=.6; p.hurtT=.18; G.shake=.15; SFX.hurt(); G.texts.push({x:p.x,y:p.y-24,txt:"-"+Math.round(d),life:.6,col:"#ff6b6b"}); }
 function gainXp(v){ G.xp+=v; while(G.xp>=G.need){ G.xp-=G.need; G.lvl++; G.need=xpNeed(G.lvl); G.pendingLv++; } }
 
 // ================= 그리기 =================
@@ -2156,6 +2159,7 @@ function draw(){
   if(t.dmg){ const age=t.T-t.life, sc=(t.crit?1.5:1.15)*(age<.08?1+(.08-age)*6:1); ctx.save(); ctx.translate(t.x,t.y); ctx.scale(sc,sc); ctx.lineWidth=3; ctx.strokeStyle="rgba(10,6,18,.9)"; ctx.strokeText(t.txt,0,0); ctx.fillStyle=t.col; ctx.fillText(t.txt,0,0); ctx.restore(); continue; }
   ctx.fillStyle="#000"; ctx.fillText(t.txt,t.x+1,t.y+1); ctx.fillStyle=t.col; ctx.fillText(t.txt,t.x,t.y); }
  ctx.globalAlpha=1;
+ safeTop();
  ambientDraw();
  drawLighting(camX,camY);
  // 비네팅

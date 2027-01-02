@@ -16,7 +16,7 @@ const TITLES={
  streak:{ic:"🔥",name:"연속 정답왕",desc:"한 판에서 15문제 연속으로 맞히기",goal:15,val:()=>STAT.n("streak")},
  mutant:{ic:"🧬",name:"오개념 파괴자",desc:"변이균 문제 30번 바로잡기",goal:30,val:()=>STAT.n("mutant")},
  ambush:{ic:"⚔️",name:"허점의 달인",desc:"허 찌르기 50번 성공하기",goal:50,val:()=>STAT.n("ambush")},
- reactAll:{ic:"🔬",name:"조합 연구원",desc:"무기 조합 10가지 모두 발견하기",goal:10,val:()=>STAT.c("react")},
+ reactAll:{ic:"🔬",name:"조합 연구원",desc:"무기 조합 12가지 모두 발견하기",goal:12,val:()=>STAT.c("react")},
  react500:{ic:"💥",name:"연쇄 반응",desc:"무기 조합 500번 일으키기",goal:500,val:()=>STAT.n("react")},
  evoAll:{ic:"🌈",name:"진화 완성",desc:"무기 9종 모두 진화시켜 보기",goal:9,val:()=>STAT.c("evo")},
  weapAll:{ic:"🧰",name:"무기 박사",desc:"서로 다른 시작 무기 9종으로 클리어하기",goal:9,val:()=>STAT.c("weap")},
@@ -33,8 +33,17 @@ function toast(a,b){ toastQ.push([a,b]); if(!toastOn) toastNext(); }
 function toastNext(){ const t=toastQ.shift(), el=document.getElementById("toast"); if(!t||!el){ toastOn=false; return; } toastOn=true; el.innerHTML=`${a2(t[0])}<small>${a2(t[1])}</small>`; el.classList.add("go"); setTimeout(()=>{ el.classList.remove("go"); setTimeout(toastNext,350); },3200); }
 function a2(s){ return esc2(s); }
 // 한 판이 끝났을 때
-function statEnd(win){ if(!G||G.counted) return; G.counted=true; STAT.add("kill",G.kills); STAT.max("streak",G.bestStreak||0);
+function statEnd(win){ if(!G||G.counted) return; G.counted=true; RUNLOG.add(win?"win":"lose"); STAT.add("kill",G.kills); STAT.max("streak",G.bestStreak||0);
  if(G.raid){ STAT.add("raid"); return; } if(!win) return; const acc=accNow(); STAT.add("clear"); STAT.put("weap",sel.weapon); if(acc>=.9) STAT.add("clear90"); if(acc>=1&&G.quizTotal>=10) STAT.add("clear100"); if(G.revived) STAT.add("phoenix"); if(G.daily) STAT.put("dayClear",G.daily.id); }
+
+// 최근 30판의 기록(이 기기에만 저장, 이름은 남기지 않아요): 어디에서 막혔는지, 무엇을 골랐는지 보고 고치기 위한 것
+const RUNLOG={key:"germ2-runs",
+ list(){ try{ return JSON.parse(localStorage.getItem(this.key)||"[]"); }catch(e){ return []; } },
+ add(end){ if(!G||(G.t<30&&end==="quit")) return; try{ const r1=x=>Math.round(x*10)/10, w={}; for(const [k,o] of Object.entries(G.weapons)) w[k]=G.evolved[k]?"E":o.lv;
+  const r={id:G.rid,at:new Date().toISOString(),end,grade:G.grade,mode:G.raid?"raid":G.daily?"daily:"+G.daily.id:G.contest?"contest":"free",t:r1(playT()),qt:r1(G.quizTime||0),q:G.quizTotal,ok:G.quizRight,round:Math.min(BOSS_ROUNDS,G.bossKilled+1),killed:G.bossKilled,lvl:G.lvl,kills:G.kills,start:sel.weapon,w,p:Object.assign({},G.passives),bt:G.bt||{},by:end==="lose"?G.enemies.filter(e=>e.type==="boss"&&!e.dead).map(e=>[e.k,Math.round(e.hp/e.maxhp*100)]):[],hit:G.hitBy||"",rev:G.revived?1:0,resumes:G.resumes||0,rx:G.rx?G.rx.n:0,sw:G.switches||0,hid:G.hidden?(G.hidden.win?2:1):0};
+  const a=this.list().filter(x=>x.id!==r.id); a.push(r); localStorage.setItem(this.key,JSON.stringify(a.slice(-30))); }catch(e){} } };
+function runTable(){ const a=RUNLOG.list().reverse(); if(!a.length) return `<div class="cnt" style="margin:10px 0">아직 기록이 없어요. 한 판을 마치면 여기에 남아요.</div>`; const E={win:"🏁 클리어",lose:"💀 패배",quit:"🚪 그만두기"};
+ return `<div style="overflow-x:auto"><table class="ranks"><tr><th>날짜</th><th>결과</th><th>보스</th><th>시간</th><th>정답률</th><th>무기</th><th>보조·기본</th></tr>`+a.map(r=>{ const d=new Date(r.at); return `<tr><td>${d.getMonth()+1}/${d.getDate()}</td><td>${r.mode==="raid"?"👾 레이드":E[r.end]||""}${r.hid===2?" 👑":""}</td><td>${r.mode==="raid"?"-":r.killed+"마리"}</td><td class="tm">${fmtT(r.t)}</td><td>${r.q?Math.round(r.ok/r.q*100)+"%":"-"}</td><td>${Object.entries(r.w).map(([k,l])=>WEAPONS[k]?(l==="E"?WEAPONS[k].evoIc:WEAPONS[k].ic):"").join("")}</td><td>${Object.entries(r.p).map(([k,l])=>PASSIVES[k]?PASSIVES[k].ic+`<small>${l}</small>`:"").join(" ")}</td></tr>`; }).join("")+`</table></div>`; }
 
 // ---------- 무기 조합 반응 ----------
 // 두 무기의 효과가 겹치면 일어나요. 반응 피해에는 내성이 통하지 않아요.
@@ -49,6 +58,8 @@ const REACT={
  steam:{w:["water","rocket"],ic:"♨️",name:"수증기 폭발",col:"#f0f6ff",how:"물로켓에 젖은 적에게 용암 떨어뜨리기",sci:"물이 끓어 수증기가 되면 부피가 1,700배쯤 커져요."},
  whirl:{w:["field","rocket"],ic:"🔥",name:"불꽃 회오리",col:"#ff8a3a",how:"소용돌이 안에 용암 떨어뜨리기",sci:"뜨거운 공기는 위로 올라가며 주변 공기를 빨아들여요."},
  induce:{w:["uv","phage"],ic:"🦠",name:"파지 깨우기",col:"#ff8ad0",how:"자외선을 쬔 적을 파지로 맞히기",sci:"세균 속에 숨어 있던 파지는 자외선을 받으면 깨어나기도 해요."},
+ rainbow:{w:["water","laser"],ic:"🌈",name:"무지개",col:"#ffe07a",how:"물로켓에 젖은 적을 레이저로 맞히기",sci:"빛이 물방울에서 색깔마다 다른 각도로 꺾여 무지개가 보여요."},
+ sep:{w:["field","phage"],ic:"🧪",name:"파지 분리",col:"#9df0c8",how:"소용돌이 안의 적을 파지로 맞히기",sci:"원심분리기로 돌리면 무거운 세균은 가라앉고 가벼운 파지는 위에 남아요."},
 };
 const RPOW={dmg:.5};
 function rDmg(){ return (13+G.lvl*1.9)*RPOW.dmg*G.dmgmul*(D("react")?2:1); }
@@ -56,7 +67,7 @@ function fire(id,x,y,cd){ const S=G.rx||(G.rx={cd:{},n:0}); if(!G.weapons[REACT[
  const R=REACT[id]; G.texts.push({x,y:y-26,txt:`${R.ic} ${R.name}!`,life:.9,col:R.col}); WSFX.react();
  if(!STAT.has("react",id)){ STAT.put("react",id); banner(`${R.ic} 조합 발견: ${R.name}`,R.sci,R.col); SFX.lucky(); } return true; }
 function burst(x,y,R,dmg,col,n=10){ areaHit(x,y,R,dmg,null); if(!fxLite()) return; shock(x,y,R*1.1,col,.38); flash(x,y,R*1.2,col,.28); for(let i=0;i<n;i++){ const a=i/n*6.283,v=rnd(120,260); G.fx.push({kind:"ember",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.4,T:.4,col:i%2?"#fff":col}); } }
-function react(e,wk){ if(G.inR||!wk||G.nWeap<2) return; if(wk==="uv"){ e.uvT=G.t; return; } if(wk==="water"){ e.wetT=G.t; return; } const cold=e.frz>0||G.t-(e.coldT??-9)<.7, uv=G.t-(e.uvT??-9)<1.6, wet=G.t-(e.wetT??-9)<2, near=wk==="tesla"&&!!W("orbit")&&dist2(e,G.p)<(G.evolved.orbit?185:120)**2*G.areamul; if(!cold&&!uv&&!wet&&!near) return; G.inR=true; const d=rDmg();
+function react(e,wk){ if(G.inR||!wk||G.nWeap<2) return; if(wk==="uv"){ e.uvT=G.t; return; } if(wk==="water"){ e.wetT=G.t; return; } const cold=e.frz>0||G.t-(e.coldT??-9)<.7, uv=G.t-(e.uvT??-9)<1.6, wet=G.t-(e.wetT??-9)<2, near=wk==="tesla"&&!!W("orbit")&&dist2(e,G.p)<(G.evolved.orbit?185:120)**2*G.areamul; const vx=wk==="phage"&&!!W("field")&&G.gad.find(v=>v.kind==="vortex"&&Math.hypot(v.x-e.x,v.y-e.y)<v.R+e.r); if(!cold&&!uv&&!wet&&!near&&!vx) return; G.inR=true; const d=rDmg();
  if(cold&&wk==="tesla"&&fire("sup",e.x,e.y,.9)){ let c=e; const used=new Set([e]); for(let i=0;i<6;i++){ let n=null,b=230*230; for(const o of G.enemies){ if(o.dead||o.under||used.has(o)) continue; const q=dist2(o,c); if(q<b){ b=q; n=o; } } if(!n) break; used.add(n); G.bolts.push({x1:c.x,y1:c.y,x2:n.x,y2:n.y,life:.24,evo:true}); hurtEnemy(n,d*1.5,false,null,null); c=n; } if(!e.dead) hurtEnemy(e,d*1.5,false,null,null); }
  else if(wet&&wk==="tesla"&&fire("wet",e.x,e.y,.9)){ e.wetT=-9; let n=0; for(const o of G.enemies){ if(o===e||o.dead||o.under||n>=8||dist2(o,e)>200*200) continue; n++; G.bolts.push({x1:e.x,y1:e.y,x2:o.x,y2:o.y,life:.22}); flash(o.x,o.y,36,"#6fc8ff",.2); hurtEnemy(o,d*1.1,false,null,null); } if(!e.dead) hurtEnemy(e,d*1.1,false,null,null); }
  else if(near&&fire("magnet",e.x,e.y,1.4)){ for(const o of G.enemies){ if(o.dead||o.type==="boss") continue; const q=Math.hypot(o.x-e.x,o.y-e.y); if(q<190&&q>10){ o.kb.x+=(e.x-o.x)/q*420; o.kb.y+=(e.y-o.y)/q*420; } } burst(e.x,e.y,120,d*1.5,"#8ad0ff",12); flash(e.x,e.y,130,"#4b8cff",.3); }
@@ -64,7 +75,9 @@ function react(e,wk){ if(G.inR||!wk||G.nWeap<2) return; if(wk==="uv"){ e.uvT=G.t
  else if(cold&&wk==="rocket"&&fire("shock",e.x,e.y,.8)){ e.frz=0; e.coldT=-9; burst(e.x,e.y,105,d*1.9,"#ffb27a",14); }
  else if(cold&&wk==="laser"&&fire("refr",e.x,e.y,.8)){ const a0=Math.random()*6.28; for(let i=0;i<5;i++){ const a=a0+i*1.257, x=e.x+Math.cos(a)*230, y=e.y+Math.sin(a)*230; G.gad2.push({kind:"beam",pts:[[e.x,e.y],[x,y]],hue:i*72,life:.28,T:.28}); for(const o of G.enemies) if(!o.dead&&segDist(o.x,o.y,e.x,e.y,x,y)<o.r+6) hurtEnemy(o,d*1.1,false,null,null); } }
  else if(uv&&wk==="laser"&&fire("fluor",e.x,e.y,.7)){ e.uvT=-9; burst(e.x,e.y,85,d*1.5,"#b9ff6a",12); }
+ else if(wet&&wk==="laser"&&fire("rainbow",e.x,e.y,.8)){ e.wetT=-9; const a0=Math.random()*6.28; for(let i=0;i<7;i++){ const a=a0+(i-3)*.13; G.gad2.push({kind:"beam",pts:[[e.x,e.y],[e.x+Math.cos(a)*190,e.y+Math.sin(a)*190]],hue:i*45,life:.3,T:.3}); } burst(e.x,e.y,90,d*1.4,"#ffe07a",10); }
  else if(uv&&wk==="phage"&&fire("induce",e.x,e.y,.9)){ e.uvT=-9; for(let i=0;i<4;i++) addPhage(e.x,e.y,i*1.57+Math.random(),1,G.evolved.phage); }
+ else if(vx&&fire("sep",e.x,e.y,1.1)){ burst(vx.x,vx.y,vx.R,d*1.1,"#9df0c8",10); for(let i=0;i<3;i++) addPhage(vx.x,vx.y,i*2.1+Math.random(),1,G.evolved.phage); }
  G.inR=false; }
 // 설치물끼리 겹칠 때(냉동·회오리·전자석)
 function gadReact(dt){ if(G.gad2.length){ G.gad.push(...G.gad2); G.gad2.length=0; } if(G.nWeap<2) return;
@@ -120,10 +133,11 @@ function openCol(){ const $=id=>document.getElementById(id), d=STAT.get(); d.fre
  $("colReact").innerHTML=Object.entries(REACT).map(([id,R])=>{ const on=STAT.has("react",id); return `<div class="rx${on?" on":""}"><div class="w">${WEAPONS[R.w[0]].ic} + ${WEAPONS[R.w[1]].ic}</div><b>${on?`${R.ic} ${R.name}`:"？？？"}</b><div>${R.how}</div>${on?`<small>${R.sci}</small>`:""}</div>`; }).join("");
  $("colTitle").innerHTML=Object.entries(TITLES).map(([id,T])=>{ const on=d.got.includes(id), v=Math.min(T.goal,T.val()); return `<button class="tt${on?" on":""}${d.title===id?" use":""}" data-id="${id}" ${on?"":"disabled"}><span class="ic">${on?T.ic:"🔒"}</span><span><b>${T.name}</b><small>${on&&T.real||T.desc}</small>${T.goal>1?`<i><u style="width:${v/T.goal*100}%"></u></i><small>${v.toLocaleString()} / ${T.goal.toLocaleString()}</small>`:""}</span></button>`; }).join("");
  for(const b of $("colTitle").querySelectorAll(".tt.on")) b.onclick=()=>{ d.title=d.title===b.dataset.id?"":b.dataset.id; STAT.save(); const y=$("colOv").querySelector(".panel").scrollTop; openCol(); $("colOv").querySelector(".panel").scrollTop=y; syncTitle(); };
+ $("colRuns").innerHTML=runTable();
  $("colCnt").textContent=`조합 ${STAT.c("react")}/${Object.keys(REACT).length} · 칭호 ${d.got.length}/${Object.keys(TITLES).length}`; $("colOv").classList.remove("hidden"); }
 function colDot(){ document.getElementById("colBtn").classList.toggle("dot",!!STAT.get().fresh); }
 function syncTitle(){ colDot(); document.getElementById("myTitle").innerHTML=titleChip(STAT.get().title); const R=todayRule(); document.getElementById("dailyBtn").innerHTML=`${R.ic} 오늘의 변이 <small>${R.name}</small>`; }
 
 // 카드 고르는 화면 아래: 지금 가진 무기와 보조 도구
 function drawLoadout(){ const el=document.getElementById("loadout"); if(!el||!G) return; const row=(cls,nm,max,L)=>`<div class="lo ${cls}"><b>${nm} ${L.length}/${Math.max(max,L.length)}</b>${L.map(([ic,lv])=>`<span>${ic}<i>${lv}</i></span>`).join("")}${"<span class='e'></span>".repeat(Math.max(0,max-L.length))}</div>`;
- el.innerHTML=row("ac","⚔️ 무기",MAX_W,Object.keys(G.weapons).map(k=>[wIcon(k),G.evolved[k]?"★":G.weapons[k].lv]))+row("pa","🛡️ 보조",MAX_P,Object.keys(G.passives).map(k=>[PASSIVES[k].ic,G.passives[k]])); }
+ el.innerHTML=row("ac","⚔️ 무기",MAX_W,Object.keys(G.weapons).map(k=>[wIcon(k),G.evolved[k]?"★":G.weapons[k].lv]))+row("pa","🛡️ 보조",MAX_P,Object.keys(G.passives).filter(k=>!isBasic(k)).map(k=>[PASSIVES[k].ic,G.passives[k]]))+row("ba","💪 기본",3,BASIC.filter(k=>G.passives[k]).map(k=>[PASSIVES[k].ic,G.passives[k]])); }
