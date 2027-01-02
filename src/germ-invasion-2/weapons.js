@@ -30,9 +30,10 @@ function drawFxX(f,a){ if(f.kind==="glow"){ ctx.save(); add(1); glow(f.x,f.y,f.r
 
 const FIRE={
  // 거울 레이저: 빛이 적에서 적으로 반사된다 (진화: 다섯 빛깔로 갈라지고, 네 번째마다 화면을 가르는 무지개 광선)
- laser(w,L,evo){ if(w.cd>0) return; const t=nearestEnemies(1,540)[0]; if(!t){ w.cd=.12; return; }
+ laser(w,L,evo){ if(w.cd>0) return; const far=evo?540:430, hop=evo?270:220, t=nearestEnemies(1,far)[0];   // 진화 전에는 짧게: 동전이 너무 먼 곳에 떨어지지 않게
+  if(!t){ w.cd=.12; return; }
   const dmg=(evo?11.5:8+L*2.6)*WPOW.laser*G.dmgmul, n=evo?5:2+L;
-  const trace=(from,start,used,h,hits)=>{ const pts=[[from.x,from.y]]; let cur=start, boss=0; for(let i=0;i<hits&&cur;i++){ pts.push([cur.x,cur.y]); hurtEnemy(cur,dmg,false,{x:pts[pts.length-2][0],y:pts[pts.length-2][1]},"laser"); used.add(cur); let nx=null,bd=270*270; for(const e of G.enemies){ if(e.dead||e.under||used.has(e)) continue; const d=dist2(e,cur); if(d<bd){ bd=d; nx=e; } }
+  const trace=(from,start,used,h,hits)=>{ const pts=[[from.x,from.y]]; let cur=start, boss=0; for(let i=0;i<hits&&cur;i++){ pts.push([cur.x,cur.y]); hurtEnemy(cur,dmg,false,{x:pts[pts.length-2][0],y:pts[pts.length-2][1]},"laser"); used.add(cur); let nx=null,bd=hop*hop; for(const e of G.enemies){ if(e.dead||e.under||used.has(e)) continue; const d=dist2(e,cur); if(d<bd){ bd=d; nx=e; } }
     if(!nx && cur.type==="boss" && !cur.dead && boss<2){ boss++; i++; const a=Math.random()*6.28; pts.push([cur.x+Math.cos(a)*(cur.r+95),cur.y+Math.sin(a)*(cur.r+95)]); nx=cur; } cur=nx; }   // 적이 보스뿐이면 거울에 튕겨 다시 맞혀요
    G.gad.push({kind:"beam",pts,hue:h,life:.26,T:.26,evo}); const q=pts[pts.length-1]; flash(q[0],q[1],evo?46:34,h===null?"#ff4b5c":hue(h)); };
   if(!evo) trace(G.p,t,new Set(),null,n);
