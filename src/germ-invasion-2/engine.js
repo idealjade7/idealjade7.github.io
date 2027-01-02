@@ -674,13 +674,13 @@ function bossFrames(k){
 }
 // ================= 주인공 캐릭터 (3방향 걷기) =================
 const HEROES = [
- {id:"m1", name:"재경", hair:"short", female:false, hc:["#3b2418","#5c3a26","#8f5e3c"], skin:["#f9d3ab","#e2aa82"], shirt:["#4a86e0","#2f5fae"], legs:["#34406e","#232b4f"]},
- {id:"m2", name:"성근", hair:"spiky", female:false, hc:["#17131f","#2a2433","#4a4058"], skin:["#f3c69a","#d99f74"], shirt:["#3fb37f","#2a7d58"], legs:["#3a3f4a","#262a33"]},
- {id:"f1", name:"지연", hair:"pony",  female:true,  hc:["#17131f","#2a2433","#4a4058"], skin:["#fad6b4","#e5ae8a"], shirt:["#e04a6a","#a8304b"], legs:["#34406e","#232b4f"], tie:"#e04a6a"},
- {id:"f2", name:"여림", hair:"bob",   female:true,  hc:["#6b3518","#93501f","#c07a3e"], skin:["#f9d3ab","#e2aa82"], shirt:["#9b6bff","#6f45c9"], legs:["#5a3b6e","#3e2850"], tie:"#ff7bd5", pin:"#ff9cf6"},
- {id:"f3", name:"호선", hair:"long",  female:true,  hc:["#2a1810","#4a2a1a","#7a4a2c"], skin:["#fbdcc0","#e8b892"], shirt:["#ff9a3c","#d0701e"], legs:["#2f4a5e","#1f3342"], band:"#5fe0c8"},
+ {id:"m1", name:"재경", hair:"short", female:false, glasses:true, hc:["#1e1714","#33261f","#5a4434"], skin:["#f9d3ab","#e2aa82"], shirt:["#7a5cff","#5a3fd0"], legs:["#b59a74","#8f7753"], wear:{k:"blazer", c:["#3d5196","#2c3c74","#182142"], in:["#e6f0fd","#b4cbe6"], tie:"#8a6cff"}},
+ {id:"m2", name:"성근", hair:"spiky", female:false, sharp:true, hc:["#17131f","#2a2433","#4a4058"], skin:["#f3c69a","#d99f74"], shirt:["#3fb37f","#2a7d58"], legs:["#3a3f4a","#262a33"], wear:{k:"zip", c:["#2f9a6e","#227452","#124833"], in:["#f2f5fa","#cfd6e8"], pt:"#26324a"}},
+ {id:"f1", name:"지연", hair:"pony",  female:true, bigEye:true, hc:["#17131f","#2a2433","#4a4058"], skin:["#fad6b4","#e5ae8a"], shirt:["#ffcf3f","#d9a400"], legs:["#3c4a80","#2a3560"], tie:"#ff7bd5", wear:{k:"cardigan", c:["#f5c84f","#d9a32e","#9a6a12"], in:["#ffffff","#dfe6f2"], pt:"#ffffff", skirt:true}},
+ {id:"f2", name:"여림", hair:"wave",  female:true, bigEye:true, sharp:true, hc:["#0e0b12","#1d1824","#3a3245"], skin:["#f9d3ab","#e2aa82"], shirt:["#ff6b8a","#c8405f"], legs:["#4a4364","#332e48"], wear:{k:"blouse", c:["#f593aa","#d96f88","#a03f58"], in:["#ffffff","#f4dfe6"], pt:"#8a2f4e"}},
+ {id:"f3", name:"호선", hair:"long",  female:true, glasses:true, hc:["#2a1810","#4a2a1a","#7a4a2c"], skin:["#fbdcc0","#e8b892"], shirt:["#ff8a3c","#d0661e"], legs:["#2f5a66","#1f4049"], wear:{k:"blazer", c:["#e0a566","#bf8347","#7d4d22"], in:["#ffffff","#e4e0d8"]}},
  // 사진 속 캐릭터를 도트로 옮긴 선생님 캐릭터
- {id:"sm", name:"상민", chibi:"sm", hair:"mop", lip:"#7a3b34", female:false, glasses:true, blush:true, collar:true, coat:["#cfe0ef","#b3c8dc","#8ea6bf"], hc:["#141018","#23202b","#3d3848"], skin:["#fbe3c4","#e8c29c"], shirt:["#ffffff","#e6ecf3"], legs:["#4a5568","#323a48"]},
+ {id:"sm", name:"상민", chibi:"sm", hair:"mop", lip:"#7a3b34", female:false, glasses:true, blush:true, collar:true, coat:["#cfe0ef","#b3c8dc","#8ea6bf"], hc:["#141018","#23202b","#3d3848"], skin:["#fbe3c4","#e8c29c"], shirt:["#ffffff","#e6ecf3"], legs:["#8a7a62","#685b47"], wear:{k:"vest", c:["#41569a","#2f3f74","#1b2547"], in:["#ffffff","#d3dcea","#a9b6cc"], tie:"#d0483f"}},
  // 반별 우승자 기념 캐릭터 (winner 표시가 있으면 「🏆 우승자」 탭에 나와요)
  {id:"cw", name:"채원", winner:"3학년 10반 우승", chibi:"cw", hair:"long2", uniform:true, female:true, lip:"#e58a8f", coat:["#ffffff","#e6eaf2","#b9c1d3"], hc:["#2a1712","#3e241b","#6a4232"], skin:["#fff1ea","#f1d3c6"], shirt:["#ffffff","#e6eaf2"], legs:["#5d6070","#44475a"]},
  {id:"em", name:"은미T", winner:"3학년 9반 우승 · 셀라", chibi:"em", hair:"ponyC", uniform:"casual", female:false, lip:"#c9606a", tie:"#f07c6a", coat:["#8a8550","#706b3c","#55512c"], hc:["#2a1a14","#432a1e","#6e4a36"], skin:["#fbe0cc","#ecbfa4"], shirt:["#b8bcc6","#9196a3"], legs:["#4a6a94","#344d6e"]},
@@ -688,7 +688,7 @@ const HEROES = [
  {id:"ej", name:"은재", winner:"3학년 5반 우승", chibi:"ej", ponyHigh:true, lip:"#d9707a", tie:"#e0475a", hc:["#1e1410","#33231b","#5a4032"], hair:"ponyC", uniform:"winter", kneeSocks:true, female:true, coat:["#2a2f45","#1e2235","#121524"], skin:["#fff1ea","#f1d3c6"], shirt:["#ffffff","#e6eaf2"], legs:["#b4b8c4","#7c8193"]},
  {id:"jh", name:"준희", winner:"3학년 6반 우승", chibi:"jh", ponyLow:true, lip:"#e08a90", tie:"#9b7be0", hc:["#141016","#241c26","#43384a"], hair:"ponyC", uniform:true, female:true, coat:["#ffffff","#e6eaf2","#b9c1d3"], skin:["#fff1ea","#f1d3c6"], shirt:["#ffffff","#e6eaf2"], legs:["#5d6070","#44475a"]},
  {id:"se", name:"세은", winner:"3학년 7반 우승", cat:true, female:true, hc:["#7cb0e2","#7cb0e2","#7cb0e2"], skin:["#fcfaf4","#dedce6"], legs:["#fcfaf4","#dedce6"], shirt:["#fcfaf4","#dedce6"]},
- {id:"sh", name:"소희", chibi:"sh", hair:"hime", female:false, lip:"#e0475a", coat:["#fbf6ea","#ece2cc","#cdbf9f"], neck:true, hc:["#120d10","#221a1e","#4a3a36"], skin:["#fde8dc","#ecc6b6"], shirt:["#fbf6ea","#ece2cc"], legs:["#3a3340","#27222c"]},
+ {id:"sh", name:"소희", chibi:"sh", hair:"hime", female:false, lip:"#e0475a", coat:["#fbf6ea","#ece2cc","#cdbf9f"], neck:true, hc:["#120d10","#221a1e","#4a3a36"], skin:["#fde8dc","#ecc6b6"], shirt:["#fbf6ea","#ece2cc"], legs:["#3a3340","#27222c"], wear:{k:"cardigan", c:["#b39ae0","#9179c4","#5d468a"], in:["#fffaf0","#e8dfcf"], pt:"#fff3c8"}},
  {id:"nh", name:"QA", winner:"3학년 11반 우승", pix:"nh", female:true, hc:["#f7f5fc","#dcd8ea","#aaa4c4"], skin:["#fff3ee","#efd3cf"], legs:["#fbf8f8","#d6d3df"], shirt:["#3f72d8","#2b52a6"]},
 ];const HC={W:"#f6f8fd",w:"#cfd6e8",v:"#98a2bd",F:"#2d3350",G:"#58d2ff",g:"#e6fdff",O:"#3a2a24",o:"#1f1613",m:"#c0605a",e:"#1a1426",b:"#f2a0a0",y:"#ffcf3f",C:"#d8f1ff",c:"#5ff0a0",x:"#2fbf74",sock:"#f2f2f7"};
 // 사진 캐릭터는 머리를 크게(16×15) 손으로 찍은 도트로 그려요.
@@ -721,6 +721,47 @@ function pixHero(H, dir, fr, st){
   P.set(x, oy+y, S.pal[c]); } });
  return P;
 }
+// 선생님들의 출근복: blazer 재킷 · zip 집업 · cardigan 카디건 · blouse 블라우스 · vest 니트 조끼
+function drawWear(P,H,T,view,o,q){
+ const W=H.wear, [c,d,k]=W.c, [n,n2]=W.in, L=H.legs, SK=H.skin[1], h=H.chibi?8:9;      // h: 윗옷 길이
+ const R=(x,y,w,hh,col)=>P.rect(x,y,w,hh,col), D=(x,y,col)=>P.set(x,y,col);
+ R(5,T,14,10,null);                                                               // 가운 자락을 지우고 새로 입혀요
+ const skirt=(x,w)=>{ const y0=T+h-1; R(x,y0,w,1,L[1]); R(x,y0+1,w,1,L[0]); R(x-1,y0+2,w+2,2,L[0]); for(let i=x+1;i<x+w;i+=3) R(i,y0+1,1,3,L[1]); };
+ if(view==="side"){
+  R(8,T,8,h,c); R(8,T+1,2,h-1,d); if(W.skirt) skirt(8,8); else R(8,T+h,8,10-h,L[0]);
+  if(W.k==="blazer"){ R(14,T,2,2,n); R(15,T+1,1,3,W.tie||n); D(13,T,k); D(14,T+1,k); D(14,T+2,k); D(15,T+4,k); R(8,T+h-1,8,1,k); }
+  else if(W.k==="zip"){ R(8,T,8,3,W.pt); R(8,T+3,8,1,k); R(15,T+1,1,h-2,"#a9dcc4"); R(8,T+h-1,8,1,k); }
+  else if(W.k==="cardigan"){ R(14,T,2,h-1,n); R(13,T,1,h-1,k); D(13,T+3,W.pt); D(13,T+5,W.pt); if(!W.skirt) R(8,T+h-1,6,1,k); }
+  else if(W.k==="blouse"){ R(13,T,3,1,n); R(14,T+1,2,2,W.pt); D(15,T+3,W.pt); R(8,T+h-1,8,1,k); }
+  else { R(13,T,3,2,n); R(15,T+1,1,2,W.tie); D(13,T+2,k); D(14,T+3,k); R(8,T+4,8,1,d); R(8,T+h-1,8,1,k); }
+  return; }
+ R(6,T,12,h,c); R(15,T+1,3,h-1,d); if(q&&view!=="back") R(6,T+1,1,h-1,d);
+ if(W.skirt) skirt(6,12); else R(7,T+h,10,10-h,L[0]);
+ if(view==="back"){
+  if(W.k==="blazer"){ R(9,T,6,1,k); R(11,T+4,1,h-4,k); R(6,T+h-1,12,1,k); }
+  else if(W.k==="zip"){ R(6,T,12,3,W.pt); R(6,T+3,12,1,k); R(6,T+h-1,12,1,k); }
+  else if(W.k==="vest"){ R(9,T,6,1,n); R(6,T+4,12,1,d); R(6,T+h-1,12,1,k); }
+  else if(W.k==="blouse"){ R(9,T,6,1,n); R(6,T+h-1,12,1,k); }
+  else { R(9,T,6,1,k); if(!W.skirt) R(6,T+h-1,12,1,k); }
+  return; }
+ const a=o;
+ if(W.k==="blazer"){                                                              // V자 깃 사이로 셔츠(넥타이)
+  R(9+a,T,6,2,n); R(10+a,T+2,4,2,n); R(11+a,T+4,2,1,n);
+  if(W.tie){ R(11+a,T,2,5,W.tie); D(10+a,T,n2); D(13+a,T,n2); } else { R(11+a,T,2,2,SK); D(11+a,T+3,n2); D(12+a,T+4,n2); }
+  for(const [x,y] of [[8,0],[8,1],[9,2],[9,3],[10,4],[15,0],[15,1],[14,2],[14,3],[13,4]]) D(x+a,T+y,k);
+  R(12+a,T+5,1,h-5,k); D(11+a,T+6,"#ffe0a0"); if(!q) R(15,T+6,2,1,k); R(7,T+6,2,1,k); R(6,T+h-1,12,1,d);
+ } else if(W.k==="zip"){                                                          // 어깨 배색 바람막이
+  R(6,T,12,3,W.pt); R(6,T+3,12,1,k); R(9+a,T,6,1,"#3c4d70"); R(11+a,T,2,2,n); R(12+a,T+2,1,h-2,"#a9dcc4"); R(8,T+4,2,1,"#ffffff"); R(7,T+6,2,1,k); if(!q) R(15,T+6,2,1,k); R(6,T+h-1,12,1,k);
+ } else if(W.k==="cardigan"){                                                     // 앞을 연 카디건
+  const b=W.skirt?h-1:h; R(10+a,T,4,b,n); R(11+a,T,2,1,SK); R(13+a,T+1,1,b-1,n2); R(9+a,T,1,b,k); R(14+a,T,1,b,k); for(const y of [3,5]) D(14+a,T+y,W.pt); if(!q){ R(6,T+5,2,1,k); R(16,T+5,2,1,k); }
+  if(!W.skirt){ R(6,T+h-1,3+a,1,k); R(15+a,T+h-1,3-a,1,k); }
+ } else if(W.k==="blouse"){                                                       // 리본 블라우스를 바지 안에 넣어 입음
+  R(8+a,T,3,1,n); R(13+a,T,3,1,n); R(11+a,T,2,1,SK); R(9+a,T+1,2,2,W.pt); R(13+a,T+1,2,2,W.pt); R(11+a,T+1,2,2,"#b8547a"); D(10+a,T+3,W.pt); D(10+a,T+4,W.pt); D(13+a,T+3,W.pt); D(13+a,T+4,W.pt); D(11+a,T+5,n); D(11+a,T+7,n); D(8,T+6,d); R(6,T+h-1,12,1,"#2a2438"); R(11+a,T+h-1,2,1,"#ffd98a");
+ } else {                                                                         // 니트 조끼: 셔츠 깃과 넥타이, 마름모 무늬
+  R(8+a,T,8,2,n); R(9+a,T+2,6,1,n); R(10+a,T+3,4,1,n); R(11+a,T,2,4,W.tie); D(8+a,T+2,k); D(15+a,T+2,k); D(9+a,T+3,k); D(14+a,T+3,k); R(10+a,T+4,4,1,k);
+  for(let x=7;x<18;x+=4){ D(x,T+5,"#9dbcf5"); D(x-1,T+6,d); D(x+1,T+6,d); } R(6,T+h-1,12,1,k);
+ }
+}
 function heroPix(H, dir, fr, st){
  if(H.cat) return catPix(dir, fr, st);
  if(H.pix) return pixHero(H, dir, fr, st);
@@ -734,21 +775,23 @@ function heroPix(H, dir, fr, st){
  if(!side){
   const liftL = walking&&fr===2?1:0, liftR = walking&&fr===0?1:0;
   const lx = 8 + (q&&walking&&fr===2?1:0), rx = 13 + (q?1:0) + (q&&walking&&fr===0?1:0);
-  if(H.female){
-   R(lx,22-liftL,3,5,S[0]); R(rx,22-liftR,3,5,S[0]); const sk=H.kneeSocks?23:24; R(lx,sk-liftL,3,27-sk,HC.sock); R(rx,sk-liftR,3,27-sk,HC.sock);
+  const bare=H.female&&(!H.wear||H.wear.skirt), sock=H.female&&!H.wear;
+  if(bare){
+   R(lx,22-liftL,3,5,S[0]); R(rx,22-liftR,3,5,S[0]); if(sock){ const sk=H.kneeSocks?23:24; R(lx,sk-liftL,3,27-sk,HC.sock); R(rx,sk-liftR,3,27-sk,HC.sock); }
   } else { R(lx,22-liftL,3,5,H.legs[0]); R(rx,22-liftR,3,5,H.legs[0]); R(lx+2,22-liftL,1,5,H.legs[1]); R(rx+2,22-liftR,1,5,H.legs[1]); }
   shoe(lx-1+(q?1:0),27-liftL,4); shoe(rx+(q?1:0),27-liftR,4);
  } else {
   const pos=[[13,7],[11,10],[7,13],[10,11]][walking?fr:1].map(v=>v+0);   // 앞다리 x, 뒷다리 x
   const lift = walking&&(fr===1||fr===3)?1:0;
-  const legC = H.female?S:[H.legs[0],H.legs[1]];
+  const bare=H.female&&(!H.wear||H.wear.skirt), sock=H.female&&!H.wear, legC = bare?S:[H.legs[0],H.legs[1]];
   // 뒷다리(어둡게)
-  R(pos[1],22,3,5,H.female?S[1]:H.legs[1]); if(H.female) R(pos[1],24,3,3,"#d8d8e2"); shoe(pos[1],27,4);
+  R(pos[1],22,3,5,bare?S[1]:H.legs[1]); if(sock) R(pos[1],24,3,3,"#d8d8e2"); shoe(pos[1],27,4);
   // 앞다리
-  R(pos[0],22-lift,3,5,legC[0]); if(H.female) R(pos[0],24-lift,3,3,HC.sock); shoe(pos[0],27-lift,4);
+  R(pos[0],22-lift,3,5,legC[0]); if(sock) R(pos[0],24-lift,3,3,HC.sock); shoe(pos[0],27-lift,4);
  }
  const T=(H.chibi?15:13)+bob;   // 어깨 높이
- const CW=H.coat?H.coat[0]:HC.W, Cw=H.coat?H.coat[1]:HC.w, Cv=H.coat?H.coat[2]:HC.v;
+ const WR=H.wear, SL=WR?(WR.k==="vest"?WR.in:WR.c):H.coat;             // 소매 색(조끼는 셔츠 색)
+ const CW=SL?SL[0]:HC.W, Cw=SL?SL[1]:HC.w, Cv=SL?SL[2]:HC.v;
  // ---------- 뒤쪽 머리(포니테일 등) ----------
  const swing = walking ? [1,0,-1,0][fr] : 0;
  if(H.hair==="pony"){
@@ -776,6 +819,7 @@ function heroPix(H, dir, fr, st){
   R(8,T,8,9,CW); R(7,T+5,10,5,CW); R(7,T+9,10,1,Cw); R(14,T+1,2,8,Cw); R(16,T+5,1,5,Cv);
   if(H.collar){ R(14,T,3,2,"#ffffff"); } else if(!H.coat) R(15,T,1,5,H.female?"#ffffff":H.shirt[0]); if(H.female){ R(8,T+7,8,3,H.legs[0]); }
  }
+ if(WR) drawWear(P,H,T,side?"side":back?"back":"front",o,q);
  // ---------- 교복(우승자 채원) ----------
  if(H.uniform==="casual"){
   const HD=H.shirt[0], HD2=H.shirt[1];
@@ -880,17 +924,23 @@ function heroPix(H, dir, fr, st){
  // ---------- 얼굴 ----------
  const MC=H.lip||HC.m, BC=H.blush?"#f59aa8":HC.b;
  if(!back){
+ const eyesF=(l,r,ey)=>{ const E=HC.e;
+  const one=(x,o)=>{ const out=o<0?x-1:x+2, inn=o<0?x+1:x;
+   if(H.bigEye){ R(x,ey-1,2,3,E); D(x,ey-1,"#ffffff"); D(inn,ey+1,"#6a5a8a"); if(H.sharp){ D(out,ey-1,E); D(out,ey-2,E); } }
+   else if(H.sharp){ R(x,ey,2,1,E); D(out,ey,E); D(out,ey-1,E); D(inn,ey+1,E); }
+   else { R(x,ey,2,2,E); D(x,ey,"#ffffff"); } };
+  if(l!=null) one(l,-1); one(r,1); };
   const ey=hy+5;
   if(qd){
    if(st.blink){ R(10,ey+1,2,1,HC.e); R(15,ey+1,2,1,HC.e); }
-   else { R(10,ey,2,2,HC.e); R(15,ey,2,2,HC.e); D(10,ey,"#ffffff"); D(15,ey,"#ffffff"); }
+   else eyesF(10,15,ey);
    D(9,ey+2,BC); D(17,ey+2,BC);  R(13,ey+3,2,1,MC); R(7,ey,2,2,S[1]);   // 귀
   } else if(!side){
    if(st.blink){ R(8,ey+1,2,1,HC.e); R(14,ey+1,2,1,HC.e); }
-   else { R(8,ey,2,2,HC.e); R(14,ey,2,2,HC.e); D(8,ey,"#ffffff"); D(14,ey,"#ffffff"); }
+   else eyesF(8,14,ey);
    D(7,ey+2,BC); D(16,ey+2,BC);  R(11,ey+3,2,1,MC); if(H.blush){ D(10,ey+3,MC); D(13,ey+3,MC); R(11,ey+4,2,1,MC); R(11,ey+3,2,1,S[0]); }
   } else {
-   if(st.blink) R(14,ey+1,2,1,HC.e); else { R(14,ey,2,2,HC.e); D(14,ey,"#ffffff"); }
+   if(st.blink) R(14,ey+1,2,1,HC.e); else eyesF(null,14,ey);
    D(16,ey+2,BC); R(16,ey+3,2,1,MC); R(10,ey,2,2,S[1]);    // 귀
   }
  }
@@ -918,11 +968,16 @@ function heroPix(H, dir, fr, st){
   if(H.hair==="spiky") for(const x of [7,10,13]) R(x,hy-2,2,1,hc[1]);
   if(H.hair==="bob"){ R(6,hy+3,5,7,hc[1]); D(12,hy+2,H.pin); }
  }
- if(H.hair==="long"){   // 호선: 허리까지 오는 긴 생머리 + 머리띠
-  if(back){ R(5,hy+3,14,13,hc[1]); R(5,hy+3,1,13,hc[0]); R(18,hy+3,1,13,hc[0]); R(9,hy+4,1,9,hc[2]); R(14,hy+5,1,7,hc[2]); R(6,hy+16,12,1,hc[0]); R(6,hy,12,1,H.band); }
-  else if(qd){ R(5,hy+3,3,12,hc[1]); R(5,hy+3,1,12,hc[0]); R(6,hy+5,1,7,hc[2]); R(17,hy+3,2,11,hc[1]); R(18,hy+4,1,10,hc[0]); R(9,hy+3,4,1,hc[1]); R(7,hy,11,1,H.band); }
-  else if(!side){ R(4,hy+3,3,12,hc[1]); R(17,hy+3,3,12,hc[1]); R(4,hy+3,1,12,hc[0]); R(19,hy+3,1,12,hc[0]); R(5,hy+5,1,7,hc[2]); R(18,hy+5,1,7,hc[2]); R(8,hy+3,3,1,hc[1]); R(6,hy,12,1,H.band); }
-  else { R(5,hy+3,6,13,hc[1]); R(5,hy+3,1,13,hc[0]); R(7,hy+5,1,8,hc[2]); R(6,hy,11,1,H.band); }
+ if(H.hair==="long"||H.hair==="wave"){ const BD=H.band||hc[2];   // 호선: 허리까지 오는 긴 생머리 + 머리띠
+  if(back){ R(5,hy+3,14,13,hc[1]); R(5,hy+3,1,13,hc[0]); R(18,hy+3,1,13,hc[0]); R(9,hy+4,1,9,hc[2]); R(14,hy+5,1,7,hc[2]); R(6,hy+16,12,1,hc[0]); R(6,hy,12,1,BD); }
+  else if(qd){ R(5,hy+3,3,12,hc[1]); R(5,hy+3,1,12,hc[0]); R(6,hy+5,1,7,hc[2]); R(17,hy+3,2,11,hc[1]); R(18,hy+4,1,10,hc[0]); R(9,hy+3,4,1,hc[1]); R(7,hy,11,1,BD); }
+  else if(!side){ R(4,hy+3,3,12,hc[1]); R(17,hy+3,3,12,hc[1]); R(4,hy+3,1,12,hc[0]); R(19,hy+3,1,12,hc[0]); R(5,hy+5,1,7,hc[2]); R(18,hy+5,1,7,hc[2]); R(8,hy+3,3,1,hc[1]); R(6,hy,12,1,BD); }
+  else { R(5,hy+3,6,13,hc[1]); R(5,hy+3,1,13,hc[0]); R(7,hy+5,1,8,hc[2]); R(6,hy,11,1,BD); }
+ }
+ if(H.hair==="wave"){ const h0=hc[0], h2=hc[2];   // 여림: 물결치는 긴 머리
+  const xs = back?[4,19]: qd?[4,19]: side?[4,11]: [3,20];
+  for(let j=0;j<12;j++){ const ph=(j%4)<2?0:1; xs.forEach((x,k)=>D(x+(k===0?-1:1)*ph,hy+4+j,h0)); }
+  if(!side&&!back){ for(let j=0;j<10;j+=3){ D(5,hy+5+j,h2); D(18,hy+5+j,h2); } }
  }
  // ---------- 사진 캐릭터 전용 머리 ----------
  if(H.hair==="mop"){   // 상민: 둥근 바가지 머리 + 옆으로 넘긴 앞머리 한 가닥
@@ -950,7 +1005,7 @@ function heroPix(H, dir, fr, st){
  }
  // ---------- 고글(이마 위) ----------
  const gy=hy+1;
- if(!H.glasses && !H.coat){
+ if(!H.glasses && !H.coat && !H.wear){
  if(back){ R(5,gy+1,14,1,HC.F); if(qu){ R(17,gy,2,3,HC.F); D(18,gy+1,HC.G); } }
  else if(qd){ R(5,gy+1,14,1,HC.F); R(9,gy,4,3,HC.F); R(14,gy,4,3,HC.F); R(10,gy+1,2,1,HC.G); R(15,gy+1,2,1,HC.G); D(10,gy+1,HC.g); D(15,gy+1,HC.g); }
  else if(!side){ R(5,gy+1,14,1,HC.F); R(7,gy,4,3,HC.F); R(13,gy,4,3,HC.F); R(8,gy+1,2,1,HC.G); R(14,gy+1,2,1,HC.G); D(8,gy+1,HC.g); D(14,gy+1,HC.g); }
