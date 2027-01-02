@@ -62,7 +62,7 @@ function openBasic(){ const c=basicCards(); if(!c.length) return false; G.mode="
 // ---------- 내성: 자연선택 ----------
 // 세균 무리에는 처음부터 무기마다 내성균이 조금씩(4%) 섞여 있어요. 어떤 무기를 많이 쓰면 그 무기에 약한 균이 죽고
 // 내성균이 살아남아 비율이 늘어요. 그 무기를 덜 쓰면 내성을 유지하는 부담 때문에 비율이 다시 줄어요.
-const RES = {gen:6, floor:.04, speed:.62, pivot:.34, mul:.15, phageMul:.4, boss:.3, weak:1.3, main:3.2, sub:.58};
+const RES = {gen:6, floor:.04, speed:.62, pivot:.34, mul:.15, phageMul:.4, boss:.3, weak:1.3, main:2.65, sub:.56};
 function resCap(){ return G.nWeap<2?.2:Math.min(.7,.30+.045*G.bossSpawned); }
 function weaponRule(e,dmg,wk){
  if(e.type==="boss"&&G.passives.pump) dmg*=1+.08*G.passives.pump;
@@ -110,13 +110,16 @@ function endCoach(){ if(!G||G.mode!=="coach") return; try{ localStorage.setItem(
 // ---------- 적 ----------
 const MOB_BASE={bact:{hp:14,spd:62,r:12,dmg:6,xp:1}, virus:{hp:11,spd:96,r:13,dmg:5,xp:1}, amoeba:{hp:55,spd:48,r:17,dmg:10,xp:5}, spore:{hp:24,spd:58,r:13,dmg:6,xp:3}, phage:{hp:36,spd:74,r:14,dmg:9,xp:4}, split:{hp:70,spd:44,r:17,dmg:10,xp:6}, egg:{hp:46,spd:0,r:15,dmg:4,xp:3}, mutant:{hp:120,spd:74,r:22,dmg:9,xp:0}};
 function growth(t){ return 1+t/200+Math.pow(t/600,2); }
+// 중후반 세균은 더 단단해져요: 2분 30초부터 조금씩 올라 8분에 LATE.add만큼(레이드는 제외)
+const LATE={from:150,to:480,add:.5};
+function lateHp(){ return G.raid?1:1+LATE.add*clamp((G.t-LATE.from)/(LATE.to-LATE.from),0,1.25); }
 function edgePos(){ const p=G.p, a=Math.random()*6.2832, R=Math.hypot(VW,VH)/2+40; return [p.x+Math.cos(a)*R,p.y+Math.sin(a)*R]; }
 function spawnEnemy(force){
  const t=(G.t+(G.raid?RAID.t0:0))*PACE, st=G.stage, [x,y]=edgePos(); const roll=Math.random(); let type="bact";
  if(t>45 && roll<.35) type="virus"; if(t>150 && roll>.82) type="amoeba";
  const r2=Math.random(), bk=G.raid?6:G.bossKilled;   // 보스를 2·4·6마리 잡은 뒤부터 새 몬스터가 섞여요
  if(bk>=6 && r2<.05) type="split"; else if(bk>=4 && r2<.12) type="phage"; else if(bk>=2 && r2<.21) type="spore";
- if(force) type=force; const b=MOB_BASE[type], hp=b.hp*growth(t)*st.hp*HP_TUNE*MOBHP*(D("swarm")?.72:D("giant")?1.8:D("react")?1.2:1);
+ if(force) type=force; const b=MOB_BASE[type], hp=b.hp*growth(t)*lateHp()*st.hp*HP_TUNE*MOBHP*(D("swarm")?.72:D("giant")?1.8:D("react")?1.2:1);
  const e={x,y,type,seed:Math.random()*3,r:b.r,hp,maxhp:hp,spd:b.spd*st.spd*(1+Math.min(.35,t/1200)),dmg:b.dmg*(1+t/500)*mobDmg(),xp:(b.xp+(t>420&&type!=="amoeba"&&type!=="mutant"&&Math.random()<.25?4:0))*st.xp,hitT:0,slow:0,kb:{x:0,y:0},st:rnd(1.5,3),res:pickRes()};
  if(D("giant")&&type!=="egg"){ e.r=Math.round(e.r*1.4); e.big=1.4; e.spd*=.9; e.xp*=1.6; } G.enemies.push(e); return e;
 }
@@ -124,7 +127,7 @@ function hatchEgg(e){ e.dead=true; for(let i=0;i<3;i++){ const m=spawnEnemy("bac
 let MOBHP=1.02, BOSSHP=.87;            // 난이도 조절 손잡이(몹 체력·보스 체력)
 // 보스 체력 배율: 정답률과 상관없이 같아요. 정답률이 높으면 공격력(accMul)이 세서 더 빨리 잡아요. 루카와 레이드는 따로 정해요.
 const BOSSX={x:[9,3.4,3.1,3.1,3.6,4.2,3.4,3,4.6,4.6], minT:[5,7,8,9,10,11,12,13,14,26], mob:.5, rate:.3};
-let MOBDMG=[.9,.8];                                   // 일반 세균이 주는 피해: 정답률 100%일 때, 60% 이하일 때 (수는 그대로 두고 피해만 조절)
+let MOBDMG=[.72,.46];                                   // 일반 세균이 주는 피해: 정답률 100%일 때, 60% 이하일 때 (수는 그대로 두고 피해만 조절)
 function mobDmg(){ const f=G.quizTotal<3?1:clamp((accNow()-.6)/.4,0,1); return MOBDMG[1]+(MOBDMG[0]-MOBDMG[1])*f; }
 // 최종 보스는 정답률 80% 아래면 보호막이 피해를 줄이므로, 그만큼 체력을 낮춰 전투 시간을 비슷하게 맞춰요
 function bossX(k){ return k>BOSS_ROUNDS?1:BOSSX.x[k-1]*(k===BOSS_ROUNDS&&accNow()<CLEAR_ACC?shieldFactor():1); }

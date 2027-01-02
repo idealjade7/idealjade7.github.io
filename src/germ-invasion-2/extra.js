@@ -121,7 +121,7 @@ async function dailyResult(win){ const box=document.getElementById("dailyRes"); 
 
 // ---------- 숨은 보스: 정답률 90% 이상으로 클리어하면 나타난다 ----------
 // 클리어 기록은 이미 확정된 뒤라, 져도 손해가 없어요.
-const HID={k:12,acc:.9,quiz:10,hp:15,dmg:2,fast:.62};
+const HID={k:12,acc:.9,quiz:10,hp:8.5,dmg:2,fast:.62};
 function hiddenReady(){ return !G.raid && !G.daily && !G.hidden && G.quizTotal>=HID.quiz && accNow()>=HID.acc; }
 function playT(){ return G.clearT??G.t; }
 function startHidden(){ G.clearT=G.t; G.hidden={at:G.t+4.5}; G.need=1e12; G.chestTimer=1e9; quizQueue.length=0; G.pendingLv=0; for(const e of G.enemies) e.dead=true; G.mut=[]; G.mutOn=[]; G.ebullets=[]; G.hazards=[]; G.p.hp=G.p.maxhp; G.p.inv=5; G.shake=.8; document.getElementById("bossBanner").classList.remove("go"); banner("🏁 클리어 확정! 그런데…","정답률 90%를 넘긴 수호자 앞에 무언가가 깨어난다","#ffcf7a"); SFX.warn(); saveRun(); }

@@ -5,6 +5,8 @@ const WPOW={laser:1.35, beaker:.95, field:.9, orbit:1.7, tesla:1.3, rocket:.9, w
 // 무기가 닿는 구역: 화면에 보이는 세균만 맞아요. 기기마다 화면 크기가 달라도 똑같도록 크기를 정해 두었어요.
 const REACH={x:470,y:325};
 function inReach(e){ return e.type==="boss"||(Math.abs(e.x-G.p.x)<REACH.x+e.r&&Math.abs(e.y-G.p.y)<REACH.y+e.r); }
+// 원심분리기가 끌어당기는 세기: 너무 세면 세균이 다가오지 못해 게임이 늘어져요(일반 세균의 걷는 속도는 62~96)
+const PULL={base:80,evo:105};
 function fireWeapons(dt){ for(const [k,w] of Object.entries(G.weapons)){ w.cd-=dt*(G.buffs.rapid>0?2:1)*(G.main===k&&G.nWeap>1?1.15:1); FIRE[k](w,w.lv,!!G.evolved[k],dt); } gadgets(dt); fxTune(); }
 function alive(){ return G.enemies.filter(e=>!e.dead&&!e.under); }
 function areaHit(x,y,R,dmg,wk,each){ for(const e of G.enemies) if(!e.dead && (e.x-x)**2+(e.y-y)**2<(R+e.r*.6)**2){ if(each) each(e); hurtEnemy(e,dmg,false,{x,y},wk); } }
@@ -50,8 +52,8 @@ const FIRE={
   WSFX.throwB(); w.cd=(evo?1.7:2.1-L*.06)*G.cdmul; },
  // 원심분리기: 소용돌이가 적을 한가운데로 끌어모은다 (진화: 블랙홀처럼 빨아들였다가 한꺼번에 터진다)
  field(w,L,evo){ if(w.cd>0) return; const e=crowd(440); if(!e){ w.cd=.2; return; } const n=evo?2:1+(L>=4?1:0); const a=nearestEnemies(20,460);
-  for(let i=0;i<n;i++){ const q=i?a[Math.floor(Math.random()*a.length)]:e; G.gad.push({kind:"vortex",x:q.x,y:q.y,R:(evo?165:88+L*9)*G.areamul,life:(evo?2.7:2.1)*G.durmul,tick:0,t:0,evo,L}); flash(q.x,q.y,90,evo?"#a04bff":"#4b8cff",.3); }
-  WSFX.spin(); w.cd=(evo?3:3.9-L*.18)*G.cdmul; },
+  for(let i=0;i<n;i++){ const q=i?a[Math.floor(Math.random()*a.length)]:e; G.gad.push({kind:"vortex",x:q.x,y:q.y,R:(evo?148:84+L*8)*G.areamul,life:(evo?2.4:2)*G.durmul,tick:0,t:0,evo,L}); flash(q.x,q.y,90,evo?"#a04bff":"#4b8cff",.3); }
+  WSFX.spin(); w.cd=(evo?3.8:4.3-L*.15)*G.cdmul; },
  // 전자 궤도 (1편에서 돌아온 무기) · 진화하면 전자가 안쪽 껍질로 떨어질 때마다 빛 고리를 내뿜는다
  orbit(w,L,evo,dt){ const p=G.p, n=2+Math.floor(L/2)+(L>=5?1:0), spd=(evo?3.4:2.4+L*.15)*(1+.08*(G.passives.shoes||0)); w.ang+=dt*spd; const list=[];
   if(evo) [[70,4],[115,6],[160,8]].forEach(([rr,c],si)=>{ for(let i=0;i<c;i++){ const a=w.ang*(si%2?-1:1)*(1+si*.15)+i*6.2832/c; list.push({x:p.x+Math.cos(a)*rr*G.areamul,y:p.y+Math.sin(a)*rr*G.areamul,si,a}); } });
@@ -83,7 +85,7 @@ function strike(x,y,dmg,ev){ G.bolts.push({x1:x+rnd(-30,30),y1:y-260,x2:x,y2:y,l
 function rkStep(s,dt){ const b=s.ang+3.1416; if(fxLite()&&Math.random()<(s.evo?.8:.7)){ const q=b+rnd(-.35,.35), v=rnd(60,160); G.fx.push({kind:"ember",x:s.x-Math.cos(s.ang)*16,y:s.y-Math.sin(s.ang)*16,vx:Math.cos(q)*v,vy:Math.sin(q)*v,life:.3,T:.3,col:s.evo?(Math.random()<.5?"#ffe08a":hue(s.hue)):(Math.random()<.5?"#8fe0ff":"#3f9cff")}); }
  if(s.life-dt>0) return false; s.dead=true; if(s.evo===1){ rocketBoom(s.x,s.y,.8); for(const d of [-.42,.42]){ const a=s.ang+d; G.shots.push({x:s.x,y:s.y,vx:Math.cos(a)*520,vy:Math.sin(a)*520,r:10,dmg:s.dmg*.7,pierce:99,life:.5*G.durmul,kind:"rk",ang:a,hit:new Set(),evo:2,hue:(s.hue+120)%360}); } } else if(s.evo===2) rocketBoom(s.x,s.y,1); else { rocketBoom(s.x,s.y,.62,200); } return true; }
 function rocketBoom(x,y,k,h0){ const R=58*k*G.areamul, h=h0??Math.random()*360; areaHit(x,y,R,15*k*WPOW.water*G.dmgmul,"water"); if(G.fx.length<Math.max(320,560*FXQ.q)){ G.fx.push({kind:"boom",x,y,R,life:.32,T:.32,hue:h}); G.fx.push({kind:"ring",x,y,r:8,R:R*1.15,life:.3,T:.3,col:hue(h)}); flash(x,y,R*1.5,hue(h),.3); const n=h0===undefined?14:8; for(let i=0;i<n;i++){ const a=i/n*6.283+rnd(-.2,.2), v=rnd(160,320); G.fx.push({kind:"ember",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.45,T:.45,col:h0===undefined?hue(h+i*26):(i%2?"#8fe0ff":"#ffffff")}); } } WSFX.rboom(); }
-function chill(e,v){ if(e.type==="boss"){ e.slow=Math.max(e.slow,.5); e.coldT=G.t; return; } e.slow=Math.max(e.slow,.5); if(e.frz>0) return; e.cold=(e.cold||0)+v; if(e.cold>=1){ e.cold=0; e.frz=1.7; if(e.ch) e.ch=null; flash(e.x,e.y,30,"#7fd4ff",.2); } }
+function chill(e,v){ if(e.type==="boss"){ e.slow=Math.max(e.slow,.5); e.coldT=G.t; return; } e.slow=Math.max(e.slow,.5); if(e.frz>0) return; e.cold=(e.cold||0)+v; if(e.cold>=1){ e.cold=0; e.frz=1.3; if(e.ch) e.ch=null; flash(e.x,e.y,30,"#7fd4ff",.2); } }
 function shatter(e){ flash(e.x,e.y,55,"#7fd4ff",.25); if(!fxLite()) return; for(let i=0;i<9;i++){ const a=i*.7+Math.random(), v=rnd(120,290); G.fx.push({kind:"shard",x:e.x,y:e.y,r:rnd(5,10),rot:a,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5,T:.5,col:i%2?"#dff8ff":"#6fcdfa"}); } WSFX.shat(); }
 function rockAt(g,k){ return [g.sx+(g.tx-g.sx)*k, g.sy+(g.ty-g.sy)*k, Math.sin(k*3.1416)*(g.evo?125:95)]; }
 function gadgets(dt){
@@ -94,7 +96,7 @@ function gadgets(dt){
   else if(g.kind==="nova"){ g.life=1; g.r+=520*dt; for(const e of G.enemies) if(!e.dead&&!g.hit.has(e)&&Math.hypot(e.x-g.x,e.y-g.y)<g.r+e.r){ g.hit.add(e); chill(e,1); hurtEnemy(e,46*WPOW.beaker*G.dmgmul,false,g,"beaker"); } if(fxLite()) for(let i=0;i<3;i++){ const a=Math.random()*6.283; G.fx.push({kind:"shard",x:g.x+Math.cos(a)*g.r,y:g.y+Math.sin(a)*g.r,r:rnd(5,11),rot:a,vx:Math.cos(a)*90,vy:Math.sin(a)*90,life:.45,T:.45,col:i%2?"#eafcff":"#7fd4ff"}); } if(g.r>=g.R) g.life=0; }
   else if(g.kind==="photon"){ g.life=1; g.r+=430*dt; for(const e of G.enemies) if(!e.dead&&!g.hit.has(e)&&Math.abs(Math.hypot(e.x-g.x,e.y-g.y)-g.r)<e.r+14){ g.hit.add(e); hurtEnemy(e,g.dmg,true,g,"orbit"); flash(e.x,e.y,34,g.col,.18); } if(g.r>=g.R) g.life=0; }
   else if(g.kind==="vortex"){ g.t+=dt; if(g.evo){ const q=crowd(500); if(q){ const d=Math.hypot(q.x-g.x,q.y-g.y)||1; if(d>20){ g.x+=(q.x-g.x)/d*70*dt; g.y+=(q.y-g.y)/d*70*dt; } } }
-   for(const e of G.enemies){ if(e.dead||e.type==="boss") continue; const dx=g.x-e.x,dy=g.y-e.y,d=Math.hypot(dx,dy); if(d<g.R*1.25&&d>8){ const f=(g.evo?215:165)*dt*(e.type==="mutant"?.5:1); e.x+=dx/d*f-dy/d*f*.7; e.y+=dy/d*f+dx/d*f*.7; } }
+   for(const e of G.enemies){ if(e.dead||e.type==="boss") continue; const dx=g.x-e.x,dy=g.y-e.y,d=Math.hypot(dx,dy); if(d<g.R&&d>8){ const f=(g.evo?PULL.evo:PULL.base)*dt*(e.type==="mutant"?.5:1); e.x+=dx/d*f-dy/d*f*.7; e.y+=dy/d*f+dx/d*f*.7; } }
    const dm=(g.evo?16:5.8+g.L*2)*WPOW.field*G.dmgmul; g.tick-=dt; if(g.tick<=0){ g.tick=.26; areaHit(g.x,g.y,g.R*.8,dm,"field"); WSFX.field(g.evo); }
    if(g.life<=0){ areaHit(g.x,g.y,g.R,dm*3.2,"field",e=>{ if(e.type!=="boss"){ const a=Math.atan2(e.y-g.y,e.x-g.x); e.kb.x+=Math.cos(a)*330; e.kb.y+=Math.sin(a)*330; } }); add.push({kind:"shock",x:g.x,y:g.y,R:g.R*(g.evo?1.5:1.2),col:g.evo?"#b06bff":"#6fb0ff",life:.5,T:.5}); flash(g.x,g.y,g.R*(g.evo?1.5:1.1),g.evo?"#a04bff":"#4b8cff",.35); sparks(g.x,g.y,g.evo?26:12,160,g.evo?480:320,g.evo?["#e2b8ff","#7df0ff","#ffffff","#ff8ae0"]:["#bfe0ff","#ffffff"],.5); if(g.evo){ G.shake=Math.max(G.shake,.22); WSFX.big(); } } }
   else if(g.kind==="volcano"){ g.t+=dt; g.cd-=dt; if(g.cd<=0){ g.cd=g.evo?.42:.62; g.puff=.25; const n=g.evo?2:1, a=alive().filter(e=>Math.hypot(e.x-g.x,e.y-g.y)<(g.evo?290:300)); const b=a.find(e=>e.type==="boss"); for(let i=0;i<n;i++){ const e=(b&&(i===0)&&Math.random()<.6)?b:a[Math.floor(Math.random()*a.length)]; rock(g,e?e.x:g.x+rnd(-120,120),e?e.y:g.y+rnd(-120,120)); } sparks(g.x,g.y-24,4,80,200,["#ffd84a","#ff7a2a"],.35); }

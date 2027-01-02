@@ -1243,12 +1243,11 @@ function hurtEnemy(e,dmg,kb,src,wk){
  e.dmgAcc=(e.dmgAcc||0)+dmg; if(!(e.dmgT>0) || e.hp<=0) showDmg(e);
  if(e.hp<=0) killEnemy(e,wk); else if(e.type==="boss") shellCheck(e);
 }
-function mobShot(e,ang,spd,o={}){ if(G.ebullets.length>140 || G.mobShots>45) return; G.mobShots=(G.mobShots||0)+1; G.ebullets.push(Object.assign({x:e.x,y:e.y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:6,dmg:e.dmg*.8,life:3.2,col:mobCol(e.type),mob:true,src:e},o)); }
+function mobShot(e,ang,spd,o={}){ if(G.ebullets.length>140 || G.mobShots>45) return; G.mobShots=(G.mobShots||0)+1; G.ebullets.push(Object.assign({x:e.x,y:e.y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:6,dmg:e.dmg*.8,life:3.2,col:mobCol(e.type),mob:true},o)); }
 function showDmg(e){ const v=Math.round(e.dmgAcc||0); e.dmgAcc=0; e.dmgT=.12; if(v<=0) return; const c=e.critHit; e.critHit=false;
  const rs=e.resHit>0; G.texts.push({x:e.x+rnd(-10,10),y:e.y-e.r-rnd(0,6),txt:v,life:c?.8:.6,T:c?.8:.6,dmg:true,crit:c,vx:rnd(-25,25),col:rs?"#9a93ad":c?"#ffd84a":v>40?"#ffe9a6":"#fff"}); if(G.texts.length>160) G.texts.splice(0,G.texts.length-160); }
 function killEnemy(e,wk){
  if(e.raid) return;
- if(e.type!=="boss") G.ebullets=G.ebullets.filter(b=>{ if(b.src!==e) return true; G.fx.push({kind:"puff",x:b.x,y:b.y,r:b.r,life:.25,T:.25}); return false; });   // 쏜 세균이 죽으면 그 탄도 사라져요
  e.dead=true; onKill(e,wk); G.kills++; G.score+=e.type==="boss"?1000*e.k:10;
  { const col=e.type==="boss"?e.col:mobCol(e.type), big=e.r>=16;
   for(let i=0;i<(big?14:9);i++){ const a=Math.random()*7, v=rnd(80,big?260:190); G.fx.push({kind:"spark",x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.45,T:.45,col:i%3?col:"#ffffff"}); }
